@@ -1,0 +1,29 @@
+UI polish check (2026-12-14 follow-up)
+
+Au3Check -q GenP-v4.2.2.au3: exit code 0 (no output)
+Test build used for runtime checks: work/GenP-clitest/GenP-clitest.exe
+
+Main window header links:
+  visible statics with SS_NOTIFY:
+    Wiki && Guides
+    Stoat updates
+    Source / issues
+  font style: underline (font attribute 4)
+  Wiki link tooltip: added
+
+Update notice:
+  window title: "GenP v4.2.2 - Update notice"
+  visible statics with SS_NOTIFY:
+    Report issues with this unofficial version
+  WindowFromPoint at the issue-link center:
+    Static (card overlay), style 0x50000000, WM_NCHITTEST = -1 (HTTRANSPARENT)
+  issue-link label:
+    style 0x50000101, WM_NCHITTEST = 1 (HTCLIENT)
+  The notice is centred on the main window and uses the dark brand band,
+  white card, modern buttons and the dark-accent underlined issue link.
+
+Real-mouse regression note:
+  The frame checks above and the earlier real-mouse pass recorded in
+  ui-clickthrough-test-2026-12-14.txt cover the click-through path. The
+  real-mouse portion could not be repeated while a full-screen foreground game
+  held mouse capture; clicks were delivered to that game instead of GenP.

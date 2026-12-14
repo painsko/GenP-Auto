@@ -13,8 +13,8 @@ The downloader, installer and migration code lives in
 - Windows 11 DWM rounded corners and dark title bar requested through
   `DwmSetWindowAttribute` (attributes 33 and 20/19), failure-tolerant on
   older Windows.
-- Light content background `0xFBF8F6`, white cards, accent blue `0xF6823B`
-  (AutoIt stores colors as `0xBBGGRR`; all values are in the source comments).
+- Light content background `0xFBF8F6`, white cards, accent orange `0xF6823B`
+  (the values in the source are RGB).
 - Consistent Segoe UI fonts; monospace `Consolas` for the log.
 - Compact splash (`560x320`, popup, dark) shown for ~1.5 s (was ~5 s).
 - Tab strip at y=80 with fixed tab-item width **72 px**; this was reduced from
@@ -31,6 +31,9 @@ Inserted before `MainGui()`:
 - `_UiStyleProgress($id, $iColor)` - progress bar theming helper.
 - `_UiCardBase`, `_UiCardTitle`, `_UiToolCard` - white card helpers.
 - `_UiButton`, `_UiCheckbox` - button/checkbox helpers.
+- `_UiMakeStaticLabelsClickThrough($hWnd, $aKeepNotify)` - clears `SS_NOTIFY`
+  on decorative labels of any AutoIt GUI, then restores it on the listed
+  controls; `_UiFixStaticHitTesting()` applies this to the main window.
 - `_LaunchAdobeDownloader()` - extracts and starts the embedded OVD console.
 - `_OpenAdobeDownloadsFolder()` - creates/opens the download folder.
 - `MainGui()` was fully rewritten with the new layout but keeps the same control
@@ -47,6 +50,7 @@ Global Const $g_cUiHeaderLink = 0xFDC593
 Global Const $g_cUiText = 0x271811
 Global Const $g_cUiTextMuted = 0x80726B
 Global Const $g_cUiAccent = 0xF6823B
+Global Const $g_cUiLink = 0xA6510F
 Global Const $g_cUiProgressBack = 0xF0E8E2
 Global Const $g_cUiError = 0x2828C6
 ```
@@ -122,7 +126,8 @@ Source files: `work/screenshots/` and release `GenP-v4.2.2-UI/screenshots/`.
 - `splash.png` - new 1.5 s splash.
 - `options.png` - options cards.
 - `downloads.png` - new automated Downloads tab (app, version and language
-  combos; migration card and buttons; captured with Photoshop 28.0.1 loaded).
+  combos; migration card and buttons; recaptured from the polished test build
+  with the underlined header links).
 - Also captured during testing under `work/screenshots/`: `wintrust.png`,
   `hosts.png`, `proxy.png`, `firewall.png`, `ags.png`, `log.png`.
 
@@ -199,14 +204,15 @@ returned the header background. Clearing `SS_NOTIFY` from the card label at
 runtime immediately made the dropdown open, confirming the cause.
 
 Fix: `_UiFixStaticHitTesting()` is called at the end of `MainGui()` after all
-controls exist. It enumerates every `Static` child of `$MyhGUI`, clears
-`SS_NOTIFY`, and then restores `SS_NOTIFY` only on the three deliberate header
-links (`$g_idHyperlinkMain`, `$g_idStoatLink`, `$g_idRepositoryLink`). The
-helper uses `$MyhGUI` itself, not `GUICtrlGetHandle($MyhGUI)` (that returns 0 for
-a GUI handle, which was an intermediate dead end). The three card/header
-backgrounds, descriptions, headings and status labels are now click-through,
-so controls inside cards (including the Options checkboxes/fields) receive
-their clicks; only the intended links keep click notification.
+controls exist. It uses `_UiMakeStaticLabelsClickThrough()` to enumerate every
+`Static` child of `$MyhGUI`, clear `SS_NOTIFY`, and then restore `SS_NOTIFY`
+only on the three deliberate header links (`$g_idHyperlinkMain`,
+`$g_idStoatLink`, `$g_idRepositoryLink`). The helper uses `$MyhGUI` itself, not
+`GUICtrlGetHandle($MyhGUI)` (that returns 0 for a GUI handle, which was an
+intermediate dead end). The three card/header backgrounds, descriptions,
+headings and status labels are now click-through, so controls inside cards
+(including the Options checkboxes/fields) receive their clicks; only the
+intended links keep click notification.
 
 Verification: `python analysis\test_ui_clickthrough.py` launches the
 full-resource no-admin test build, checks that only the three header links
@@ -215,12 +221,59 @@ After Effects to Media Encoder and waits for the version dropdown to fill from
 the manifest (`27.0.1`). Output is in
 `docs/evidence/ui-clickthrough-test-2026-12-14.txt`.
 
+## UI polish (2026-12-14 follow-up)
+
+- The three header links now use the underline font style so they read as
+  clickable links; the Wiki link also has a tooltip (the other two already had
+  one).
+- The one-time "Before You Update" notice was rebuilt as a 520x450 branded
+  dialog: the same dark header band as the main window (monogram, GenP, v4.2.2,
+  subtitle), a white content card, the existing message, modern buttons and an
+  issue-report link in the new dark-accent `$g_cUiLink` colour. It is centred
+  on the main window instead of using Windows' default placement, so it follows
+  GenP to a second monitor. The title bar caption is
+  `GenP v4.2.2 - Update notice`.
+- The notice uses the same generic click-through helper: after building all
+  controls, only its report-issues label keeps `SS_NOTIFY`. The OK button gets
+  initial focus.
+- Runtime check after the polish: only `Report issues with this unofficial
+  version` retains `SS_NOTIFY` inside the notice; the card background over it
+  returns `HTTRANSPARENT` and the link returns `HTCLIENT`.
+  Output: `docs/evidence/ui-polish-2026-12-14.txt`.
+
 ## Validation performed
 
 - `Au3Check` exit 0, no errors/warnings after the final UI edits.
 - 9 tab items found in the preview; all tab screenshots captured.
 - Real mouse click on the Downloads App dropdown opened the list and the
   version combo filled from the live manifest (see above).
+- Header links are underlined and the update notice renders as described above
+  with only its issue link clickable.
+
+## Browser link fix (2026-12-14 follow-up)
+
+Clicking a header link in the elevated release triggered a Brave crash dialog
+with exception `0x80000003` (STATUS_BREAKPOINT). This matches the Chromium
+elevated-application link launch problem: `ShellExecute()` from an elevated
+process starts the browser elevated, and Chromium browsers can fail in that
+context.
+
+`_OpenExternalUrl($sUrl)` now:
+
+- builds `cmd /d /c start "" "<url>"` (URLs are quoted; embedded `"` is doubled);
+- when GenP is elevated, starts that command through `_RunInShellToken()` using
+  the desktop shell's token and `CreateProcessWithTokenW` with
+  `CREATE_NO_WINDOW`;
+- when GenP is not elevated, runs the same command through `Run()`;
+- falls back to `ShellExecute($sUrl)` only if the command cannot be started.
+
+The four external-link sites (Wiki, Stoat, Source/issues, update-notice issue
+link) call `_OpenExternalUrl()`. `ProcessConstants.au3` was added for
+`$PROCESS_ALL_ACCESS`. The diagnostic build confirmed that the link handler sees
+the synthetic WM_COMMAND and that `_OpenExternalUrl()` receives each URL; in
+the agent session, browser launches from AutoIt child processes did not open a
+tab, whereas the same `cmd /c start` from PowerShell did, so the final elevated
+launch still requires a normal user-run release test.
 - Downloader test in full-resource build:
   - button clicked and real `main.exe` extracted (18,401,223 bytes) to redirected
     temp;

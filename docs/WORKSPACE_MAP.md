@@ -33,7 +33,7 @@ extracted packages, compiler tools and test builds are git-ignored.
 
 `GenP-v4.2.2-UI/`:
 
-- `GenP-v4.2.2-UI.exe` - 72,153,168 bytes, x64, admin manifest, self-hash trailer.
+- `GenP-v4.2.2-UI.exe` - 72,154,704 bytes, x64, admin manifest, self-hash trailer.
 - `config.ini` - 4.2.2 config (56,724 bytes) with 86 custom patterns and 241 patches.
 - `Skull.ico`
 - `README.md` - release/usage/compatibility notes.
@@ -41,13 +41,13 @@ extracted packages, compiler tools and test builds are git-ignored.
 - `screenshots/main.png`, `options.png`, `downloads.png`, `splash.png`
 
 Hash of the release EXE:
-`e39a01d1146b911a8dfee7d41ac0a72576e307e632152fb20fb372185f1c308f`.
+`e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241`.
 
 ## work/
 
 ### `work/GenP-v4.2.2-UI/` - keep
 
-- `GenP-v4.2.2.au3` - modified source (~12,917 lines). This is what the release
+- `GenP-v4.2.2.au3` - modified source (~13,008 lines). This is what the release
   was built from, together with the included `GenP-adobeApps.au3`.
 - `GenP-adobeApps.au3` - included source for the manifest parser, OVD
   automation, download progress/cancel, installer runner and migration engine.

@@ -243,3 +243,59 @@ Fix and verification:
 - The user's running release instance had toggled `HideUpdateNotice=1` in the
   release `config.ini`; the packaged default was restored to `HideUpdateNotice=0`
   so the release artifact matches the committed default.
+
+## 6. UI polish and second-screen request (2026-12-14, late)
+
+The user asked for a check of the top-right links, for the app to be opened on
+the second monitor, for a list of what remains, and for a small UI improvement
+pass.
+
+- The generic click-through helper was factored out as
+  `_UiMakeStaticLabelsClickThrough($hWnd, $aKeepNotify)`. Main and notice
+  dialogs use it with their own clickable labels.
+- Header links now use the underline style and the Wiki link has a tooltip.
+- The "Before You Update" notice was rebuilt with the dark brand band, white
+  card, modern buttons, centering on the main window, `GenP v4.2.2 - Update
+  notice` caption and a dark-accent underlined issue link. Only that link
+  retains `SS_NOTIFY`; runtime hit-testing confirmed the card under it is
+  transparent.
+- The release was rebuilt at 72,153,680 bytes, SHA-256
+  `635264a2902841d4cd22fb95ef01a0f156627b51c99dfe06d9a0dc31ea96f527`.
+  `downloads.png` was recaptured from the polished test build.
+- The no-admin test build was opened on the secondary display
+  (`DISPLAY10`, -1920..0 x 0..1080) at (-1293, 165), with the new notice
+  centered on it. The build was placed above the maximized browser without
+  stealing focus.
+- The real-mouse dropdown test could not be repeated while a full-screen game
+  held the foreground mouse capture; the style and hit-test invariants were
+  checked on the polished build and the earlier real-mouse pass remains valid.
+
+## 7. Browser link crash fix (2026-12-14, late)
+
+The user reported that clicking the header links produced a Windows
+`brave.exe - Fehler in Anwendung` dialog with `unknown software exception`
+`0x80000003` (STATUS_BREAKPOINT). This matches the known Chromium problem where
+an elevated application starts the browser elevated; Brave/Chrome can abort in
+that context.
+
+- Added `_OpenExternalUrl($sUrl)` and `_RunInShellToken($sCommandLine,
+  $iCreationFlags = 0)`. The URL is opened with
+  `cmd /d /c start "" "<url>"`. When GenP is elevated, the command is started
+  through the desktop shell's token and `CreateProcessWithTokenW` (the AutoIt
+  `_RunNonElevated` pattern, with the STARTUPINFO size set and
+  `CREATE_NO_WINDOW`); otherwise the same command is started via `Run()`.
+  `ShellExecute` remains only as a fallback.
+- Replaced all four URL-opening sites (Wiki, Stoat, Source/issues and the
+  update-notice issue link). Added `ProcessConstants.au3` for
+  `$PROCESS_ALL_ACCESS`.
+- A diagnostic build logged the synthetic WM_COMMAND (`wm_command.log`) and the
+  URLs arriving in `_OpenExternalUrl()` (`url_called.log`), confirming the
+  handler and function wiring. Browser launches from AutoIt child processes in
+  the agent session did not open tabs (the same `cmd /c start` from PowerShell
+  did), so the final elevated browser launch still requires a normal
+  UAC-approved user test.
+- The user-facing test build that had been left on the second monitor was
+  relaunched with the normal environment (the earlier launch had stripped
+  TEMP/TMP/LOCALAPPDATA/APPDATA).
+- Final release rebuilt: 72,154,704 bytes, SHA-256
+  `e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241`.

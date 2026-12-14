@@ -36,6 +36,12 @@ Completed:
 - Fixed decorative card/header labels swallowing mouse clicks: the Downloads
   dropdowns and the three top-right header links are clickable; verified with a
   real-mouse regression test.
+- UI polish: header links are underlined with tooltips, and the one-time
+  "Before You Update" notice now uses the dark brand header, a white card and
+  modern buttons, centred on the main window.
+- Browser links now open through the normal desktop shell token when GenP runs
+  elevated, avoiding the Chromium/Brave `0x80000003` crash caused by launching
+  the browser from an administrator process.
 - Manifest parse test, hidden download start/cancel test, migration fixture
   test and UI combo/migration-button tests passed.
 
@@ -53,8 +59,8 @@ Not covered / remaining:
 
 - Release folder: `GenP-v4.2.2-UI/`
 - Release EXE: `GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe`
-  - size 72,153,168 bytes
-  - SHA-256 `e39a01d1146b911a8dfee7d41ac0a72576e307e632152fb20fb372185f1c308f`
+  - size 72,154,704 bytes
+  - SHA-256 `e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241`
   - x64, admin manifest, self-hash trailer valid
 - Release archive: `GenP-v4.2.2-UI.zip`
 - Buildable working tree: `work/GenP-v4.2.2-UI/`

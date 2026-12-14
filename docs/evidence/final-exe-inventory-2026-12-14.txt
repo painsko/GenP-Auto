@@ -1,4 +1,4 @@
-script.au3	2031140
+script.au3	2035164
 resources\mitmproxy\main.exe	18401223
 config.ini	56724
 resources\ccx-start-10.8.1.zip	23414588
@@ -19,4 +19,8 @@ script_contains__CC6111PatternKey=True
 script_contains__MigrateExecutePlan=True
 script_contains__DlStartFlow=True
 script_contains__UiFixStaticHitTesting=True
+script_contains__UiMakeStaticLabelsClickThrough=True
+script_contains__OpenExternalUrl=True
+script_contains__RunInShellToken=True
 script_contains_No duplicates=True
+script_contains_Update notice=True

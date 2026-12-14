@@ -22,6 +22,13 @@ files and press **Patch**.
 - Fixed click-through handling: decorative card/header labels no longer sit
   above controls in the hit-test order, so the Downloads dropdowns and the
   top-right Wiki, Stoat and Source/issues links are clickable.
+- Header links are now underlined and carry tooltips. The "Before You Update"
+  notice uses the same dark brand header, a clean white card and modern buttons,
+  is centred on the main window, and keeps only its issue-report link clickable.
+- External links are opened through the normal desktop shell context instead of
+  from GenP's elevated process. This avoids Chromium-based browsers such as
+  Brave crashing with `0x80000003` when a link is clicked from an
+  administrator session.
 - Log tab uses a monospace font and clearer Copy / Diagnostics buttons.
 
 ## Creative Cloud / app compatibility
@@ -123,6 +130,9 @@ backups.
   opened, changed After Effects to Media Encoder, and the version dropdown
   filled from the live manifest (27.0.1). Only the three header links retain
   click notification; decorative labels no longer intercept clicks.
+- UI polish was checked from the full-resource test build: the updated notice
+  renders without clipped text, its title/labels are transparent to mouse
+  input, and only the report-issues link keeps `SS_NOTIFY`.
 - Final EXE: PE x64, `requireAdministrator` manifest, file version 4.2.2.0,
   valid 80-byte `GENP_SELFHASH_01` trailer, embedded resources present.
 

@@ -34,7 +34,8 @@
 #include <MsgBoxConstants.au3>
 #include <Process.au3>
 #include <ProgressConstants.au3>
-#include <StaticConstants.au3>
+#include <ProcessConstants.au3>
+#include <StaticConstants.au3>  
 #include <String.au3>
 #include <TreeViewConstants.au3>
 #include <WindowsConstants.au3>
@@ -58,6 +59,7 @@ Global Const $g_cUiHeaderLink = 0xFDC593
 Global Const $g_cUiText = 0x271811
 Global Const $g_cUiTextMuted = 0x80726B
 Global Const $g_cUiAccent = 0xF6823B
+Global Const $g_cUiLink = 0xA6510F
 Global Const $g_cUiProgressBack = 0xF0E8E2
 Global Const $g_cUiError = 0x2828C6
 Global $idBtnOpenDownloader = -1, $idBtnOpenDownloadsFolder = -1
@@ -1586,10 +1588,10 @@ EndFunc
 ; AutoIt creates labels with SS_NOTIFY, and labels created before a control sit
 ; above it in Z-order. Decorative labels that cover a control therefore swallow
 ; its mouse clicks. Clear SS_NOTIFY on all decorative labels after the GUI is
-; built, then restore the deliberately clickable header links.
-Func _UiFixStaticHitTesting()
-	If Not IsHWnd($MyhGUI) Then Return
-	Local $aChildren = _WinAPI_EnumChildWindows($MyhGUI, False)
+; built, then restore it on the deliberately clickable labels.
+Func _UiMakeStaticLabelsClickThrough($hTargetGui, $aKeepNotify = 0)
+	If Not IsHWnd($hTargetGui) Then Return
+	Local $aChildren = _WinAPI_EnumChildWindows($hTargetGui, False)
 	If Not IsArray($aChildren) Then Return
 	For $i = 1 To $aChildren[0][0]
 		If $aChildren[$i][1] <> "Static" Then ContinueLoop
@@ -1600,14 +1602,20 @@ Func _UiFixStaticHitTesting()
 			_WinAPI_SetWindowLong($hChild, $GWL_STYLE, BitAND($iStyle, BitNOT($SS_NOTIFY)))
 		EndIf
 	Next
+	If IsArray($aKeepNotify) Then
+		For $i = 0 To UBound($aKeepNotify) - 1
+			Local $hLink = GUICtrlGetHandle($aKeepNotify[$i])
+			If Not IsHWnd($hLink) Then ContinueLoop
+			Local $iStyle = _WinAPI_GetWindowLong($hLink, $GWL_STYLE)
+			If @error Then ContinueLoop
+			_WinAPI_SetWindowLong($hLink, $GWL_STYLE, BitOR($iStyle, $SS_NOTIFY))
+		Next
+	EndIf
+EndFunc
+
+Func _UiFixStaticHitTesting()
 	Local $aClickable[3] = [$g_idHyperlinkMain, $g_idStoatLink, $g_idRepositoryLink]
-	For $i = 0 To UBound($aClickable) - 1
-		Local $hLink = GUICtrlGetHandle($aClickable[$i])
-		If Not IsHWnd($hLink) Then ContinueLoop
-		Local $iStyle = _WinAPI_GetWindowLong($hLink, $GWL_STYLE)
-		If @error Then ContinueLoop
-		_WinAPI_SetWindowLong($hLink, $GWL_STYLE, BitOR($iStyle, $SS_NOTIFY))
-	Next
+	_UiMakeStaticLabelsClickThrough($MyhGUI, $aClickable)
 EndFunc
 
 Func _UiStyleProgress($id, $iColor)
@@ -1697,6 +1705,59 @@ Func _OpenAdobeDownloadsFolder()
 	If FileExists($sDir) Then ShellExecute($sDir)
 EndFunc
 
+; Open a web link in the user's browser. The release EXE requests elevation via
+; #RequireAdmin. ShellExecute() from an elevated process starts the browser
+; elevated as well; Chromium browsers (Brave/Chrome) can fail with
+; STATUS_BREAKPOINT in that mode. Launch the URL through a short-lived
+; medium-integrity shell process instead, so the browser behaves as if the
+; link was clicked on the desktop.
+Func _OpenExternalUrl($sUrl)
+	If $sUrl = "" Then Return False
+	Local $sSafeUrl = StringReplace($sUrl, '"', '""')
+	Local $sCommand = '"' & @ComSpec & '" /d /c start "" "' & $sSafeUrl & '"'
+	If IsAdmin() Then
+		If _RunInShellToken($sCommand, $CREATE_NO_WINDOW) Then Return True
+	Else
+		If Run($sCommand, @ScriptDir, @SW_HIDE) Then Return True
+	EndIf
+	ShellExecute($sUrl)
+	Return True
+EndFunc
+
+; Run a command with the token of the desktop shell (normally the medium
+; integrity explorer.exe), not with GenP's elevated token.
+Func _RunInShellToken($sCommandLine, $iCreationFlags = 0)
+	Local $hShellWindow = _WinAPI_GetShellWindow()
+	Local $iShellPid = 0
+	If $hShellWindow Then _WinAPI_GetWindowThreadProcessId($hShellWindow, $iShellPid)
+	If Not $iShellPid Then $iShellPid = ProcessExists("explorer.exe")
+	If Not $iShellPid Then Return 0
+
+	Local $hShellProcess = _WinAPI_OpenProcess($PROCESS_ALL_ACCESS, 0, $iShellPid)
+	If Not $hShellProcess Then Return 0
+	Local $hShellToken = _Security__OpenProcessToken($hShellProcess, $TOKEN_ALL_ACCESS)
+	_WinAPI_CloseHandle($hShellProcess)
+	If Not $hShellToken Then Return 0
+
+	Local $hPrimaryToken = _Security__DuplicateTokenEx($hShellToken, $TOKEN_ALL_ACCESS, $SECURITYIMPERSONATION, $TOKENPRIMARY)
+	_WinAPI_CloseHandle($hShellToken)
+	If Not $hPrimaryToken Then Return 0
+
+	Local $tStartupInfo = DllStructCreate($tagSTARTUPINFO)
+	DllStructSetData($tStartupInfo, "Size", DllStructGetSize($tStartupInfo))
+	Local $tProcessInfo = DllStructCreate($tagPROCESS_INFORMATION)
+	Local $bCreated = _Security__CreateProcessWithToken($hPrimaryToken, 0, $sCommandLine, $iCreationFlags, @ScriptDir, $tStartupInfo, $tProcessInfo)
+	_WinAPI_CloseHandle($hPrimaryToken)
+
+	Local $iPid = 0
+	If $bCreated Then $iPid = DllStructGetData($tProcessInfo, "ProcessID")
+	Local $hProc = DllStructGetData($tProcessInfo, "hProcess")
+	Local $hThread = DllStructGetData($tProcessInfo, "hThread")
+	If $hProc Then _WinAPI_CloseHandle($hProc)
+	If $hThread Then _WinAPI_CloseHandle($hThread)
+	Return $iPid
+EndFunc
+
 Func MainGui()
 	Local Const $iWinW = 660
 	Local Const $iWinH = 720
@@ -1727,14 +1788,15 @@ Func MainGui()
 	_UiSetText($hUiSub, $g_cUiHeaderMuted, $g_cUiHeader, 9, 400)
 
 	$g_idHyperlinkMain = GUICtrlCreateLabel("Wiki && Guides", $iWinW - 186, 10, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
-	_UiSetText($g_idHyperlinkMain, $g_cUiHeaderLink, $g_cUiHeader, 9, 400)
+	_UiSetText($g_idHyperlinkMain, $g_cUiHeaderLink, $g_cUiHeader, 9, 400, 4)
+	GUICtrlSetTip($g_idHyperlinkMain, "Opens the GenP Wiki and guides in your browser.")
 	GUICtrlSetCursor($g_idHyperlinkMain, 0)
 	$g_idStoatLink = GUICtrlCreateLabel("Stoat updates", $iWinW - 186, 30, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
-	_UiSetText($g_idStoatLink, $g_cUiHeaderLink, $g_cUiHeader, 9, 400)
+	_UiSetText($g_idStoatLink, $g_cUiHeaderLink, $g_cUiHeader, 9, 400, 4)
 	GUICtrlSetTip($g_idStoatLink, $g_sStoatURL)
 	GUICtrlSetCursor($g_idStoatLink, 0)
 	$g_idRepositoryLink = GUICtrlCreateLabel("Source / issues", $iWinW - 186, 50, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
-	_UiSetText($g_idRepositoryLink, $g_cUiHeaderLink, $g_cUiHeader, 9, 400)
+	_UiSetText($g_idRepositoryLink, $g_cUiHeaderLink, $g_cUiHeader, 9, 400, 4)
 	GUICtrlSetTip($g_idRepositoryLink, "Includes tested fixes. Click to report issues with this unofficial version.")
 	GUICtrlSetCursor($g_idRepositoryLink, 0)
 	Local $hUiHeaderLine = GUICtrlCreateLabel("", 0, $iHeaderH - 2, $iWinW, 2)
@@ -3343,28 +3405,57 @@ Func _ShowUpdateNoticeIfNeeded()
 			"it just means Adobe changed the rules again. Check the" & @CRLF & _
 			"Wiki to see exactly what's affected."
 
-	Local $hNotice = GUICreate("Before You Update", 490, 330, -1, -1, 0x00C00000, $WS_EX_TOPMOST, $MyhGUI)
-	Local $idLbl = GUICtrlCreateLabel($sMsg, 20, 16, 450, 172, $SS_CENTER)
-	GUICtrlSetFont($idLbl, 9, 400, 0, "Segoe UI")
+	Local $iNoticeW = 520, $iNoticeH = 450
+	Local $aMainPos = WinGetPos($MyhGUI)
+	Local $iNoticeX = -1, $iNoticeY = -1
+	If IsArray($aMainPos) Then
+		$iNoticeX = $aMainPos[0] + Int(($aMainPos[2] - $iNoticeW) / 2)
+		$iNoticeY = $aMainPos[1] + Int(($aMainPos[3] - $iNoticeH) / 2)
+	EndIf
+	Local $hNotice = GUICreate($g_AppWndTitle & " - Update notice", $iNoticeW, $iNoticeH, $iNoticeX, $iNoticeY, BitOR($WS_CAPTION, $WS_SYSMENU), $WS_EX_TOPMOST, $MyhGUI)
+	GUISetBkColor($g_cUiBackground, $hNotice)
+	_UiApplyWindowChrome($hNotice)
+
+	Local $hNoticeBand = GUICtrlCreateLabel("", 0, 0, $iNoticeW, 70)
+	GUICtrlSetBkColor($hNoticeBand, $g_cUiHeader)
+	Local $hNoticeLogo = GUICtrlCreateLabel("G", 20, 11, 48, 48, BitOR($SS_CENTER, $SS_CENTERIMAGE))
+	GUICtrlSetBkColor($hNoticeLogo, $g_cUiAccent)
+	GUICtrlSetFont($hNoticeLogo, 24, 700, 0, "Segoe UI")
+	GUICtrlSetColor($hNoticeLogo, 0xFFFFFF)
+	Local $hNoticeTitle = GUICtrlCreateLabel("GenP", 78, 4, 110, 36)
+	_UiSetText($hNoticeTitle, 0xFFFFFF, $g_cUiHeader, 20, 700)
+	Local $hNoticeVersion = GUICtrlCreateLabel("v" & $g_Version, 170, 17, 100, 20)
+	_UiSetText($hNoticeVersion, $g_cUiAccent, $g_cUiHeader, 10, 700)
+	Local $hNoticeSub = GUICtrlCreateLabel("Adobe Creative Cloud patcher", 80, 42, 330, 18)
+	_UiSetText($hNoticeSub, $g_cUiHeaderMuted, $g_cUiHeader, 9, 400)
+	Local $hNoticeLine = GUICtrlCreateLabel("", 0, 68, $iNoticeW, 2)
+	GUICtrlSetBkColor($hNoticeLine, $g_cUiAccent)
+
+	_UiCardBase(20, 82, 480, 306)
+	_UiCardTitle("Before You Update", 36, 94, 448)
+	Local $idLbl = GUICtrlCreateLabel($sMsg, 36, 124, 448, 176, $SS_CENTER)
+	_UiSetText($idLbl, $g_cUiText, $g_cUiCard, 9, 400)
 	Local $idUnofficial = GUICtrlCreateLabel("This is an unofficial, community-maintained version." & @CRLF & _
-			"It includes tested fixes; compatibility depends on the application version.", 20, 194, 450, 38, $SS_CENTER)
-	GUICtrlSetFont($idUnofficial, 9, 400, 0, "Segoe UI")
-	Local $idRepository = GUICtrlCreateLabel("Report issues with this unofficial version", 20, 240, 450, 22, BitOR($SS_CENTER, $SS_NOTIFY))
-	GUICtrlSetFont(-1, 9, 400, 0, "Segoe UI")
-	GUICtrlSetColor(-1, 0x0066CC)
-	GUICtrlSetCursor(-1, 0)
-	Local $idOk = GUICtrlCreateButton("OK", 108, 282, 94, 32)
-	GUICtrlSetFont($idOk, 10, 700)
-	Local $idHide = GUICtrlCreateButton("Don't show again", 226, 282, 156, 32)
-	GUICtrlSetFont($idHide, 10, 700)
+			"It includes tested fixes; compatibility depends on the application version.", 36, 306, 448, 38, $SS_CENTER)
+	_UiSetText($idUnofficial, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	Local $idRepository = GUICtrlCreateLabel("Report issues with this unofficial version", 36, 350, 448, 22, BitOR($SS_CENTER, $SS_NOTIFY))
+	_UiSetText($idRepository, $g_cUiLink, $g_cUiCard, 9, 400, 4)
+	GUICtrlSetCursor($idRepository, 0)
+
+	Local $idOk = _UiButton("OK", 130, 404, 96, 36, 600)
+	Local $idHide = _UiButton("Don't show again", 236, 404, 156, 36, 400)
+	Local $aNoticeClickable[1] = [$idRepository]
+	_UiMakeStaticLabelsClickThrough($hNotice, $aNoticeClickable)
 
 	GUISetState(@SW_DISABLE, $MyhGUI)
 	GUISetState(@SW_SHOW, $hNotice)
+	WinActivate($hNotice)
+	GUICtrlSetState($idOk, $GUI_FOCUS)
 
 	While 1
 		Switch GUIGetMsg()
 			Case $idRepository
-				ShellExecute($g_sRepositoryURL)
+				_OpenExternalUrl($g_sRepositoryURL)
 			Case $idHide
 				IniWrite($sINIPath, "Options", "HideUpdateNotice", "1")
 				ExitLoop
@@ -8821,11 +8912,11 @@ Func hL_WM_COMMAND($hWnd, $iMsg, $wParam, $lParam)
 
 	If $iCode = $STN_CLICKED Then
 		If $iIDFrom = $g_idStoatLink Then
-			ShellExecute($g_sStoatURL)
+			_OpenExternalUrl($g_sStoatURL)
 			Return $GUI_RUNDEFMSG
 		EndIf
 		If $iIDFrom = $g_idRepositoryLink Then
-			ShellExecute($g_sRepositoryURL)
+			_OpenExternalUrl($g_sRepositoryURL)
 			Return $GUI_RUNDEFMSG
 		EndIf
 		If $iIDFrom = $g_idHyperlinkMain Or $iIDFrom = $g_idHyperlinkLog Or $iIDFrom = $g_idHyperlinkOptions _
@@ -8834,7 +8925,7 @@ Func hL_WM_COMMAND($hWnd, $iMsg, $wParam, $lParam)
 				Or $iIDFrom = $g_idHyperlinkAGS Or $iIDFrom = $g_idHyperlinkProxy Then
 			Local $sUrl = Deloader($g_aSignature)
 			If TimerDiff($g_iHyperlinkClickTime) > 500 Then
-				ShellExecute($sUrl)
+				_OpenExternalUrl($sUrl)
 				$g_iHyperlinkClickTime = TimerInit()
 			EndIf
 			Return $GUI_RUNDEFMSG

@@ -67,7 +67,7 @@ Key results:
 File: `GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe`.
 Saved summary: `docs/evidence/final-exe-check.txt`.
 
-- Size: 72,153,168 bytes
+- Size: 72,154,704 bytes
 - PE machine: 0x8664 (x64)
 - Manifest: `requireAdministrator` present, `asInvoker` absent
 - Self-hash trailer:
@@ -75,7 +75,7 @@ Saved summary: `docs/evidence/final-exe-check.txt`.
   - SHA-256 of the first `size-80` bytes matches the stored 64-byte uppercase
     hex string (`selfhash_ok=True`)
 - File SHA-256:
-  `e39a01d1146b911a8dfee7d41ac0a72576e307e632152fb20fb372185f1c308f`
+  `e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241`
 - File version metadata (from `GenP-v4.2.2-UI.exe` VersionInfo):
   - FileDescription: GenP - Adobe Creative Cloud patcher
   - FileVersion: 4.2.2.0
@@ -87,19 +87,21 @@ Saved summary: `docs/evidence/final-exe-check.txt`.
 Release folder checksums (`GenP-v4.2.2-UI/SHA256SUMS.txt`):
 
 ```
-e39a01d1146b911a8dfee7d41ac0a72576e307e632152fb20fb372185f1c308f  GenP-v4.2.2-UI.exe
+e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241  GenP-v4.2.2-UI.exe
 1b5563b0a8bc881e67b1b4d88d34f0519df48672c298308caf31f2312baafa22  config.ini
 1532311559d17cf7ecc0be72fb47ec7d0ea086c414e2280566e0803133fd1d50  Skull.ico
-ab6d109d86cff732e9a25c5a8c84baac712c5a1d05580f0e11b1f5b6daa07fa2  README.md
+3de5d7d141e5ff6b31dbece1c109b9acbd2d75e284e93fea41771ace45212090  README.md
 ```
 
 AutoIt-Ripper inventory of embedded payloads (13 items; output in
 `docs/evidence/final-exe-inventory-2026-12-14.txt`):
 
-- `script.au3` (2,031,140 bytes) - verified to contain the new UI strings
+- `script.au3` (2,035,164 bytes) - verified to contain the new UI strings
   (e.g. "Installed Adobe apps and files", "Download and install Adobe apps",
   "Migrate plugins", `_ManifestFetchToTsv`, `_CC6111PatternKey`,
-  `_UiFixStaticHitTesting` and the "No duplicates" migration hint).
+  `_UiFixStaticHitTesting`, `_UiMakeStaticLabelsClickThrough`,
+  `_OpenExternalUrl`, `_RunInShellToken`, "Update notice" and the
+  "No duplicates" migration hint).
 - `config.ini` (56,724 bytes)
 - `resources\mitmproxy\main.exe` (18,401,223)
 - `resources\ccx-start-10.8.1.zip` (23,414,588)
@@ -152,10 +154,32 @@ test. The working source and the full-test build do use real FileInstall calls
   changed to Media Encoder, and the version dropdown filled from the manifest
   (`27.0.1`). Output:
   `docs/evidence/ui-clickthrough-test-2026-12-14.txt`.
+- UI polish follow-up (2026-12-14): header links are underlined and the Wiki
+  link has a tooltip. The "Before You Update" notice was rebuilt with the dark
+  brand band, a white card, modern buttons and centring over the main window.
+  Runtime hit-test check on the new notice: only its report-issues label keeps
+  `SS_NOTIFY`; the overlapping card label returns `HTTRANSPARENT` while the
+  link returns `HTCLIENT`. Output: `docs/evidence/ui-polish-2026-12-14.txt`.
+- Browser link fix (2026-12-14): The user reported that clicking a link in
+  GenP triggered a `brave.exe` crash with `0x80000003` (STATUS_BREAKPOINT).
+  This is the documented Chromium problem when an elevated application starts
+  its browser. `_OpenExternalUrl()` now runs `cmd /d /c start "" "<url>"` via a
+  medium-integrity helper (desktop-shell token via
+  `_RunInShellToken()`/`CreateProcessWithTokenW`) when GenP is elevated; the
+  non-elevated test path runs the same command via `Run()`. All four external
+  link sites (Wiki, Stoat, Source/issues, update-notice issue link) use it.
+  The link handler and URL function were exercised with a diagnostic build;
+  the browser launch from an AutoIt child process under the agent did not open
+  a tab, so the real release's elevated browser path needs a user-run test.
+  Output: `docs/evidence/browser-link-fix-2026-12-14.txt`.
 - The Migrate plugins && presets button was exercised on the real machine
   (After Effects 2026 only): it showed the expected informational message
   "No app with both an older and a newer installed version was found." and made
   no changes.
+- Re-check on the final source after the browser-link fix: Au3Check exit 0,
+  `verify_source_config.py` PASS, `verify_cc6111.py` PASS,
+  `test_manifest_parse.py` PASS, `test_migration_fixture.py` PASS and
+  `check_doc_links.py` PASS.
 
 ## 6. Downloader checks
 
@@ -204,8 +228,8 @@ test. The working source and the full-test build do use real FileInstall calls
 ## 7. Build/reproducibility checks
 
 - Final build via `analysis\build_compile.ps1` with `-WithMetadata`:
-  - compiler exit 0, elapsed 22.3 s,
-  - compiled size 72,153,088 bytes before trailer, 72,153,168 after trailer,
+  - compiler exit 0, elapsed 31.7 s,
+  - compiled size 72,154,624 bytes before trailer, 72,154,704 after trailer,
   - appended self-hash value equals previous SHA-256,
   - final SHA-256 as above.
 - Release zip recreated with Python `zipfile` and tested with `testzip()`
@@ -232,6 +256,9 @@ test. The working source and the full-test build do use real FileInstall calls
 - 2027 app patch profiles were not tested against downloaded 2027 binaries.
 - The release is unsigned; Defender/SmartScreen behaviour in a normal user
   session was not assessed end-to-end.
+- The elevated browser-link helper (`_RunInShellToken`) was not executed from
+  an elevated GenP session in this environment; launching the browser through
+  the desktop-shell token still needs a normal UAC-approved release run.
 
 ## Reproduce the checks (minimal)
 
@@ -246,8 +273,10 @@ python analysis\test_ui_clickthrough.py
 python -c "import hashlib,struct;b=open(r'GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
 ```
 
-Expected final line: `72153168 0x8664 True True`. The manifest and migration
+Expected final line: `72154704 0x8664 True True`. The manifest and migration
 tests need the ignored test build at `work/GenP-clitest/`; rebuild it with
 `python analysis\make_clitest.py` and `analysis\build_compile.ps1`. The
-click-through test also needs a visible interactive desktop (it performs real
-mouse clicks and terminates the test build afterwards).
+click-through test also needs a visible interactive desktop where the test
+window can take the foreground (it performs real mouse clicks and terminates
+the test build afterwards). A full-screen foreground game holding mouse capture
+makes that test fail because the clicks go to the game, not to GenP.

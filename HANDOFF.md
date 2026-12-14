@@ -41,10 +41,18 @@ Done and verified:
   Downloads App dropdown, switched After Effects to Media Encoder and loaded
   versions from the live manifest. Evidence:
   `docs/evidence/ui-clickthrough-test-2026-12-14.txt`.
+- UI polish: the top-right links are underlined and have tooltips (Wiki now has
+  one too). The "Before You Update" notice was rebuilt with the dark brand
+  header, a white card, modern buttons and centring over the main window; only
+  its report-issues link keeps click notification.
+- Web links now go through a de-elevated helper: when GenP runs elevated,
+  `_OpenExternalUrl()` starts a medium-integrity `cmd /c start` through the
+  desktop shell's token, avoiding the Chromium/Brave elevation crash
+  (`0x80000003`). The non-elevated test path uses the same command via `Run`.
 - Final x64 release EXE built, packaged and verified:
   - `GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe`
-  - size 72,153,168 bytes
-  - SHA-256 `e39a01d1146b911a8dfee7d41ac0a72576e307e632152fb20fb372185f1c308f`
+  - size 72,154,704 bytes
+  - SHA-256 `e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241`
   - x64, admin manifest, self-hash trailer valid
   - release config 56,724 bytes, counts 84/86/241/11, final EXE embedded script
     contains the new UI and helper functions.
@@ -124,6 +132,11 @@ Done and verified:
   `GUICtrlGetHandle($MyhGUI)` (the latter returns 0 for a GUI handle).
   `WindowFromPoint` returning the tab control is misleading: the tab control
   returns `HTTRANSPARENT`, so the effective blocker was the card label.
+- Browser link launches from AutoIt child processes inside the agent session
+  silently did not open a tab in this round (`ShellExecute` and `Run` of
+  `cmd /c start` both), while the same `cmd /c start` from PowerShell did.
+  Treat browser-link validation as a user-session test; the release's
+  elevated-token link path also needs a normal UAC-approved launch.
 - Test build `work/GenP-clitest` automatically opens the Downloads tab and has
   hidden CLI modes. The `capture_tabs.ps1` UIAutomation tab lookup did not see
   the AutoIt tabs; use the test-build Adlib + `PrintWindow` capture, or rely on
@@ -177,8 +190,8 @@ python analysis\test_ui_clickthrough.py
 After rebuilding the final EXE: copy EXE/config/icon into `GenP-v4.2.2-UI/`,
 refresh `SHA256SUMS.txt`, update release README/docs, and rebuild
 `GenP-v4.2.2-UI.zip` (currently built with Python `zipfile`, root-level entries).
-The release `screenshots/downloads.png` was captured from the test build with
-Photoshop 28.0.1 loaded.
+The release `screenshots/downloads.png` was recaptured from the polished test
+build with the new header-link styling.
 
 Useful verification outputs are in `docs/evidence/`:
 `source-config-check.txt`, `au3check.txt`, `pattern-matrix-2026-12-14.txt`,
@@ -187,6 +200,8 @@ Useful verification outputs are in `docs/evidence/`:
 `manifest-parse-test-2026-12-14.txt`,
 `migration-fixture-test-2026-12-14.txt`,
 `ui-clickthrough-test-2026-12-14.txt`,
+`ui-polish-2026-12-14.txt`,
+`browser-link-fix-2026-12-14.txt`,
 `final-exe-check.txt`, `final-exe-inventory-2026-12-14.txt`.
 
 ## Documentation map

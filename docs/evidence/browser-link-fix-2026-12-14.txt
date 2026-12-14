@@ -1,0 +1,32 @@
+Browser link fix check (2026-12-14 follow-up)
+
+Reported symptom:
+  Clicking the header links in the elevated GenP build produced a Windows
+  dialog "brave.exe - Fehler in Anwendung" with exception 0x80000003
+  (STATUS_BREAKPOINT). This matches the Chromium problem where an elevated
+  application starts its browser elevated.
+
+Source check:
+  Au3Check -q GenP-v4.2.2.au3: exit code 0 (no output)
+  New helpers: _OpenExternalUrl(), _RunInShellToken()
+  Include added: ProcessConstants.au3
+  URL call sites replaced: Wiki, Stoat, Source/issues, update-notice issue link
+
+Diagnostic build under the agent:
+  Synthetic WM_COMMAND notifications for Stoat and Wiki produced:
+    wm_command.log: 9:0
+                    8:0
+    url_called.log: https://stt.gg/gDD68vxn
+                    https://wiki.dbzer0.com/genp-guides/
+  This confirms that the header-link handlers run and _OpenExternalUrl()
+  receives the expected URLs.
+
+  Browser launches from AutoIt child processes in this agent session did not
+  open a tab (both ShellExecute and Run of cmd /c start). The same
+  "cmd.exe /d /c start \"\" \"https://example.com/\"" executed from PowerShell
+  did open a Brave tab and produced a history entry at 2026-12-14T21:29:18 UTC.
+
+Not exercised here:
+  _RunInShellToken() uses CreateProcessWithTokenW with the desktop shell token.
+  That path needs an elevated launch of GenP (UAC); the agent session cannot
+  approve UAC. The final check is a normal user-run link test in the release.
