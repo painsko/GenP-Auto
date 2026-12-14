@@ -35,6 +35,7 @@ SHA-256 of `GenP-Auto.exe`:
 
 ## Notes
 
+- This project is provided for educational and research purposes only.
 - A real After Effects 27.0.1 download (~4.66 GiB) completed with the embedded
   OVD. The silent install, migration and auto-patch sequence was fixed
   afterwards; confirm the full end-to-end run on the target machine or a clean

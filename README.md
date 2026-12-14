@@ -4,7 +4,8 @@ GenP-Auto is a Windows community build of GenP with a redesigned interface and
 one automated Adobe workflow: **download, install, migrate plugins and presets,
 then patch the new app**. Classic manual patching still works the same way.
 
-> Unofficial community project - not affiliated with Adobe.
+> **For educational and research purposes only.**
+> This is an unofficial community project and is not affiliated with Adobe.
 > Use it at your own risk and only with software you are allowed to modify.
 
 ## Download
