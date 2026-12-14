@@ -84,13 +84,13 @@ Saved summary: `docs/evidence/final-exe-check.txt`.
   - CompanyName: GenP-Auto
   - LegalCopyright: GenP-Auto 2026 (community)
 
-Release folder checksums (`GenP-Auto/SHA256SUMS.txt`):
+Release file checksums (the release now ships only the three runtime files;
+these values were previously listed in `GenP-Auto/SHA256SUMS.txt`):
 
 ```
 b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f  GenP-Auto.exe
 1d20465919431f3bf9221506a4b7dd9167e6c01ad52d937108bdcb828f4e1bc4  config.ini
 1532311559d17cf7ecc0be72fb47ec7d0ea086c414e2280566e0803133fd1d50  Skull.ico
-7b233cddad68f616a55bc2329e71fbbfe548b01735ad7c73a41d6ce3e5ad4778  README.md
 ```
 
 AutoIt-Ripper inventory of embedded payloads (13 items; output in
@@ -234,7 +234,8 @@ test. The working source and the full-test build do use real FileInstall calls
   - final SHA-256 as above.
 - Release zip recreated with Python `zipfile` and tested with `testzip()`
   (`testzip()` returned None). Contents: EXE, config, icon, README, checksums,
-  four screenshots.
+  four screenshots. (Later slimmed in the repo cleanup to the three runtime
+  files only: EXE, config, icon.)
 - Original root `GenP-v4.2.1.exe`, `config.ini`, `patch_states.ini` were not
   modified by the UI/build work.
 
@@ -284,7 +285,8 @@ test. The working source and the full-test build do use real FileInstall calls
 - Final EXE: 72,163,408 bytes, x64, admin manifest, self-hash trailer valid,
   SHA-256 `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`,
   metadata company/product `GenP-Auto`, version 4.2.2.0.
-- Release zip `GenP-Auto-v4.2.2.zip`: 9 root-level entries, `testzip() = None`.
+- Release zip `GenP-Auto-v4.2.2.zip` (after cleanup): 3 root-level entries
+  (`GenP-Auto.exe`, `config.ini`, `Skull.ico`), `testzip() = None`.
 
 ## Reproduce the checks (minimal)
 

@@ -95,8 +95,9 @@ de-elevated browser-link helper) was 72,154,704 bytes with SHA-256
 ```
 
 Update those strings/version when changing the release version. The script's
-defaults point to the old baseline directory/name, so always pass
-`-SourceDir`/`-SourceFile`/`-OutFile`.
+defaults point to the maintained source (`work/GenP-v4.2.2-UI`,
+`GenP-v4.2.2.au3`, `GenP-Auto.exe`), but always pass
+`-SourceDir`/`-SourceFile`/`-OutFile` explicitly in scripts.
 
 ## Self-hash trailer
 
@@ -143,15 +144,15 @@ count mismatch by itself, so run the verifier manually.
 ## Release packaging checklist
 
 1. Copy the built `GenP-Auto.exe` from `work/GenP-v4.2.2-UI/` to `GenP-Auto/`.
-2. Copy `config.ini` and `Skull.ico`.
-3. Update `GenP-Auto/README.md`.
-4. Recompute `SHA256SUMS.txt`:
-   `GenP-Auto.exe`, `config.ini`, `Skull.ico`, `README.md` and the screenshots.
-5. Rebuild `GenP-Auto-v4.2.2.zip` with `python analysis\package_release.py`
-   (root-level entries, skips `Adobe Downloads`, validates with `testzip()`).
-6. Confirm original root files (`GenP-v4.2.1.exe`, `config.ini`,
+2. Keep `config.ini` and `Skull.ico` in `GenP-Auto/`. The release folder holds
+   only these three runtime files; docs, checksums and screenshots stay in the
+   repository (`docs/`, `work/screenshots/`).
+3. Rebuild `GenP-Auto-v4.2.2.zip` with `python analysis\package_release.py`
+   (packages only `GenP-Auto.exe`, `config.ini`, `Skull.ico`; validates with
+   `testzip()`).
+4. Confirm original root files (`GenP-v4.2.1.exe`, `config.ini`,
    `patch_states.ini`) were not modified.
-7. Update `docs/VERIFICATION.md` and the handoff.
+5. Update `docs/VERIFICATION.md` and the handoff.
 
 ## Preview / test build workflow
 
@@ -259,7 +260,7 @@ ended up calling Aut2Exe with output `.exe` and an empty `.tok` path). Direct
 still present but are ignored by the direct build. Au3Stripper was not used for
 the release; the resulting size overhead is small (~a few hundred KB).
 The root empty `.a3x`, `.exe`, `.tok` files are leftovers from those failed
-attempts.
+attempts (already removed during the repo cleanup).
 
 ### 4. `config.ini` must not have a UTF-8 BOM
 
@@ -319,7 +320,7 @@ repeated extraction.
 - `$g_aExpectedCounts` must match the config sections.
 - The app warns/prompts if `patch_states.ini` is from an older version
   (`_CheckPatchStatesVersion`).
-- Update `build_compile.ps1` metadata, release README, checksums and docs.
+- Update `build_compile.ps1` metadata and docs.
 - Source/README in `GenP-Auto` still says 4.2.2 on purpose.
 
 ## Release build status

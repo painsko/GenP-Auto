@@ -36,6 +36,15 @@ Adobe Downloads/
 GenP-Auto/Adobe Downloads/
 work/GenP-v4.2.2-UI/Adobe Downloads/
 
+# Local release and build binaries (published through GitHub Releases, not tracked)
+/GenP-*.exe
+/GenP-Auto-*.zip
+/GenP-Auto/*.exe
+/work/GenP-v4.2.2-UI/*.exe
+
+# Local Windows permission repair records
+.acl-repair/
+
 # Python caches
 __pycache__/
 *.pyc

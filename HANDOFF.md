@@ -17,6 +17,9 @@ Done and verified:
   - EXE `GenP-Auto/GenP-Auto.exe` (72,163,408 bytes, SHA-256
     `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`)
   - archive `GenP-Auto-v4.2.2.zip`
+  - the release folder and archive now contain only the runtime files
+    (`GenP-Auto.exe`, `config.ini`, `Skull.ico`); docs, checksums and
+    screenshots stay in the repository
   - source tree and source files still use the historical
     `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3` and `GenP-adobeApps.au3` names.
 - The release EXE metadata is `GenP-Auto`; the window title, splash, credits and
@@ -50,8 +53,11 @@ Done and verified:
   and the notice polish from the previous session are retained.
 - Test build `work/GenP-clitest` is ignored by git; rebuild it after source
   changes with `analysis/make_clitest.py` + `analysis/build_compile.ps1`.
-- Release zip rebuilt from root-level entries and validated with
-  `zipfile.testzip()` (`None`, 9 entries).
+- **Repo cleanup:** disposable test/scratch trees under `work/` were removed
+  (recreate them with the scripts under `analysis/`); large binaries
+  (`GenP-Auto-v4.2.2.zip`, `GenP-Auto/GenP-Auto.exe`, `GenP-v4.2.1.exe`) are
+  untracked and git-ignored. The release zip was rebuilt with only the three
+  runtime files and validated with `zipfile.testzip()` (`None`, 3 entries).
 
 ## What remains (not verified / possible next work)
 
@@ -175,9 +181,9 @@ python analysis\test_migration_extra.py
 #   GenP-clitest.exe -dlfindws <stage> AEFT 27.0.1 ws.txt
 ```
 
-After rebuilding the final EXE: copy EXE/config/icon into `GenP-Auto/`,
-refresh `SHA256SUMS.txt`, update release README/docs, and rebuild
-`GenP-Auto-v4.2.2.zip` with `python analysis\package_release.py`.
+After rebuilding the final EXE: copy EXE to `GenP-Auto/` (keep `config.ini` and
+`Skull.ico` there), update docs, and rebuild `GenP-Auto-v4.2.2.zip` with
+`python analysis\package_release.py` (packages only the three runtime files).
 
 Useful verification outputs are in `docs/evidence/` (older commands from the
 previous session remain there).

@@ -14,7 +14,8 @@ plugin/preset migration and automatic patching of newly installed apps.
 
 - [HANDOFF.md](HANDOFF.md) - current state, remaining work, constraints learned the hard way.
 - [docs/README.md](docs/README.md) - documentation map.
-- [GenP-Auto/](GenP-Auto/) - release folder: EXE, config, icon, checksums, screenshots, README.
+- [GenP-Auto/](GenP-Auto/) - release folder with only what is needed to run the
+  tool: EXE, config, icon (docs, checksums and screenshots stay in the repo).
 - [GenP-Auto-v4.2.2.zip](GenP-Auto-v4.2.2.zip) - the same release as an archive.
 - [work/GenP-v4.2.2-UI/](work/GenP-v4.2.2-UI/) - the buildable source
   (`GenP-v4.2.2.au3` + included `GenP-adobeApps.au3`), resources and build output.
@@ -56,9 +57,12 @@ Completed:
   - size 72,163,408 bytes
   - SHA-256 `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`
   - x64, admin manifest, self-hash trailer valid
-  - release config, icon, README, checksums and screenshots packaged
-- Release zip `GenP-Auto-v4.2.2.zip` rebuilt and validated with
-  `zipfile.testzip()`.
+  - release config and icon packaged; docs, checksums and screenshots stay in
+    the repository
+- Release zip `GenP-Auto-v4.2.2.zip` contains only the runtime files
+  (`GenP-Auto.exe`, `config.ini`, `Skull.ico`) and validates with
+  `zipfile.testzip()`. Documentation, checksums and screenshots stay in the
+  repository (`docs/`, `work/screenshots/`).
 
 Not covered / remaining:
 
@@ -77,12 +81,12 @@ Not covered / remaining:
 
 ## Deliverables
 
-- Release folder: `GenP-Auto/`
+- Release folder: `GenP-Auto/` (runtime files only: EXE, config, icon)
 - Release EXE: `GenP-Auto/GenP-Auto.exe`
   - size 72,163,408 bytes
   - SHA-256 `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`
   - x64, admin manifest, self-hash trailer valid
-- Release archive: `GenP-Auto-v4.2.2.zip`
+- Release archive: `GenP-Auto-v4.2.2.zip` (same three runtime files)
 - Buildable working tree: `work/GenP-v4.2.2-UI/`
 - Docs: `docs/`, `HANDOFF.md`, this file.
 
@@ -94,6 +98,10 @@ These were present before the agent work and were left untouched:
 - `config.ini`
 - `patch_states.ini`
 
+They are local-only: large binaries (this EXE, the release EXE and the release
+ZIP) are untracked and git-ignored; the release binaries are published as
+GitHub Release assets.
+
 The old root `config.ini` is a 4.2.1 config; the release carries its own 4.2.2
 `config.ini`. Do not mix the old `patch_states.ini` into the new tool folder
 without accepting the upgrade prompt.
@@ -104,6 +112,8 @@ without accepting the upgrade prompt.
   extracted packages, third-party references, the AutoIt toolchain, scratch
   test builds and Adobe installer downloads are ignored via `.gitignore`; see
   [docs/WORKSPACE_MAP.md](docs/WORKSPACE_MAP.md).
+- Scratch/test builds under `work/` were removed; the scripts under `analysis/`
+  recreate them. The release folder and root binaries are untracked.
 - Large research downloads live under `analysis/_downloads/`, extracted
   reference repositories under `analysis/reference/`, and scratch/test builds
   under `work/` (all ignored except the buildable release source tree).

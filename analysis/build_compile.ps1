@@ -1,7 +1,7 @@
 param(
-    [string]$SourceDir = 'F:\Projekte\Apps\AfterEffectsTry\work\baseline\GenP',
-    [string]$SourceFile = 'GenP-v4.2.1.au3',
-    [string]$OutFile = 'GenP-baseline.exe',
+    [string]$SourceDir = 'F:\Projekte\Apps\AfterEffectsTry\work\GenP-v4.2.2-UI',
+    [string]$SourceFile = 'GenP-v4.2.2.au3',
+    [string]$OutFile = 'GenP-Auto.exe',
     [string]$ExtraArgs = '',
     [switch]$WithMetadata
 )

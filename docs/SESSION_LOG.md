@@ -336,3 +336,9 @@ that context.
 - Final EXE rebuilt: 72,163,408 bytes, SHA-256
   `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`; release
   zip rebuilt and validated with `testzip()`.
+- Repo cleanup: removed all disposable test/scratch trees under `work/`
+  (recreated by the `analysis/` scripts), untracked and git-ignored the large
+  binaries (root `GenP-v4.2.1.exe`, `GenP-Auto-v4.2.2.zip`,
+  `GenP-Auto/GenP-Auto.exe`, build outputs in `work/`), and slimmed the release
+  folder/archive to the three runtime files (`GenP-Auto.exe`, `config.ini`,
+  `Skull.ico`). Docs, checksums and screenshots stay in the repository.

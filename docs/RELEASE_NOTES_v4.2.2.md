@@ -26,7 +26,8 @@ download, install, migrate and patch workflow.
 
 ## Assets
 
-- `GenP-Auto-v4.2.2.zip` - full release folder as a root-level archive.
+- `GenP-Auto-v4.2.2.zip` - runtime files as a root-level archive
+  (`GenP-Auto.exe`, `config.ini`, `Skull.ico`).
 - `GenP-Auto.exe` - the release executable (`GenP-Auto/GenP-Auto.exe`).
 
 SHA-256 of `GenP-Auto.exe`:

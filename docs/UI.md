@@ -1,7 +1,8 @@
 # UI redesign notes
 
 The UI work is in `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3`; the release folder
-`GenP-Auto/` contains the built EXE and screenshots.
+`GenP-Auto/` contains only the built EXE, `config.ini` and `Skull.ico`.
+The screenshots are kept in `work/screenshots/`.
 The downloader, installer and migration code lives in
 `work/GenP-v4.2.2-UI/GenP-adobeApps.au3`, included by the main source.
 
@@ -120,7 +121,8 @@ screenshots.
 
 ## Screenshots
 
-Source files: `work/screenshots/` and release `GenP-Auto/screenshots/`.
+Source files: `work/screenshots/` (the release folder no longer ships
+screenshots).
 
 - `main.png` - main tab after the splash.
 - `splash.png` - new 1.5 s splash.
@@ -132,7 +134,7 @@ Source files: `work/screenshots/` and release `GenP-Auto/screenshots/`.
   `hosts.png`, `proxy.png`, `firewall.png`, `ags.png`, `log.png`.
 
 The main splash screenshot shows the new dark splash with the orange G tile,
-progress bar and credits. The release folder includes four key screenshots.
+progress bar and credits.
 
 ## Preview / test workflow
 
@@ -294,5 +296,4 @@ launch still requires a normal user-run release test.
   the installer-set IPFS gateway was unreachable on the test network.
 - The inner `GenP v4.2.2` list info screen still uses the old centered list-view
   text; it is functional but not part of the header redesign.
-- The release README mentions "UI preview covered all nine tabs"; this was done
-  with the preview harness.
+- The UI preview covered all nine tabs; this was done with the preview harness.

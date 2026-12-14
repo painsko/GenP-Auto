@@ -2,8 +2,8 @@
 
 Last checked: 2026-12-14.
 
-Approximate size at that time: `analysis` 1.9 GB, `work` 577 MB, `upstream`
-213 MB, `GenP-Auto` 69 MB, `tools` 53 MB, release zip 72 MB.
+Approximate size at that time: `analysis` 1.9 GB, `work` 69 MB, `upstream`
+213 MB, `GenP-Auto` 69 MB, `tools` 53 MB, release zip 68 MB.
 
 ## Root
 
@@ -12,33 +12,36 @@ Approximate size at that time: `analysis` 1.9 GB, `work` 577 MB, `upstream`
 | `README.md` | Workspace entry point and current status. |
 | `HANDOFF.md` | Next-session handoff. |
 | `docs/` | Full documentation and generated evidence. |
-| `GenP-Auto/` | Final release folder (EXE, `config.ini`, icon, README, checksums, screenshots). |
-| `GenP-Auto-v4.2.2.zip` | Release folder archived. |
+| `GenP-Auto/` | Final release folder - runtime files only (EXE, `config.ini`, icon). |
+| `GenP-Auto-v4.2.2.zip` | Runtime files archived (untracked, local). |
 | `work/GenP-v4.2.2-UI/` | Buildable source and resources used to produce the release. |
-| `GenP-v4.2.1.exe` | ORIGINAL workspace tool. Untouched. |
+| `GenP-v4.2.1.exe` | ORIGINAL workspace tool. Untouched; local/untracked. |
 | `config.ini` | ORIGINAL 4.2.1 config (HideUpdateNotice=1). Untouched. |
 | `patch_states.ini` | ORIGINAL state file; records Creative Cloud v6.11.0.479 and four CC files patched. Untouched. |
-| `.a3x`, `.exe`, `.tok` (0 bytes each) | Scratch files left by failed AutoItWrapper attempts; not used by anything. Safe to delete. |
 | `analysis/` | Research, decompiled sources, downloads, reference repos, verification scripts. |
 | `tools/` | AutoIt 3.3.16.1, SciTE/AutoIt3Wrapper, Au3Stripper. |
 | `upstream/` | Extracted `TheMythologist/GenP` repository, including the clean v4.2.1-hotfix source. |
-| `work/` | Final working source and many disposable test/preview builds. |
+| `work/` | Final working source and research screenshots; scratch/test builds are recreated by scripts under `analysis/`. |
 
 A local git repository now exists (`.git`, branch `main`). The baseline commit
 `bce97ae` contains the pre-follow-up state; later commits add the 6.11.1
 fallback, automated downloads/installs and migration. Reproducible downloads,
 extracted packages, compiler tools and test builds are git-ignored.
+The final cleanup untracked the large binaries (root `GenP-v4.2.1.exe`,
+`GenP-Auto-v4.2.2.zip`, `GenP-Auto/GenP-Auto.exe`, build outputs in `work/`)
+and ignores them; the release binaries remain available as GitHub Release
+assets. Scratch/test trees under `work/` were removed.
 
 ## Release folder
 
-`GenP-Auto/`:
+`GenP-Auto/` (runtime files only):
 
 - `GenP-Auto.exe` - 72,163,408 bytes, x64, admin manifest, self-hash trailer.
 - `config.ini` - 4.2.2 config (56,724 bytes) with 86 custom patterns and 241 patches.
 - `Skull.ico`
-- `README.md` - release/usage/compatibility notes.
-- `SHA256SUMS.txt`
-- `screenshots/main.png`, `options.png`, `downloads.png`, `splash.png`
+
+Documentation, checksums and screenshots are not part of the release; they stay
+in the repository (`docs/`, `work/screenshots/`).
 
 Hash of the release EXE:
 `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`.
@@ -56,8 +59,6 @@ Hash of the release EXE:
   `-dlfindws`.
 - `GenP-v4.2.2.orig.au3` - the unmodified v4.2.2 source backup (before UI
   changes).
-- `GenP-Auto.exe` - final build.
-- `GenP-v4.2.2-baseline.exe` - unmodified-source build used as a sanity baseline.
 - `config.ini`, `Skull.ico`, `upx.exe`, `wintrust.dll` (patched bundled copy).
 - `resources/` - all embedded resources, including the Lightroom guard binary and
   `mitmdump.exe` hardlinked to `analysis/autoit/mitmdump.exe` (do not replace the
@@ -66,18 +67,12 @@ Hash of the release EXE:
 
 ### Disposable/test directories
 
-These were created during UI and downloader testing and can be removed once their
-findings are no longer needed; all scripts that recreate them are under
-`analysis/`:
-
-- `work/GenP-preview/` - preview source without `#RequireAdmin`, with `FileInstall`
-  replaced by a stub.
-- `work/GenP-fulltest/` - full-resource test build without `#RequireAdmin`.
-- `work/fulltest-env/` - redirected TEMP/APPDATA for the full-resource test.
-- `work/screenshots/` - copied screenshots; the release has its own copy.
-- `work/a2etmp/` - AutoIt compiler temp directory, recreated by the build script.
-- `work/a2etest/`, `work/baseline/`, `work/fi-diag/`, `work/fi-simple/` - early
-  compiler/FileInstall diagnostics.
+The scratch and test trees (`GenP-preview`, `GenP-fulltest`, `GenP-clitest`,
+`fulltest-env`, `clitest-env`, `clitest-shots`, `baseline`, `mig-fixture*`,
+`a2etmp`, `a2etest`, `fi-diag`, `fi-simple`, migration reports) were removed in
+the final cleanup. They are git-ignored and recreated by the scripts under
+`analysis/` (`make_preview.py`, `make_fulltest.py`, `make_clitest.py`, and the
+test scripts). `work/screenshots/` remains as the screenshot archive.
 
 ## analysis/
 
