@@ -1,70 +1,88 @@
-# GenP workspace (AfterEffectsTry)
+# GenP-Auto (AfterEffectsTry workspace)
+
+**Repository:** https://github.com/leg1tfx/GenP-Auto  
+**Maintainer / credits:** UI redesign, automated Adobe download/install,
+migration rules, automatic patch-after-install and maintenance by **Pyno**.
 
 This workspace holds the original GenP v4.2.1-hotfix deployment plus the
-modernised v4.2.2-UI build, the Creative Cloud compatibility research and the
-follow-up implementation of Creative Cloud 6.11.1 support and automated app
-download/install/migration.
+GenP-Auto v4.2.2 build (based on the GenP v4.2.2 community update set), the
+Creative Cloud compatibility research, automated Adobe app download/install,
+plugin/preset migration and automatic patching of newly installed apps.
 
 ## Start here
 
 - [HANDOFF.md](HANDOFF.md) - current state, remaining work, constraints learned the hard way.
 - [docs/README.md](docs/README.md) - documentation map.
-- [GenP-v4.2.2-UI/](GenP-v4.2.2-UI/) - release folder: EXE, config, icon, checksums, screenshots, README.
-- [GenP-v4.2.2-UI.zip](GenP-v4.2.2-UI.zip) - the same release as an archive.
-- [work/GenP-v4.2.2-UI/](work/GenP-v4.2.2-UI/) - the buildable v4.2.2 source
+- [GenP-Auto/](GenP-Auto/) - release folder: EXE, config, icon, checksums, screenshots, README.
+- [GenP-Auto-v4.2.2.zip](GenP-Auto-v4.2.2.zip) - the same release as an archive.
+- [work/GenP-v4.2.2-UI/](work/GenP-v4.2.2-UI/) - the buildable source
   (`GenP-v4.2.2.au3` + included `GenP-adobeApps.au3`), resources and build output.
 
-## Status at 2026-12-14 (follow-up session)
+## Status
 
 Completed:
 
-- Local git repository initialized (`main`, baseline commit `bce97ae`, no remote).
-- Clean upstream v4.2.1-hotfix and community v4.2.2 source obtained and preserved.
+- Local git repository (`main`, no remote yet at the time of writing) and
+  release naming **GenP-Auto** (`GenP-Auto.exe`, release folder `GenP-Auto/`,
+  archive `GenP-Auto-v4.2.2.zip`).
 - AutoIt 3.3.16.1 toolchain installed under `tools/`.
-- UI redesigned (splash, header, tabs, options cards, tooltips, automated Downloads tab).
-- Final x64 release built and verified with resources, metadata and the self-hash trailer.
-- Creative Cloud 6.11.0.478.6 / 6.11.0.479 signature compatibility verified against
-  the official package.
-- Creative Cloud 6.11.1 (component 4.9.0.515) fallback implemented: version-
-  specific `Acc2`/`Acc3` keys and SHA-256 original/patched profiles for
-  AppsPanelBL, ContainerBL and both HDPIM variants. Verified at binary level;
-  live shell not tested.
-- Downloads tab now uses human-readable app names, versions from Adobe's live
-  manifest and language selection; hidden download with progress/cancel;
-  silent install through Adobe's staged `Set-up.exe`; automatic After Effects /
-  Photoshop plugin and preset migration with backup/skip logging.
-- Fixed decorative card/header labels swallowing mouse clicks: the Downloads
-  dropdowns and the three top-right header links are clickable; verified with a
-  real-mouse regression test.
-- UI polish: header links are underlined with tooltips, and the one-time
-  "Before You Update" notice now uses the dark brand header, a white card and
-  modern buttons, centred on the main window.
-- Browser links now open through the normal desktop shell token when GenP runs
-  elevated, avoiding the Chromium/Brave `0x80000003` crash caused by launching
-  the browser from an administrator process.
-- Manifest parse test, hidden download start/cancel test, migration fixture
-  test and UI combo/migration-button tests passed.
+- UI redesigned (splash, header, tabs, options cards, tooltips, Downloads tab).
+- Creative Cloud 6.11.0.478.6 / 6.11.0.479 compatibility retained.
+- Creative Cloud 6.11.1 (component files 4.9.0.515, HDPIM HDCore 4.3.0.256)
+  implemented as a version-specific fallback. Verified at binary/hash level; no
+  live shell test yet.
+- Downloads tab with human-readable app/version/language selection,
+  **Download && install**, **Download only**, **Refresh list**, **Open folder**,
+  **Console**, **Migrate plugins && presets**, **Open migration log**.
+- Real Adobe OVD behavior handled: the GenP v4.2.1 OVD prints
+  `DOWNLOAD COMPLETE` and stages `setup.exe` + `products\driver.xml` (not
+  `DOWNLOAD COMPLETE - VERIFIED` / `Set-up.exe` + `packages` + `resources`).
+- Overall download progress: expected size is resolved from Adobe's manifest,
+  dependencies and application JSON; progress is calculated from the payload
+  bytes in the workspace and capped at 99% until completion.
+- Automatic patch after install: after a successful install and migration, the
+  new app folder is scanned, unpatched files are queued, and patching starts
+  automatically on the Main tab after the task dialog is closed.
+- Migration rules for After Effects, Photoshop, Premiere Pro, Media Encoder,
+  Audition, Illustrator and InDesign; Lightroom Classic uses shared user
+  folders and needs no per-version migration. New rules tested with synthetic
+  fixtures.
+- Credits for Pyno in the UI (header, splash, info list, diagnostics) and in
+  the release documentation.
+- Final x64 release built and verified:
+  - `GenP-Auto/GenP-Auto.exe`
+  - size 72,163,408 bytes
+  - SHA-256 `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`
+  - x64, admin manifest, self-hash trailer valid
+  - release config, icon, README, checksums and screenshots packaged
+- Release zip `GenP-Auto-v4.2.2.zip` rebuilt and validated with
+  `zipfile.testzip()`.
 
 Not covered / remaining:
 
-- Complete real multi-GB app download and a real Adobe app installation could
-  not be exercised because the OVD's fixed installer-set IPFS gateway timed out
-  on this network. The OVD's installer-set fetch must succeed for a full install.
-- No live Creative Cloud 6.11.1 or 6.11.0 shell test was possible in this
-  environment.
-- Migration rules currently exist only for After Effects and Photoshop.
-- Patching of newly installed apps is manual (Search -> Patch on Main tab).
+- A real After Effects 27.0.1 download (~4.66 GiB) completed with the embedded
+  OVD. The automatic silent install, migration and auto-patch path was fixed
+  afterwards; a full automated download -> install -> migrate -> patch run
+  should still be confirmed end-to-end on the target machine.
+- No live Creative Cloud 6.11.1 or 6.11.0 shell test was possible here.
+- Migration rules for the additional apps (Premiere Pro, Media Encoder,
+  Audition, Illustrator, InDesign) are fixture-tested, not verified against
+  every real installed layout; AE/PS rules were verified against the installed
+  layouts.
+- Patching of newly installed apps is automatic in the flow, but App builds
+  without a known patch profile will simply remain unpatched with the normal
+  Search/Patch status messages.
 
 ## Deliverables
 
-- Release folder: `GenP-v4.2.2-UI/`
-- Release EXE: `GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe`
-  - size 72,154,704 bytes
-  - SHA-256 `e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241`
+- Release folder: `GenP-Auto/`
+- Release EXE: `GenP-Auto/GenP-Auto.exe`
+  - size 72,163,408 bytes
+  - SHA-256 `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`
   - x64, admin manifest, self-hash trailer valid
-- Release archive: `GenP-v4.2.2-UI.zip`
+- Release archive: `GenP-Auto-v4.2.2.zip`
 - Buildable working tree: `work/GenP-v4.2.2-UI/`
-- Docs: `docs/` and this file.
+- Docs: `docs/`, `HANDOFF.md`, this file.
 
 ## Original workspace files
 
@@ -74,15 +92,25 @@ These were present before the agent work and were left untouched:
 - `config.ini`
 - `patch_states.ini`
 
-The old root `config.ini` is a 4.2.1 config; the new release carries its own
-4.2.2 `config.ini`. Do not mix the old `patch_states.ini` into the new tool
-folder without accepting the upgrade prompt.
+The old root `config.ini` is a 4.2.1 config; the release carries its own 4.2.2
+`config.ini`. Do not mix the old `patch_states.ini` into the new tool folder
+without accepting the upgrade prompt.
 
 ## Notes
 
 - The workspace is a local git repository (`main`). Reproducible downloads,
-  extracted packages, third-party references, the AutoIt toolchain and scratch
-  test builds are ignored via `.gitignore`; see [docs/WORKSPACE_MAP.md](docs/WORKSPACE_MAP.md).
+  extracted packages, third-party references, the AutoIt toolchain, scratch
+  test builds and Adobe installer downloads are ignored via `.gitignore`; see
+  [docs/WORKSPACE_MAP.md](docs/WORKSPACE_MAP.md).
 - Large research downloads live under `analysis/_downloads/`, extracted
   reference repositories under `analysis/reference/`, and scratch/test builds
   under `work/` (all ignored except the buildable release source tree).
+
+## Credits
+
+- **Pyno (leg1tfx)** - UI, automated download/install, migration engine and
+  rules, automatic patch-after-install, release and maintenance.
+- **Uncia** - original GenP.
+- The GenP/CGP communities, **MP79/MP7909** (embedded Adobe Previous Version
+  Downloader), **TheMythologist** and the upstream contributors referenced in
+  the source.

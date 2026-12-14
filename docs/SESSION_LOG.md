@@ -76,7 +76,7 @@ the dead ends, so the next session does not have to repeat them.
    - Built with direct Aut2Exe x64, v4.2.2 metadata, admin manifest and
      self-hash trailer. Size 72,117,328 bytes; SHA-256
      `2355d9fe34be5f84c316c6e1ff9769fa09c2002db97d9ae98c1abf2bdbda9610`.
-   - Packaged into `GenP-v4.2.2-UI/` with config, icon, README, checksums,
+   - Packaged into `GenP-Auto/` with config, icon, README, checksums,
      screenshots and zip.
    - Verified PE x64, requireAdministrator, selfhash, embedded resources, config
      counts and Au3Check.
@@ -299,3 +299,40 @@ that context.
   TEMP/TMP/LOCALAPPDATA/APPDATA).
 - Final release rebuilt: 72,154,704 bytes, SHA-256
   `e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241`.
+
+## 8. GenP-Auto naming, real download fix, progress, auto-patch and more migration rules (2026-12-14, follow-up)
+
+- The user ran the first real `Download && install` for After Effects 27.0.1.
+  The OVD downloaded ~4.66 GiB and printed `DOWNLOAD COMPLETE`, but GenP v4.2.2
+  expected `DOWNLOAD COMPLETE - VERIFIED` and therefore did not start
+  `setup.exe`. The staged layout was also `setup.exe` + `products\driver.xml`,
+  without `packages`/`resources`. The embedded OVD is the GenP v4.2.1 OVD,
+  whose decompiled v4.2.1 source matches that behavior; the v4.2.1-hotfix
+  decompiled source describes a newer, different downloader.
+- Fixed `_DlStartFlow` to accept `DOWNLOAD COMPLETE` (and both installer
+  layouts), reject `DOWNLOAD INCOMPLETE`, use `setup.exe`, and updated
+  `_DlFindWorkspace`.
+- Implemented an expected-size helper (`-dlplanbytes`) using Adobe's manifest
+  with `platform=win64,win32` (both channels) + dependency build GUIDs +
+  application JSON top-level package sizes. The live AEFT 27.0.1 total is
+  4,999,745,016 bytes. The task dialog now computes downloaded bytes from the
+  newest `Install_<SAP>_<version>_*` workspace and shows `downloaded/total`.
+- Implemented `_DlPrepareAutoPatch`: after a successful install + migration,
+  GenP-Auto scans the new app root, verifies statuses, checks
+  Unpatched/Modified/Unknown files and sets `$g_bAutoPatchPending`; the normal
+  Patch handler starts when the task dialog closes.
+- Added migration rules for Premiere Pro (`Documents\...\Profile-*`, AppData
+  `Effect Presets and Custom Items.prfpset`), Media Encoder (`Documents` version
+  folder), Audition (`Support Files\Plug-ins`, AppData version folder),
+  Illustrator (`Presets\<locale>\Scripts`), InDesign (app `Scripts`, AppData
+  `Version <major.minor>\<locale>\Scripts`) and Lightroom Classic (shared
+  folders, no per-version migration). Added `analysis/test_migration_extra.py`;
+  all fixtures pass.
+- Renamed the release to **GenP-Auto** per the operator: release folder
+  `GenP-Auto/`, EXE `GenP-Auto/GenP-Auto.exe`, archive
+  `GenP-Auto-v4.2.2.zip`; repository URL updated to
+  `https://github.com/leg1tfx/GenP-Auto`; window title, splash, header,
+  diagnostics and release docs updated. Pyno is credited in the UI and docs.
+- Final EXE rebuilt: 72,163,408 bytes, SHA-256
+  `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`; release
+  zip rebuilt and validated with `testzip()`.

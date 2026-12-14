@@ -64,10 +64,10 @@ Key results:
 
 ## 4. Final release EXE check
 
-File: `GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe`.
+File: `GenP-Auto/GenP-Auto.exe`.
 Saved summary: `docs/evidence/final-exe-check.txt`.
 
-- Size: 72,154,704 bytes
+- Size: 72,163,408 bytes
 - PE machine: 0x8664 (x64)
 - Manifest: `requireAdministrator` present, `asInvoker` absent
 - Self-hash trailer:
@@ -75,22 +75,22 @@ Saved summary: `docs/evidence/final-exe-check.txt`.
   - SHA-256 of the first `size-80` bytes matches the stored 64-byte uppercase
     hex string (`selfhash_ok=True`)
 - File SHA-256:
-  `e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241`
-- File version metadata (from `GenP-v4.2.2-UI.exe` VersionInfo):
-  - FileDescription: GenP - Adobe Creative Cloud patcher
+  `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`
+- File version metadata (from `GenP-Auto.exe` VersionInfo):
+  - FileDescription: GenP-Auto - Adobe download, install, migrate and patch
   - FileVersion: 4.2.2.0
-  - ProductName: GenP
+  - ProductName: GenP-Auto
   - ProductVersion: 4.2.2.0
-  - CompanyName: GenP
-  - LegalCopyright: GenP 2026
+  - CompanyName: GenP-Auto
+  - LegalCopyright: GenP-Auto 2026 (community)
 
-Release folder checksums (`GenP-v4.2.2-UI/SHA256SUMS.txt`):
+Release folder checksums (`GenP-Auto/SHA256SUMS.txt`):
 
 ```
-e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241  GenP-v4.2.2-UI.exe
-1b5563b0a8bc881e67b1b4d88d34f0519df48672c298308caf31f2312baafa22  config.ini
+b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f  GenP-Auto.exe
+1d20465919431f3bf9221506a4b7dd9167e6c01ad52d937108bdcb828f4e1bc4  config.ini
 1532311559d17cf7ecc0be72fb47ec7d0ea086c414e2280566e0803133fd1d50  Skull.ico
-3de5d7d141e5ff6b31dbece1c109b9acbd2d75e284e93fea41771ace45212090  README.md
+7b233cddad68f616a55bc2329e71fbbfe548b01735ad7c73a41d6ce3e5ad4778  README.md
 ```
 
 AutoIt-Ripper inventory of embedded payloads (13 items; output in
@@ -246,19 +246,45 @@ test. The working source and the full-test build do use real FileInstall calls
 - Creative Cloud 6.11.0 patches were verified against the official package
   binaries in the earlier pass; no live CC 6.11.0 shell test was performed in
   this follow-up either.
-- No complete multi-GB app download or real silent Adobe app installation was
-  performed. The OVD's fixed installer-set IPFS gateway timed out on this
-  network; the hidden download was cancelled after ~96 MB and the installer
-  silent switch was tested with an invalid synthetic package.
-- Migration was verified with a synthetic fixture and the real installed After
-  Effects folder layout for path/rules design, not against a freshly installed
-  newer After Effects/Photoshop version. Only AEFT and PHSP have rules.
+- A complete After Effects 27.0.1 download (~4.66 GiB) was performed by the
+  embedded GenP v4.2.1 OVD. The automatic silent install, migration and
+  auto-patch sequence after that download still needs one real end-to-end run;
+  the silent switch was verified in the earlier pass with the embedded
+  installer and a synthetic package.
+- Migration was verified with synthetic fixtures and the real installed After
+  Effects layout for AE/PS design. New rules for Premiere Pro, Media Encoder,
+  Audition, Illustrator and InDesign are fixture-tested only and were not
+  verified against real installed copies of each app yet.
 - 2027 app patch profiles were not tested against downloaded 2027 binaries.
 - The release is unsigned; Defender/SmartScreen behaviour in a normal user
   session was not assessed end-to-end.
 - The elevated browser-link helper (`_RunInShellToken`) was not executed from
   an elevated GenP session in this environment; launching the browser through
   the desktop-shell token still needs a normal UAC-approved release run.
+
+## 9. GenP-Auto follow-up checks (2026-12-14)
+
+- Snapshot of the final check run: `docs/evidence/genp-auto-2026-12-14.txt`.
+- The real After Effects 27.0.1 download revealed the actual OVD behavior:
+  marker `DOWNLOAD COMPLETE` (not `- VERIFIED`) and installer layout
+  `setup.exe` + `products\driver.xml` (no `packages`/`resources`). The flow was
+  fixed to accept both layouts and reject `DOWNLOAD INCOMPLETE`.
+- Expected-size helper: `GenP-clitest.exe -dlplanbytes AEFT 27.0.1 out.txt`
+  returned `4999745016` bytes (matching the downloaded package set).
+- Workspace helper: `GenP-clitest.exe -dlfindws <stage> AEFT 27.0.1 out.txt`
+  found the synthetic real-layout workspace
+  `...\Install_AEFT_27.0.1_en_US`.
+- Migration fixtures passed for PPRO, AME, AUDT, ILST, IDSN and LTRM
+  (`analysis/test_migration_extra.py`, `FAILURES: 0`), and the existing AE
+  fixture (`analysis/test_migration_fixture.py`) still passed.
+- Manifest parse test passed (`analysis/test_manifest_parse.py`,
+  `FAILURES: 0`).
+- Source/config check passed (`RESULT: PASS`).
+- AutoIt syntax check exit code 0.
+- Final EXE: 72,163,408 bytes, x64, admin manifest, self-hash trailer valid,
+  SHA-256 `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`,
+  metadata company/product `GenP-Auto`, version 4.2.2.0.
+- Release zip `GenP-Auto-v4.2.2.zip`: 9 root-level entries, `testzip() = None`.
 
 ## Reproduce the checks (minimal)
 
@@ -269,11 +295,12 @@ python analysis\verify_matrix.py
 python analysis\verify_cc6111.py
 python analysis\test_manifest_parse.py
 python analysis\test_migration_fixture.py
+python analysis\test_migration_extra.py
 python analysis\test_ui_clickthrough.py
-python -c "import hashlib,struct;b=open(r'GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
+python -c "import hashlib,struct;b=open(r'GenP-Auto/GenP-Auto.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
 ```
 
-Expected final line: `72154704 0x8664 True True`. The manifest and migration
+Expected final line: `72163408 0x8664 True True`. The manifest and migration
 tests need the ignored test build at `work/GenP-clitest/`; rebuild it with
 `python analysis\make_clitest.py` and `analysis\build_compile.ps1`. The
 click-through test also needs a visible interactive desktop where the test

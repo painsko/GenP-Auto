@@ -33,7 +33,7 @@ TEST_EXE = TEST_DIR / "GenP-clitest.exe"
 TEST_CONFIG = TEST_DIR / "config.ini"
 TEST_ENV = ROOT / "work" / "clitest-env"
 
-MAIN_TITLE = "GenP v4.2.2"
+MAIN_TITLE = "GenP-Auto v4.2.2"
 HEADER_LINK_TEXTS = {"Wiki && Guides", "Stoat updates", "Source / issues"}
 SS_NOTIFY = 0x0100
 GWL_STYLE = -16

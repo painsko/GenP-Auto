@@ -42,7 +42,8 @@ EndFunc
 Func _CliHelperMode()
 	If $CmdLine[0] < 1 Then Return False
 	Local $sMode = StringLower($CmdLine[1])
-	Return $sMode = "-manifestparse" Or $sMode = "-manifestfetch" Or $sMode = "-migrationfixture"
+	Return $sMode = "-manifestparse" Or $sMode = "-manifestfetch" Or $sMode = "-migrationfixture" _
+			Or $sMode = "-dlplanbytes" Or $sMode = "-dlfindws"
 EndFunc
 
 Func _CliRunHelper()
@@ -54,6 +55,10 @@ Func _CliRunHelper()
 			If $CmdLine[0] >= 2 Then Exit(_ManifestFetchToTsv($CmdLine[2]))
 		Case "-migrationfixture"
 			If $CmdLine[0] >= 3 Then Exit(_MigrationFixtureCli($CmdLine[2], $CmdLine[3]))
+		Case "-dlplanbytes"
+			If $CmdLine[0] >= 4 Then Exit(_DlPlanBytesCli($CmdLine[2], $CmdLine[3], $CmdLine[4]))
+		Case "-dlfindws"
+			If $CmdLine[0] >= 5 Then Exit(_DlFindWorkspaceCli($CmdLine[2], $CmdLine[3], $CmdLine[4], $CmdLine[5]))
 	EndSwitch
 	Exit 2
 EndFunc
@@ -342,7 +347,7 @@ Func _DlLoadManifest($bForce = False)
 		$iX = $aPos[0] + ($aPos[2] - $iW) / 2
 		$iY = $aPos[1] + ($aPos[3] - $iH) / 2
 	EndIf
-	Local $hDlg = GUICreate("GenP - Adobe app list", $iW, $iH, $iX, $iY, BitOR($WS_CAPTION, $WS_POPUP, $WS_SYSMENU), $WS_EX_TOPMOST)
+	Local $hDlg = GUICreate("GenP-Auto - Adobe app list", $iW, $iH, $iX, $iY, BitOR($WS_CAPTION, $WS_POPUP, $WS_SYSMENU), $WS_EX_TOPMOST)
 	Local $idLbl = GUICtrlCreateLabel("Fetching Adobe's live product manifest...", 16, 14, $iW - 32, 20)
 	Local $idBar = GUICtrlCreateProgress(16, 42, $iW - 32, 18, $PBS_SMOOTH)
 	Local $idCancel = GUICtrlCreateButton("Cancel", $iW - 116, $iH - 44, 100, 30)
@@ -481,7 +486,7 @@ Func _DlTaskOpen($sTitle, $sStep)
 		$iX = $aPos[0] + ($aPos[2] - $iW) / 2
 		$iY = $aPos[1] + ($aPos[3] - $iH) / 2
 	EndIf
-	$g_iDlTaskDlg = GUICreate("GenP - " & $sTitle, $iW, $iH, $iX, $iY, BitOR($WS_CAPTION, $WS_POPUP, $WS_SYSMENU), $WS_EX_TOPMOST)
+	$g_iDlTaskDlg = GUICreate("GenP-Auto - " & $sTitle, $iW, $iH, $iX, $iY, BitOR($WS_CAPTION, $WS_POPUP, $WS_SYSMENU), $WS_EX_TOPMOST)
 	GUISetBkColor($g_cUiBackground, $g_iDlTaskDlg)
 	$g_idDlTaskTitle = GUICtrlCreateLabel($sTitle, 20, 14, $iW - 40, 24)
 	GUICtrlSetFont($g_idDlTaskTitle, 11, 700, 0, "Segoe UI")
@@ -529,7 +534,7 @@ EndFunc
 ; Process runner with log capture and cancellation
 ; ---------------------------------------------------------------------------
 
-Func _DlRunHiddenCapture($sExe, $sArgs, $sWorkDir, $sLog, $sExitFile, $iCancelMode, $bAllowCancel, ByRef $bCancelled, $sStepText)
+Func _DlRunHiddenCapture($sExe, $sArgs, $sWorkDir, $sLog, $sExitFile, $iCancelMode, $bAllowCancel, ByRef $bCancelled, $sStepText, $iProgressTotal = 0, $sProgressRoot = "", $sProgressPattern = "")
 	$bCancelled = False
 	FileDelete($sLog)
 	FileDelete($sExitFile)
@@ -538,6 +543,7 @@ Func _DlRunHiddenCapture($sExe, $sArgs, $sWorkDir, $sLog, $sExitFile, $iCancelMo
 	If $iPid = 0 Then Return -1
 	_DlTaskSetStep($sStepText)
 	Local $iLastSize = 0, $iPulse = 0, $tUi = TimerInit()
+	Local $iLastProgressPct = -1
 	While ProcessExists($iPid)
 		Local $iSize = FileGetSize($sLog)
 		If $iSize > $iLastSize Then
@@ -549,8 +555,10 @@ Func _DlRunHiddenCapture($sExe, $sArgs, $sWorkDir, $sLog, $sExitFile, $iCancelMo
 				If BinaryLen($bData) > 0 Then
 					Local $sDelta = BinaryToString($bData, 1)
 					_DlTaskAppendLog($sDelta)
-					Local $aPct = StringRegExp($sDelta, "(\d{1,3})%", 1)
-					If IsArray($aPct) Then _DlTaskSetStep($sStepText & " - " & $aPct[0] & "%")
+					If $iProgressTotal <= 0 Then
+						Local $aPct = StringRegExp($sDelta, "(\d{1,3})%", 1)
+						If IsArray($aPct) Then _DlTaskSetStep($sStepText & " - " & $aPct[0] & "%")
+					EndIf
 				EndIf
 				$iLastSize = $iSize
 			EndIf
@@ -572,8 +580,19 @@ Func _DlRunHiddenCapture($sExe, $sArgs, $sWorkDir, $sLog, $sExitFile, $iCancelMo
 			EndIf
 		EndIf
 		If TimerDiff($tUi) > 160 Then
-			$iPulse = Mod($iPulse + 7, 100)
-			If $g_idDlTaskBar > 0 Then GUICtrlSetData($g_idDlTaskBar, $iPulse)
+			If $iProgressTotal > 0 And $sProgressRoot <> "" And $sProgressPattern <> "" Then
+				Local $iDone = _DlBytesInMatchingDirs($sProgressRoot, $sProgressPattern)
+				Local $iPct = Int($iDone / $iProgressTotal * 100)
+				If $iPct > 99 Then $iPct = 99
+				If $iPct > $iLastProgressPct Then
+					$iLastProgressPct = $iPct
+					If $g_idDlTaskBar > 0 Then GUICtrlSetData($g_idDlTaskBar, $iPct)
+				EndIf
+				_DlTaskSetStep($sStepText & " - " & $iPct & "% (" & _DlFormatBytes($iDone) & " / " & _DlFormatBytes($iProgressTotal) & ")")
+			Else
+				$iPulse = Mod($iPulse + 7, 100)
+				If $g_idDlTaskBar > 0 Then GUICtrlSetData($g_idDlTaskBar, $iPulse)
+			EndIf
 			$tUi = TimerInit()
 		EndIf
 		Sleep(50)
@@ -596,6 +615,7 @@ Func _DlRunHiddenCapture($sExe, $sArgs, $sWorkDir, $sLog, $sExitFile, $iCancelMo
 	If Not FileExists($sExitFile) Then Return -2
 	Local $sCode = StringStripWS(FileRead($sExitFile), 3)
 	If Not StringRegExp($sCode, "^-?\d+$") Then Return -3
+	If $iProgressTotal > 0 And $g_idDlTaskBar > 0 Then GUICtrlSetData($g_idDlTaskBar, 100)
 	Return Number($sCode)
 EndFunc
 
@@ -620,6 +640,228 @@ Func _DlEnsureOvdExe()
 	FileInstall("resources\mitmproxy\main.exe", $g_sOVD_AUTO_EXE, 1)
 	If FileExists($g_sOVD_AUTO_EXE) Then Return $g_sOVD_AUTO_EXE
 	Return ""
+EndFunc
+
+; ---------------------------------------------------------------------------
+; Download plan size (for an accurate overall progress bar)
+; ---------------------------------------------------------------------------
+
+Func _DlHttpGetText($sUrl, $sBuildGuid, ByRef $sErr)
+	$sErr = ""
+	Local $oHttp = ObjCreate("WinHttp.WinHttpRequest.5.1")
+	If Not IsObj($oHttp) Then
+		$sErr = "WinHTTP is not available on this system."
+		Return ""
+	EndIf
+	Local $sFg = "fg="
+	Local $sChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	For $i = 1 To 26
+		$sFg &= StringMid($sChars, Random(1, StringLen($sChars), 1), 1)
+	Next
+	$sFg &= "======"
+	$g_bComError = False
+	Local $oErr = ObjEvent("AutoIt.Error", "_DlComError")
+	$oHttp.SetTimeouts(10000, 10000, 30000, 120000)
+	$oHttp.Open("GET", $sUrl, False)
+	$oHttp.SetRequestHeader("X-Adobe-App-Id", "accc-apps-panel-desktop")
+	$oHttp.SetRequestHeader("User-Agent", "Adobe Application Manager 2.0")
+	$oHttp.SetRequestHeader("X-Api-Key", "CC_HD_ESD_1_0")
+	$oHttp.SetRequestHeader("Cookie", $sFg)
+	$oHttp.SetRequestHeader("Accept-Encoding", "identity")
+	If $sBuildGuid <> "" Then $oHttp.SetRequestHeader("x-adobe-build-guid", $sBuildGuid)
+	$oHttp.Send()
+	If $g_bComError Then
+		$sErr = "Could not connect to Adobe's servers."
+		Return ""
+	EndIf
+	If $oHttp.Status <> 200 Then
+		$sErr = "Adobe returned HTTP " & $oHttp.Status & "."
+		Return ""
+	EndIf
+	Return $oHttp.ResponseText
+EndFunc
+
+Func _DlPlanFindBuildGuid($oProducts, $sSap, $sBaseVersion)
+	For $i = 0 To $oProducts.length - 1
+		Local $oProd = $oProducts.item($i)
+		If StringUpper($oProd.getAttribute("id")) <> StringUpper($sSap) Then ContinueLoop
+		Local $oPlats = $oProd.selectNodes("platforms/platform")
+		Local $sFallback = ""
+		For $j = 0 To $oPlats.length - 1
+			Local $oPlat = $oPlats.item($j)
+			Local $oLsNodes = $oPlat.selectNodes("languageSet")
+			If $oLsNodes.length = 0 Then ContinueLoop
+			Local $oLs = $oLsNodes.item(0)
+			If $oLs.getAttribute("baseVersion") <> $sBaseVersion Then ContinueLoop
+			Local $sGuid = $oLs.getAttribute("buildGuid")
+			If $sGuid = "" Then ContinueLoop
+			If $oPlat.getAttribute("id") = "win64" Then Return $sGuid
+			If $sFallback = "" Then $sFallback = $sGuid
+		Next
+		If $sFallback <> "" Then Return $sFallback
+	Next
+	Return ""
+EndFunc
+
+Func _DlPlanAppJsonSize($sGuid, ByRef $sErr)
+	$sErr = ""
+	Local $sJson = _DlHttpGetText("https://cdn-ffc.oobesaas.adobe.com/core/v3/applications", $sGuid, $sErr)
+	If $sErr <> "" Then Return 0
+	Local $aSize = StringRegExp($sJson, '"PackageVersion"\s*:\s*"[^"]*"\s*,\s*"DownloadSize"\s*:\s*(\d+)', 3)
+	If Not IsArray($aSize) Then
+		$sErr = "No package sizes were found in Adobe's application data."
+		Return 0
+	EndIf
+	Local $iTotal = 0
+	For $i = 0 To UBound($aSize) - 1
+		$iTotal += Number($aSize[$i])
+	Next
+	Return $iTotal
+EndFunc
+
+Func _DlPlanComputeBytes($sSap, $sVersion, ByRef $sErr)
+	$sErr = ""
+	$sSap = StringUpper(StringStripWS($sSap, 3))
+	$sVersion = StringStripWS($sVersion, 3)
+	Local $sUrl = "https://prod-rel-ffc-ccm.oobesaas.adobe.com/adobe-ffc-external/core/v6/products/all?_type=xml&channel=ccm&channel=sti&platform=win64,win32&productType=Desktop"
+	Local $sXml = _DlHttpGetText($sUrl, "", $sErr)
+	If $sErr <> "" Then Return 0
+	Local $oXml = ObjCreate("MSXML2.DOMDocument.6.0")
+	If Not IsObj($oXml) Then $oXml = ObjCreate("MSXML2.DOMDocument")
+	If Not IsObj($oXml) Then
+		$sErr = "MSXML is not available."
+		Return 0
+	EndIf
+	$g_bComError = False
+	Local $oErr = ObjEvent("AutoIt.Error", "_DlComError")
+	$oXml.async = False
+	$oXml.resolveExternals = False
+	$oXml.validateOnParse = False
+	If $g_bComError Or Not $oXml.loadXML($sXml) Then
+		$sErr = "The Adobe manifest could not be parsed."
+		Return 0
+	EndIf
+	Local $oProducts = $oXml.selectNodes("/response/channels/channel/products/product")
+	If Not IsObj($oProducts) Then $oProducts = $oXml.selectNodes("//channels/channel/products/product")
+	If Not IsObj($oProducts) Or $oProducts.length = 0 Then
+		$sErr = "The Adobe manifest contained no products."
+		Return 0
+	EndIf
+	Local $oMainLs = 0
+	For $i = 0 To $oProducts.length - 1
+		Local $oProd = $oProducts.item($i)
+		If $oProd.getAttribute("id") <> $sSap Or $oProd.getAttribute("version") <> $sVersion Then ContinueLoop
+		Local $oPlats = $oProd.selectNodes("platforms/platform")
+		Local $oFallbackLs = 0
+		For $j = 0 To $oPlats.length - 1
+			Local $oPlat = $oPlats.item($j)
+			Local $oLsNodes = $oPlat.selectNodes("languageSet")
+			If $oLsNodes.length = 0 Then ContinueLoop
+			Local $oLs = $oLsNodes.item(0)
+			If $oLs.getAttribute("buildGuid") = "" Then ContinueLoop
+			If $oPlat.getAttribute("id") = "win64" Then
+				$oMainLs = $oLs
+				ExitLoop
+			EndIf
+			If Not IsObj($oFallbackLs) Then $oFallbackLs = $oLs
+		Next
+		If IsObj($oMainLs) Then ExitLoop
+		If IsObj($oFallbackLs) Then
+			$oMainLs = $oFallbackLs
+			ExitLoop
+		EndIf
+	Next
+	If Not IsObj($oMainLs) Then
+		$sErr = "No Windows build was found for " & $sSap & " " & $sVersion & "."
+		Return 0
+	EndIf
+	Local $iTotal = _DlPlanAppJsonSize($oMainLs.getAttribute("buildGuid"), $sErr)
+	If $sErr <> "" Then Return 0
+	Local $oDeps = $oMainLs.selectNodes("dependencies/dependency")
+	If IsObj($oDeps) Then
+		For $d = 0 To $oDeps.length - 1
+			Local $oDep = $oDeps.item($d)
+			Local $oSap = $oDep.selectNodes("sapCode")
+			Local $oBase = $oDep.selectNodes("baseVersion")
+			If $oSap.length = 0 Or $oBase.length = 0 Then ContinueLoop
+			Local $sDepSap = StringUpper(StringStripWS($oSap.item(0).text, 3))
+			Local $sDepBase = StringStripWS($oBase.item(0).text, 3)
+			Local $sDepGuid = _DlPlanFindBuildGuid($oProducts, $sDepSap, $sDepBase)
+			If $sDepGuid = "" Then ContinueLoop
+			Local $iDep = _DlPlanAppJsonSize($sDepGuid, $sErr)
+			If $sErr <> "" Then Return 0
+			$iTotal += $iDep
+		Next
+	EndIf
+	If $g_bComError Then
+		$sErr = "The Adobe manifest could not be read completely."
+		Return 0
+	EndIf
+	Return $iTotal
+EndFunc
+
+Func _DlPlanBytesCli($sSap, $sVersion, $sOutFile)
+	FileDelete($sOutFile)
+	Local $sErr = ""
+	Local $iTotal = _DlPlanComputeBytes($sSap, $sVersion, $sErr)
+	Local $h = FileOpen($sOutFile, $FO_OVERWRITE)
+	If $h = -1 Then Return 1
+	If $sErr <> "" Then
+		FileWrite($h, "ERROR" & @CRLF & $sErr)
+	Else
+		FileWrite($h, String($iTotal))
+	EndIf
+	FileClose($h)
+	If $sErr <> "" Then Return 1
+	Return 0
+EndFunc
+
+Func _DlGetPlanTotalBytes($sSap, $sVersion, ByRef $bCancelled)
+	$bCancelled = False
+	Local $sOut = $g_sOVD_AUTO_DIR & "\plan.txt"
+	Local $sLog = $g_sOVD_AUTO_DIR & "\plan.log"
+	Local $sExit = $g_sOVD_AUTO_DIR & "\plan.exit"
+	Local $iExit = _DlRunHiddenCapture(@AutoItExe, '-dlplanbytes "' & $sSap & '" "' & $sVersion & '" "' & $sOut & '"', _
+			$g_sOVD_AUTO_DIR, $sLog, $sExit, 1, True, $bCancelled, "Preparing download plan...")
+	If $bCancelled Then Return 0
+	If Not FileExists($sOut) Then Return 0
+	Local $sText = StringStripWS(FileRead($sOut), 3)
+	If StringLeft($sText, 5) = "ERROR" Then
+		_DlTaskAppendLog(@CRLF & "Download plan unavailable: " & StringReplace($sText, @CRLF, " ") & @CRLF)
+		Return 0
+	EndIf
+	If Not StringRegExp($sText, "^\d+$") Then Return 0
+	Return Number($sText)
+EndFunc
+
+Func _DlFormatBytes($iBytes)
+	If $iBytes >= 1073741824 Then Return Round($iBytes / 1073741824, 2) & " GB"
+	If $iBytes >= 1048576 Then Return Round($iBytes / 1048576, 1) & " MB"
+	If $iBytes >= 1024 Then Return Round($iBytes / 1024, 1) & " KB"
+	Return $iBytes & " B"
+EndFunc
+
+Func _DlBytesInMatchingDirs($sRoot, $sPattern)
+	If $sRoot = "" Or Not FileExists($sRoot) Then Return 0
+	Local $aDirs = _FileListToArray($sRoot, $sPattern, 2)
+	If @error Then Return 0
+	Local $sBest = "", $sBestTime = ""
+	For $i = 1 To $aDirs[0]
+		Local $sFull = $sRoot & "\" & $aDirs[$i]
+		Local $sTime = FileGetTime($sFull, 0, 1)
+		If $sBest = "" Or Number($sTime) > Number($sBestTime) Then
+			$sBest = $sFull
+			$sBestTime = $sTime
+		EndIf
+	Next
+	If $sBest = "" Then Return 0
+	Local $aFiles = _FileListToArrayRec($sBest, "*", $FLTAR_FILES, $FLTAR_RECUR, $FLTAR_NOSORT, $FLTAR_FULLPATH)
+	If @error Then Return 0
+	Local $iTotal = 0
+	For $i = 1 To $aFiles[0]
+		$iTotal += FileGetSize($aFiles[$i])
+	Next
+	Return $iTotal
 EndFunc
 
 ; ---------------------------------------------------------------------------
@@ -747,8 +989,10 @@ Func _DlFindWorkspace($sSap, $sVersion, $sDest)
 	Local $sBest = "", $sBestTime = ""
 	For $i = 1 To $aDirs[0]
 		Local $sDir = $sDest & "\" & $aDirs[$i]
-		If FileExists($sDir & "\Set-up.exe") And FileExists($sDir & "\products\driver.xml") _
-				And FileExists($sDir & "\packages") And FileExists($sDir & "\resources") Then
+		; The OVD v4.2.1 layout stages setup.exe plus products\; the newer
+		; installer set layout additionally has packages\ and resources\.
+		If (FileExists($sDir & "\setup.exe") Or FileExists($sDir & "\Set-up.exe")) _
+				And FileExists($sDir & "\products\driver.xml") Then
 			Local $sTime = FileGetTime($sDir, 0, 1)
 			If $sTime > $sBestTime Then
 				$sBestTime = $sTime
@@ -757,6 +1001,15 @@ Func _DlFindWorkspace($sSap, $sVersion, $sDest)
 		EndIf
 	Next
 	Return $sBest
+EndFunc
+
+Func _DlFindWorkspaceCli($sStage, $sSap, $sVersion, $sOutFile)
+	Local $sFound = _DlFindWorkspace($sSap, $sVersion, $sStage)
+	Local $h = FileOpen($sOutFile, $FO_OVERWRITE)
+	If $h = -1 Then Return 1
+	FileWrite($h, $sFound)
+	FileClose($h)
+	Return 0
 EndFunc
 
 ; ---------------------------------------------------------------------------
@@ -778,11 +1031,25 @@ Func _DlStartFlow($bInstall)
 		_DlSetStatus("Error: Adobe downloader could not be extracted.")
 		Return
 	EndIf
+	Local $bCancelled = False
+	_DlTaskAppendLog("Preparing download plan..." & @CRLF)
+	Local $iPlanTotal = _DlGetPlanTotalBytes($sSap, $sVersion, $bCancelled)
+	If $bCancelled Then
+		_DlSetStatus("Download cancelled.")
+		_DlTaskFinish("Cancelled", "Download cancelled before it started.")
+		Return
+	EndIf
+	If $iPlanTotal > 0 Then
+		_DlTaskAppendLog("Expected download size: " & _DlFormatBytes($iPlanTotal) & @CRLF)
+	Else
+		_DlTaskAppendLog("Download size could not be determined; progress will be approximate." & @CRLF)
+	EndIf
+	If $g_idDlTaskBar > 0 Then GUICtrlSetData($g_idDlTaskBar, 0)
 	Local $sLog = $g_sOVD_AUTO_DIR & "\ovd.log"
 	Local $sExit = $g_sOVD_AUTO_DIR & "\ovd.exit"
 	Local $sArgs = '-l ' & $sLangCode & ' -s ' & $sSap & ' -v ' & $sVersion & ' -d "' & $sStage & '" -u 6 --skipExisting'
-	Local $bCancelled = False
-	Local $iExit = _DlRunHiddenCapture($sOvdExe, $sArgs, $g_sOVD_AUTO_DIR, $sLog, $sExit, 1, True, $bCancelled, "Downloading Adobe packages...")
+	Local $iExit = _DlRunHiddenCapture($sOvdExe, $sArgs, $g_sOVD_AUTO_DIR, $sLog, $sExit, 1, True, $bCancelled, _
+			"Downloading Adobe packages...", $iPlanTotal, $sStage, "Install_" & $sSap & "_" & $sVersion & "_*")
 	If $bCancelled Then
 		_DlSetStatus("Download cancelled.")
 		_DlTaskFinish("Cancelled", "Download cancelled. Completed packages are reused on the next run.")
@@ -795,10 +1062,10 @@ Func _DlStartFlow($bInstall)
 		Return
 	EndIf
 	Local $sOvdOut = FileRead($sLog)
-	If StringInStr($sOvdOut, "DOWNLOAD COMPLETE - VERIFIED") = 0 Then
+	If StringInStr($sOvdOut, "DOWNLOAD COMPLETE") = 0 Or StringInStr($sOvdOut, "DOWNLOAD INCOMPLETE") > 0 Then
 		_DlTaskAppendLog(@CRLF & _DlLogTail($sLog, 12))
 		_DlSetStatus("Download was not verified.")
-		_DlTaskFinish("Download not verified", "The downloader did not report a verified download. Set-up.exe was not run.")
+		_DlTaskFinish("Download not verified", "The downloader did not report a completed download. setup.exe was not run.")
 		Return
 	EndIf
 	Local $sWorkspace = _DlFindWorkspace($sSap, $sVersion, $sStage)
@@ -820,10 +1087,10 @@ Func _DlStartFlow($bInstall)
 		_DlTaskFinish("Download complete", "Download complete: " & $sWorkspace)
 		Return
 	EndIf
-	Local $sSetup = $sWorkspace & "\Set-up.exe"
+	Local $sSetup = $sWorkspace & "\setup.exe"
 	If Not FileExists($sSetup) Then
-		_DlSetStatus("Set-up.exe was not found.")
-		_DlTaskFinish("Installer missing", "Set-up.exe was not found in " & $sWorkspace & ".")
+		_DlSetStatus("setup.exe was not found.")
+		_DlTaskFinish("Installer missing", "setup.exe was not found in " & $sWorkspace & ".")
 		Return
 	EndIf
 	Local $sInstLog = $g_sOVD_AUTO_DIR & "\install.log"
@@ -844,11 +1111,22 @@ Func _DlStartFlow($bInstall)
 	EndIf
 	Local $sNewRoot = _DlFindInstalledRoot($sSap, $mBeforeAdobe)
 	Local $sMigMsg = _DlAutoMigrate($sSap, $sNewRoot, $sVersion)
+	Local $bPatchQueued = False
+	If $sNewRoot <> "" Then
+		_DlTaskSetStep("Preparing automatic patch...")
+		$bPatchQueued = _DlPrepareAutoPatch($sNewRoot)
+	EndIf
 	Local $sFinal = "Installed Adobe " & $sAppName & " " & $sVersion
 	If $sNewRoot <> "" Then $sFinal &= " into " & $sNewRoot
 	$sFinal &= "."
 	If $sMigMsg <> "" Then $sFinal &= " " & $sMigMsg
-	$sFinal &= " Use Search and Patch to patch the new app."
+	If $bPatchQueued Then
+		$sFinal &= " The new installation will be patched automatically on the Main tab."
+	ElseIf $sNewRoot = "" Then
+		$sFinal &= " The install folder was not detected; run Search and Patch on the Main tab."
+	Else
+		$sFinal &= " No patchable files were queued; run Search and Patch on the Main tab."
+	EndIf
 	_DlSetStatus($sFinal)
 	_DlLog("Installed " & $sAppName & " " & $sVersion)
 	_DlTaskFinish("Finished", $sFinal)
@@ -872,6 +1150,42 @@ Func _MigrateAppInfo($sSAP)
 			$a[1] = "Adobe Photoshop "
 			$a[2] = "Photoshop.exe"
 			$a[3] = 1999
+			Return $a
+		Case "PPRO"
+			$a[0] = "Premiere Pro"
+			$a[1] = "Adobe Premiere Pro "
+			$a[2] = "Adobe Premiere Pro.exe"
+			$a[3] = 2000
+			Return $a
+		Case "AME"
+			$a[0] = "Media Encoder"
+			$a[1] = "Adobe Media Encoder "
+			$a[2] = "Adobe Media Encoder.exe"
+			$a[3] = 2000
+			Return $a
+		Case "AUDT"
+			$a[0] = "Audition"
+			$a[1] = "Adobe Audition "
+			$a[2] = "Adobe Audition.exe"
+			$a[3] = 2000
+			Return $a
+		Case "ILST"
+			$a[0] = "Illustrator"
+			$a[1] = "Adobe Illustrator "
+			$a[2] = "Support Files\Contents\Windows\Illustrator.exe"
+			$a[3] = 1996
+			Return $a
+		Case "IDSN"
+			$a[0] = "InDesign"
+			$a[1] = "Adobe InDesign "
+			$a[2] = "InDesign.exe"
+			$a[3] = 2005
+			Return $a
+		Case "LTRM"
+			$a[0] = "Lightroom Classic"
+			$a[1] = "Adobe Lightroom Classic"
+			$a[2] = "Lightroom.exe"
+			$a[3] = 0
 			Return $a
 	EndSwitch
 	Local $aEmpty[0]
@@ -1008,6 +1322,31 @@ Func _MigrateAddTree(ByRef $aPlan, $sSourceRoot, $sDestRoot, $sCategory, $sSkipT
 	Next
 EndFunc
 
+Func _MigrateAddChildTrees(ByRef $aPlan, $sOldParent, $sNewParent, $sChildName, $sCategory)
+	If Not FileExists($sOldParent) Then Return
+	Local $aDirs = _FileListToArray($sOldParent, "*", 2)
+	If @error Then Return
+	For $i = 1 To $aDirs[0]
+		Local $sOld = $sOldParent & "\" & $aDirs[$i]
+		Local $sNew = $sNewParent & "\" & $aDirs[$i]
+		If $sChildName <> "" Then
+			$sOld &= "\" & $sChildName
+			$sNew &= "\" & $sChildName
+		EndIf
+		If Not FileExists($sOld) Then ContinueLoop
+		_MigrateAddTree($aPlan, $sOld, $sNew, $sCategory, "", "")
+	Next
+EndFunc
+
+Func _MigrateAddFilteredSubdirs(ByRef $aPlan, $sOldParent, $sNewParent, $sPattern, $sCategory)
+	If Not FileExists($sOldParent) Then Return
+	Local $aDirs = _FileListToArray($sOldParent, $sPattern, 2)
+	If @error Then Return
+	For $i = 1 To $aDirs[0]
+		_MigrateAddTree($aPlan, $sOldParent & "\" & $aDirs[$i], $sNewParent & "\" & $aDirs[$i], $sCategory, "", "")
+	Next
+EndFunc
+
 Func _MigrateBuildAppPlan($sSAP, $aOldRoots, $sNewRoot, $aOldVersions, $sNewVersion, $sAppDataAdobe, $sDocsAdobe, ByRef $aPlan, ByRef $sNote)
 	$sSAP = StringUpper($sSAP)
 	$sNote = ""
@@ -1019,6 +1358,18 @@ Func _MigrateBuildAppPlan($sSAP, $aOldRoots, $sNewRoot, $aOldVersions, $sNewVers
 			$iYearOffset = 2000
 		Case "PHSP"
 			$iYearOffset = 1999
+		Case "PPRO"
+			$iYearOffset = 2000
+		Case "AME"
+			$iYearOffset = 2000
+		Case "AUDT"
+			$iYearOffset = 2000
+		Case "ILST"
+			$iYearOffset = 1996
+		Case "IDSN"
+			$iYearOffset = 2005
+		Case "LTRM"
+			$iYearOffset = 0
 		Case Else
 			$sNote = "No verified migration rules for this app."
 			Return False
@@ -1048,6 +1399,45 @@ Func _MigrateBuildAppPlan($sSAP, $aOldRoots, $sNewRoot, $aOldVersions, $sNewVers
 			Local $sOldYear = String(_MigrateMajor($sOldVer) + $iYearOffset)
 			_MigrateAddTree($aPlan, $sAppDataAdobe & "\Adobe Photoshop " & $sOldYear & "\Presets", $sAppDataAdobe & "\Adobe Photoshop " & $sNewYear & "\Presets", "Presets", "", "")
 		Next
+	ElseIf $sSAP = "PPRO" Then
+		For $i = 0 To UBound($aOldVersions) - 1
+			Local $sOldVer = $aOldVersions[$i]
+			Local $sOldMM = _MigrateMajorMinor($sOldVer)
+			_MigrateAddFilteredSubdirs($aPlan, $sDocsAdobe & "\Premiere Pro\" & $sOldMM, $sDocsAdobe & "\Premiere Pro\" & $sNewMM, "Profile-*", "Presets")
+			_MigratePlanFile($aPlan, $sAppDataAdobe & "\Premiere Pro\" & $sOldMM & "\Effect Presets and Custom Items.prfpset", _
+					$sAppDataAdobe & "\Premiere Pro\" & $sNewMM & "\Effect Presets and Custom Items.prfpset", "Presets")
+		Next
+	ElseIf $sSAP = "AME" Then
+		For $i = 0 To UBound($aOldVersions) - 1
+			Local $sOldVer = $aOldVersions[$i]
+			Local $sOldMM = _MigrateMajorMinor($sOldVer)
+			_MigrateAddTree($aPlan, $sDocsAdobe & "\Adobe Media Encoder\" & $sOldMM, $sDocsAdobe & "\Adobe Media Encoder\" & $sNewMM, "Presets", "", "")
+		Next
+	ElseIf $sSAP = "AUDT" Then
+		For $i = 0 To UBound($aOldRoots) - 1
+			_MigrateAddTree($aPlan, $aOldRoots[$i] & "\Support Files\Plug-ins", $sNewRoot & "\Support Files\Plug-ins", "Plugins", "", "")
+		Next
+		For $i = 0 To UBound($aOldVersions) - 1
+			Local $sOldVer = $aOldVersions[$i]
+			Local $sOldMM = _MigrateMajorMinor($sOldVer)
+			_MigrateAddTree($aPlan, $sAppDataAdobe & "\Audition\" & $sOldMM, $sAppDataAdobe & "\Audition\" & $sNewMM, "Presets", "", "")
+		Next
+	ElseIf $sSAP = "ILST" Then
+		For $i = 0 To UBound($aOldRoots) - 1
+			_MigrateAddChildTrees($aPlan, $aOldRoots[$i] & "\Presets", $sNewRoot & "\Presets", "Scripts", "Scripts")
+		Next
+	ElseIf $sSAP = "IDSN" Then
+		For $i = 0 To UBound($aOldRoots) - 1
+			_MigrateAddTree($aPlan, $aOldRoots[$i] & "\Scripts", $sNewRoot & "\Scripts", "Scripts", "", "")
+		Next
+		For $i = 0 To UBound($aOldVersions) - 1
+			Local $sOldVer = $aOldVersions[$i]
+			Local $sOldMM = _MigrateMajorMinor($sOldVer)
+			_MigrateAddChildTrees($aPlan, $sAppDataAdobe & "\InDesign\Version " & $sOldMM, _
+					$sAppDataAdobe & "\InDesign\Version " & $sNewMM, "Scripts", "Scripts")
+		Next
+	ElseIf $sSAP = "LTRM" Then
+		$sNote = "Lightroom Classic keeps plugins and presets in shared user folders; no per-version migration is needed."
 	EndIf
 	Return True
 EndFunc
@@ -1250,7 +1640,10 @@ Func _DlAutoMigrate($sSAP, $sNewRoot, $sNewVersion)
 	Local $sDocsAdobe = @MyDocumentsDir & "\Adobe"
 	Local $bSupported = _MigrateBuildAppPlan($sUp, $aOldRoots, $sNewRoot, $aOldVersions, $sNewVersion, $sAppDataAdobe, $sDocsAdobe, $aPlan, $sNote)
 	If Not $bSupported Then Return "Migration skipped: " & $sNote
-	If UBound($aPlan) = 0 Then Return "Migration: nothing to copy (no third-party plugins or user presets were found)."
+	If UBound($aPlan) = 0 Then
+		If $sNote <> "" Then Return $sNote
+		Return "Migration: nothing to copy (no third-party plugins or user presets were found)."
+	EndIf
 	_DlTaskSetStep("Migrating plugins and presets...")
 	Local $sLogFile = @ScriptDir & "\migration_log.txt"
 	Local $hLog = FileOpen($sLogFile, $FO_APPEND)
@@ -1267,11 +1660,74 @@ Func _DlAutoMigrate($sSAP, $sNewRoot, $sNewVersion)
 	Return _MigrateResultSummary($aRes)
 EndFunc
 
+Func _DlPrepareAutoPatch($sNewRoot)
+	If $sNewRoot = "" Or Not FileExists($sNewRoot) Then Return False
+	If $idListview <= 0 Or $idBtnCure <= 0 Then Return False
+	_DlTaskSetStep("Scanning the new installation for patchable files...")
+	_DlTaskAppendLog(@CRLF & "Automatic patch: scanning " & $sNewRoot & "..." & @CRLF)
+	$fInterrupt = 0
+	$g_bFirstFileLogGap = True
+	$g_bIsPatching = True
+	$FilesToPatch = $FilesToPatchNull
+	$FilesToRestore = $FilesToPatchNull
+	ReDim $g_aAllFiles[0][6]
+	$g_bSearchCompleted = False
+	$g_mCheckedState.RemoveAll()
+	_ResetScanCounters()
+	$MyDefPath = $sNewRoot
+	$timestamp = TimerInit()
+	_ShowStatusScreen("scanning", $MyDefPath)
+	Local $aSize = DirGetSize($MyDefPath, $DIR_EXTENDED)
+	Local $iFiles = 1
+	If IsArray($aSize) And UBound($aSize) >= 2 And Number($aSize[1]) > 0 Then $iFiles = Number($aSize[1])
+	$ProgressFileCountScale = 100 / $iFiles
+	$FileSearchedCount = 0
+	ProgressWrite(0)
+	RecursiveFileSearch($MyDefPath, 0, $iFiles)
+	Sleep(100)
+	ProgressWrite(0)
+	FillListViewWithFiles()
+	_VerifyListedFiles(True)
+	$g_bIsPatching = False
+	UpdateUIState()
+	Local $iCount = _GUICtrlListView_GetItemCount($idListview)
+	Local $iQueued = 0
+	If $g_bSearchCompleted And $iCount > 0 Then
+		For $i = 0 To $iCount - 1
+			Local $sStatus = _GUICtrlListView_GetItemText($idListview, $i, 2)
+			If $sStatus = "Unpatched" Or $sStatus = "Modified" Or $sStatus = "Unknown" Then
+				_GUICtrlListView_SetItemChecked($idListview, $i, 1)
+				$iQueued += 1
+			Else
+				_GUICtrlListView_SetItemChecked($idListview, $i, 0)
+			EndIf
+		Next
+	EndIf
+	GUICtrlSetState($idBtnDeselectAll, $GUI_ENABLE)
+	GUICtrlSetState($idListview, $GUI_ENABLE)
+	GUICtrlSetState($idButtonCustomFolder, $GUI_ENABLE)
+	GUICtrlSetState($idButtonSearch, $GUI_SHOW)
+	GUICtrlSetState($idButtonStop, $GUI_HIDE)
+	_SetState($g_aToolCtrls, $GUI_ENABLE)
+	_SetState($g_aOptCtrls, $GUI_ENABLE)
+	GUICtrlSetState($idBtnSaveOptions, $GUI_ENABLE)
+	If $iQueued > 0 Then
+		$ListViewSelectFlag = 1
+		$g_bAutoPatchPending = True
+		_DlTaskAppendLog("Automatic patch: " & $iQueued & " file(s) queued from " & $iCount & " listed." & @CRLF)
+		_DlSetStatus("Patch queued: " & $iQueued & " file(s). It starts automatically after this dialog closes.")
+		Return True
+	EndIf
+	_DlTaskAppendLog("Automatic patch: no unpatched files were found." & @CRLF)
+	_DlSetStatus("No unpatched files were found in " & $sNewRoot & ".")
+	Return False
+EndFunc
+
 Func _DlRunMigrationStandalone()
-	Local $aApps[2] = ["AEFT", "PHSP"]
-	Local $aNames[2] = ["After Effects", "Photoshop"]
+	Local $aApps[7] = ["AEFT", "PHSP", "PPRO", "AME", "AUDT", "ILST", "IDSN"]
+	Local $aNames[7] = ["After Effects", "Photoshop", "Premiere Pro", "Media Encoder", "Audition", "Illustrator", "InDesign"]
 	Local $bAny = False
-	For $i = 0 To 1
+	For $i = 0 To 6
 		Local $aInst = _MigrateCollectInstalls($aApps[$i])
 		If UBound($aInst) < 2 Then ContinueLoop
 		$bAny = True
@@ -1288,7 +1744,11 @@ Func _DlRunMigrationStandalone()
 		Local $bOk = _MigrateBuildAppPlan($aApps[$i], $aOldRoots, $sNewRoot, $aOldVersions, $sNewVer, $sAppDataAdobe, $sDocsAdobe, $aPlan, $sNote)
 		If Not $bOk Then ContinueLoop
 		If UBound($aPlan) = 0 Then
-			MsgBox(BitOR($MB_OK, $MB_ICONINFORMATION), "Migration", $aNames[$i] & ": nothing to migrate from older versions.")
+			If $sNote <> "" Then
+				MsgBox(BitOR($MB_OK, $MB_ICONINFORMATION), "Migration", $aNames[$i] & ": " & $sNote)
+			Else
+				MsgBox(BitOR($MB_OK, $MB_ICONINFORMATION), "Migration", $aNames[$i] & ": nothing to migrate from older versions.")
+			EndIf
 			ContinueLoop
 		EndIf
 		Local $iCopy = 0, $iBackup = 0, $iSkip = 0
@@ -1321,7 +1781,8 @@ Func _DlRunMigrationStandalone()
 		_DlTaskFinish("Migration finished", $sSummary)
 	Next
 	If Not $bAny Then
-		MsgBox(BitOR($MB_OK, $MB_ICONINFORMATION), "Migration", "No app with both an older and a newer installed version was found." & @CRLF & @CRLF & "Migration currently supports After Effects and Photoshop.")
+		MsgBox(BitOR($MB_OK, $MB_ICONINFORMATION), "Migration", "No app with both an older and a newer installed version was found." & @CRLF & @CRLF & _
+				"Migration supports After Effects, Photoshop, Premiere Pro, Media Encoder, Audition, Illustrator and InDesign.")
 	EndIf
 EndFunc
 

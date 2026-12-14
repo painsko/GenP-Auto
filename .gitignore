@@ -19,12 +19,22 @@ work/GenP-preview/
 work/GenP-clitest/
 work/mig-fixture/
 work/mig-fixture-dry/
+work/mig-fixture-extra/
+work/ws-test/
+work/plan-test.txt
+work/ws-test.txt
+work/ws-test-result.txt
 work/clitest-env/
 work/clitest-shots/
 work/ccinspect/
 work/ovd-inspect-tmp/
 work/mig-report.txt
 work/mig-report-dry.txt
+
+# Downloaded Adobe installer sets (multi-GB, reproducible; recreated by the OVD)
+Adobe Downloads/
+GenP-Auto/Adobe Downloads/
+work/GenP-v4.2.2-UI/Adobe Downloads/
 
 # Python caches
 __pycache__/

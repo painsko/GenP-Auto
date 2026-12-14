@@ -1,11 +1,13 @@
 # App downloader ("Older Versions Downloader") - how it works now and what is planned
 
-Status (2026-12-14): the old manual console is still available, and the v4.2.2-UI
-build now also has the automated human-friendly flow: manifest app/version/
-language selection, hidden OVD download, silent install into
-`C:\Program Files\Adobe`, and After Effects / Photoshop plugin and preset
-migration. See "Automated flow (implemented 2026-12-14)" below. A complete
-multi-GB app download and a real app installation were still not exercised.
+Status (2026-12-14): the old manual console is still available, and the
+GenP-Auto v4.2.2 build also has the automated human-friendly flow: manifest
+app/version/language selection, hidden OVD download with an expected-size
+progress bar, silent install into `C:\Program Files\Adobe`, plugin/preset
+migration and automatic patching of the new install. A real After Effects
+27.0.1 download (~4.66 GiB) completed; the silent install path was fixed
+against the actual OVD output/layout afterwards. See "Automated flow
+(implemented 2026-12-14)" below.
 
 ## What the tool is
 
@@ -131,18 +133,27 @@ these helper processes, so they can run while the GenP UI is open.
 3. GenP runs it through a hidden `cmd.exe /d /s /v:on /c` command that redirects
    stdout/stderr to `ovd.log` and writes the exit code to a small file, so the
    UI remains responsive and can show progress and cancel.
-4. Success requires exit code 0 **and** the log marker
-   `DOWNLOAD COMPLETE - VERIFIED`. The dialog displays the live log and the
-   percent found in tqdm output.
-5. Cancel terminates the process tree and leaves completed packages for the next
+4. Downloads run hidden with live log and Cancel. Before starting the OVD, the
+   hidden helper mode `-dlplanbytes` resolves Adobe's manifest, dependencies and
+   application JSON to an expected payload size. While the OVD runs, GenP-Auto
+   sums the payload bytes in the newest `Install_<SAP>_<version>_*` folder and
+   shows `downloaded / total`. The bar is capped at 99% until completion; if the
+   total cannot be resolved, it falls back to the tqdm percentage/pulse.
+5. Success requires exit code 0 **and** the marker `DOWNLOAD COMPLETE` in the
+   OVD log (the OVD in the EXE is the GenP v4.2.1 build; it does not print
+   `- VERIFIED`). `DOWNLOAD INCOMPLETE` is rejected. The old/new installer
+   layouts are both accepted: the real OVD stages `setup.exe` +
+   `products\driver.xml`; the newer layout additionally has `packages` and
+   `resources`.
+6. Cancel terminates the process tree and leaves completed packages for the next
    attempt (`--skipExisting`).
-6. The staged set is found as
+7. The staged set is found as
    `Adobe Downloads\Install_<SAP>_<version>_<language>` containing `Set-up.exe`,
-   `packages`, `resources` and `products\driver.xml`.
+   `products\driver.xml` (and optionally `packages`, `resources`).
 
 ### Install
 
-The staged `Set-up.exe` is run from its workspace with `--silent=1`.
+The staged `setup.exe` (case-insensitive; newer sets may call it `Set-up.exe`) is run from its workspace with `--silent=1`.
 `--silent=1` was determined empirically from the OVD's embedded Adobe Installer
 6.5.0.348: `--silent`, `-silent`, `--mode=silent` and `--silent=true` still
 showed the "Adobe Installer" GUI, while `--silent=1` ran headless and returned
@@ -151,10 +162,9 @@ an exit code. The generated `products\driver.xml` already contains
 GenP does not need to pass them. After the installer exits, GenP checks the exit
 code and finds the new/changed app folder under `C:\Program Files\Adobe`.
 
-Not verified: the complete multi-GB download and a real silent install of an
-Adobe app. The headless test used an intentionally invalid synthetic package;
-the installer set download from OVD's fixed IPFS gateway timed out on this test
-network.
+Partially verified: the complete After Effects 27.0.1 download succeeded
+(~4.66 GiB) and the OVD output/layout was observed. The silent install,
+migration and auto-patch run still need one real end-to-end confirmation.
 
 ### Migration
 
@@ -193,9 +203,20 @@ Rules implemented (verified against the installed After Effects 2026 layout):
     `Required\Plug-ins`).
   - `%APPDATA%\Adobe\Adobe Photoshop <version>\Presets` -> the new version's
     folder.
-- Other apps: no verified rules; the log says migration was skipped. Migration
-  does not copy CEP extensions because the CEP extension folders are shared
-  between app versions.
+- **Premiere Pro (PPRO):**
+  `Documents\Adobe\Premiere Pro\<version>\Profile-*` and
+  `%APPDATA%\Adobe\Premiere Pro\<version>\Effect Presets and Custom Items.prfpset`.
+- **Media Encoder (AME):** `Documents\Adobe\Adobe Media Encoder\<version>`.
+- **Audition (AUDT):** `Support Files\Plug-ins` and
+  `%APPDATA%\Adobe\Audition\<version>`.
+- **Illustrator (ILST):** `Presets\<locale>\Scripts`.
+- **InDesign (IDSN):** app-level `Scripts` and
+  `%APPDATA%\Adobe\InDesign\Version <major.minor>\<locale>\Scripts`.
+- **Lightroom Classic (LTRM):** plugins/presets live in shared user folders, so
+  no per-version migration is performed.
+- The new app-specific rules are fixture-tested; real-layout verification for
+  the additional apps is still recommended. Migration does not copy CEP
+  extensions because the CEP extension folders are shared between app versions.
 
 Per-app version folder mapping uses the embedded executable's version and the
 Adobe year convention (After Effects major 26 -> 2026, Photoshop major 27 ->
@@ -207,6 +228,8 @@ After Effects installs, AppData and Documents trees, runs the compiled helper
 CLI (`-migrationfixture`) and verifies copy, identical skip, newer-destination
 skip, backup+replace, built-in skip and dry-run behaviour. The test passes; see
 `docs/evidence/migration-fixture-test-2026-12-14.txt`.
+`analysis/test_migration_extra.py` adds fixtures for Premiere Pro, Media
+Encoder, Audition, Illustrator, InDesign and Lightroom Classic.
 
 Other new helper/test scripts:
 
@@ -234,18 +257,21 @@ Verification evidence:
 
 Known limitations:
 
-- The OVD fetches its installer set from a fixed IPFS URL
-  (`http://140.238.101.171:8080/ipfs/Qmats5TrRsNusURHj1MmogCVZPUkbe6uHAvqjjGJXM3hUq?filename=installer.zip&download=true`).
-  That gateway timed out from this environment, so the final staged installer
-  set could not be tested end-to-end. The OVD reports this as a download
-  failure; GenP stops before running Set-up.exe.
-- The installer's `--silent=1` switch was verified with the Set-up.exe embedded
-  in the OVD; the actual installer set fetched at runtime may need a re-check.
+- The embedded OVD is the GenP v4.2.1 build, not the newer v4.2.1-hotfix
+  downloader described in the decompiled source. It downloads the packages
+  directly, copies its bundled HDBox `setup.exe`, writes `products\driver.xml`
+  and prints `DOWNLOAD COMPLETE`. It does not fetch the fixed IPFS installer
+  set used by the newer decompiled source.
+- The installer's `--silent=1` switch was verified with the embedded installer
+  6.5.0.348; one full silent install of a real downloaded app is still pending.
 - Language availability comes from OVD; if the chosen language is not offered,
   OVD falls back to English (US) and the UI logs the actual downloaded language.
-- Patching of the newly installed app is not automatic. Use Search -> Patch on
-  the Main tab after the install/migration dialog closes.
-- Only After Effects and Photoshop migration rules are currently defined.
+- Patching after install is automatic: GenP-Auto scans the new install folder
+  while the task dialog is open, queues unpatched/modified/unknown files, and
+  the existing Patch handler starts on the Main tab when the dialog closes.
+- Migration rules exist for After Effects, Photoshop, Premiere Pro, Media
+  Encoder, Audition, Illustrator and InDesign; Lightroom Classic needs no
+  per-version migration.
 
 ## What the OVD does with downloads
 

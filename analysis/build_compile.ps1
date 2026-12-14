@@ -27,7 +27,7 @@ if (Test-Path -LiteralPath $mitm) {
 try {
     $metadata = ''
     if ($WithMetadata) {
-        $metadata = '/execlevel REQUIREADMINISTRATOR /companyname "GenP" /filedescription "GenP - Adobe Creative Cloud patcher" /productname "GenP" /fileversion "4.2.2.0" /productversion "4.2.2.0" /legalcopyright "GenP 2026" /comments "GenP v4.2.2 community UI build"'
+        $metadata = '/execlevel REQUIREADMINISTRATOR /companyname "GenP-Auto" /filedescription "GenP-Auto - Adobe download, install, migrate and patch" /productname "GenP-Auto" /fileversion "4.2.2.0" /productversion "4.2.2.0" /legalcopyright "GenP-Auto 2026 (community)" /comments "GenP-Auto v4.2.2 community build by Pyno"'
     }
     $argline = '/in "' + (Join-Path $SourceDir $SourceFile) + '" /out "' + $outPath + '" /icon "' + (Join-Path $SourceDir 'Skull.ico') + '" /comp 2 /nopack /x64' + $(if ($metadata) { ' ' + $metadata } else { '' }) + $(if ($ExtraArgs) { ' ' + $ExtraArgs } else { '' })
     $psi = New-Object System.Diagnostics.ProcessStartInfo

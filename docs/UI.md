@@ -1,7 +1,7 @@
 # UI redesign notes
 
 The UI work is in `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3`; the release folder
-`GenP-v4.2.2-UI/` contains the built EXE and screenshots.
+`GenP-Auto/` contains the built EXE and screenshots.
 The downloader, installer and migration code lives in
 `work/GenP-v4.2.2-UI/GenP-adobeApps.au3`, included by the main source.
 
@@ -120,7 +120,7 @@ screenshots.
 
 ## Screenshots
 
-Source files: `work/screenshots/` and release `GenP-v4.2.2-UI/screenshots/`.
+Source files: `work/screenshots/` and release `GenP-Auto/screenshots/`.
 
 - `main.png` - main tab after the splash.
 - `splash.png` - new 1.5 s splash.

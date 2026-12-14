@@ -49,7 +49,7 @@
 AutoItSetOption("GUICloseOnESC", 0)
 
 Global $g_Version = "4.2.2"
-Global Const $g_sRepositoryURL = "https://codefloe.com/RegardlessSomewhere/GenP"
+Global Const $g_sRepositoryURL = "https://github.com/leg1tfx/GenP-Auto"
 Global Const $g_sStoatURL = "https://stt.gg/gDD68vxn"
 Global Const $g_cUiBackground = 0xFBF8F6
 Global Const $g_cUiCard = 0xFFFFFF
@@ -68,8 +68,8 @@ Global $g_idStoatLink = 0, $g_idDiagnostics = 0
 Global $g_idLightroomGuard = 0, $g_idLightroomGuardStatus = 0, $g_idLightroomGuardLog = 0
 Global $g_sLightroomGuardDir = EnvGet("LOCALAPPDATA") & "\LightroomServiceGuard"
 Global $g_sLightroomGuardPending = "", $g_tLightroomGuardPending = 0, $g_tLightroomGuardPoll = TimerInit()
-Global $g_AppWndTitle = "GenP v" & $g_Version
-Global $g_AppVersion = "GenP" & @CRLF & "Originally created by uncia"
+Global $g_AppWndTitle = "GenP-Auto v" & $g_Version
+Global $g_AppVersion = "GenP-Auto" & @CRLF & "Originally created by uncia" & @CRLF & "Download, install, migration and UI by Pyno"
 
 Global $patchStatesINI = @ScriptDir & "\patch_states.ini"
 Global $g_aStateQueue[0][5]
@@ -591,7 +591,7 @@ While 1
 		Case $idMsg = $idButtonSearch
 			$fInterrupt = 0
 			$g_bIsPatching = True
-			GUICtrlSetData($idLog, "Activity Log" & @CRLF & "- - - - - - - - - - -" & @CRLF & @CRLF & "GenP Version: " & $g_Version & @CRLF & "Config Version: " & $ConfigVerVar & @CRLF)
+			GUICtrlSetData($idLog, "Activity Log" & @CRLF & "- - - - - - - - - - -" & @CRLF & @CRLF & "GenP-Auto Version: " & $g_Version & @CRLF & "Config Version: " & $ConfigVerVar & @CRLF)
 			GUICtrlSetState($idButtonSearch, $GUI_HIDE)
 			GUICtrlSetState($idButtonStop, $GUI_SHOW)
 			ToggleLog(0)
@@ -1053,7 +1053,7 @@ While 1
 		Case $idMsg = $idBtnModified
 			$fInterrupt = 0
 			$g_bIsPatching = True
-			GUICtrlSetData($idLog, "Activity Log" & @CRLF & "- - - - - - - - - - -" & @CRLF & @CRLF & "GenP Version: " & $g_Version & @CRLF & "Config Version: " & $ConfigVerVar & @CRLF)
+			GUICtrlSetData($idLog, "Activity Log" & @CRLF & "- - - - - - - - - - -" & @CRLF & @CRLF & "GenP-Auto Version: " & $g_Version & @CRLF & "Config Version: " & $ConfigVerVar & @CRLF)
 			GUICtrlSetState($idButtonSearch, $GUI_HIDE)
 			GUICtrlSetState($idButtonStop, $GUI_SHOW)
 			ToggleLog(0)
@@ -1101,7 +1101,7 @@ While 1
 				ContinueLoop
 			EndIf
 
-			GUICtrlSetData($idLog, "Activity Log" & @CRLF & "- - - - - - - - - - -" & @CRLF & @CRLF & "GenP Version: " & $g_Version & "" & @CRLF & "Config Version: " & $ConfigVerVar & "" & @CRLF)
+			GUICtrlSetData($idLog, "Activity Log" & @CRLF & "- - - - - - - - - - -" & @CRLF & @CRLF & "GenP-Auto Version: " & $g_Version & "" & @CRLF & "Config Version: " & $ConfigVerVar & "" & @CRLF)
 			ToggleLog(0)
 			$g_bIsPatching = True
 
@@ -1780,11 +1780,11 @@ Func MainGui()
 	GUICtrlSetBkColor($hUiLogo, $g_cUiAccent)
 	GUICtrlSetFont($hUiLogo, 24, 700, 0, "Segoe UI")
 	GUICtrlSetColor($hUiLogo, 0xFFFFFF)
-	Local $hUiTitle = GUICtrlCreateLabel("GenP", 78, 9, 110, 36)
-	_UiSetText($hUiTitle, 0xFFFFFF, $g_cUiHeader, 20, 700)
-	Local $hUiVersion = GUICtrlCreateLabel("v" & $g_Version, 170, 22, 100, 20)
+	Local $hUiTitle = GUICtrlCreateLabel("GenP-Auto", 78, 9, 150, 36)
+	_UiSetText($hUiTitle, 0xFFFFFF, $g_cUiHeader, 16, 700)
+	Local $hUiVersion = GUICtrlCreateLabel("v" & $g_Version, 196, 22, 100, 20)
 	_UiSetText($hUiVersion, $g_cUiAccent, $g_cUiHeader, 10, 700)
-	Local $hUiSub = GUICtrlCreateLabel("Adobe Creative Cloud patcher", 80, 46, 330, 18)
+	Local $hUiSub = GUICtrlCreateLabel("Adobe download, install, migrate && patch", 80, 46, 360, 18)
 	_UiSetText($hUiSub, $g_cUiHeaderMuted, $g_cUiHeader, 9, 400)
 
 	$g_idHyperlinkMain = GUICtrlCreateLabel("Wiki && Guides", $iWinW - 186, 10, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
@@ -2036,7 +2036,7 @@ Func MainGui()
 	Local $hDownloadsTab = GUICtrlCreateTabItem("Downloads")
 	_UiCardBase(20, 118, 620, 160)
 	_UiCardTitle("Download and install Adobe apps", 36, 130, 588)
-	Local $hUiDlDesc = GUICtrlCreateLabel("Choose an app, version and language. GenP downloads the installer from Adobe, installs the app into C:\Program Files\Adobe and then migrates plugins and presets from older versions.", 36, 154, 588, 34)
+	Local $hUiDlDesc = GUICtrlCreateLabel("Choose an app, version and language. GenP-Auto downloads the installer from Adobe, installs the app into C:\Program Files\Adobe, migrates plugins and presets from older versions and patches the new installation automatically.", 36, 154, 588, 34)
 	_UiSetText($hUiDlDesc, $g_cUiTextMuted, $g_cUiCard, 9, 400)
 	Local $hUiDlAppLbl = GUICtrlCreateLabel("App", 36, 200, 34, 18)
 	_UiSetText($hUiDlAppLbl, $g_cUiTextMuted, $g_cUiCard, 9, 400)
@@ -2062,21 +2062,21 @@ Func MainGui()
 	_UiSetText($idDlStatus, $g_cUiTextMuted, $g_cUiCard, 9, 400)
 
 	$idBtnDlInstall = _UiButton("Download && install", 20, 290, 160, 36, 700)
-	GUICtrlSetTip($idBtnDlInstall, "Download the chosen app, install it into C:\Program Files\Adobe, then migrate plugins and presets.")
+	GUICtrlSetTip($idBtnDlInstall, "Download the chosen app, install it into C:\Program Files\Adobe, migrate plugins and presets, then patch it automatically.")
 	$idBtnDlDownload = _UiButton("Download only", 192, 290, 120, 36, 500)
 	GUICtrlSetTip($idBtnDlDownload, "Download the installer set without running the Adobe installer.")
 	$idBtnDlRefresh = _UiButton("Refresh list", 324, 290, 100, 36, 400)
 	GUICtrlSetTip($idBtnDlRefresh, "Reload apps and versions from Adobe's live manifest.")
 	$idBtnOpenDownloadsFolder = _UiButton("Open folder", 436, 290, 96, 36, 400)
-	GUICtrlSetTip($idBtnOpenDownloadsFolder, "Open the Adobe Downloads folder next to GenP.")
+	GUICtrlSetTip($idBtnOpenDownloadsFolder, "Open the Adobe Downloads folder next to GenP-Auto.")
 	$idBtnOpenDownloader = _UiButton("Console", 544, 290, 96, 36, 400)
 	GUICtrlSetTip($idBtnOpenDownloader, "Advanced: open the interactive downloader console.")
 
 	_UiCardBase(20, 342, 620, 184)
 	_UiCardTitle("Plugins, presets and migration", 36, 354, 588)
-	Local $hUiDlHelp1 = GUICtrlCreateLabel("Apps install into C:\Program Files\Adobe using Adobe's own installer." & @CRLF & "After installing, third-party plugins and user presets are copied from the previous version.", 36, 378, 588, 38)
+	Local $hUiDlHelp1 = GUICtrlCreateLabel("Apps install into C:\Program Files\Adobe using Adobe's own installer." & @CRLF & "Plugins, presets and scripts are migrated; the new app is patched automatically.", 36, 378, 588, 38)
 	_UiSetText($hUiDlHelp1, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-	Local $hUiDlHelp2 = GUICtrlCreateLabel("Migration covers After Effects (plugins, scripts, presets) and Photoshop (plugins, presets)." & @CRLF & "No duplicates: files are matched by path. Existing files stay unless the incoming file is newer." & @CRLF & "Replaced files are backed up first.", 36, 420, 588, 50)
+	Local $hUiDlHelp2 = GUICtrlCreateLabel("Migration covers After Effects, Photoshop, Premiere Pro, Media Encoder, Audition, Illustrator and InDesign." & @CRLF & "No duplicates: files are matched by path. Existing files stay unless the incoming file is newer." & @CRLF & "Replaced files are backed up first.", 36, 420, 588, 50)
 	_UiSetText($hUiDlHelp2, $g_cUiTextMuted, $g_cUiCard, 9, 400)
 	$idDlLastResult = GUICtrlCreateLabel("No download or migration has been run in this session.", 36, 472, 588, 44)
 	_UiSetText($idDlLastResult, $g_cUiTextMuted, $g_cUiCard, 9, 400)
@@ -2103,7 +2103,7 @@ Func MainGui()
 	GUICtrlSetResizing($idLog, $GUI_DOCKVCENTER)
 	GUICtrlSetLimit($idLog, 0x7FFFFFFF)
 	GUICtrlSetState($idLog, $GUI_HIDE)
-	GUICtrlSetData($idLog, "Activity Log" & @CRLF & "- - - - - - - - - - -" & @CRLF & @CRLF & "GenP Version: " & $g_Version & @CRLF & "Config Version: " & $ConfigVerVar & @CRLF)
+	GUICtrlSetData($idLog, "Activity Log" & @CRLF & "- - - - - - - - - - -" & @CRLF & @CRLF & "GenP-Auto Version: " & $g_Version & @CRLF & "Config Version: " & $ConfigVerVar & @CRLF)
 	$idBtnCopyLog = _UiButton("Copy", 192, 630, 124, 36, 600)
 	GUICtrlSetImage($idBtnCopyLog, "imageres.dll", -77, 0)
 	$g_idDiagnostics = _UiButton("Diagnostics", 332, 630, 136, 36, 600)
@@ -3236,7 +3236,7 @@ EndFunc
 
 Func _PrecacheDisplayAssets()
 	Local $iW = 560, $iH = 320
-	Local $hSplash = GUICreate("GenP", $iW, $iH, -1, -1, BitOR($WS_POPUP, $WS_BORDER), $WS_EX_TOPMOST)
+	Local $hSplash = GUICreate("GenP-Auto", $iW, $iH, -1, -1, BitOR($WS_POPUP, $WS_BORDER), $WS_EX_TOPMOST)
 	GUISetBkColor($g_cUiHeader, $hSplash)
 	_UiApplyWindowChrome($hSplash)
 
@@ -3244,11 +3244,11 @@ Func _PrecacheDisplayAssets()
 	GUICtrlSetBkColor($hLogo, $g_cUiAccent)
 	GUICtrlSetFont($hLogo, 30, 700, 0, "Segoe UI")
 	GUICtrlSetColor($hLogo, 0xFFFFFF)
-	Local $hTitle = GUICtrlCreateLabel("GenP", 116, 36, 300, 46)
-	_UiSetText($hTitle, 0xFFFFFF, $g_cUiHeader, 26, 700)
-	Local $hSub = GUICtrlCreateLabel("Adobe Creative Cloud patcher", 118, 84, 380, 20)
+	Local $hTitle = GUICtrlCreateLabel("GenP-Auto", 116, 36, 380, 46)
+	_UiSetText($hTitle, 0xFFFFFF, $g_cUiHeader, 24, 700)
+	Local $hSub = GUICtrlCreateLabel("Adobe download, install, migrate && patch", 118, 84, 400, 20)
 	_UiSetText($hSub, $g_cUiHeaderMuted, $g_cUiHeader, 10, 400)
-	Local $hVer = GUICtrlCreateLabel("v" & $g_Version & "  |  Community build", 118, 108, 380, 18)
+	Local $hVer = GUICtrlCreateLabel("v" & $g_Version & "  |  Community build  |  by Pyno", 118, 108, 400, 18)
 	_UiSetText($hVer, $g_cUiHeaderLink, $g_cUiHeader, 9, 400)
 	Local $hLine = GUICtrlCreateLabel("", 34, 156, 492, 2)
 	GUICtrlSetBkColor($hLine, $g_cUiAccent)
@@ -3256,7 +3256,7 @@ Func _PrecacheDisplayAssets()
 	_UiSetText($hStatus, $g_cUiHeaderMuted, $g_cUiHeader, 9, 400)
 	Local $hBar = GUICtrlCreateProgress(34, 210, 492, 6, $PBS_SMOOTH)
 	_UiStyleProgress($hBar, $g_cUiAccent)
-	Local $hCredits = GUICtrlCreateLabel("Originally created by uncia  |  Community maintained", 34, 260, 492, 20)
+	Local $hCredits = GUICtrlCreateLabel("Originally created by uncia  |  Download/install automation, migration && UI by Pyno", 34, 260, 492, 20)
 	_UiSetText($hCredits, $g_cUiHeaderMuted, $g_cUiHeader, 9, 400)
 
 	GUISetState(@SW_SHOW, $hSplash)
@@ -3338,7 +3338,7 @@ Func FillListViewWithInfo()
 	_GUICtrlListView_AddColumn($g_idListview, "", 0)
 	_GUICtrlListView_AddColumn($g_idListview, "", 616, 2)
 
-	Local $sTitle = "GenP v4.2.2", $sOptionsLine = ""
+	Local $sTitle = "GenP-Auto v4.2.2", $sOptionsLine = ""
 	If Number($bShowBetaApps) Then $sOptionsLine &= "Beta included"
 	If Number($bEnableGood1) Then
 		$sOptionsLine &= ($sOptionsLine <> "" ? " / " : "") & "Good1 patch enabled"
@@ -3358,6 +3358,8 @@ Func FillListViewWithInfo()
 	_GUICtrlListView_SetItemText($g_idListview, $line, "GenP", 1)
 	$line += 1
 	_GUICtrlListView_SetItemText($g_idListview, $line, "Originally created by uncia", 1)
+	$line += 1
+	_GUICtrlListView_SetItemText($g_idListview, $line, "Automation, migration && UI by Pyno", 1)
 	$line += 1
 	_GUICtrlListView_SetItemText($g_idListview, $line, "--------------------", 1)
 	$line += 1
@@ -3667,10 +3669,10 @@ Func _BuildDiagnosticReport(ByRef $aRows, $bSearchCompleted)
 	If @Compiled Then $sExecutableHash = _DiagnosticSHA256(@AutoItExe)
 	Local $bProxyEnabled = (RegRead("HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings", "ProxyEnable") = 1)
 	Local $bProxyRunning = (ProcessExists("mitmdump.exe") > 0)
-	Local $sReport = "GenP diagnostic report" & @CRLF & "Report format: 1" & @CRLF & _
+	Local $sReport = "GenP-Auto diagnostic report" & @CRLF & "Report format: 1" & @CRLF & _
 			"Created (local time): " & _NowCalc() & @CRLF & _
-			"Unofficial version - community maintained" & @CRLF & _
-			"GenP version: " & $g_Version & @CRLF & _
+			"Unofficial version - community maintained, automated by Pyno" & @CRLF & _
+			"GenP-Auto version: " & $g_Version & @CRLF & _
 			"Executable SHA256: " & $sExecutableHash & @CRLF & _
 			"Windows: " & @OSVersion & " " & @OSArch & " (build " & @OSBuild & ")" & @CRLF & _
 			"AutoIt: " & @AutoItVersion & " | 64-bit process: " & @AutoItX64 & " | Elevated: " & IsAdmin() & @CRLF & @CRLF & _
@@ -3766,7 +3768,7 @@ Func _ShowDiagnostics()
 	Local $sBase = _BuildDiagnosticReport($aRows, $g_bSearchCompleted)
 	Local $sLog = GUICtrlRead($idLog)
 	Local $sReport = $sBase & _DiagnosticLogSection($sLog, False)
-	Local $hDialog = GUICreate("GenP Diagnostics", 760, 610, -1, -1, BitOR($WS_CAPTION, $WS_SYSMENU), -1, $MyhGUI)
+	Local $hDialog = GUICreate("GenP-Auto Diagnostics", 760, 610, -1, -1, BitOR($WS_CAPTION, $WS_SYSMENU), -1, $MyhGUI)
 	GUICtrlCreateLabel("Review before sharing. Recognized profile paths and personal names are hidden.", 16, 14, 728, 20)
 	Local $idIncludeLog = GUICtrlCreateCheckbox("Include recent activity log", 16, 42, 280, 24)
 	Local $idPreview = GUICtrlCreateEdit($sReport, 16, 76, 728, 446, BitOR($ES_READONLY, $ES_MULTILINE, $ES_AUTOVSCROLL, $WS_VSCROLL, $WS_HSCROLL))

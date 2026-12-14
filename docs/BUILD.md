@@ -59,7 +59,7 @@ Run from the workspace root `F:\Projekte\Apps\AfterEffectsTry`:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_compile.ps1 `
   -SourceDir F:\Projekte\Apps\AfterEffectsTry\work\GenP-v4.2.2-UI `
   -SourceFile GenP-v4.2.2.au3 `
-  -OutFile GenP-v4.2.2-UI.exe `
+  -OutFile GenP-Auto.exe `
   -WithMetadata
 ```
 
@@ -142,12 +142,13 @@ count mismatch by itself, so run the verifier manually.
 
 ## Release packaging checklist
 
-1. Copy the built EXE from `work/GenP-v4.2.2-UI/` to `GenP-v4.2.2-UI/`.
+1. Copy the built `GenP-Auto.exe` from `work/GenP-v4.2.2-UI/` to `GenP-Auto/`.
 2. Copy `config.ini` and `Skull.ico`.
-3. Update `GenP-v4.2.2-UI/README.md`.
+3. Update `GenP-Auto/README.md`.
 4. Recompute `SHA256SUMS.txt`:
-   `GenP-v4.2.2-UI.exe`, `config.ini`, `Skull.ico`, `README.md`.
-5. Rebuild `GenP-v4.2.2-UI.zip` with `Compress-Archive -Path "GenP-v4.2.2-UI\*" -DestinationPath ...`.
+   `GenP-Auto.exe`, `config.ini`, `Skull.ico`, `README.md` and the screenshots.
+5. Rebuild `GenP-Auto-v4.2.2.zip` with `python analysis\package_release.py`
+   (root-level entries, skips `Adobe Downloads`, validates with `testzip()`).
 6. Confirm original root files (`GenP-v4.2.1.exe`, `config.ini`,
    `patch_states.ini`) were not modified.
 7. Update `docs/VERIFICATION.md` and the handoff.
@@ -319,11 +320,11 @@ repeated extraction.
 - The app warns/prompts if `patch_states.ini` is from an older version
   (`_CheckPatchStatesVersion`).
 - Update `build_compile.ps1` metadata, release README, checksums and docs.
-- Source/README in `GenP-v4.2.2-UI` still says 4.2.2 on purpose.
+- Source/README in `GenP-Auto` still says 4.2.2 on purpose.
 
 ## Release build status
 
-Final release: `GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe`
+Final release: `GenP-Auto/GenP-Auto.exe`
 - size 72,154,704 bytes
 - SHA-256 `e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241`
 - PE machine 0x8664 (x64)

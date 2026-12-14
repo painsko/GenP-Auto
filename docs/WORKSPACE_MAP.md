@@ -3,7 +3,7 @@
 Last checked: 2026-12-14.
 
 Approximate size at that time: `analysis` 1.9 GB, `work` 577 MB, `upstream`
-213 MB, `GenP-v4.2.2-UI` 69 MB, `tools` 53 MB, release zip 72 MB.
+213 MB, `GenP-Auto` 69 MB, `tools` 53 MB, release zip 72 MB.
 
 ## Root
 
@@ -12,8 +12,8 @@ Approximate size at that time: `analysis` 1.9 GB, `work` 577 MB, `upstream`
 | `README.md` | Workspace entry point and current status. |
 | `HANDOFF.md` | Next-session handoff. |
 | `docs/` | Full documentation and generated evidence. |
-| `GenP-v4.2.2-UI/` | Final release folder (EXE, `config.ini`, icon, README, checksums, screenshots). |
-| `GenP-v4.2.2-UI.zip` | Release folder archived. |
+| `GenP-Auto/` | Final release folder (EXE, `config.ini`, icon, README, checksums, screenshots). |
+| `GenP-Auto-v4.2.2.zip` | Release folder archived. |
 | `work/GenP-v4.2.2-UI/` | Buildable source and resources used to produce the release. |
 | `GenP-v4.2.1.exe` | ORIGINAL workspace tool. Untouched. |
 | `config.ini` | ORIGINAL 4.2.1 config (HideUpdateNotice=1). Untouched. |
@@ -31,9 +31,9 @@ extracted packages, compiler tools and test builds are git-ignored.
 
 ## Release folder
 
-`GenP-v4.2.2-UI/`:
+`GenP-Auto/`:
 
-- `GenP-v4.2.2-UI.exe` - 72,154,704 bytes, x64, admin manifest, self-hash trailer.
+- `GenP-Auto.exe` - 72,163,408 bytes, x64, admin manifest, self-hash trailer.
 - `config.ini` - 4.2.2 config (56,724 bytes) with 86 custom patterns and 241 patches.
 - `Skull.ico`
 - `README.md` - release/usage/compatibility notes.
@@ -41,19 +41,22 @@ extracted packages, compiler tools and test builds are git-ignored.
 - `screenshots/main.png`, `options.png`, `downloads.png`, `splash.png`
 
 Hash of the release EXE:
-`e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241`.
+`b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`.
 
 ## work/
 
 ### `work/GenP-v4.2.2-UI/` - keep
 
-- `GenP-v4.2.2.au3` - modified source (~13,008 lines). This is what the release
+- `GenP-v4.2.2.au3` - modified source (~13,010 lines). This is what the release
   was built from, together with the included `GenP-adobeApps.au3`.
 - `GenP-adobeApps.au3` - included source for the manifest parser, OVD
-  automation, download progress/cancel, installer runner and migration engine.
+  automation, expected-size download plan, progress/cancel, installer runner,
+  migration engine and auto-patch handoff. Hidden helper modes:
+  `-manifestparse`, `-manifestfetch`, `-migrationfixture`, `-dlplanbytes`,
+  `-dlfindws`.
 - `GenP-v4.2.2.orig.au3` - the unmodified v4.2.2 source backup (before UI
   changes).
-- `GenP-v4.2.2-UI.exe` - final build.
+- `GenP-Auto.exe` - final build.
 - `GenP-v4.2.2-baseline.exe` - unmodified-source build used as a sanity baseline.
 - `config.ini`, `Skull.ico`, `upx.exe`, `wintrust.dll` (patched bundled copy).
 - `resources/` - all embedded resources, including the Lightroom guard binary and
@@ -180,7 +183,7 @@ are present). Important clean sources:
 
 - Root `config.ini`: 4.2.1 config (32,636 bytes, HideUpdateNotice=1), kept for the
   original `GenP-v4.2.1.exe` and the user's old patch states.
-- `GenP-v4.2.2-UI/config.ini` and `work/GenP-v4.2.2-UI/config.ini`: 4.2.2 config
+- `GenP-Auto/config.ini` and `work/GenP-v4.2.2-UI/config.ini`: 4.2.2 config
   (56,724 bytes), includes CC 6.11 patterns, 2027 app target,
   84/86/241/11 counts.
 - The release folder carries no `patch_states.ini`; a fresh baseline will be
