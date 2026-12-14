@@ -130,3 +130,71 @@ the dead ends, so the next session does not have to repeat them.
 - `AutoIt3Wrapper` output handling is unreliable here; use direct Aut2Exe.
 - Copying the 4.2.1 `patch_states.ini` into the v4.2.2 folder triggers the
   version upgrade prompt; start a new baseline unless intentional.
+
+## Follow-up session (2026-12-14, later)
+
+The operator asked to continue with the previous handoff. Completed work:
+
+1. **Local git baseline.**
+   - `git init -b main` (no remote). Ignored reproducible downloads, extracted
+     packages (`analysis/_downloads`, `analysis/cc6110`, `analysis/cc6111`,
+     `analysis/reference`), `upstream/`, `tools/` and scratch/test builds.
+   - Committed baseline `bce97ae` with release EXE/zip, source, config, docs and
+     research scripts. Removed the zero-byte `.a3x`/`.exe`/`.tok` scratch files.
+2. **Creative Cloud 6.11.1 support.**
+   - Re-checked sources: official GenP wiki current release is still v4.2.1
+     (config v4.2.1); its compatibility list updated 2026-12-13 lists Creative
+     Cloud 6.11.1.1.9 as working. No newer GenP 4.2.3 source/config was found.
+   - Used v4.2.1's generic `Acc2` (AppsPanelBL) and `Acc3` (ContainerBL and both
+     HDPIM variants) for 4.9.0.515 / 4.3.0.256 files. Added version-specific
+     CustomPatterns keys, added the two Patches entries, updated config counts
+     to 86/241, selected the keys via `_CC6111PatternKey()` in both pattern
+     paths, and added original/patched SHA-256 profiles to
+     `_CreativeCloudNativeProfile()`. 6.11.0 behavior is unchanged.
+   - `python analysis\verify_cc6111.py` PASS; hashes in
+     `docs/evidence/cc6111-generic-patch-hashes-2026-12-14.txt`.
+3. **Automated Adobe app download/install/migration.**
+   - New include `GenP-adobeApps.au3` (globals, manifest helper, OVD runner,
+     installer runner, migration engine, CLI fixture modes).
+   - Downloads tab rebuilt: friendly app list, version list, language list,
+     Download && install, Download only, Refresh list, Open folder, Console,
+     Migrate plugins && presets, Open migration log.
+   - Manifest loaded through hidden helper mode `-manifestfetch` (WinHTTP +
+     MSXML); version combo updates through WM_COMMAND CBN_SELCHANGE.
+   - OVD started hidden with `-u 6 -s -v -l -d --skipExisting`; no input
+     prompts with all arguments. Progress from tqdm log; cancel kills tree.
+     Verified with a Photoshop 28.0.1 download started and cancelled after
+     ~96 MB.
+   - Install runs staged `Set-up.exe --silent=1` from the workspace; the flag
+     was discovered by testing the OVD's embedded Adobe Installer 6.5.0.348
+     with a synthetic package. The OVD's installer-set IPFS gateway timed out,
+     so a complete download/install was not possible.
+   - Migration rules for After Effects (third-party plugins, ScriptUI panels,
+     AppData Scripts/Presets, Documents User Presets) and Photoshop (Plug-ins,
+     AppData Presets). Built-in entries are skipped; identical/older files are
+     skipped; newer sources back up the destination first; every action is
+     logged. Synthetic fixture tests pass (copy, skip, backup, builtin, dry-run).
+4. **Release rebuild.**
+   - Final EXE 72,152,656 bytes, SHA-256
+     `05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4`.
+   - Release config 56,724 bytes, new `downloads.png`, updated README and
+     `SHA256SUMS.txt`, rebuilt zip (Python `zipfile`, `testzip()` None).
+
+Dead ends / traps added this session:
+
+- OVD installer-set IPFS gateway `140.238.101.171:8080` timed out; alternate
+  public gateways were rate-limited or unavailable. The OVD's hardcoded URL is
+  the blocker for end-to-end install tests.
+- `Set-up.exe` only suppresses its GUI with `--silent=1`; `--silent` alone,
+  `--silent=true`, `-silent` and `--mode=silent` still showed the installer
+  window.
+- PowerShell `Set-Content -Encoding UTF8` wrote a BOM into a test `config.ini`,
+  producing "ConfigVer missing" in AutoIt. Always write test configs without
+  BOM.
+- The `capture_tabs.ps1` UIAutomation tab lookup did not expose AutoIt tabs;
+  `_GUICtrlTab_ClickTab` plus a background window focus worked poorly from the
+  shell. A test-only Adlib in `make_clitest.py` selects the Downloads tab and
+  `PrintWindow` captures it reliably.
+- Starting child GUI apps with inherited console stdout made the harness command
+  wait for the app; launch detached with `DETACHED_PROCESS`/`CREATE_NEW_PROCESS_GROUP`
+  and DEVNULL stdio for UI tests.

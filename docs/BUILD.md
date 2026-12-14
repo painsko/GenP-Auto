@@ -26,10 +26,13 @@ This is the build knowledge that was expensive to rediscover. Use
 
 - `GenP-v4.2.2.au3` - modified source (built from the clean v4.2.2 community
   source, which descends from v4.2.1).
+- `GenP-adobeApps.au3` - included helper source for the manifest parser,
+  automated Adobe app download/install flow and migration engine. It must stay
+  next to `GenP-v4.2.2.au3` at compile time.
 - `GenP-v4.2.2.orig.au3` - backup of the unmodified source used for the final
   base. The diff between this and the working source is the UI/Downloads change.
-- `config.ini` - 4.2.2 config, counts 84 target files / 82 custom patterns /
-  239 patches / 11 exact builds / 2 runtime installers / 36 firewall trust
+- `config.ini` - 4.2.2 config, counts 84 target files / 86 custom patterns /
+  241 patches / 11 exact builds / 2 runtime installers / 36 firewall trust
   entries / 1 default pattern.
 - `resources/` - resources embedded by `FileInstall`. Includes:
   - `mitmproxy/main.exe` (OVD app downloader)
@@ -73,8 +76,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_compile.p
 5. Appends the 80-byte `GENP_SELFHASH_01` trailer if it is not already present.
 6. Prints compiler exit code, size and SHA-256 checksums.
 
-The resulting EXE was 72,117,328 bytes with SHA-256
-`2355d9fe34be5f84c316c6e1ff9769fa09c2002db97d9ae98c1abf2bdbda9610`.
+The resulting EXE (follow-up build with 6.11.1 fallback and the automated
+downloader/migration code) was 72,152,656 bytes with SHA-256
+`05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4`.
 
 `-WithMetadata` is hardcoded to **4.2.2** strings:
 
@@ -200,6 +204,26 @@ count mismatch by itself, so run the verifier manually.
   window by its title works; the OVD child may be `main.exe` and should be killed
   with its process path under `fulltest-env` if needed.
 
+### Automated-flow test build (follow-up)
+
+`python analysis\make_clitest.py` creates `work/GenP-clitest/` from the current
+source with `#RequireAdmin` removed, copies `GenP-adobeApps.au3` and all
+resources, and adds a test-only Adlib call that selects the Downloads tab. Build
+it with the same `build_compile.ps1` command, using SourceFile `GenP-clitest.au3`
+and OutFile `GenP-clitest.exe` (no metadata).
+
+The same no-admin build exposes the hidden CLI modes:
+
+- `-manifestparse <manifest.xml> <out.tsv>` - offline manifest parser test
+  (`analysis\test_manifest_parse.py`).
+- `-manifestfetch <out.tsv>` - live manifest fetch used by the UI.
+- `-migrationfixture <fixtureRoot> <report.txt>` - migration test
+  (`analysis\test_migration_fixture.py`).
+
+The build needs `config.ini` next to it and, for UI runs, `TEMP`, `TMP`,
+`LOCALAPPDATA` and `APPDATA` redirected to a workspace folder (see the traps
+below). `work/GenP-clitest/` is git-ignored.
+
 ## Environment/build traps
 
 ### 1. `Error adding script file: .tok`
@@ -299,8 +323,8 @@ repeated extraction.
 ## Release build status
 
 Final release: `GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe`
-- size 72,117,328 bytes
-- SHA-256 `2355d9fe34be5f84c316c6e1ff9769fa09c2002db97d9ae98c1abf2bdbda9610`
+- size 72,152,656 bytes
+- SHA-256 `05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4`
 - PE machine 0x8664 (x64)
 - manifest `requireAdministrator`
 - `GENP_SELFHASH_01` trailer valid

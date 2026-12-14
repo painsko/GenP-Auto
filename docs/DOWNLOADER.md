@@ -1,8 +1,11 @@
 # App downloader ("Older Versions Downloader") - how it works now and what is planned
 
-Status: current download flow is implemented and tested. Install-into-normal-folder
-integration and plugin/preset migration are **not implemented**; the operator
-deferred that work to a new session.
+Status (2026-12-14): the old manual console is still available, and the v4.2.2-UI
+build now also has the automated human-friendly flow: manifest app/version/
+language selection, hidden OVD download, silent install into
+`C:\Program Files\Adobe`, and After Effects / Photoshop plugin and preset
+migration. See "Automated flow (implemented 2026-12-14)" below. A complete
+multi-GB app download and a real app installation were still not exercised.
 
 ## What the tool is
 
@@ -64,6 +67,184 @@ checkbox.
 Important: the cmd window title is used by the helper and by
 `test_full_downloads.au3`. Do not rename it without updating both.
 
+## Automated flow (implemented 2026-12-14)
+
+Source: `work/GenP-v4.2.2-UI/GenP-adobeApps.au3` (included by
+`GenP-v4.2.2.au3`). Extra includes: `ComboConstants.au3`, `GUIComboBox.au3`.
+
+### Downloads tab UI
+
+The tab now has:
+
+- **App** combo: 27 human-readable apps (After Effects, Photoshop, Premiere Pro,
+  Media Encoder, Illustrator, InDesign, Audition, Character Animator,
+  Dreamweaver, Animate, Lightroom Classic, Lightroom, Bridge, Fresco, Substance
+  3D apps and their Beta variants). The SAP code is only an internal mapping.
+- **Version** combo: initially `Latest available`; replaced by the real version
+  list for the chosen app when Adobe's live manifest is loaded. Defaults to the
+  newest version.
+- **Language** combo: 17 common language codes plus `ALL`. The default follows
+  the Windows UI language (`@OSLang`); for this machine it is `de_DE`.
+- Buttons: **Download && install**, **Download only**, **Refresh list**,
+  **Open folder**, **Console** (advanced manual console), **Migrate plugins &&
+  presets**, **Open migration log**.
+- Inline status and last-result text plus the progress/cancel task dialog.
+
+Changing the app in the combo triggers `_DlOnAppSelectionChanged()` through the
+WM_COMMAND `CBN_SELCHANGE` notification; it loads the manifest if needed and
+refills the version list. Raw product codes are no longer requested from normal
+users.
+
+### Manifest helper
+
+`_DlLoadManifest()` starts the compiled GenP with the hidden helper mode
+`-manifestfetch <out.tsv>` and shows a small modal loading dialog with Cancel.
+The helper process downloads:
+
+```
+https://prod-rel-ffc-ccm.oobesaas.adobe.com/adobe-ffc-external/core/v6/products/all?_type=xml&channel=ccm&channel=sti&platform=win64&productType=Desktop
+```
+
+with the same Adobe headers as the OVD (`X-Adobe-App-Id`, `User-Agent`,
+`X-Api-Key`, random `fg=` cookie, `Accept-Encoding: identity`) using
+`WinHTTP.WinHttpRequest.5.1`, then parses it with `MSXML2.DOMDocument` and
+writes a TSV of `SAP<TAB>displayName<TAB>versions`. Only `win64`/`win32`
+platforms with a `languageSet` (with `buildGuid` or manifest URL) are included,
+and versions are sorted newest first. The tab shows the TSV result; the temporary
+files are deleted afterwards.
+
+Helper modes are dispatched before GUI creation. `_Singleton` is skipped for
+these helper processes, so they can run while the GenP UI is open.
+
+### Download
+
+1. `_DlEnsureOvdExe()` extracts the embedded `main.exe` into
+   `%TEMP%\GenP_OVD_Auto\` (separate from the manual console's `GenP_OVD`).
+2. The OVD is started hidden with:
+
+   ```
+   main.exe -l <language> -s <SAP> -v <version> -d "<GenP>\Adobe Downloads" -u 6 --skipExisting
+   ```
+
+   With `-u 6`, `-s`, `-v` and `-l` all provided, the decompiled OVD reaches no
+   `input()` call and needs no console interaction.
+3. GenP runs it through a hidden `cmd.exe /d /s /v:on /c` command that redirects
+   stdout/stderr to `ovd.log` and writes the exit code to a small file, so the
+   UI remains responsive and can show progress and cancel.
+4. Success requires exit code 0 **and** the log marker
+   `DOWNLOAD COMPLETE - VERIFIED`. The dialog displays the live log and the
+   percent found in tqdm output.
+5. Cancel terminates the process tree and leaves completed packages for the next
+   attempt (`--skipExisting`).
+6. The staged set is found as
+   `Adobe Downloads\Install_<SAP>_<version>_<language>` containing `Set-up.exe`,
+   `packages`, `resources` and `products\driver.xml`.
+
+### Install
+
+The staged `Set-up.exe` is run from its workspace with `--silent=1`.
+`--silent=1` was determined empirically from the OVD's embedded Adobe Installer
+6.5.0.348: `--silent`, `-silent`, `--mode=silent` and `--silent=true` still
+showed the "Adobe Installer" GUI, while `--silent=1` ran headless and returned
+an exit code. The generated `products\driver.xml` already contains
+`<InstallDir>C:\Program Files\Adobe</InstallDir>` and the chosen language, so
+GenP does not need to pass them. After the installer exits, GenP checks the exit
+code and finds the new/changed app folder under `C:\Program Files\Adobe`.
+
+Not verified: the complete multi-GB download and a real silent install of an
+Adobe app. The headless test used an intentionally invalid synthetic package;
+the installer set download from OVD's fixed IPFS gateway timed out on this test
+network.
+
+### Migration
+
+After a successful install, or from **Migrate plugins && presets**, GenP builds
+a plan and executes it with progress and cancel. The plan has four actions:
+`COPY`, `BACKUP_COPY`, `SKIP_IDENTICAL`, `SKIP_NEWER`, plus `SKIP_BUILTIN`.
+
+- Identical files (same size and SHA-256) are skipped.
+- If the destination is the same age or newer than the source, it is skipped.
+- If the source is newer, the existing destination is copied to
+  `<name>.genp-backup-YYYYMMDD-HHMMSS` first, then replaced.
+- The destination is never replaced without a backup; source files are never
+  modified.
+- Every action is written to `migration_log.txt` next to the EXE; the dialog
+  shows counts.
+- The planner also tracks destination paths already claimed by a newer source
+  version so an older source version cannot override it.
+
+Rules implemented (verified against the installed After Effects 2026 layout):
+
+- **After Effects (AEFT)**
+  - `<old>\Support Files\Plug-ins` -> `<new>\Support Files\Plug-ins`, skipping
+    built-in top-level entries `(AdobePSL)`, `Cineware by Maxon`, `Effects`,
+    `Extensions`, `Format`, `Keyframe`.
+  - `<old>\Support Files\Scripts\ScriptUI Panels` -> the new folder, skipping
+    built-ins `About the ScriptUI Panels folder.txt`,
+    `Create Nulls From Paths.jsx`, `VR Comp Editor.jsx`.
+  - `%APPDATA%\Adobe\After Effects\<old major.minor>\Scripts` and `Presets`
+    -> the new version's folders.
+  - `Documents\Adobe\After Effects <old major+2000>\User Presets` -> the new
+    version's folder.
+- **Photoshop (PHSP)**
+  - `<old>\Plug-ins` -> `<new>\Plug-ins` (built-ins are considered to live in
+    `Required\Plug-ins`).
+  - `%APPDATA%\Adobe\Adobe Photoshop <version>\Presets` -> the new version's
+    folder.
+- Other apps: no verified rules; the log says migration was skipped. Migration
+  does not copy CEP extensions because the CEP extension folders are shared
+  between app versions.
+
+Per-app version folder mapping uses the embedded executable's version and the
+Adobe year convention (After Effects major 26 -> 2026, Photoshop major 27 ->
+2026). The target app folder is found from a before/after snapshot of
+`C:\Program Files\Adobe`.
+
+Test fixture: `analysis/test_migration_fixture.py` builds synthetic old/new
+After Effects installs, AppData and Documents trees, runs the compiled helper
+CLI (`-migrationfixture`) and verifies copy, identical skip, newer-destination
+skip, backup+replace, built-in skip and dry-run behaviour. The test passes; see
+`docs/evidence/migration-fixture-test-2026-12-14.txt`.
+
+Other new helper/test scripts:
+
+- `analysis/make_clitest.py` - no-admin, full-resource test build source with
+  automatic Downloads-tab selection for UI capture; the CLI test build is
+  ignored in git under `work/GenP-clitest/`.
+- `analysis/test_manifest_parse.py` - offline manifest parse test against
+  `analysis/_downloads/manifest_v6.xml`.
+- `analysis/verify_cc6111.py`, `analysis/cc6111_generic_patch.py` - CC 6.11.1
+  fallback verification.
+
+Verification evidence:
+
+- `manifest-parse-test-2026-12-14.txt` (59 apps; Photoshop 28.0.1, After
+  Effects 27.0.1, Premiere Pro 27.0.1, Media Encoder 27.0.1, Illustrator 31.0.1
+  present; sorted newest first).
+- Live helper fetch from the same test build succeeded (~4.8 s) and matched the
+  saved manifest.
+- GUI test: changing the app combo from After Effects to Photoshop loaded the
+  manifest and filled the version combo with `28.0.1`.
+- Hidden download test: clicking Download only for Photoshop 28.0.1 started the
+  download without a console/prompt; the task dialog showed progress and Cancel
+  stopped it. Only ~96 MB of the 2.57 GB first package had been fetched in the
+  test; the partial folder was removed afterwards.
+
+Known limitations:
+
+- The OVD fetches its installer set from a fixed IPFS URL
+  (`http://140.238.101.171:8080/ipfs/Qmats5TrRsNusURHj1MmogCVZPUkbe6uHAvqjjGJXM3hUq?filename=installer.zip&download=true`).
+  That gateway timed out from this environment, so the final staged installer
+  set could not be tested end-to-end. The OVD reports this as a download
+  failure; GenP stops before running Set-up.exe.
+- The installer's `--silent=1` switch was verified with the Set-up.exe embedded
+  in the OVD; the actual installer set fetched at runtime may need a re-check.
+- Language availability comes from OVD; if the chosen language is not offered,
+  OVD falls back to English (US) and the UI logs the actual downloaded language.
+- Patching of the newly installed app is not automatic. Use Search -> Patch on
+  the Main tab after the install/migration dialog closes.
+- Only After Effects and Photoshop migration rules are currently defined.
+
 ## What the OVD does with downloads
 
 - It queries Adobe's live XML product manifest and resolves the selected version
@@ -120,14 +301,14 @@ Interpretation:
   over to the new version.
 - The operator also wants a clear explanation of how the resulting flow works.
 
-## Latest operator requirements (added 2026-12-14, binding for next session)
+## Operator requirements (added 2026-12-14; implemented in the automated flow above)
 
 Additional requirements from the operator after the first handoff:
 
 - **No raw SAP codes for normal users.** Most users do not know what
   `PHSP`, `AEFT`, etc. mean. Replace the code-based interaction with
-  human-readable app names (and version/language choices). The current
-  Downloads-tab text that says "choose a product code such as PHSP..." and the
+  human-readable app names (and version/language choices). The old
+  Downloads-tab text that said "choose a product code such as PHSP..." and the
   OVD console prompts are to be replaced for normal users.
   The operator said "PHP, IFT" in conversation; the actual OVD/SAP codes are
   `PHSP` (Photoshop) and `AEFT` (After Effects), etc. Do not implement a PHP
@@ -164,11 +345,11 @@ The complete ID-to-name list from the saved manifest is in
 
 The operator confirmed on 2026-12-14 that "normaler Ordner" means
 **`C:\Program Files\Adobe`**. The generated OVD `driver.xml` already names this
-install directory; the one-click flow must run the installer so apps land there.
+install directory; the implemented flow runs the installer so apps land there.
 Staging of the downloaded installer packages can remain under the GenP folder
 or a temporary location. Then run the plugin/preset migration step.
 
-## Suggested implementation plan (not done)
+## Original suggested implementation plan (kept for history; superseded by the implementation section above)
 
 ### A. Download/install flow
 

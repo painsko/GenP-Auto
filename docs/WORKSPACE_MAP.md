@@ -24,30 +24,33 @@ Approximate size at that time: `analysis` 1.9 GB, `work` 577 MB, `upstream`
 | `upstream/` | Extracted `TheMythologist/GenP` repository, including the clean v4.2.1-hotfix source. |
 | `work/` | Final working source and many disposable test/preview builds. |
 
-There is **no git repository** yet (`.git` absent). The next session is
-instructed to initialize a local one first; see `HANDOFF.md`. Preserve files
-directly until then.
+A local git repository now exists (`.git`, branch `main`). The baseline commit
+`bce97ae` contains the pre-follow-up state; later commits add the 6.11.1
+fallback, automated downloads/installs and migration. Reproducible downloads,
+extracted packages, compiler tools and test builds are git-ignored.
 
 ## Release folder
 
 `GenP-v4.2.2-UI/`:
 
-- `GenP-v4.2.2-UI.exe` - 72,117,328 bytes, x64, admin manifest, self-hash trailer.
-- `config.ini` - 4.2.2 config (56,474 bytes).
+- `GenP-v4.2.2-UI.exe` - 72,152,656 bytes, x64, admin manifest, self-hash trailer.
+- `config.ini` - 4.2.2 config (56,724 bytes) with 86 custom patterns and 241 patches.
 - `Skull.ico`
 - `README.md` - release/usage/compatibility notes.
 - `SHA256SUMS.txt`
 - `screenshots/main.png`, `options.png`, `downloads.png`, `splash.png`
 
 Hash of the release EXE:
-`2355d9fe34be5f84c316c6e1ff9769fa09c2002db97d9ae98c1abf2bdbda9610`.
+`05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4`.
 
 ## work/
 
 ### `work/GenP-v4.2.2-UI/` - keep
 
-- `GenP-v4.2.2.au3` - modified source (12,780 lines, 326 functions). This is what
-  the release was built from.
+- `GenP-v4.2.2.au3` - modified source (~12,889 lines). This is what the release
+  was built from, together with the included `GenP-adobeApps.au3`.
+- `GenP-adobeApps.au3` - included source for the manifest parser, OVD
+  automation, download progress/cancel, installer runner and migration engine.
 - `GenP-v4.2.2.orig.au3` - the unmodified v4.2.2 source backup (before UI
   changes).
 - `GenP-v4.2.2-UI.exe` - final build.
@@ -137,6 +140,12 @@ Important files:
 | `test_full_downloads.au3` | Clicks the Downloads tab/button and checks for the downloader console. |
 | `test_downloads.au3`, `debug_downloads.au3` | Preview/debug variants of downloader button testing. |
 | `verify_source_config.py` | Checks version, expected section counts and pattern references. |
+| `verify_cc6111.py` | Checks the version-specific 6.11.1 fallback keys, hit counts, SHA-256 profiles and 6.11.0 regression. |
+| `cc6111_generic_patch.py` | Applies the `Acc2`/`Acc3` fallback like GenP and prints original/patched hashes. |
+| `cc_generic_compare.py` | Compares generic v4.2.1 and specific v4.2.2 CC patterns across both packages. |
+| `make_clitest.py` | Creates the no-admin full-resource test build with the hidden CLI modes and an auto-selected Downloads tab. |
+| `test_migration_fixture.py` | Synthetic old/new After Effects tree test for copy/backup/skip/dry-run migration behavior. |
+| `test_manifest_parse.py` | Offline manifest-helper test against the saved Adobe v6 manifest. |
 | `verify_matrix.py` | Applies the GenP pattern-match logic across 4.2.1/4.2.2 configs and CC 6.11.0/6.11.1 extracted files. |
 | `verify_patterns.py`, `verify_patterns_422.py` | Earlier, fixed-target verification scripts. Note `verify_patterns_422.py` still targets `analysis/cc6111/extracted`. |
 | `cc_manifest_probe.py`, `probe_cc_links.py`, `probe_winget_cc.py` | Adobe manifest/winget discovery helpers. |
@@ -171,6 +180,7 @@ are present). Important clean sources:
 - Root `config.ini`: 4.2.1 config (32,636 bytes, HideUpdateNotice=1), kept for the
   original `GenP-v4.2.1.exe` and the user's old patch states.
 - `GenP-v4.2.2-UI/config.ini` and `work/GenP-v4.2.2-UI/config.ini`: 4.2.2 config
-  (56,474 bytes), includes CC 6.11 patterns, 2027 app target, 84/82/239/11 counts.
+  (56,724 bytes), includes CC 6.11 patterns, 2027 app target,
+  84/86/241/11 counts.
 - The release folder carries no `patch_states.ini`; a fresh baseline will be
   created. Do not copy the old 4.2.1 state file over silently.

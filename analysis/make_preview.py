@@ -12,6 +12,9 @@ t += (
     "EndFunc\r\n"
 )
 open(os.path.join(OUTDIR, "GenP-preview.au3"), "w", encoding="utf-8-sig", newline="").write(t)
+inc = open(r"work/GenP-v4.2.2-UI/GenP-adobeApps.au3", encoding="utf-8-sig").read()
+inc = inc.replace("FileInstall(", "_PreviewFileInstall(")
+open(os.path.join(OUTDIR, "GenP-adobeApps.au3"), "w", encoding="utf-8-sig", newline="").write(inc)
 cfg = open(r"work/GenP-v4.2.2-UI/config.ini", encoding="utf-8").read()
 cfg = re.sub(r"(?m)^HideUpdateNotice=.*$", "HideUpdateNotice=1", cfg)
 open(os.path.join(OUTDIR, "config.ini"), "w", encoding="utf-8", newline="").write(cfg)

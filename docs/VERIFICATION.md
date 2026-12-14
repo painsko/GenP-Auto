@@ -17,7 +17,7 @@ Result (also in `docs/evidence/source-config-check.txt`):
 
 - `g_Version` = 4.2.2, config `ConfigVer` = `"4.2.2"`.
 - Counts match: TargetFiles 84, RuntimeInstallers 2, FirewallTrust 36,
-  DefaultPatterns 1, CustomPatterns 82, ExactBuilds 11, Patches 239.
+  DefaultPatterns 1, CustomPatterns 86, ExactBuilds 11, Patches 241.
 - Every pattern listed in `[CustomPatterns]` exists in `[Patches]`.
 - 2027 target present:
   `143.js|Adobe Photoshop 2027\Required\UXP\com.adobe.nfp.gallery\js\143.js`.
@@ -57,14 +57,17 @@ Key results:
   `COMPATIBILITY.md` for the pattern list).
 - **CC 6.11.1** with the v4.2.2 config: all relevant patterns have 0 matches.
 - Old v4.2.1 generic patterns `Acc2` and `Acc3` still hit some sites in the
-  6.11.1 files (8 and 1 respectively), but these are not verified patches.
+  6.11.1 files (8 and 1 respectively). The release build uses these as the
+  6.11.1 fallback; `python analysis\verify_cc6111.py` reports PASS for the
+  version keys, hit counts, patched SHA-256 profiles and the 6.11.0 regression
+  checks. Output: `docs/evidence/cc6111-verification-2026-12-14.txt`.
 
 ## 4. Final release EXE check
 
 File: `GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe`.
 Saved summary: `docs/evidence/final-exe-check.txt`.
 
-- Size: 72,117,328 bytes
+- Size: 72,152,656 bytes
 - PE machine: 0x8664 (x64)
 - Manifest: `requireAdministrator` present, `asInvoker` absent
 - Self-hash trailer:
@@ -72,7 +75,7 @@ Saved summary: `docs/evidence/final-exe-check.txt`.
   - SHA-256 of the first `size-80` bytes matches the stored 64-byte uppercase
     hex string (`selfhash_ok=True`)
 - File SHA-256:
-  `2355d9fe34be5f84c316c6e1ff9769fa09c2002db97d9ae98c1abf2bdbda9610`
+  `05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4`
 - File version metadata (from `GenP-v4.2.2-UI.exe` VersionInfo):
   - FileDescription: GenP - Adobe Creative Cloud patcher
   - FileVersion: 4.2.2.0
@@ -84,17 +87,19 @@ Saved summary: `docs/evidence/final-exe-check.txt`.
 Release folder checksums (`GenP-v4.2.2-UI/SHA256SUMS.txt`):
 
 ```
-2355d9fe34be5f84c316c6e1ff9769fa09c2002db97d9ae98c1abf2bdbda9610  GenP-v4.2.2-UI.exe
-9ec8d994a3a7b0ef8d5f322e578a6facd6f0af9af259d7876d9819a8b1845058  config.ini
+05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4  GenP-v4.2.2-UI.exe
+1b5563b0a8bc881e67b1b4d88d34f0519df48672c298308caf31f2312baafa22  config.ini
 1532311559d17cf7ecc0be72fb47ec7d0ea086c414e2280566e0803133fd1d50  Skull.ico
-e7235026fa89371aae7f903ea41e388e90417e9a0ccb07285b576c5296e8778a  README.md
+1eaefc71b86fed72deac3950a0d7d247ef6cd2b4c214773e0d221ed851df3f4d  README.md
 ```
 
-AutoIt-Ripper inventory of embedded payloads (13 items):
+AutoIt-Ripper inventory of embedded payloads (13 items; output in
+`docs/evidence/final-exe-inventory-2026-12-14.txt`):
 
-- `script.au3` (1,943,955 bytes) - verified to contain the new UI strings
-  (e.g. "Installed Adobe apps and files", "Download Adobe apps").
-- `config.ini` (56,474 bytes)
+- `script.au3` (2,030,044 bytes) - verified to contain the new UI strings
+  (e.g. "Installed Adobe apps and files", "Download and install Adobe apps",
+  "Migrate plugins", `_ManifestFetchToTsv`, `_CC6111PatternKey`).
+- `config.ini` (56,724 bytes)
 - `resources\mitmproxy\main.exe` (18,401,223)
 - `resources\ccx-start-10.8.1.zip` (23,414,588)
 - `resources\lightroom\guard.ini` (242)
@@ -125,6 +130,18 @@ test. The working source and the full-test build do use real FileInstall calls
     because FileInstall is stubbed for previews);
   - in the full-resource test build it extracted the embedded OVD `main.exe` and
     opened the downloader console. See section 6.
+- Follow-up UI (2026-12-14): the Downloads tab was rebuilt with App / Version /
+  Language combos, Download && install, Download only, Refresh list, Open folder,
+  Console, Migrate plugins && presets and Open migration log. The tab was
+  captured from the no-admin full-resource test build and the resulting image is
+  the release `screenshots/downloads.png`.
+- The combo integration was tested by selecting Photoshop in the test build:
+  the WM_COMMAND handler loaded the manifest helper, the version combo changed
+  from `Latest available` to `28.0.1`, and the status label updated.
+- The Migrate plugins && presets button was exercised on the real machine
+  (After Effects 2026 only): it showed the expected informational message
+  "No app with both an older and a newer installed version was found." and made
+  no changes.
 
 ## 6. Downloader checks
 
@@ -145,15 +162,39 @@ test. The working source and the full-test build do use real FileInstall calls
     `work/fulltest-env/GenP_OVD/main.exe` existed and was 18,401,223 bytes.
   - This validates the OVD extraction/launch path, not an actual multi-GB app
     download or install.
+- Follow-up hidden-flow test (2026-12-14):
+  - The manifest helper parsed the saved Adobe v6 manifest to 59 app entries;
+    Photoshop 28.0.1, After Effects 27.0.1, Premiere Pro 27.0.1, Media Encoder
+    27.0.1 and Illustrator 31.0.1 were present. Output:
+    `docs/evidence/manifest-parse-test-2026-12-14.txt`.
+  - A live helper fetch from the test build succeeded (~4.8 s) and produced the
+    same TSV shape.
+  - Clicking **Download only** for Photoshop 28.0.1 started the embedded OVD
+    hidden, with no console window and no prompt; the GenP task dialog showed
+    the live tqdm progress. Cancel stopped the process tree; the dialog changed
+    to "Cancelled" with a Close button. About 96 MB of the 2.57 GB first package
+    had been fetched; the partial download was deleted afterwards.
+  - The OVD's embedded `Set-up.exe` (Adobe Installer 6.5.0.348) was tested with
+    a synthetic invalid driver: `--silent=1` ran headless and exited 1;
+    `--silent`, `-silent`, `--mode=silent` and `--silent=true` displayed the
+    Adobe Installer GUI. A real silent install was not run because the complete
+    package download/installer-set fetch was not available.
+- Migration fixture test (`analysis/test_migration_fixture.py`):
+  - Built synthetic old/new After Effects installs plus AppData and Documents
+    trees; ran the compiled helper CLI (`-migrationfixture`).
+  - Passed: third-party copy, root plugin copy, newer source backup+replace,
+    older source vs newer destination skip, identical skip, built-in plugin and
+    script skips, user script/preset migration, dry-run without writes.
+  - Output: `docs/evidence/migration-fixture-test-2026-12-14.txt`.
 
 ## 7. Build/reproducibility checks
 
 - Final build via `analysis\build_compile.ps1` with `-WithMetadata`:
-  - compiler exit 0, elapsed ~12.2 s,
-  - compiled size 72,117,248 bytes before trailer, 72,117,328 after trailer,
+  - compiler exit 0, elapsed ~29.2 s,
+  - compiled size 72,152,576 bytes before trailer, 72,152,656 after trailer,
   - appended self-hash value equals previous SHA-256,
   - final SHA-256 as above.
-- Release zip created with Compress-Archive and tested with Python `zipfile`
+- Release zip recreated with Python `zipfile` and tested with `testzip()`
   (`testzip()` returned None). Contents: EXE, config, icon, README, checksums,
   four screenshots.
 - Original root `GenP-v4.2.1.exe`, `config.ini`, `patch_states.ini` were not
@@ -161,14 +202,19 @@ test. The working source and the full-test build do use real FileInstall calls
 
 ## 8. Not verified
 
-- No live Creative Cloud installation was available. We did not run the final
-  EXE with admin, launch Creative Cloud, patch real target files with the new
-  build, or observe the CC shell after patching.
-- No real Adobe app installer was downloaded or installed via the OVD in this
-  session; install-to-normal-folder behaviour is based on the OVD's generated
-  driver XML and decompiled code.
-- Plugins/presets migration does not exist yet and has not been tested.
-- 6.11.1 support does not exist yet; only the negative match results are proven.
+- No live Creative Cloud 6.11.1 installation was available. The new 6.11.1
+  patterns and SHA-256 profiles were verified against the official package
+  binaries only; the patched CC shell was not launched.
+- Creative Cloud 6.11.0 patches were verified against the official package
+  binaries in the earlier pass; no live CC 6.11.0 shell test was performed in
+  this follow-up either.
+- No complete multi-GB app download or real silent Adobe app installation was
+  performed. The OVD's fixed installer-set IPFS gateway timed out on this
+  network; the hidden download was cancelled after ~96 MB and the installer
+  silent switch was tested with an invalid synthetic package.
+- Migration was verified with a synthetic fixture and the real installed After
+  Effects folder layout for path/rules design, not against a freshly installed
+  newer After Effects/Photoshop version. Only AEFT and PHSP have rules.
 - 2027 app patch profiles were not tested against downloaded 2027 binaries.
 - The release is unsigned; Defender/SmartScreen behaviour in a normal user
   session was not assessed end-to-end.
@@ -179,7 +225,12 @@ test. The working source and the full-test build do use real FileInstall calls
 cd F:\Projekte\Apps\AfterEffectsTry
 python analysis\verify_source_config.py
 python analysis\verify_matrix.py
+python analysis\verify_cc6111.py
+python analysis\test_manifest_parse.py
+python analysis\test_migration_fixture.py
 python -c "import hashlib,struct;b=open(r'GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
 ```
 
-Expected final line: `72117328 0x8664 True True`.
+Expected final line: `72152656 0x8664 True True`. The manifest and migration
+tests need the ignored test build at `work/GenP-clitest/`; rebuild it with
+`python analysis\make_clitest.py` and `analysis\build_compile.ps1`.

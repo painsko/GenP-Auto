@@ -1,37 +1,61 @@
 # GenP workspace (AfterEffectsTry)
 
-This workspace holds the original GenP v4.2.1-hotfix deployment plus the completed
-modernised v4.2.2-UI build and the research artefacts needed to continue with
-Creative Cloud 6.11.1 and the app downloader.
+This workspace holds the original GenP v4.2.1-hotfix deployment plus the
+modernised v4.2.2-UI build, the Creative Cloud compatibility research and the
+follow-up implementation of Creative Cloud 6.11.1 support and automated app
+download/install/migration.
 
 ## Start here
 
-- [HANDOFF.md](HANDOFF.md) - current state, next-session tasks, constraints learned the hard way.
+- [HANDOFF.md](HANDOFF.md) - current state, remaining work, constraints learned the hard way.
 - [docs/README.md](docs/README.md) - documentation map.
 - [GenP-v4.2.2-UI/](GenP-v4.2.2-UI/) - release folder: EXE, config, icon, checksums, screenshots, README.
 - [GenP-v4.2.2-UI.zip](GenP-v4.2.2-UI.zip) - the same release as an archive.
-- [work/GenP-v4.2.2-UI/](work/GenP-v4.2.2-UI/) - the buildable v4.2.2 source, resources and build output.
+- [work/GenP-v4.2.2-UI/](work/GenP-v4.2.2-UI/) - the buildable v4.2.2 source
+  (`GenP-v4.2.2.au3` + included `GenP-adobeApps.au3`), resources and build output.
 
-## Status at 2026-12-14
+## Status at 2026-12-14 (follow-up session)
 
 Completed:
 
+- Local git repository initialized (`main`, baseline commit `bce97ae`, no remote).
 - Clean upstream v4.2.1-hotfix and community v4.2.2 source obtained and preserved.
 - AutoIt 3.3.16.1 toolchain installed under `tools/`.
-- UI redesigned (splash, header, tabs, options cards, tooltips, new Downloads tab).
+- UI redesigned (splash, header, tabs, options cards, tooltips, automated Downloads tab).
 - Final x64 release built and verified with resources, metadata and the self-hash trailer.
-- Creative Cloud 6.11.0.478.6 / 6.11.0.479 signature compatibility verified against the official package.
-- App downloader wired into the UI and exercised in a full-resource test build.
-- 2027 app versions confirmed available through the downloader (e.g. Photoshop 28.0.1, After Effects 27.0.1).
+- Creative Cloud 6.11.0.478.6 / 6.11.0.479 signature compatibility verified against
+  the official package.
+- Creative Cloud 6.11.1 (component 4.9.0.515) fallback implemented: version-
+  specific `Acc2`/`Acc3` keys and SHA-256 original/patched profiles for
+  AppsPanelBL, ContainerBL and both HDPIM variants. Verified at binary level;
+  live shell not tested.
+- Downloads tab now uses human-readable app names, versions from Adobe's live
+  manifest and language selection; hidden download with progress/cancel;
+  silent install through Adobe's staged `Set-up.exe`; automatic After Effects /
+  Photoshop plugin and preset migration with backup/skip logging.
+- Manifest parse test, hidden download start/cancel test, migration fixture
+  test and UI combo/migration-button tests passed.
 
-Not implemented yet - deferred by the operator to the next session:
+Not covered / remaining:
 
-- Creative Cloud **6.11.1** patch signatures (components 4.9.0.515). Public sources checked so far do not contain them.
-- Downloader UX: normal users should not have to know raw SAP codes such as
-  `PHSP`/`AEFT`; show human-readable app names (Photoshop, After Effects, ...)
-  and automate the console/download steps.
-- Automated flow that installs apps into `C:\Program Files\Adobe` and migrates
-  plugins/presets from older versions.
+- Complete real multi-GB app download and a real Adobe app installation could
+  not be exercised because the OVD's fixed installer-set IPFS gateway timed out
+  on this network. The OVD's installer-set fetch must succeed for a full install.
+- No live Creative Cloud 6.11.1 or 6.11.0 shell test was possible in this
+  environment.
+- Migration rules currently exist only for After Effects and Photoshop.
+- Patching of newly installed apps is manual (Search -> Patch on Main tab).
+
+## Deliverables
+
+- Release folder: `GenP-v4.2.2-UI/`
+- Release EXE: `GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe`
+  - size 72,152,656 bytes
+  - SHA-256 `05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4`
+  - x64, admin manifest, self-hash trailer valid
+- Release archive: `GenP-v4.2.2-UI.zip`
+- Buildable working tree: `work/GenP-v4.2.2-UI/`
+- Docs: `docs/` and this file.
 
 ## Original workspace files
 
@@ -47,9 +71,9 @@ folder without accepting the upgrade prompt.
 
 ## Notes
 
-- This is not a git repository yet. The next session is instructed to initialize
-  a local git repository first; see the "First step in the next session" section
-  in [HANDOFF.md](HANDOFF.md).
-- Large research downloads live under `analysis/_downloads/`, extracted reference
-  repositories under `analysis/reference/`, and scratch/test builds under `work/`.
-- See [docs/WORKSPACE_MAP.md](docs/WORKSPACE_MAP.md) for a complete inventory.
+- The workspace is a local git repository (`main`). Reproducible downloads,
+  extracted packages, third-party references, the AutoIt toolchain and scratch
+  test builds are ignored via `.gitignore`; see [docs/WORKSPACE_MAP.md](docs/WORKSPACE_MAP.md).
+- Large research downloads live under `analysis/_downloads/`, extracted
+  reference repositories under `analysis/reference/`, and scratch/test builds
+  under `work/` (all ignored except the buildable release source tree).

@@ -1,0 +1,47 @@
+== CC 6.11.1 fallback ==
+OK   CustomPatterns has key appspanelbl.dll|4.9.0.515
+OK   appspanelbl.dll|4.9.0.515 -> Acc2
+OK   [Patches] has Acc2
+OK   Acc2: search/replace length match
+OK   packages_ACC_AppsPanel_AppsPanel__AppsPanelBL.dll: Acc2 hits=8 (expected 8)
+OK   packages_ACC_AppsPanel_AppsPanel__AppsPanelBL.dll: patched hash 24CE95302EFCB387C668ECAF97A2054A51E1510A5161F7AD76F7381D203E0ADE present in source
+OK   packages_ACC_AppsPanel_AppsPanel__AppsPanelBL.dll: original hash E509AFCEC295E12D2720D6EFF90D07E01718BD276C8FD8D12B9B001C1AD4BF26 present in source
+OK   CustomPatterns has key containerbl.dll|4.9.0.515
+OK   containerbl.dll|4.9.0.515 -> Acc3
+OK   [Patches] has Acc3
+OK   Acc3: search/replace length match
+OK   packages_ACC_ACCC_ACCC__ContainerBL.dll: Acc3 hits=1 (expected 1)
+OK   packages_ACC_ACCC_ACCC__ContainerBL.dll: patched hash 14D36B9C803782D36FFF8ED1790D6649ABD562ED43107AA4FE5B52F748F57D8D present in source
+OK   packages_ACC_ACCC_ACCC__ContainerBL.dll: original hash 64453903D35884A4973BEFCCC7F7A1EF4261489CEAEF29E66F54637AF8796015 present in source
+OK   CustomPatterns has key hdpim.dll|4.3.0.256
+OK   hdpim.dll|4.3.0.256 -> Acc3
+OK   [Patches] has Acc3
+OK   Acc3: search/replace length match
+OK   packages_ACC_HDCore_HDCore__HDPIM.dll: Acc3 hits=1 (expected 1)
+OK   packages_ACC_HDCore_HDCore__HDPIM.dll: patched hash DCF12C992AE5F4D04964ED07E1A9DAA799EAE73C07312534736FC5BDC55260DB present in source
+OK   packages_ACC_HDCore_HDCore__HDPIM.dll: original hash 5725BE2A849EB715C14901B8141E05612B6BC9841C029F499A95EFACCB143ED0 present in source
+OK   CustomPatterns has key hdpim.dll|4.9.0.515
+OK   hdpim.dll|4.9.0.515 -> Acc3
+OK   [Patches] has Acc3
+OK   Acc3: search/replace length match
+OK   packages_ADC_HDBox_HDBox__HDPIM.dll: Acc3 hits=1 (expected 1)
+OK   packages_ADC_HDBox_HDBox__HDPIM.dll: patched hash B7D9CE5158115F559E1D580A1911F3304EFB6F37CC603493CC194292FA3CE36B present in source
+OK   packages_ADC_HDBox_HDBox__HDPIM.dll: original hash 0026DFCD26FCB45DD9E6B4C44AF1480292002F48DFE1FB5ACC1FAE730ECCADA1 present in source
+== CC 6.11.0 regression ==
+OK   packages_ADC_AppsPanel_AppsPanel__AppsPanelBL.dll: Acc1 matches 1 (expected 1)
+OK   packages_ADC_AppsPanel_AppsPanel__AppsPanelBL.dll: Acc2Entitlement matches 2 (expected 2)
+OK   packages_ADC_AppsPanel_AppsPanel__AppsPanelBL.dll: Acc2EntitlementWide matches 1 (expected 1)
+OK   packages_ADC_ADS_ADS__ContainerBL.dll: Acc3Container matches 1 (expected 1)
+OK   packages_ADC_ADS_ADS__ContainerBL.dll: AccAppsPanelValidation611 matches 1 (expected 1)
+OK   packages_ADC_HDBox_HDBox__HDPIM.dll: Acc3HDPIM matches 1 (expected 1)
+OK   packages_ADC_HDBox_HDBox__HDPIM.dll: PimCore1 matches 1 (expected 1)
+OK   packages_ADC_HDBox_HDBox__HDPIM.dll: PimOSRange611 matches 1 (expected 1)
+OK   6.11.0 profile hash preserved: 4C1158F488EF...
+OK   6.11.0 profile hash preserved: 6924F19E5C9E...
+OK   6.11.0 profile hash preserved: F522B6A6F43F...
+OK   6.11.0 profile hash preserved: B37E16845338...
+== source dispatch ==
+OK   _CC6111PatternKey helper present
+OK   helper is referenced from both pattern-selection paths
+OK   version keys resolved in source
+RESULT: PASS

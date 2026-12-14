@@ -1,0 +1,108 @@
+exit 0 stderr 
+supported=1
+note=
+SAP=AEFT
+OldVersion=26.3.0.32
+NewVersion=27.0.1.10
+DryRun=0
+[Plan]
+SKIP_BUILTIN	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\(AdobePSL)	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\(AdobePSL)	built-in entry (not migrated)	0
+SKIP_BUILTIN	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\Cineware by Maxon	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\Cineware by Maxon	built-in entry (not migrated)	0
+SKIP_BUILTIN	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\Effects	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\Effects	built-in entry (not migrated)	0
+SKIP_BUILTIN	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\Extensions	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\Extensions	built-in entry (not migrated)	0
+SKIP_BUILTIN	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\Format	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\Format	built-in entry (not migrated)	0
+SKIP_BUILTIN	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\Keyframe	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\Keyframe	built-in entry (not migrated)	0
+SKIP_NEWER	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\DestNewer.aex	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\DestNewer.aex	destination is same age or newer	18
+COPY	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\RootPlugin.aex	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\RootPlugin.aex	new	11
+SKIP_IDENTICAL	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\SameFile.aex	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\SameFile.aex	identical	12
+BACKUP_COPY	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\SourceNewer.aex	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\SourceNewer.aex	source is newer; existing file will be backed up	18
+COPY	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\VideoCopilot\Element.aex	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\VideoCopilot\Element.aex	new	11
+SKIP_BUILTIN	Scripts	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Scripts\ScriptUI Panels\Create Nulls From Paths.jsx	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Scripts\ScriptUI Panels\Create Nulls From Paths.jsx	built-in file (not migrated)	0
+COPY	Scripts	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Scripts\ScriptUI Panels\FX Console.jsx	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Scripts\ScriptUI Panels\FX Console.jsx	new	18
+SKIP_BUILTIN	Scripts	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2026\Support Files\Scripts\ScriptUI Panels\VR Comp Editor.jsx	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\programfiles\Adobe\Adobe After Effects 2027\Support Files\Scripts\ScriptUI Panels\VR Comp Editor.jsx	built-in file (not migrated)	0
+COPY	Scripts	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\appdata\Adobe\After Effects\26.3\Scripts\ScriptUI Panels\ThirdParty.jsx	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\appdata\Adobe\After Effects\27.0\Scripts\ScriptUI Panels\ThirdParty.jsx	new	6
+COPY	Presets	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\appdata\Adobe\After Effects\26.3\Presets\Pyno\Preset.ffx	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\appdata\Adobe\After Effects\27.0\Presets\Pyno\Preset.ffx	new	6
+SKIP_NEWER	Presets	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\documents\Adobe\After Effects 2026\User Presets\Pyno\UserPreset.ffx	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture\documents\Adobe\After Effects 2027\User Presets\Pyno\UserPreset.ffx	destination is same age or newer	10
+[Result]
+copied=6
+backups=1
+identical=1
+newer=2
+builtin=8
+errors=0
+cancelled=0
+total=17
+wouldCopy=0
+wouldBackupCopy=0
+
+PASS fixture exit code 0 (got 0)
+PASS AE fixture is supported
+PASS third-party plugin folder is a COPY
+PASS root third-party plugin is a COPY
+PASS newer source is BACKUP_COPY
+PASS older source vs newer dest is SKIP_NEWER
+PASS identical file is neither copied nor backed up
+PASS built-in Effects folder is skipped
+PASS built-in (AdobePSL) folder is skipped
+PASS third-party ScriptUI panel is a COPY
+PASS built-in ScriptUI panel is skipped
+PASS preset does not overwrite newer destination
+PASS AppData user script is a COPY
+PASS AppData preset is a COPY
+PASS plugin copied to new version
+PASS newer destination kept
+PASS newer source replaces older destination
+PASS built-in plugin not copied
+PASS built-in folder not copied
+PASS built-in script not copied
+PASS third-party script copied
+PASS exactly one backup created for replaced file (found ['SourceNewer.aex.genp-backup-20261214-212046'])
+PASS backup contains the replaced file
+PASS user script migrated to new version
+PASS new user preset folder created
+PASS migration log written
+PASS no migration errors
+result {'copied': 6, 'backups': 1, 'identical': 1, 'newer': 2, 'builtin': 8, 'errors': 0, 'cancelled': 0, 'total': 17, 'wouldCopy': 0, 'wouldBackupCopy': 0}
+exit 0 stderr 
+supported=1
+note=
+SAP=AEFT
+OldVersion=26.3.0.32
+NewVersion=27.0.1.10
+DryRun=1
+[Plan]
+SKIP_BUILTIN	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\(AdobePSL)	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\(AdobePSL)	built-in entry (not migrated)	0
+SKIP_BUILTIN	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\Cineware by Maxon	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\Cineware by Maxon	built-in entry (not migrated)	0
+SKIP_BUILTIN	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\Effects	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\Effects	built-in entry (not migrated)	0
+SKIP_BUILTIN	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\Extensions	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\Extensions	built-in entry (not migrated)	0
+SKIP_BUILTIN	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\Format	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\Format	built-in entry (not migrated)	0
+SKIP_BUILTIN	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\Keyframe	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\Keyframe	built-in entry (not migrated)	0
+SKIP_NEWER	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\DestNewer.aex	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\DestNewer.aex	destination is same age or newer	18
+COPY	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\RootPlugin.aex	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\RootPlugin.aex	new	11
+SKIP_IDENTICAL	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\SameFile.aex	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\SameFile.aex	identical	12
+BACKUP_COPY	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\SourceNewer.aex	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\SourceNewer.aex	source is newer; existing file will be backed up	18
+COPY	Plugins	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Plug-ins\VideoCopilot\Element.aex	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Plug-ins\VideoCopilot\Element.aex	new	11
+SKIP_BUILTIN	Scripts	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Scripts\ScriptUI Panels\Create Nulls From Paths.jsx	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Scripts\ScriptUI Panels\Create Nulls From Paths.jsx	built-in file (not migrated)	0
+COPY	Scripts	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Scripts\ScriptUI Panels\FX Console.jsx	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Scripts\ScriptUI Panels\FX Console.jsx	new	18
+SKIP_BUILTIN	Scripts	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2026\Support Files\Scripts\ScriptUI Panels\VR Comp Editor.jsx	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\programfiles\Adobe\Adobe After Effects 2027\Support Files\Scripts\ScriptUI Panels\VR Comp Editor.jsx	built-in file (not migrated)	0
+COPY	Scripts	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\appdata\Adobe\After Effects\26.3\Scripts\ScriptUI Panels\ThirdParty.jsx	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\appdata\Adobe\After Effects\27.0\Scripts\ScriptUI Panels\ThirdParty.jsx	new	6
+COPY	Presets	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\appdata\Adobe\After Effects\26.3\Presets\Pyno\Preset.ffx	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\appdata\Adobe\After Effects\27.0\Presets\Pyno\Preset.ffx	new	6
+SKIP_NEWER	Presets	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\documents\Adobe\After Effects 2026\User Presets\Pyno\UserPreset.ffx	F:\Projekte\Apps\AfterEffectsTry\work\mig-fixture-dry\documents\Adobe\After Effects 2027\User Presets\Pyno\UserPreset.ffx	destination is same age or newer	10
+[Result]
+copied=0
+backups=0
+identical=1
+newer=2
+builtin=8
+errors=0
+cancelled=0
+total=17
+wouldCopy=5
+wouldBackupCopy=1
+
+PASS dry-run fixture exit code 0
+PASS dry-run performs no copies or backups
+PASS dry-run reports files that would be copied
+PASS dry-run leaves new install untouched
+PASS dry-run creates no backup
+FAILURES: 0

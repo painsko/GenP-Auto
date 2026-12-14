@@ -7,7 +7,7 @@ Last updated: 2026-12-14.
 | CC build | Status in this workspace |
 |---|---|
 | Creative Cloud Desktop 6.11.0.478.6 / 6.11.0.479 (components 6.11.0.x) | v4.2.2 signature set verified against the official package; applicable patterns match `AppsPanelBL.dll`, `ContainerBL.dll`, `HDPIM.dll`. This is what the final build ships. |
-| Creative Cloud Desktop 6.11.1 (components 4.9.0.515, HDCore HDPIM 4.3.0.256) | **Not supported yet.** All v4.2.2 patterns for the relevant modules have zero matches. The operator wants this added in the next session. |
+| Creative Cloud Desktop 6.11.1 (components 4.9.0.515, HDCore HDPIM 4.3.0.256) | **Supported by this build.** Version-specific fallback uses the generic `Acc2`/`Acc3` sites from official GenP v4.2.1, with SHA-256 profiles for all four 6.11.1 binaries. Pattern/hash verification passed; no live CC 6.11.1 shell test was possible. |
 
 The user's root `patch_states.ini` previously reported
 `Creative Cloud=v6.11.0.479` with four CC files patched
@@ -166,10 +166,12 @@ The old v4.2.1 config additionally patched `Adobe Desktop Service.exe` with
 The v4.2.2 community update set removed the ADS target and replaced the generic
 CC patterns with the targeted 6.11 patterns above.
 
-Config profile indicators (v4.2.2):
+Config profile indicators (v4.2.2 community baseline; this follow-up release
+adds four 6.11.1 keys and two generic patch entries):
 
 - 84 target files, 82 custom pattern sets, 239 patch entries, 11 exact-build
-  profiles.
+  profiles in the baseline; 86 custom pattern sets and 241 patch entries in the
+  final release.
 - 2027-era targets/profiles are present, e.g. a Photoshop 2027 UXP JS target
   and exact-build profiles for AE 27.0.1.10, Premiere Pro 27.0.1.7,
   Media Encoder 27.0.1.6, Photoshop 28.0.1.8/28.2.0.3774, etc.
@@ -186,8 +188,8 @@ Source: same evidence file, "CC 6.11.1 GenP 4.2.2" section.
 - For reference, the old v4.2.1 generic patterns still match some sites:
   `Acc2` matched 8 sites in `AppsPanelBL.dll`; `Acc3` matched once in
   `ContainerBL.dll` and once in each `HDPIM.dll` variant; `AccAds` did not match
-  the 6.11.1 ADS binary. These are **not** verified compatible patches and must
-  not be treated as a 6.11.1 solution.
+  the 6.11.1 ADS binary. These are now used as the 6.11.1 fallback, based on
+  the official compatibility list; see the implementation section below.
 - `Adobe Desktop Service.exe` is not targeted by v4.2.2's CC pattern set at all.
 
 ## Public-source check (as of 2026-12-14)
@@ -206,32 +208,66 @@ Source: same evidence file, "CC 6.11.1 GenP 4.2.2" section.
 - Chinese forum threads reference GenP 4.2.3 / 4.2.3R and GenP-Revised 1.0.1;
   the forum was unreachable from this environment, so no newer signature set
   was obtained. Treat any third-party binary as needing independent verification.
+- The official GenP wiki (`wiki.dbzer0.com/genp-guides/guide/`, updated
+  2026-10-10) still lists **GenP v4.2.1 with Config v4.2.1** as the current
+  release. Its compatibility list, updated 2026-12-13, lists Creative Cloud
+  **6.11.1.1.9** as working with that release. GenP 4.2.1's config uses the
+  generic `Acc2`/`Acc3` patterns, which is what the 6.11.1 fallback in this
+  build applies.
+- A fresh GitHub repository search on 2026-12-14 found no newer GenP 4.2.3
+  source (the CodeFloe repositories returned 404 in this session; their 4.2.2
+  archives remain under `analysis/reference/`). No newer signature set was
+  obtained.
 - `qweweqwq/adobe-patch-audit` is a Python config-audit tool that fetches GenP
   configs; its config sources also resolved to older v3/v4 configs. It was not a
   source of new signatures.
 
-## Next session: adding 6.11.1 support
+## 6.11.1 support implemented in the v4.2.2-UI build (2026-12-14)
 
-Suggested order:
+- `[Patches]` now has `Acc2` and `Acc3` (exact v4.2.1 generic definitions;
+  the v4.2.2 community config had replaced them with 6.11.0-specific names).
+- `[CustomPatterns]` has four version-specific keys:
 
-1. Re-check public sources for a newer genuine signature set (especially GenP
-   4.2.3+, Official/Revised community releases) before reverse-engineering.
-2. If none, reverse-engineer the 4.9.0.515 modules. Useful starting assets:
-   - extracted 6.11.0 and 6.11.1 binaries (paths above)
-   - `analysis/verify_matrix.py` (extend its `configs` dict with a new config)
-   - `analysis/verify_source_config.py`
-   - AutoIt-Ripper for script extraction if a newer EXE appears
-   - OVD decompiled source for download-specific context
-3. Add new pattern names/entries to config:
-   - `[Patches]` entries and `[CustomPatterns]` filename mappings.
-   - Prefer patterns specific enough that they cannot hit older CC builds.
-   - If new targets/paths are needed, update `[TargetFiles]`.
-   - Update `$g_aExpectedCounts` counts in `GenP-v4.2.2.au3` (and any other
-     hard-coded validation) whenever sections change.
-   - Keep `config.ini` BOM-free.
-4. Validate on the 6.11.1 extracted files using the verification scripts; then
-   ideally test against a real CC 6.11.1 install in a controlled environment.
-5. Update version/config/readme/checksums as appropriate and rebuild.
+  | Key | Value |
+  |---|---|
+  | `appspanelbl.dll\|4.9.0.515` | `"Acc2"` |
+  | `containerbl.dll\|4.9.0.515` | `"Acc3"` |
+  | `hdpim.dll\|4.9.0.515` | `"Acc3"` |
+  | `hdpim.dll\|4.3.0.256` | `"Acc3"` |
+
+- `_CC6111PatternKey()` in `work/GenP-v4.2.2-UI/GenP-adobeApps.au3` selects
+  the version-specific key for `AppsPanelBL.dll`, `ContainerBL.dll` and both
+  `HDPIM.dll` variants when `FileGetVersion()` matches. Both the normal
+  pattern path (`ExecuteSearchPatterns`) and the large-file path
+  (`_PatchLargeFileWithPatterns`) use the override. 6.11.0 files keep the
+  v4.2.2 specific pattern list.
+- `_CreativeCloudNativeProfile()` now returns build-specific original and
+  patched SHA-256 profiles for 6.11.1 files. The existing block/status/output
+  verification functions use those profiles, so the 6.11.1 originals are
+  accepted and patched outputs are verified.
+- Counts updated: CustomPatterns 82 -> 86, Patches 239 -> 241. TargetFiles 84,
+  ExactBuilds 11 and the other sections are unchanged.
+
+Hash profiles derived by applying the patterns exactly like the GenP engine
+(from `analysis/cc6111_generic_patch.py`):
+
+| File | Version | Original SHA-256 | Patched SHA-256 |
+|---|---|---|---|
+| `AppsPanelBL.dll` | 4.9.0.515 | `E509AFCEC295E12D2720D6EFF90D07E01718BD276C8FD8D12B9B001C1AD4BF26` | `24CE95302EFCB387C668ECAF97A2054A51E1510A5161F7AD76F7381D203E0ADE` |
+| `ContainerBL.dll` | 4.9.0.515 | `64453903D35884A4973BEFCCC7F7A1EF4261489CEAEF29E66F54637AF8796015` | `14D36B9C803782D36FFF8ED1790D6649ABD562ED43107AA4FE5B52F748F57D8D` |
+| `HDPIM.dll` (HDCore) | 4.3.0.256 | `5725BE2A849EB715C14901B8141E05612B6BC9841C029F499A95EFACCB143ED0` | `DCF12C992AE5F4D04964ED07E1A9DAA799EAE73C07312534736FC5BDC55260DB` |
+| `HDPIM.dll` (HDBox) | 4.9.0.515 | `0026DFCD26FCB45DD9E6B4C44AF1480292002F48DFE1FB5ACC1FAE730ECCADA1` | `B7D9CE5158115F559E1D580A1911F3304EFB6F37CC603493CC194292FA3CE36B` |
+
+Verification: `python analysis/verify_cc6111.py` (RESULT: PASS) checks the
+keys, the 8 / 1 / 1 / 1 hit counts, the patched hashes present in the source,
+and that the 6.11.0 specific patterns and profiles still match. Output is in
+`docs/evidence/cc6111-verification-2026-12-14.txt`; raw hash output is in
+`docs/evidence/cc6111-generic-patch-hashes-2026-12-14.txt`.
+
+`AccAds` was not added for 6.11.1 because it has no match in the 6.11.1 ADS
+binary. `Acc1` also has no 6.11.1 match. The fallback is based on the official
+GenP compatibility list; no Creative Cloud 6.11.1 shell was available to test
+the patched binaries live.
 
 Do not silently overwrite root `config.ini` or `patch_states.ini`; the operator's
 current CC 6.11.0.479 setup and original 4.2.1 EXE must remain usable.
@@ -240,8 +276,9 @@ current CC 6.11.0.479 setup and original 4.2.1 EXE must remain usable.
 
 - Adobe may change the CC component layout again; version detection/signature
   coverage will need maintenance.
-- The current release still has the 4.2.2 model: an update to CC 6.11.1 will
-  likely break the CC shell patches until signatures are added.
+- 6.11.1 support is verified by pattern matches, SHA-256 profiles and the
+  official compatibility list, but was not exercised in a live 6.11.1
+  Creative Cloud shell. The hash guard blocks unknown or future builds safely.
 - The 2027 app profiles are from the 4.2.2 update set; no live 2027 app patch
   test was performed in this session.
 - No full end-to-end test of patched CC or apps was possible without an installed

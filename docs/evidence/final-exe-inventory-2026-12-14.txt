@@ -1,0 +1,20 @@
+script.au3	2030044
+resources\mitmproxy\main.exe	18401223
+config.ini	56724
+resources\ccx-start-10.8.1.zip	23414588
+resources\lightroom\guard.ini	242
+resources\lightroom\LightroomServiceGuard.exe	17408
+resources\FullAdobeClean.ps1	27904
+upx.exe	599040
+resources\UpdateHostsFile.ps1	9301
+resources\RemoveGudeLogs.ps1	2414
+resources\mitmproxy\mitmdump.exe	27514794
+resources\mitmproxy\mitmproxy_genuine_fullguard.py	13128
+wintrust.dll	382712
+items=13
+script_contains_Download and install Adobe apps=True
+script_contains_Migrate plugins=True
+script_contains__ManifestFetchToTsv=True
+script_contains__CC6111PatternKey=True
+script_contains__MigrateExecutePlan=True
+script_contains__DlStartFlow=True

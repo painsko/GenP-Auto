@@ -16,6 +16,15 @@ work/fi-simple/
 work/fulltest-env/
 work/GenP-fulltest/
 work/GenP-preview/
+work/GenP-clitest/
+work/mig-fixture/
+work/mig-fixture-dry/
+work/clitest-env/
+work/clitest-shots/
+work/ccinspect/
+work/ovd-inspect-tmp/
+work/mig-report.txt
+work/mig-report-dry.txt
 
 # Python caches
 __pycache__/

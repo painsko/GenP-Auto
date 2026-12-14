@@ -1,0 +1,16 @@
+exit 0
+apps 59
+PASS PHSP display name is Photoshop
+PASS PHSP includes 28.0.1
+PASS PHSP includes 27.11.2
+PASS AEFT includes 27.0.1
+PASS PPRO includes 27.0.1
+PASS AME includes 27.0.1
+PASS ILST includes 31.0.1
+PASS PHSP versions are sorted newest first
+PASS AEFT versions are sorted newest first
+PASS PPRO versions are sorted newest first
+PASS AME versions are sorted newest first
+PASS ILST versions are sorted newest first
+PASS IDSN versions are sorted newest first
+FAILURES: 0

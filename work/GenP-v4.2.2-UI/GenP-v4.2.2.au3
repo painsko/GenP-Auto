@@ -42,6 +42,8 @@
 #include <WinAPIProc.au3>
 #include <WinAPISysWin.au3>
 #include <WinAPITheme.au3>
+#include <ComboConstants.au3>
+#include <GUIComboBox.au3>
 
 AutoItSetOption("GUICloseOnESC", 0)
 
@@ -100,8 +102,10 @@ Global Const $g_iLogTabIndex = 8 ; Log is the last tab; Downloads is tab 7
 Global $g_idStatusTitle = -1, $g_idStatusDetail = -1
 Global $g_sCurrentSearchPath = ""
 
-If _Singleton($g_AppWndTitle, 1) = 0 Then
-	Exit
+If Not _CliHelperMode() Then
+	If _Singleton($g_AppWndTitle, 1) = 0 Then
+		Exit
+	EndIf
 EndIf
 
 Global $MyLVGroupIsExpanded = True
@@ -144,6 +148,8 @@ Global $g_bMitmLogWindowExists = False
 Global $g_bHostsInjectInProgress = False
 Global $g_iMitmAppendCounter = 0
 Global Const $g_iMitmLogCharCap = 500000
+
+#include "GenP-adobeApps.au3"
 
 #Au3Stripper_Ignore_Variables=$g_sHAU_TASK_NAME,$g_sHAU_PS1_TARGET,$g_sHAU_LOG_TARGET,$g_iHAU_METHOD_NONE,$g_iHAU_METHOD_BASIC,$g_iHAU_METHOD_ADVANCED
 Global Const $g_sHAU_TASK_NAME = "UpdateHostsFile"
@@ -223,9 +229,9 @@ Global $g_aExpectedCounts[7][2] = [ _
 		["RuntimeInstallers", 2], _
 		["FirewallTrust", 36], _
 		["DefaultPatterns", 1], _
-		["CustomPatterns", 82], _
+		["CustomPatterns", 86], _
 		["ExactBuilds", 11], _
-		["Patches", 239]]
+		["Patches", 241]]
 
 Local $sCfgProblem = _ConfigHealthProblem()
 If $sCfgProblem <> "" Then
@@ -459,6 +465,8 @@ Func _VersionToNumber($sVersion)
 
 	Return ($iMajor * 1000000) + ($iMinor * 1000) + $iPatch
 EndFunc
+
+If _CliHelperMode() Then _CliRunHelper()
 
 _CheckPatchStatesVersion()
 
@@ -1317,6 +1325,21 @@ While 1
 		Case $idMsg = $idBtnOpenDownloadsFolder
 			_OpenAdobeDownloadsFolder()
 
+		Case $idMsg = $idBtnDlInstall
+			_DlStartFlow(True)
+
+		Case $idMsg = $idBtnDlDownload
+			_DlStartFlow(False)
+
+		Case $idMsg = $idBtnDlRefresh
+			_DlRefreshAppList()
+
+		Case $idMsg = $idBtnDlMigrate
+			_DlRunMigrationStandalone()
+
+		Case $idMsg = $idBtnDlMigrateLog
+			_DlOpenMigrationLog()
+
 		Case $idMsg = $idBtnSaveOptions
 			Local $bShouldTrigger    = _IsChecked($idTriggerCaptureLaunch)
 			Local $bLaunchOlderVerDl = _IsChecked($idOlderVerDl)
@@ -1922,19 +1945,57 @@ Func MainGui()
 	GUICtrlCreateTabItem("")
 
 	Local $hDownloadsTab = GUICtrlCreateTabItem("Downloads")
-	_UiToolCard("Download Adobe apps", "Open the interactive Adobe downloader. It reads Adobe's live product manifest, so new releases are listed as soon as Adobe publishes them." & @CRLF & "Choose a product code such as PHSP, AEFT, PPRO, AME, or ILST, then enter a version number.", $iToolCardY, $iToolCardH)
-	$idBtnOpenDownloader = _UiButton("Open app downloader", 20, $iToolBtnY, 210, 38, 700)
-	GUICtrlSetTip($idBtnOpenDownloader, "Launch the Adobe app downloader console. New apps and older versions can be downloaded.")
-	$idBtnOpenDownloadsFolder = _UiButton("Open downloads folder", 245, $iToolBtnY, 210, 38, 600)
+	_UiCardBase(20, 118, 620, 160)
+	_UiCardTitle("Download and install Adobe apps", 36, 130, 588)
+	Local $hUiDlDesc = GUICtrlCreateLabel("Choose an app, version and language. GenP downloads the installer from Adobe, installs the app into C:\Program Files\Adobe and then migrates plugins and presets from older versions.", 36, 154, 588, 34)
+	_UiSetText($hUiDlDesc, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	Local $hUiDlAppLbl = GUICtrlCreateLabel("App", 36, 200, 34, 18)
+	_UiSetText($hUiDlAppLbl, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	$idDlAppCombo = GUICtrlCreateCombo("", 76, 194, 180, 260, $CBS_DROPDOWNLIST)
+	GUICtrlSetFont($idDlAppCombo, 9, 400, 0, "Segoe UI")
+	GUICtrlSetData($idDlAppCombo, _ArrayToString($g_aDlAppNames, "|"), $g_aDlAppNames[0])
+	GUICtrlSetTip($idDlAppCombo, "Choose the Adobe app to download.")
+	Local $hUiDlVerLbl = GUICtrlCreateLabel("Version", 268, 200, 50, 18)
+	_UiSetText($hUiDlVerLbl, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	$idDlVersionCombo = GUICtrlCreateCombo("", 322, 194, 130, 260, $CBS_DROPDOWNLIST)
+	GUICtrlSetFont($idDlVersionCombo, 9, 400, 0, "Segoe UI")
+	GUICtrlSetData($idDlVersionCombo, "Latest available", "Latest available")
+	GUICtrlSetTip($idDlVersionCombo, "Choose the version to download. The list comes from Adobe's live product manifest.")
+	Local $hUiDlLangLbl = GUICtrlCreateLabel("Language", 464, 200, 60, 18)
+	_UiSetText($hUiDlLangLbl, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	Local $iDefLang = _DlFindIndex($g_aDlLangCodes, _DlDefaultLanguageCode())
+	If $iDefLang < 0 Then $iDefLang = 0
+	$idDlLangCombo = GUICtrlCreateCombo("", 528, 194, 108, 240, $CBS_DROPDOWNLIST)
+	GUICtrlSetFont($idDlLangCombo, 9, 400, 0, "Segoe UI")
+	GUICtrlSetData($idDlLangCombo, _ArrayToString($g_aDlLangNames, "|"), $g_aDlLangNames[$iDefLang])
+	GUICtrlSetTip($idDlLangCombo, "Choose the installer language. Builds without it fall back to English (US).")
+	$idDlStatus = GUICtrlCreateLabel("Select an app. Versions load from Adobe's live product manifest when needed.", 36, 226, 588, 40)
+	_UiSetText($idDlStatus, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+
+	$idBtnDlInstall = _UiButton("Download && install", 20, 290, 160, 36, 700)
+	GUICtrlSetTip($idBtnDlInstall, "Download the chosen app, install it into C:\Program Files\Adobe, then migrate plugins and presets.")
+	$idBtnDlDownload = _UiButton("Download only", 192, 290, 120, 36, 500)
+	GUICtrlSetTip($idBtnDlDownload, "Download the installer set without running the Adobe installer.")
+	$idBtnDlRefresh = _UiButton("Refresh list", 324, 290, 100, 36, 400)
+	GUICtrlSetTip($idBtnDlRefresh, "Reload apps and versions from Adobe's live manifest.")
+	$idBtnOpenDownloadsFolder = _UiButton("Open folder", 436, 290, 96, 36, 400)
 	GUICtrlSetTip($idBtnOpenDownloadsFolder, "Open the Adobe Downloads folder next to GenP.")
-	_UiCardBase(20, 366, 620, 170)
-	_UiCardTitle("How it works", 36, 378, 588)
-	Local $hUiDlHelp1 = GUICtrlCreateLabel("The downloader opens in its own console window and uses Adobe's live product manifest." & @CRLF & "It supports current and previous app versions, including the new 2027 releases.", 36, 410, 588, 38)
+	$idBtnOpenDownloader = _UiButton("Console", 544, 290, 96, 36, 400)
+	GUICtrlSetTip($idBtnOpenDownloader, "Advanced: open the interactive downloader console.")
+
+	_UiCardBase(20, 342, 620, 184)
+	_UiCardTitle("Plugins, presets and migration", 36, 354, 588)
+	Local $hUiDlHelp1 = GUICtrlCreateLabel("Apps install into C:\Program Files\Adobe using Adobe's own installer." & @CRLF & "After installing, third-party plugins and user presets are copied from the previous version.", 36, 378, 588, 38)
 	_UiSetText($hUiDlHelp1, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-	Local $hUiDlHelp2 = GUICtrlCreateLabel("Examples: Photoshop 28.0.1, After Effects 27.0.1, Premiere Pro 27.0.1," & @CRLF & "Media Encoder 27.0.1, Illustrator 31.0.1.", 36, 456, 588, 38)
+	Local $hUiDlHelp2 = GUICtrlCreateLabel("Migration covers After Effects (plugins, scripts, presets) and Photoshop (plugins, presets)." & @CRLF & "Existing files are kept unless the incoming file is newer; replaced files are backed up first.", 36, 420, 588, 38)
 	_UiSetText($hUiDlHelp2, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-	Local $hUiDlHelp3 = GUICtrlCreateLabel("Downloads are saved to: " & @ScriptDir & "\Adobe Downloads" & @CRLF & "Installing a downloaded app requires administrator rights.", 36, 500, 588, 38)
-	_UiSetText($hUiDlHelp3, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	$idDlLastResult = GUICtrlCreateLabel("No download or migration has been run in this session.", 36, 466, 588, 48)
+	_UiSetText($idDlLastResult, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+
+	$idBtnDlMigrate = _UiButton("Migrate plugins && presets", 20, 540, 220, 36, 500)
+	GUICtrlSetTip($idBtnDlMigrate, "Copy third-party plugins and user presets from older installed versions to the newest version.")
+	$idBtnDlMigrateLog = _UiButton("Open migration log", 252, 540, 150, 36, 400)
+	GUICtrlSetTip($idBtnDlMigrateLog, "Open the log of every copied, backed-up and skipped file.")
 	GUICtrlCreateTabItem("")
 
 	$hLogTab = GUICtrlCreateTabItem("Log")
@@ -4396,19 +4457,42 @@ EndFunc
 ; Match counts alone cannot establish that all required CC changes were applied.
 Func _CreativeCloudNativeProfile($sFilePath)
 	Local $aProfile[3] = ["", "", ""]
+	Local $sVersion = FileGetVersion($sFilePath)
 	Switch StringLower(StringRegExpReplace($sFilePath, "^.*\\", ""))
 		Case "appspanelbl.dll"
-			$aProfile[0] = "4C1158F488EF264D37311C18C1A99AB3C006507A58E42AA616B8EEC59AF23178"
-			$aProfile[1] = "6924F19E5C9EBEA3CC0851D53AE518D3B61CA244D76503ADD83AB5004BF26473"
-			$aProfile[2] = "AppsPanelBL 6.11.0.479"
+			If $sVersion = "4.9.0.515" Then
+				$aProfile[0] = "E509AFCEC295E12D2720D6EFF90D07E01718BD276C8FD8D12B9B001C1AD4BF26"
+				$aProfile[1] = "24CE95302EFCB387C668ECAF97A2054A51E1510A5161F7AD76F7381D203E0ADE"
+				$aProfile[2] = "AppsPanelBL 4.9.0.515 (CC 6.11.1)"
+			Else
+				$aProfile[0] = "4C1158F488EF264D37311C18C1A99AB3C006507A58E42AA616B8EEC59AF23178"
+				$aProfile[1] = "6924F19E5C9EBEA3CC0851D53AE518D3B61CA244D76503ADD83AB5004BF26473"
+				$aProfile[2] = "AppsPanelBL 6.11.0.479"
+			EndIf
 		Case "hdpim.dll"
-			$aProfile[0] = "F522B6A6F43FEDA19351269E82C50B9EE5068198275DEC663260EAAED1CC4AA8"
-			$aProfile[1] = "06F6E061CE6C58EDD70A43478F21429D4C6AEBAECDDD03F968B1725211F7A306"
-			$aProfile[2] = "HDpim 6.11.0.478"
+			If $sVersion = "4.9.0.515" Then
+				$aProfile[0] = "0026DFCD26FCB45DD9E6B4C44AF1480292002F48DFE1FB5ACC1FAE730ECCADA1"
+				$aProfile[1] = "B7D9CE5158115F559E1D580A1911F3304EFB6F37CC603493CC194292FA3CE36B"
+				$aProfile[2] = "HDpim 4.9.0.515 (CC 6.11.1 HDBox)"
+			ElseIf $sVersion = "4.3.0.256" Then
+				$aProfile[0] = "5725BE2A849EB715C14901B8141E05612B6BC9841C029F499A95EFACCB143ED0"
+				$aProfile[1] = "DCF12C992AE5F4D04964ED07E1A9DAA799EAE73C07312534736FC5BDC55260DB"
+				$aProfile[2] = "HDpim 4.3.0.256 (CC 6.11.1 HDCore)"
+			Else
+				$aProfile[0] = "F522B6A6F43FEDA19351269E82C50B9EE5068198275DEC663260EAAED1CC4AA8"
+				$aProfile[1] = "06F6E061CE6C58EDD70A43478F21429D4C6AEBAECDDD03F968B1725211F7A306"
+				$aProfile[2] = "HDpim 6.11.0.478"
+			EndIf
 		Case "containerbl.dll"
-			$aProfile[0] = "B37E168453386F28B144E0C5984A52F75A699F2D3D1FD8869BBFEF001C0486AB"
-			$aProfile[1] = "2CB7743298F8EFE9F1C5C41C2F243D2E820F69882A55D125946CF95C10F359E6"
-			$aProfile[2] = "ContainerBL 6.11.0.483"
+			If $sVersion = "4.9.0.515" Then
+				$aProfile[0] = "64453903D35884A4973BEFCCC7F7A1EF4261489CEAEF29E66F54637AF8796015"
+				$aProfile[1] = "14D36B9C803782D36FFF8ED1790D6649ABD562ED43107AA4FE5B52F748F57D8D"
+				$aProfile[2] = "ContainerBL 4.9.0.515 (CC 6.11.1)"
+			Else
+				$aProfile[0] = "B37E168453386F28B144E0C5984A52F75A699F2D3D1FD8869BBFEF001C0486AB"
+				$aProfile[1] = "2CB7743298F8EFE9F1C5C41C2F243D2E820F69882A55D125946CF95C10F359E6"
+				$aProfile[2] = "ContainerBL 6.11.0.483"
+			EndIf
 	EndSwitch
 	Return $aProfile
 EndFunc
@@ -5113,6 +5197,22 @@ Func _IsPhotoshop2711($sFilePath)
 	Return StringRegExp($sFilePath, "(?i)\\Photoshop\.exe$") And FileGetVersion($sFilePath) = "27.11.0.26"
 EndFunc
 
+; Creative Cloud 6.11.1 (component files 4.9.0.515) is patched with the same
+; generic Acc2/Acc3 sites that official GenP v4.2.1 uses. The 4.2.2 6.11.0
+; patterns are build-specific and do not match the 6.11.1 binaries.
+Func _CC6111PatternKey($sFilePath)
+	Local $sVersion = FileGetVersion($sFilePath)
+	Switch StringLower(StringRegExpReplace($sFilePath, "^.*\\", ""))
+		Case "appspanelbl.dll"
+			If $sVersion = "4.9.0.515" Then Return "appspanelbl.dll|4.9.0.515"
+		Case "containerbl.dll"
+			If $sVersion = "4.9.0.515" Then Return "containerbl.dll|4.9.0.515"
+		Case "hdpim.dll"
+			If $sVersion = "4.9.0.515" Or $sVersion = "4.3.0.256" Then Return "hdpim.dll|" & $sVersion
+	EndSwitch
+	Return ""
+EndFunc
+
 Func _IsPremiere2652($sFilePath)
 	Return StringRegExp($sFilePath, "(?i)\\Adobe Premiere Pro\.exe$") And FileGetVersion($sFilePath) = "26.5.2.5"
 EndFunc
@@ -5284,6 +5384,8 @@ Func ExecuteSearchPatterns($FileName, $DefaultPatterns, $MyFileToParse)
 	If _IsAfterEffects2700($MyFileToParse) Then $aPatterns = IniReadArray($sINIPath, "CustomPatterns", "afterfxlib.dll|27.0.0.78", "")
 	If _IsInDesign216($MyFileToParse) Then $aPatterns = IniReadArray($sINIPath, "CustomPatterns", "public.dll|21.6.0.57", "")
 	If _IsInDesign2200($MyFileToParse) Then $aPatterns = IniReadArray($sINIPath, "CustomPatterns", "public.dll|22.0.0.104", "")
+	Local $sCC6111Key = _CC6111PatternKey($MyFileToParse)
+	If $sCC6111Key <> "" Then $aPatterns = IniReadArray($sINIPath, "CustomPatterns", $sCC6111Key, "")
 	Local $aUpdatedProfile = _UpdatedBuildProfile($MyFileToParse)
 	If $aUpdatedProfile[0] <> "" Then $aPatterns = IniReadArray($sINIPath, "CustomPatterns", $aUpdatedProfile[0], "")
 	For $i = 0 To UBound($aPatterns) - 1
@@ -5648,6 +5750,8 @@ Func _PatchLargeFileWithPatterns($sFilePath)
 	If _IsAfterEffects2700($sFilePath) Then $aPatNames = IniReadArray($sINIPath, "CustomPatterns", "afterfxlib.dll|27.0.0.78", "")
 	If _IsInDesign216($sFilePath) Then $aPatNames = IniReadArray($sINIPath, "CustomPatterns", "public.dll|21.6.0.57", "")
 	If _IsInDesign2200($sFilePath) Then $aPatNames = IniReadArray($sINIPath, "CustomPatterns", "public.dll|22.0.0.104", "")
+	Local $sCC6111Key = _CC6111PatternKey($sFilePath)
+	If $sCC6111Key <> "" Then $aPatNames = IniReadArray($sINIPath, "CustomPatterns", $sCC6111Key, "")
 	Local $aUpdatedProfile = _UpdatedBuildProfile($sFilePath)
 	If $aUpdatedProfile[0] <> "" Then $aPatNames = IniReadArray($sINIPath, "CustomPatterns", $aUpdatedProfile[0], "")
 	Local $aPats[0][3]
@@ -8681,6 +8785,11 @@ EndFunc
 Func hL_WM_COMMAND($hWnd, $iMsg, $wParam, $lParam)
 	Local $iIDFrom = BitAND($wParam, 0xFFFF)
 	Local $iCode = BitShift($wParam, 16)
+
+	If $iCode = $CBN_SELCHANGE And $idDlAppCombo > 0 And $iIDFrom = $idDlAppCombo Then
+		_DlOnAppSelectionChanged()
+		Return $GUI_RUNDEFMSG
+	EndIf
 
 	If $iCode = $STN_CLICKED Then
 		If $iIDFrom = $g_idStoatLink Then

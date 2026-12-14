@@ -2,6 +2,8 @@
 
 The UI work is in `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3`; the release folder
 `GenP-v4.2.2-UI/` contains the built EXE and screenshots.
+The downloader, installer and migration code lives in
+`work/GenP-v4.2.2-UI/GenP-adobeApps.au3`, included by the main source.
 
 ## Visual direction
 
@@ -52,6 +54,11 @@ Global Const $g_cUiError = 0x2828C6
 New global control IDs: `$idBtnOpenDownloader`, `$idBtnOpenDownloadsFolder`.
 New event cases in the main `Select` near `$idBtnSaveOptions` call
 `_LaunchAdobeDownloader()` / `_OpenAdobeDownloadsFolder()`.
+The automated flow adds `$idDlAppCombo`, `$idDlVersionCombo`, `$idDlLangCombo`,
+`$idDlStatus`, `$idDlLastResult`, `$idBtnDlInstall`, `$idBtnDlDownload`,
+`$idBtnDlRefresh`, `$idBtnDlMigrate`, `$idBtnDlMigrateLog`. `$idBtnOpenDownloader`
+is now the advanced **Console** button and `$idBtnOpenDownloadsFolder` the
+**Open folder** button.
 
 The old Options -> Save downloader block was refactored to call
 `_LaunchAdobeDownloader()`; the option checkbox still exists, relabelled
@@ -77,11 +84,14 @@ MainPage layout in the new `MainGui()` (all coordinates in client pixels):
     icons and tooltips.
 - Options cards begin at y=118; heights and gaps were chosen so all controls
   fit above y=700. See source around `$hOptionsTab` for the exact literals.
-- Tool tabs (WinTrust, Hosts, Proxy, Firewall, AGS, Downloads) use a white info
+- Tool tabs (WinTrust, Hosts, Proxy, Firewall, AGS) use a white info
   card at 20,118 (170 px high; Proxy has a status line inside) and three column
   action buttons at y=308 / 354, 190x38.
-- Downloads tab also has a "How it works" card at 20,366 with examples and the
-  current download folder path.
+- Downloads tab (rebuilt): card at 20,118 (620x160) with App/Version/Language
+  combos (y=194), status label at y=226, action row at y=290 (Download &&
+  install, Download only, Refresh list, Open folder, Console); second card at
+  20,342 (620x184) for migration information and last result; migration buttons
+  at y=540. See "Downloads tab" below.
 - Log tab: edits at 20,160, 620x456; Copy/Diagnostics at y=630.
 
 Container list column widths were updated in all places where the list-view
@@ -111,7 +121,8 @@ Source files: `work/screenshots/` and release `GenP-v4.2.2-UI/screenshots/`.
 - `main.png` - main tab after the splash.
 - `splash.png` - new 1.5 s splash.
 - `options.png` - options cards.
-- `downloads.png` - new Downloads tab.
+- `downloads.png` - new automated Downloads tab (app, version and language
+  combos; migration card and buttons; captured with Photoshop 28.0.1 loaded).
 - Also captured during testing under `work/screenshots/`: `wintrust.png`,
   `hosts.png`, `proxy.png`, `firewall.png`, `ags.png`, `log.png`.
 
@@ -139,6 +150,38 @@ workspace folder (see `BUILD.md` for why). The UI preview alone uses the stub,
 so clicking the Downloads button there only shows the "could not be extracted"
 message.
 
+The automated flow is tested with the no-admin, full-resource CLI test build
+(`analysis\make_clitest.py`), which copies the included source and adds a
+test-only Adlib that opens the Downloads tab. Combo changes are driven through
+WM_COMMAND in the test harness; the hidden download/cancel path was exercised
+with Photoshop 28.0.1. `analysis\test_manifest_parse.py` and
+`analysis\test_migration_fixture.py` cover the manifest parser and migration
+engine without a network/Adobe install. See `VERIFICATION.md`.
+
+## Downloads tab (automated flow, 2026-12-14)
+
+- App combo: 27 friendly app names mapped to SAP codes in
+  `GenP-adobeApps.au3`; no raw code is requested.
+- Version combo: `Latest available` until the manifest is loaded, then the real
+  versions for the selected app (newest first).
+- Language combo: 17 common language codes plus `ALL`; default follows
+  `@OSLang` (German `de_DE` on the test machine).
+- Combo selection event: `hL_WM_COMMAND` handles `CBN_SELCHANGE` for
+  `$idDlAppCombo` and calls `_DlOnAppSelectionChanged()`, which loads the
+  manifest if needed and refills the version list.
+- Buttons call `_DlStartFlow(True)` (download+install), `_DlStartFlow(False)`
+  (download only), `_DlRefreshAppList()`, `_DlRunMigrationStandalone()`,
+  `_DlOpenMigrationLog()`, plus the existing manual console/open-folder
+  functions.
+- Task dialog: 600x420 topmost window with step label, progress bar, read-only
+  edit log and Cancel/Close button. The main window is disabled while it is
+  open. It is used for download, silent install and migration and for the
+  standalone migration action.
+- Manifest loading has its own small modal dialog with Cancel. It runs the same
+  compiled EXE with hidden helper mode `-manifestfetch <out.tsv>`.
+- Migration log: `migration_log.txt` next to the EXE; Open migration log opens
+  it.
+
 ## Validation performed
 
 - `Au3Check` exit 0, no errors/warnings after the final UI edits.
@@ -156,13 +199,11 @@ message.
 
 - The tool tabs have a lot of vertical whitespace; a future UI pass could add
   per-tab help cards or a status card if desired.
-- The migration feature (plugins/presets) is likely best exposed as a new tab
-  ("Migration" / "Apps") or in the Downloads tab after the install flow is
-  defined. Preserve existing control IDs and tab-index handling if adding tabs.
-- The current Downloads tab still tells the user to enter product codes such as
-  PHSP/AEFT. The operator wants this replaced with friendly app names and an
-  automated download/install flow in the next session; update that text and the
-  underlying flow together.
+- Migration currently covers After Effects and Photoshop only; other apps log
+  that no verified rules exist. Adding another app is a rule-table change in
+  `GenP-adobeApps.au3`.
+- A complete real multi-GB download and real silent Adobe install were not run;
+  the installer-set IPFS gateway was unreachable on the test network.
 - The inner `GenP v4.2.2` list info screen still uses the old centered list-view
   text; it is functional but not part of the header redesign.
 - The release README mentions "UI preview covered all nine tabs"; this was done
