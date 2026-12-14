@@ -76,27 +76,26 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_compile.p
 5. Appends the 80-byte `GENP_SELFHASH_01` trailer if it is not already present.
 6. Prints compiler exit code, size and SHA-256 checksums.
 
-The resulting EXE (follow-up build with 6.11.1 fallback, the automated
-downloader/migration code, the click-through fix, UI polish and the
-de-elevated browser-link helper) was 72,154,704 bytes with SHA-256
-`e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241`.
+The current release build is recorded under "Release build status" below and in
+`docs/VERIFICATION.md`.
 
-`-WithMetadata` is hardcoded to **4.2.2** strings:
+`-WithMetadata` reads `Global $g_Version = "..."` from the source passed to the
+script. A three-part version gets `.0` appended for the four-part Windows file
+version (for example `4.2.2.1` is used as-is). The metadata it writes is:
 
 ```
 /execlevel REQUIREADMINISTRATOR
-/companyname "GenP"
-/filedescription "GenP - Adobe Creative Cloud patcher"
-/productname "GenP"
-/fileversion "4.2.2.0"
-/productversion "4.2.2.0"
-/legalcopyright "GenP 2026"
-/comments "GenP v4.2.2 community UI build"
+/companyname "GenP-Auto"
+/filedescription "GenP-Auto - Adobe download, install, migrate and patch"
+/productname "GenP-Auto"
+/fileversion "<version>"
+/productversion "<version>"
+/legalcopyright "GenP-Auto 2026 (community)"
+/comments "GenP-Auto v<version> community build by Pyno"
 ```
 
-Update those strings/version when changing the release version. The script's
-defaults point to the maintained source (`work/GenP-v4.2.2-UI`,
-`GenP-v4.2.2.au3`, `GenP-Auto.exe`), but always pass
+The script's defaults point to the maintained source
+(`work/GenP-v4.2.2-UI`, `GenP-v4.2.2.au3`, `GenP-Auto.exe`), but always pass
 `-SourceDir`/`-SourceFile`/`-OutFile` explicitly in scripts.
 
 ## Self-hash trailer
@@ -148,9 +147,10 @@ count mismatch by itself, so run the verifier manually.
    `GenP-Auto/`. The release folder holds only the three runtime files and the
    short README; developer docs, checksums and screenshots stay in the
    repository (`docs/`, `work/screenshots/`).
-3. Rebuild `GenP-Auto-v4.2.2.zip` with `python analysis\package_release.py`
+3. Rebuild the versioned ZIP (`GenP-Auto-v<g_Version>.zip`; currently
+   `GenP-Auto-v4.2.2.1.zip`) with `python analysis\package_release.py`
    (packages `GenP-Auto.exe`, `config.ini`, `Skull.ico`, `README.md`; validates
-   with `testzip()`).
+   with `testzip()`). The script names the ZIP from `g_Version`.
 4. Confirm the original root files (`config.ini`, `patch_states.ini`) were not
    modified.
 5. Update `docs/VERIFICATION.md` and the handoff.
@@ -320,19 +320,25 @@ repeated extraction.
 - `g_Version` in the source and `[Info] ConfigVer` in config must match.
 - `$g_aExpectedCounts` must match the config sections.
 - The app warns/prompts if `patch_states.ini` is from an older version
-  (`_CheckPatchStatesVersion`).
-- Update `build_compile.ps1` metadata and docs.
-- Source/README in `GenP-Auto` still says 4.2.2 on purpose.
+  (`_CheckPatchStatesVersion`); `_VersionToNumber` accepts three- and
+  four-part versions.
+- `build_compile.ps1` reads the version from the source for the EXE metadata
+  and `package_release.py` uses it for the ZIP name.
+- Update the source `ConfigVer` (source and release folder), release README,
+  release notes, verification results and HANDOFF together.
 
 ## Release build status
 
-Final release: `GenP-Auto/GenP-Auto.exe`
-- size 72,154,704 bytes
-- SHA-256 `e28ec83bc5871eea43f5738b33721a2413c4d410f6cfdd0bd0fefd53263d9241`
+Current release: `GenP-Auto/GenP-Auto.exe` (v4.2.2.1 beta hotfix)
+- size 72,167,504 bytes
+- SHA-256 `2BC184323E525BC57E9D5AFBB165957400B2D9DEFDFD10C708FACBDC781D57D0`
 - PE machine 0x8664 (x64)
 - manifest `requireAdministrator`
 - `GENP_SELFHASH_01` trailer valid
 - 13 embedded AutoIt-Ripper items incl. config, `main.exe`, `mitmdump.exe`,
   lightroom guard, `upx.exe`, `wintrust.dll`
-- file version 4.2.2.0, product version 4.2.2.0
+- file version 4.2.2.1, product version 4.2.2.1
 - `Au3Check` exit 0; source/config checks pass.
+- release ZIP `GenP-Auto-v4.2.2.1.zip`: 71,678,835 bytes, SHA-256
+  `1F2ED4608E64095F2A71EDB699E421B6FE12F0B762618C6F8E388FC55089A794`,
+  4 entries, `testzip() = None`.

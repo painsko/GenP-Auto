@@ -33,7 +33,11 @@ TEST_EXE = TEST_DIR / "GenP-clitest.exe"
 TEST_CONFIG = TEST_DIR / "config.ini"
 TEST_ENV = ROOT / "work" / "clitest-env"
 
-MAIN_TITLE = "GenP-Auto v4.2.2"
+_src_version = re.search(
+    r'Global \$g_Version\s*=\s*"([^"]+)"',
+    (ROOT / "work" / "GenP-v4.2.2-UI" / "GenP-v4.2.2.au3").read_text(encoding="utf-8-sig"),
+)
+MAIN_TITLE = "GenP-Auto v" + (_src_version.group(1) if _src_version else "4.2.2.1")
 HEADER_LINK_TEXTS = {"Wiki && Guides", "Stoat updates", "Source / issues"}
 SS_NOTIFY = 0x0100
 GWL_STYLE = -16

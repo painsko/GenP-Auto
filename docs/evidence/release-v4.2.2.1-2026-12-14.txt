@@ -1,0 +1,65 @@
+v4.2.2.1 beta hotfix release checks - 2026-12-14
+Workspace: F:\Projekte\Apps\AfterEffectsTry
+
+Version
+-------
+source g_Version = 4.2.2.1
+source config ConfigVer = "4.2.2.1"
+release config ConfigVer = "4.2.2.1"
+
+Validation
+----------
+Au3Check -q GenP-v4.2.2.au3: exit code 0
+python analysis\verify_source_config.py: RESULT: PASS
+python analysis\verify_cc6111.py: RESULT: PASS
+python analysis\test_manifest_parse.py: FAILURES: 0
+python analysis\test_migration_fixture.py: exit 0 (all fixture checks passed)
+python analysis\test_migration_extra.py: FAILURES: 0
+python analysis\test_ui_clickthrough.py: SS_NOTIFY assertion PASS; real mouse
+  click on App combo did not open ComboLBox in this session (environmental;
+  rerun on an unobstructed interactive desktop)
+
+Version comparison (AutoIt3 test of _VersionToNumber)
+-----------------------------------------------------
+4.2.2     = 4002002000
+4.2.2.0   = 4002002000
+4.2.2.1   = 4002002001
+4.2.2.2   = 4002002002
+4.2.3     = 4002003000
+4.2.3.0   = 4002003000
+4.10.0    = 4010000000
+4.2.2.1.5 = 0
+unknown   = 0
+
+Final EXE
+---------
+Path: GenP-Auto\GenP-Auto.exe
+Size: 72167504
+SHA-256: 2BC184323E525BC57E9D5AFBB165957400B2D9DEFDFD10C708FACBDC781D57D0
+PE machine: 0x8664
+requireAdministrator: present
+Self-hash trailer: GENP_SELFHASH_01, valid
+FileVersion: 4.2.2.1
+ProductVersion: 4.2.2.1
+Comments: GenP-Auto v4.2.2.1 community build by Pyno
+
+Release ZIP
+-----------
+Path: GenP-Auto-v4.2.2.1.zip
+Size: 71678835
+SHA-256: 1F2ED4608E64095F2A71EDB699E421B6FE12F0B762618C6F8E388FC55089A794
+Entries: GenP-Auto.exe, README.md, Skull.ico, config.ini
+testzip(): None
+
+GitHub
+------
+Tag: v4.2.2.1
+Release: GenP-Auto v4.2.2.1 hotfix (beta), pre-release
+Assets: GenP-Auto-v4.2.2.1.zip, GenP-Auto.exe
+
+Not verified
+------------
+- Live manual installer launch from the Run installer manually button with all
+  Adobe apps closed.
+- Task-dialog failure-path button in the elevated release.
+- Complete automated download -> install -> migrate -> patch run.

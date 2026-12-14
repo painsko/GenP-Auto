@@ -1,7 +1,7 @@
 #NoTrayIcon
 #include <GuiTab.au3>
 
-Local $hWnd = WinWait("GenP v4.2.2", "", 15)
+Local $hWnd = WinWait("GenP-Auto v4.2.2.1", "", 15)
 If Not $hWnd Then Exit 1
 WinActivate($hWnd)
 WinWaitActive($hWnd, "", 5)

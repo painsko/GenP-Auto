@@ -22,7 +22,7 @@ Global Const $g_aDlLangNames[17] = [ _
 
 Global $idDlAppCombo = -1, $idDlVersionCombo = -1, $idDlLangCombo = -1
 Global $idDlStatus = -1, $idDlLastResult = -1
-Global $idBtnDlInstall = -1, $idBtnDlDownload = -1, $idBtnDlRefresh = -1
+Global $idBtnDlInstall = -1, $idBtnDlDownload = -1, $idBtnDlRefresh = -1, $idBtnDlManual = -1
 Global $idBtnDlMigrate = -1, $idBtnDlMigrateLog = -1
 Global $g_bDlManifestLoaded = False
 Global $g_mDlVersions = 0, $g_mDlNames = 0
@@ -517,17 +517,32 @@ Func _DlTaskClose()
 	WinActivate($MyhGUI)
 EndFunc
 
-Func _DlTaskFinish($sStep, $sSummary)
+Func _DlTaskFinish($sStep, $sSummary, $sManualSetup = "", $sManualDir = "")
 	_DlTaskSetStep($sStep)
 	If $g_idDlTaskBar > 0 Then GUICtrlSetData($g_idDlTaskBar, 100)
 	If $sSummary <> "" Then _DlTaskAppendLog(@CRLF & $sSummary & @CRLF)
 	If $g_idDlTaskCancel > 0 Then GUICtrlSetData($g_idDlTaskCancel, "Close")
+	Local $idManual = 0
+	If $sManualSetup <> "" And FileExists($sManualSetup) And $g_iDlTaskDlg > 0 Then
+		Local $aClient = WinGetClientSize($g_iDlTaskDlg)
+		Local $iBtnY = 374
+		If IsArray($aClient) And UBound($aClient) >= 2 Then $iBtnY = $aClient[1] - 46
+		$idManual = GUICtrlCreateButton("Run installer manually", 20, $iBtnY, 210, 32)
+		GUICtrlSetFont($idManual, 9, 600, 0, "Segoe UI")
+		GUICtrlSetTip($idManual, "Close all Adobe apps first. This starts setup.exe in its normal installer window.")
+	EndIf
+	Local $bRunManual = False
 	While 1
 		Local $iMsg = GUIGetMsg()
 		If $iMsg = $GUI_EVENT_CLOSE Or $iMsg = $g_idDlTaskCancel Then ExitLoop
+		If $idManual > 0 And $iMsg = $idManual Then
+			$bRunManual = True
+			ExitLoop
+		EndIf
 		Sleep(30)
 	WEnd
 	_DlTaskClose()
+	If $bRunManual Then _DlStartManualSetup($sManualSetup, $sManualDir)
 EndFunc
 
 ; ---------------------------------------------------------------------------
@@ -1003,6 +1018,50 @@ Func _DlFindWorkspace($sSap, $sVersion, $sDest)
 	Return $sBest
 EndFunc
 
+Func _DlFindNewestWorkspace($sDest)
+	Local $aDirs = _FileListToArray($sDest, "Install_*", 2)
+	If @error Then Return ""
+	Local $sBest = "", $sBestTime = ""
+	For $i = 1 To $aDirs[0]
+		Local $sDir = $sDest & "\" & $aDirs[$i]
+		If (FileExists($sDir & "\setup.exe") Or FileExists($sDir & "\Set-up.exe")) _
+				And FileExists($sDir & "\products\driver.xml") Then
+			Local $sTime = FileGetTime($sDir, 0, 1)
+			If $sTime > $sBestTime Then
+				$sBestTime = $sTime
+				$sBest = $sDir
+			EndIf
+		EndIf
+	Next
+	Return $sBest
+EndFunc
+
+Func _DlFindSetupExe($sWorkspace)
+	If $sWorkspace = "" Then Return ""
+	If FileExists($sWorkspace & "\setup.exe") Then Return $sWorkspace & "\setup.exe"
+	If FileExists($sWorkspace & "\Set-up.exe") Then Return $sWorkspace & "\Set-up.exe"
+	Return ""
+EndFunc
+
+Func _DlRunningAdobeApps()
+	Local $aProcs = ProcessList()
+	Local $aOut[0]
+	If Not IsArray($aProcs) Then Return $aOut
+	Local $mSeen = ObjCreate("Scripting.Dictionary")
+	If Not IsObj($mSeen) Then Return $aOut
+	For $i = 1 To $aProcs[0][0]
+		Local $sName = $aProcs[$i][0]
+		If StringRegExp($sName, "(?i)^(AfterFX|aerender|Adobe.*|Photoshop|Illustrator|InDesign|Premiere.*|Media Encoder.*|Acrobat.*|AcroCEF|AcroRd32|CCXProcess|Creative Cloud|CoreSync|dynamiclinkmanager|AAMUpdater|Set-up|setup)\.exe$") Then
+			Local $sKey = StringLower($sName)
+			If Not $mSeen.Exists($sKey) Then
+				$mSeen.Item($sKey) = True
+				_ArrayAdd($aOut, $sName)
+			EndIf
+		EndIf
+	Next
+	Return $aOut
+EndFunc
+
 Func _DlFindWorkspaceCli($sStage, $sSap, $sVersion, $sOutFile)
 	Local $sFound = _DlFindWorkspace($sSap, $sVersion, $sStage)
 	Local $h = FileOpen($sOutFile, $FO_OVERWRITE)
@@ -1105,8 +1164,20 @@ Func _DlStartFlow($bInstall)
 	EndIf
 	If $iInstExit <> 0 Then
 		_DlTaskAppendLog(@CRLF & _DlLogTail($sInstLog, 12))
-		_DlSetStatus("Installation failed (exit " & $iInstExit & ").")
-		_DlTaskFinish("Installation failed (exit " & $iInstExit & ")", "Adobe's installer returned an error. See the log above for details.")
+		Local $aRunningApps = _DlRunningAdobeApps()
+		Local $sFail = "Adobe's installer returned an error." & @CRLF & @CRLF
+		If UBound($aRunningApps) > 0 Then
+			$sFail &= "Adobe programs still running: " & _ArrayToString($aRunningApps, ", ") & @CRLF & @CRLF
+		EndIf
+		$sFail &= "The installer set is complete. You can also run setup.exe yourself:" & @CRLF & _
+				$sSetup & @CRLF & @CRLF & _
+				"1. Close all Adobe apps, including older versions that are still running." & @CRLF & _
+				"2. Right-click setup.exe and choose 'Run as administrator'." & @CRLF & _
+				"3. After installation, use Search and Patch on the Main tab." & @CRLF & @CRLF & _
+				"Or click 'Run installer manually' below."
+		_DlSetStatus("Installation failed (exit " & $iInstExit & "). You can run setup.exe manually from the Downloads tab.")
+		_DlSetLastResult("Installation failed. Close all Adobe apps, then run setup.exe as administrator from the installer folder, or use 'Run installer manually'.")
+		_DlTaskFinish("Installation failed (exit " & $iInstExit & ")", $sFail, $sSetup, $sWorkspace)
 		Return
 	EndIf
 	Local $sNewRoot = _DlFindInstalledRoot($sSap, $mBeforeAdobe)
@@ -1130,6 +1201,60 @@ Func _DlStartFlow($bInstall)
 	_DlSetStatus($sFinal)
 	_DlLog("Installed " & $sAppName & " " & $sVersion)
 	_DlTaskFinish("Finished", $sFinal)
+EndFunc
+
+Func _DlRunManualInstaller()
+	Local $sWorkspace = ""
+	Local $sAppLabel = GUICtrlRead($idDlAppCombo)
+	Local $iApp = _DlFindIndex($g_aDlAppNames, $sAppLabel)
+	Local $sSelVer = GUICtrlRead($idDlVersionCombo)
+	If $iApp >= 0 And StringRegExp($sSelVer, "^[0-9A-Za-z._-]+$") Then
+		$sWorkspace = _DlFindWorkspace($g_aDlAppSaps[$iApp], $sSelVer, $g_sDlDownloadsDir)
+	EndIf
+	If $sWorkspace = "" Then $sWorkspace = _DlFindNewestWorkspace($g_sDlDownloadsDir)
+	If $sWorkspace = "" Then
+		MsgBox(BitOR($MB_OK, $MB_ICONINFORMATION), "Run installer manually", _
+				"No complete installer set was found in:" & @CRLF & $g_sDlDownloadsDir & @CRLF & @CRLF & _
+				"Download the app first (Download only or Download and install), then try again.")
+		_DlSetStatus("No complete installer set found. Download it first.")
+		Return False
+	EndIf
+	Local $sSetup = _DlFindSetupExe($sWorkspace)
+	If $sSetup = "" Then
+		MsgBox(BitOR($MB_OK, $MB_ICONERROR), "Run installer manually", _
+				"setup.exe was not found in:" & @CRLF & $sWorkspace)
+		Return False
+	EndIf
+	Local $aRunning = _DlRunningAdobeApps()
+	Local $sMsg = "Start Adobe's installer manually?" & @CRLF & @CRLF & $sWorkspace & @CRLF & @CRLF
+	If UBound($aRunning) > 0 Then
+		$sMsg &= "Close these Adobe programs first, otherwise the installation can fail:" & @CRLF & _
+				_ArrayToString($aRunning, ", ") & @CRLF & @CRLF
+	Else
+		$sMsg &= "Close all Adobe programs before installing." & @CRLF & @CRLF
+	EndIf
+	$sMsg &= "The installer opens in its normal window. After it finishes, use Search and Patch on the Main tab." & @CRLF & @CRLF & "Start now?"
+	If MsgBox(BitOR($MB_YESNO, $MB_ICONQUESTION), "Run installer manually", $sMsg) <> $IDYES Then Return False
+	Return _DlStartManualSetup($sSetup, $sWorkspace)
+EndFunc
+
+Func _DlStartManualSetup($sSetup, $sWorkspace)
+	If Not FileExists($sSetup) Then
+		MsgBox(BitOR($MB_OK, $MB_ICONERROR), "Run installer manually", "setup.exe was not found:" & @CRLF & $sSetup)
+		Return False
+	EndIf
+	Local $iPid = Run('"' & $sSetup & '"', $sWorkspace, @SW_SHOW)
+	If $iPid = 0 Then
+		MsgBox(BitOR($MB_OK, $MB_ICONERROR), "Run installer manually", _
+				"Adobe's installer could not be started." & @CRLF & @CRLF & _
+				"Run setup.exe as administrator from:" & @CRLF & $sWorkspace)
+		Return False
+	EndIf
+	_DlLog("Manual installer started: " & $sSetup)
+	_DlSetLastResult("Manual installer started. After installation, use Search and Patch on the Main tab.")
+	MemoWrite(@CRLF & "Manual installer started: " & $sSetup)
+	MemoWrite("Close all Adobe apps while installing. Then use Search and Patch on the Main tab.")
+	Return True
 EndFunc
 
 ; ---------------------------------------------------------------------------

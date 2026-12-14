@@ -13,6 +13,11 @@ then patch the new app**. Classic manual patching still works the same way.
 Get the latest release from the
 [Releases page](https://github.com/leg1tfx/GenP-Auto/releases).
 
+The current pre-release is the
+[v4.2.2.1 beta hotfix](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.1),
+which makes the manual installer fallback visible when Adobe's automatic
+silent installation fails.
+
 The release contains the tool plus a short usage README:
 
 - `GenP-Auto.exe`
@@ -32,10 +37,14 @@ administrator. No installer is required.
      Illustrator, InDesign, Audition, ...), the version and the language;
    - press **Download && install**. GenP-Auto downloads the installer set,
      installs the app silently, migrates plugins and user presets/scripts from
-     older versions, and queues the new app files for patching.
+     older versions, and queues the new app files for patching. If the silent
+     installation fails, close all Adobe apps and use **Run installer
+     manually** on the Downloads tab; the installer set is already complete.
 3. **Download only** keeps the installer set in `Adobe Downloads` next to the
    EXE for a later manual install. **Refresh list** reloads the app versions
    from Adobe's manifest. **Open folder** opens the download folder.
+   **Run installer manually** starts the newest downloaded `setup.exe` in its
+   normal window.
 4. **Migrate plugins && presets** runs the migration on its own for already
    installed old/new versions. **Open migration log** shows what was copied,
    backed up or skipped.
@@ -48,6 +57,8 @@ reuses completed packages on the next run.
 - Automated download and silent install of Adobe apps via the embedded Adobe
   Previous Version Downloader (OVD), with overall progress and Cancel.
 - Automatic patching of newly installed apps after install and migration.
+- Visible manual fallback when Adobe's silent installer fails: the failure
+  dialog and the Downloads tab explain how to run `setup.exe` yourself.
 - Plugin and preset migration for After Effects, Photoshop, Premiere Pro,
   Media Encoder, Audition, Illustrator and InDesign; Lightroom Classic uses
   shared user folders and needs no per-version migration.

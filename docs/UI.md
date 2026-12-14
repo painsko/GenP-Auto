@@ -178,17 +178,41 @@ engine without a network/Adobe install. See `VERIFICATION.md`.
   `$idDlAppCombo` and calls `_DlOnAppSelectionChanged()`, which loads the
   manifest if needed and refills the version list.
 - Buttons call `_DlStartFlow(True)` (download+install), `_DlStartFlow(False)`
-  (download only), `_DlRefreshAppList()`, `_DlRunMigrationStandalone()`,
+  (download only), `_DlRefreshAppList()`, `_DlRunManualInstaller()` (run the
+  downloaded `setup.exe` directly), `_DlRunMigrationStandalone()`,
   `_DlOpenMigrationLog()`, plus the existing manual console/open-folder
   functions.
 - Task dialog: 600x420 topmost window with step label, progress bar, read-only
   edit log and Cancel/Close button. The main window is disabled while it is
   open. It is used for download, silent install and migration and for the
-  standalone migration action.
+  standalone migration action. On an install failure it lists running Adobe
+  programs, shows the installer path and the manual steps, and offers a
+  **Run installer manually** button before the dialog closes.
 - Manifest loading has its own small modal dialog with Cancel. It runs the same
   compiled EXE with hidden helper mode `-manifestfetch <out.tsv>`.
 - Migration log: `migration_log.txt` next to the EXE; Open migration log opens
   it.
+
+### Manual installer fallback (2026-12-14 follow-up)
+
+- The Downloads tab now has a visible bottom card titled **Automatic install
+  failed? Run the installer yourself** with a **Run installer manually**
+  button. The top description also points to it.
+- `_DlRunManualInstaller()` looks for the selected app/version's complete
+  installer set, falls back to the newest `Adobe Downloads\Install_*` folder,
+  lists currently running Adobe programs, asks for confirmation and launches
+  `setup.exe` (or `Set-up.exe`) in its normal window through
+  `_DlStartManualSetup()`.
+- A failed silent install in `_DlStartFlow()` no longer just says "See the log
+  above": the task dialog explains that the installer set is complete, shows
+  the running Adobe programs and the setup path, and offers the same manual
+  start button. The Downloads tab's last-result line keeps the instruction
+  after the dialog is closed.
+- New globals/functions in `GenP-adobeApps.au3`: `$idBtnDlManual`,
+  `_DlFindNewestWorkspace()`, `_DlFindSetupExe()`, `_DlRunningAdobeApps()`,
+  `_DlRunManualInstaller()`, `_DlStartManualSetup()`. `_DlTaskFinish()` gained
+  optional manual-setup parameters and an optional button.
+- UI preview screenshot: `work/screenshots/downloads_manual.png`.
 
 ## Click-through fix (2026-12-14 follow-up)
 
@@ -229,12 +253,13 @@ the manifest (`27.0.1`). Output is in
   clickable links; the Wiki link also has a tooltip (the other two already had
   one).
 - The one-time "Before You Update" notice was rebuilt as a 520x450 branded
-  dialog: the same dark header band as the main window (monogram, GenP, v4.2.2,
-  subtitle), a white content card, the existing message, modern buttons and an
-  issue-report link in the new dark-accent `$g_cUiLink` colour. It is centred
+  dialog: the same dark header band as the main window (monogram, GenP, the
+  current version, subtitle), a white content card, the existing message,
+  modern buttons and an issue-report link in the new dark-accent `$g_cUiLink`
+  colour. It is centred
   on the main window instead of using Windows' default placement, so it follows
   GenP to a second monitor. The title bar caption is
-  `GenP v4.2.2 - Update notice`.
+  `GenP-Auto v<version> - Update notice`.
 - The notice uses the same generic click-through helper: after building all
   controls, only its report-issues label keeps `SS_NOTIFY`. The OK button gets
   initial focus.
@@ -294,6 +319,6 @@ launch still requires a normal user-run release test.
   `GenP-adobeApps.au3`.
 - A complete real multi-GB download and real silent Adobe install were not run;
   the installer-set IPFS gateway was unreachable on the test network.
-- The inner `GenP v4.2.2` list info screen still uses the old centered list-view
+- The inner `GenP-Auto v4.2.2.1` list info screen still uses the old centered list-view
   text; it is functional but not part of the header redesign.
 - The UI preview covered all nine tabs; this was done with the preview harness.

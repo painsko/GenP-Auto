@@ -1,6 +1,6 @@
 #NoTrayIcon
 #include <GuiTab.au3>
-Local $hWnd = WinWait("GenP v4.2.2", "", 10)
+Local $hWnd = WinWait("GenP-Auto v4.2.2.1", "", 10)
 If Not $hWnd Then
 	ConsoleWrite("no main window" & @CRLF)
 	Exit 1

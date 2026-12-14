@@ -5,11 +5,11 @@
 #AutoIt3Wrapper_Res_Comment=GenP
 #AutoIt3Wrapper_Res_CompanyName=GenP
 #AutoIt3Wrapper_Res_Description=GenP
-#AutoIt3Wrapper_Res_Fileversion=4.2.2
+#AutoIt3Wrapper_Res_Fileversion=4.2.2.1
 #AutoIt3Wrapper_Res_LegalCopyright=GenP 2026
 #AutoIt3Wrapper_Res_LegalTradeMarks=GenP 2026
 #AutoIt3Wrapper_Res_ProductName=GenP
-#AutoIt3Wrapper_Res_ProductVersion=4.2.2
+#AutoIt3Wrapper_Res_ProductVersion=4.2.2.1
 #AutoIt3Wrapper_Res_Field=ID|GenP-%date%-%time%
 #AutoIt3Wrapper_Run_Au3Stripper=y
 #AutoIt3Wrapper_Run_Tidy=n
@@ -48,7 +48,7 @@
 
 AutoItSetOption("GUICloseOnESC", 0)
 
-Global $g_Version = "4.2.2"
+Global $g_Version = "4.2.2.1"
 Global Const $g_sRepositoryURL = "https://github.com/leg1tfx/GenP-Auto"
 Global Const $g_sStoatURL = "https://stt.gg/gDD68vxn"
 Global Const $g_cUiBackground = 0xFBF8F6
@@ -457,15 +457,17 @@ Func _CheckPatchStatesVersion()
 EndFunc
 
 Func _VersionToNumber($sVersion)
-	If Not StringRegExp($sVersion, "^\d+\.\d+\.\d+$") Then Return 0
+	If Not StringRegExp($sVersion, "^\d+\.\d+(?:\.\d+){1,2}$") Then Return 0
 	Local $aParts = StringSplit($sVersion, ".")
 	If @error Or UBound($aParts) < 4 Then Return 0
 
 	Local $iMajor = Number($aParts[1])
 	Local $iMinor = Number($aParts[2])
-	Local $iPatch = Number($aParts[3])
+	Local $iPatch = 0, $iRevision = 0
+	If UBound($aParts) >= 4 Then $iPatch = Number($aParts[3])
+	If UBound($aParts) >= 5 Then $iRevision = Number($aParts[4])
 
-	Return ($iMajor * 1000000) + ($iMinor * 1000) + $iPatch
+	Return ($iMajor * 1000000000) + ($iMinor * 1000000) + ($iPatch * 1000) + $iRevision
 EndFunc
 
 If _CliHelperMode() Then _CliRunHelper()
@@ -1333,6 +1335,9 @@ While 1
 		Case $idMsg = $idBtnDlDownload
 			_DlStartFlow(False)
 
+		Case $idMsg = $idBtnDlManual
+			_DlRunManualInstaller()
+
 		Case $idMsg = $idBtnDlRefresh
 			_DlRefreshAppList()
 
@@ -2036,7 +2041,7 @@ Func MainGui()
 	Local $hDownloadsTab = GUICtrlCreateTabItem("Downloads")
 	_UiCardBase(20, 118, 620, 160)
 	_UiCardTitle("Download and install Adobe apps", 36, 130, 588)
-	Local $hUiDlDesc = GUICtrlCreateLabel("Choose an app, version and language. GenP-Auto downloads the installer from Adobe, installs the app into C:\Program Files\Adobe, migrates plugins and presets from older versions and patches the new installation automatically.", 36, 154, 588, 34)
+	Local $hUiDlDesc = GUICtrlCreateLabel("Choose an app, version and language. GenP-Auto downloads, installs, migrates and patches automatically. If installation fails, use 'Run installer manually' below.", 36, 154, 588, 34)
 	_UiSetText($hUiDlDesc, $g_cUiTextMuted, $g_cUiCard, 9, 400)
 	Local $hUiDlAppLbl = GUICtrlCreateLabel("App", 36, 200, 34, 18)
 	_UiSetText($hUiDlAppLbl, $g_cUiTextMuted, $g_cUiCard, 9, 400)
@@ -2085,6 +2090,14 @@ Func MainGui()
 	GUICtrlSetTip($idBtnDlMigrate, "Copy third-party plugins and user presets from older installed versions to the newest version.")
 	$idBtnDlMigrateLog = _UiButton("Open migration log", 252, 540, 150, 36, 400)
 	GUICtrlSetTip($idBtnDlMigrateLog, "Open the log of every copied, backed-up and skipped file.")
+
+	_UiCardBase(20, 586, 620, 92)
+	Local $hUiDlManualTitle = GUICtrlCreateLabel("Automatic install failed? Run the installer yourself", 36, 596, 588, 22)
+	_UiSetText($hUiDlManualTitle, $g_cUiLink, $g_cUiCard, 10, 700)
+	Local $hUiDlManualInfo = GUICtrlCreateLabel("Close all Adobe apps first, then open the installer folder and run setup.exe as administrator. After installation, use Search and Patch on the Main tab.", 36, 620, 400, 50)
+	_UiSetText($hUiDlManualInfo, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	$idBtnDlManual = _UiButton("Run installer manually", 452, 620, 152, 34, 600)
+	GUICtrlSetTip($idBtnDlManual, "Start setup.exe from the newest downloaded installer set in its normal window. Close all Adobe apps first.")
 	GUICtrlCreateTabItem("")
 
 	$hLogTab = GUICtrlCreateTabItem("Log")
@@ -3338,7 +3351,7 @@ Func FillListViewWithInfo()
 	_GUICtrlListView_AddColumn($g_idListview, "", 0)
 	_GUICtrlListView_AddColumn($g_idListview, "", 616, 2)
 
-	Local $sTitle = "GenP-Auto v4.2.2", $sOptionsLine = ""
+	Local $sTitle = "GenP-Auto v" & $g_Version, $sOptionsLine = ""
 	If Number($bShowBetaApps) Then $sOptionsLine &= "Beta included"
 	If Number($bEnableGood1) Then
 		$sOptionsLine &= ($sOptionsLine <> "" ? " / " : "") & "Good1 patch enabled"

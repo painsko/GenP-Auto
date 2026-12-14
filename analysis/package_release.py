@@ -1,10 +1,17 @@
 """Package the GenP-Auto runtime files as a root-level ZIP and validate it."""
 import os
+import re
 import zipfile
 
 ROOT = r"F:\Projekte\Apps\AfterEffectsTry"
 FOLDER = os.path.join(ROOT, "GenP-Auto")
-OUT = os.path.join(ROOT, "GenP-Auto-v4.2.2.zip")
+SRC = os.path.join(ROOT, "work", "GenP-v4.2.2-UI", "GenP-v4.2.2.au3")
+src_text = open(SRC, encoding="utf-8-sig").read()
+version_match = re.search(r'Global \$g_Version\s*=\s*"([^"]+)"', src_text)
+if not version_match:
+    raise SystemExit("could not read g_Version from source")
+VERSION = version_match.group(1)
+OUT = os.path.join(ROOT, f"GenP-Auto-v{VERSION}.zip")
 # Everything a basic user needs: the tool, its runtime files and a short
 # user-facing README. Dev docs, checksums and screenshots stay in the repository.
 RUNTIME_FILES = ("GenP-Auto.exe", "config.ini", "Skull.ico", "README.md")

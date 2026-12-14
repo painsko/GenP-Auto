@@ -55,7 +55,7 @@ Start-Sleep -Seconds $WaitSeconds
 Write-Host '--- windows ---'
 $wins = [UiWin32]::ListWindows()
 $wins -split "`r?`n" | Where-Object { $_ -match 'GenP|AutoIt|Error|Warning|Diagnostic' } | ForEach-Object { Write-Host $_ }
-$line = ($wins -split "`r?`n" | Where-Object { $_ -match '\| GenP v' } | Select-Object -First 1)
+$line = ($wins -split "`r?`n" | Where-Object { $_ -match '\| GenP-Auto v' } | Select-Object -First 1)
 if (-not $line) {
     Write-Host 'MAIN WINDOW NOT FOUND'
     exit 2

@@ -290,6 +290,88 @@ test. The working source and the full-test build do use real FileInstall calls
   (`GenP-Auto.exe`, `config.ini`, `Skull.ico`, `README.md`),
   `testzip() = None`.
 
+## 10. Manual installer fallback follow-up (2026-12-14)
+
+- Source:
+  - Downloads tab: new "Automatic install failed? Run the installer yourself"
+    card, a **Run installer manually** button, and the description points to it.
+  - `_DlStartFlow()` install-failure path: lists running Adobe programs, prints
+    the setup path and manual steps, and passes the setup/workspace to
+    `_DlTaskFinish()`.
+  - `_DlTaskFinish()` optional manual-setup button, plus
+    `_DlFindNewestWorkspace()`, `_DlFindSetupExe()`, `_DlRunningAdobeApps()`,
+    `_DlRunManualInstaller()` and `_DlStartManualSetup()`.
+- Checks:
+  - `Au3Check -q GenP-v4.2.2.au3` exit code 0.
+  - `python analysis\verify_source_config.py` result PASS (counts unchanged).
+  - UI preview built from the modified source (`make_preview.py` plus an
+    auto-open-Downloads Adlib) and captured as
+    `work/screenshots/downloads_manual.png`; the card and button render inside
+    the tab and do not clip.
+  - Real click on the preview's **Run installer manually** button (no installer
+    set present) opened a dialog titled "Run installer manually" with:
+    `No complete installer set was found in:
+    F:\Projekte\Apps\AfterEffectsTry\work\GenP-preview\Adobe Downloads`.
+    The OK button closed it. This checks the button wiring and the no-set path.
+  - Final EXE rebuilt with `-WithMetadata`: compiler exit 0; 72,167,504 bytes;
+    PE machine 0x8664; admin manifest present; self-hash trailer
+    `GENP_SELFHASH_01` valid; SHA-256
+    `A25253209E1B245F15301961F3DEC20A867B277D78CD5728E5869AE1B1E36108`.
+    The new EXE was copied to `GenP-Auto/GenP-Auto.exe`.
+- Not verified:
+  - The real Adobe installer launch through **Run installer manually** with a
+    real downloaded installer set (all Adobe apps closed) was not run here.
+  - The **Run installer manually** button inside the task-dialog failure path
+    was not exercised end-to-end.
+  - No version bump, tag, published release asset or root release ZIP was
+    updated; the local release-folder EXE is a post-release follow-up build.
+
+## 11. v4.2.2.1 beta hotfix release (2026-12-14)
+
+- Version bump:
+  - `Global $g_Version = "4.2.2.1"`; source and release `config.ini`
+    `ConfigVer="4.2.2.1"`.
+  - The hardcoded list-info title now uses `$g_Version`; helper tests read the
+    version from the source.
+  - `_VersionToNumber()` accepts three- and four-part versions. A small
+    AutoIt3 test returned: `4.2.2 -> 4002002000`, `4.2.2.1 -> 4002002001`,
+    `4.2.3 -> 4002003000`, malformed `4.2.2.1.5 -> 0`.
+- Checks:
+  - `Au3Check -q GenP-v4.2.2.au3`: exit 0.
+  - `python analysis\verify_source_config.py`: PASS with tool/config 4.2.2.1 and
+    the same 84/86/241/11 configuration counts.
+  - `python analysis\verify_cc6111.py`: PASS (pattern profiles unchanged).
+  - `python analysis\test_manifest_parse.py`: 0 failures.
+  - `python analysis\test_migration_fixture.py`: all checks passed.
+  - `python analysis\test_migration_extra.py`: 0 failures.
+  - `python analysis\test_ui_clickthrough.py`: the SS_NOTIFY assertion passed
+    (only the three header links retain notification), but the real mouse click
+    on the App combo did not open a ComboLBox in this session. The test stops at
+    that environmental click check; rerun it on an unobstructed interactive
+    desktop.
+  - UI preview/clitest screenshot refreshed with the v4.2.2.1 title:
+    `work/screenshots/downloads_manual.png`.
+- Build:
+  - `analysis\build_compile.ps1 ... -WithMetadata`: compiler exit 0, output
+    72,167,504 bytes, SHA-256
+    `2BC184323E525BC57E9D5AFBB165957400B2D9DEFDFD10C708FACBDC781D57D0`.
+  - PE machine 0x8664; `requireAdministrator` manifest present; self-hash
+    trailer `GENP_SELFHASH_01` valid.
+  - FileVersion and ProductVersion are `4.2.2.1`; comments read
+    `GenP-Auto v4.2.2.1 community build by Pyno`.
+  - `python analysis\package_release.py` created
+    `GenP-Auto-v4.2.2.1.zip` (71,678,835 bytes, 4 entries,
+    `testzip() = None`), SHA-256
+    `1F2ED4608E64095F2A71EDB699E421B6FE12F0B762618C6F8E388FC55089A794`.
+- Publishing:
+  - Tag `v4.2.2.1` and GitHub pre-release `GenP-Auto v4.2.2.1 hotfix (beta)`
+    with assets `GenP-Auto-v4.2.2.1.zip` and `GenP-Auto.exe`.
+- Not verified:
+  - A live Adobe installer launch from **Run installer manually** with a real
+    AE 27.0.1 installer set and all Adobe apps closed.
+  - The task-dialog failure-path button in an elevated release.
+  - Full end-to-end download -> install -> migrate -> patch.
+
 ## Reproduce the checks (minimal)
 
 ```powershell

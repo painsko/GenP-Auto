@@ -3,7 +3,7 @@
 #include <ScreenCapture.au3>
 #include <WindowsConstants.au3>
 
-Local $hWnd = WinWait("GenP v4.2.2", "", 15)
+Local $hWnd = WinWait("GenP-Auto v4.2.2.1", "", 15)
 If Not $hWnd Then
 	ConsoleWrite("main window not found" & @CRLF)
 	Exit 1

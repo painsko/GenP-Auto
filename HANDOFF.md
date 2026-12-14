@@ -1,9 +1,11 @@
-# Handoff - GenP-Auto v4.2.2 (AfterEffectsTry)
+# Handoff - GenP-Auto v4.2.2.1 (AfterEffectsTry)
 
 Date: 2026-12-14 (follow-up session)
 Workspace: `F:\Projekte\Apps\AfterEffectsTry`
 Repository: https://github.com/leg1tfx/GenP-Auto
 Release v4.2.2: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2
+Release v4.2.2.1 (beta hotfix):
+https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.1
 Maintainer / credits: Pyno (leg1tfx)
 
 ## Current state at a glance
@@ -44,6 +46,22 @@ Done and verified:
   files and sets `$g_bAutoPatchPending`. When the task dialog closes, the main
   loop runs the normal Patch handler. The final installation message no longer
   tells the user to patch manually (unless no files were queued).
+- **Manual installer fallback surfaced (shipped in v4.2.2.1 beta hotfix):** the
+  Downloads tab now has a visible "Automatic install failed? Run the installer
+  yourself" card with a **Run installer manually** button, and the tab
+  description points to it. A failed silent install in `_DlStartFlow()` lists
+  the running Adobe programs, shows the installer path and manual steps, and
+  offers the same manual-start button in the task dialog. Helpers:
+  `_DlFindNewestWorkspace()`, `_DlFindSetupExe()`, `_DlRunningAdobeApps()`,
+  `_DlRunManualInstaller()`, `_DlStartManualSetup()`. UI preview screenshot:
+  `work/screenshots/downloads_manual.png`. Version bumped to 4.2.2.1; patch-state
+  version comparison now supports four-part versions. Release EXE:
+  72,167,504 bytes, SHA-256
+  `2BC184323E525BC57E9D5AFBB165957400B2D9DEFDFD10C708FACBDC781D57D0`;
+  release ZIP `GenP-Auto-v4.2.2.1.zip`: 71,678,835 bytes, SHA-256
+  `1F2ED4608E64095F2A71EDB699E421B6FE12F0B762618C6F8E388FC55089A794`.
+  `analysis\build_compile.ps1` and `analysis\package_release.py` now derive the
+  version from `g_Version`.
 - **Migration rules added:** Premiere Pro (Profile-* and Effect Presets),
   Media Encoder (Documents version folder), Audition (Support Files\Plug-ins
   and AppData version folder), Illustrator (Presets\<locale>\Scripts),
@@ -56,12 +74,11 @@ Done and verified:
   changes with `analysis/make_clitest.py` + `analysis/build_compile.ps1`.
 - **Repo cleanup:** disposable test/scratch trees under `work/` were removed
   (recreate them with the scripts under `analysis/`); large binaries
-  (`GenP-Auto-v4.2.2.zip`, `GenP-Auto/GenP-Auto.exe`, `GenP-v4.2.1.exe`) are
-  untracked and git-ignored. The root release ZIP and `GenP-v4.2.1.exe` were
-  deleted from the working tree; `GenP-Auto/GenP-Auto.exe` remains locally
-  untracked. The release zip is rebuilt on demand with the three runtime files
+  (`GenP-Auto-v4.2.2.1.zip`, `GenP-Auto/GenP-Auto.exe`, `GenP-v4.2.1.exe`) are
+  untracked and git-ignored. The root release ZIP
+  (`GenP-Auto-v4.2.2.1.zip`) is built on demand with the three runtime files
   plus the release README (4 entries, `zipfile.testzip()` `None`). README.md
-  is now the user/visitor-facing entry point.
+  is the user/visitor-facing entry point.
 
 ## What remains (not verified / possible next work)
 
@@ -76,16 +93,25 @@ Done and verified:
    Encoder, Audition, Illustrator and InDesign rules are fixture-tested.
    Confirm paths against actual installs before relying on them.
 4. **GitHub remote / release:** done - `leg1tfx/GenP-Auto` is public, `main`
-   is pushed, tag/release `v4.2.2` has `GenP-Auto-v4.2.2.zip` and
-   `GenP-Auto.exe` assets. In the agent shell `gh` did not see a login, but the
-   Git Credential Manager token (available via `git credential fill`, account
-   `leg1tfx`) worked with `GH_TOKEN`.
+   is pushed. Stable release `v4.2.2` has `GenP-Auto-v4.2.2.zip` and
+   `GenP-Auto.exe` assets; `v4.2.2.1` is published as a pre-release with
+   `GenP-Auto-v4.2.2.1.zip` and `GenP-Auto.exe`. In the agent shell `gh` did
+   not see a login, but the Git Credential Manager token (available via
+   `git credential fill`, account `leg1tfx`) worked with `GH_TOKEN`.
 5. **Installer-set fallback:** consider a mirror/pre-staged installer set if
    the OVD's fixed IPFS gateway is down, or surface that failure prominently.
-6. **Versioning decision:** tool/config version remains 4.2.2. A future release
-   that bumps the version must update `g_Version`, config `ConfigVer`,
-   `analysis/build_compile.ps1` metadata, release names, docs and checksums
-   together.
+6. **Versioning decision:** current version is 4.2.2.1 (beta hotfix on the
+   4.2.2 line). A future release must update `g_Version`, config `ConfigVer`
+   (source and release folder), release README/notes, docs and checksums
+   together. `build_compile.ps1` and `package_release.py` read the version from
+   `g_Version`; promote `v4.2.2.1` from pre-release to stable after the live
+   manual-install check below passes.
+7. **Live manual-install test:** click **Run installer manually** with a real
+   downloaded AE 27.0.1 set while all Adobe apps are closed, confirm the normal
+   Adobe installer opens and finish the install/patch/migration run. The button
+   wiring was verified in a preview build without an installer set; the real
+   Adobe installer launch and the task-dialog failure button were not exercised
+   end-to-end.
 
 ## Environment traps (do not rediscover these)
 
@@ -117,7 +143,8 @@ Done and verified:
   direct `Aut2Exe_x64` through `analysis/build_compile.ps1`.
 - Full-resource preview/test builds need `#RequireAdmin` removed; the final
   release must keep `#RequireAdmin`.
-- `analysis/build_compile.ps1` hardcodes v4.2.2 metadata under `-WithMetadata`.
+- `analysis/build_compile.ps1` reads `g_Version` from the source for the EXE
+  metadata under `-WithMetadata`; `package_release.py` names the ZIP from it.
 - AutoIt states: `GUICtrlCreateLabel` gives labels `SS_NOTIFY`, and labels
   created earlier sit above later controls in the hit-test order. Keep
   `_UiFixStaticHitTesting()` after the last main-window label is created.
@@ -144,7 +171,7 @@ Done and verified:
   root release ZIP were deleted on request.
 - The release folder `GenP-Auto/config.ini` was modified by the user at runtime
   (`HideUpdateNotice=1`); it is intentionally kept in the release folder. The
-  source tree config remains the pristine 4.2.2 config for verification.
+  source tree config remains the pristine 4.2.2.1 config for verification.
 - `GenP-Auto/Adobe Downloads/` and `work/GenP-v4.2.2-UI/Adobe Downloads/` are
   ignored; do not commit multi-GB installer sets.
 
@@ -188,8 +215,9 @@ python analysis\test_migration_extra.py
 
 After rebuilding the final EXE: copy EXE to `GenP-Auto/` (keep `config.ini` and
 `Skull.ico` there), update the release README and docs, and rebuild
-`GenP-Auto-v4.2.2.zip` with `python analysis\package_release.py` (packages the
-three runtime files plus `README.md`).
+the versioned ZIP (`GenP-Auto-v<g_Version>.zip`) with
+`python analysis\package_release.py` (packages the three runtime files plus
+`README.md`).
 
 Useful verification outputs are in `docs/evidence/` (older commands from the
 previous session remain there).

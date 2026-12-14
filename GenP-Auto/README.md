@@ -1,8 +1,13 @@
-# GenP-Auto v4.2.2
+# GenP-Auto v4.2.2.1 (beta hotfix)
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
 plugins and presets, then patch the new app**.
+
+> **Beta hotfix:** this pre-release for the v4.2.2 line makes the manual
+> installer fallback visible when Adobe's automatic silent installation fails.
+> Close all Adobe apps first; you can always start the downloaded `setup.exe`
+> yourself via **Run installer manually** on the Downloads tab.
 
 > **For educational and research purposes only.**
 > This is an unofficial community project and is not affiliated with Adobe.
@@ -52,6 +57,9 @@ Use these buttons when needed:
   EXE and install it later.
 - **Refresh list** - reload the app versions from Adobe's live manifest.
 - **Open folder** - open the `Adobe Downloads` folder.
+- **Run installer manually** - start `setup.exe` from the newest downloaded
+  installer set in its normal window. Close all Adobe apps first; after
+  installation, use **Search** and **Patch** on the **Main** tab.
 - **Console** - open the advanced downloader console.
 - **Migrate plugins && presets** - copy plugins/presets from older installed
   versions without downloading or patching.
@@ -61,6 +69,10 @@ Use these buttons when needed:
 
 - Downloads are stored in `Adobe Downloads` next to the EXE. A cancelled
   download continues with completed packages on the next run.
+- If **Download && install** fails with an Adobe installer exit code, the
+  download is still complete. Close all Adobe apps (including older After
+  Effects versions that are rendering), then use **Run installer manually**;
+  do not download the multi-GB set again.
 - Keep `GenP-Auto.exe`, `config.ini` and `Skull.ico` together. Do not copy an old
   `patch_states.ini` from another GenP version into this folder; let GenP-Auto
   create a fresh baseline.

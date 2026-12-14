@@ -1,7 +1,7 @@
 # App downloader ("Older Versions Downloader") - how it works now and what is planned
 
 Status (2026-12-14): the old manual console is still available, and the
-GenP-Auto v4.2.2 build also has the automated human-friendly flow: manifest
+GenP-Auto v4.2.2.1 build also has the automated human-friendly flow: manifest
 app/version/language selection, hidden OVD download with an expected-size
 progress bar, silent install into `C:\Program Files\Adobe`, plugin/preset
 migration and automatic patching of the new install. A real After Effects
@@ -88,8 +88,8 @@ The tab now has:
 - **Language** combo: 17 common language codes plus `ALL`. The default follows
   the Windows UI language (`@OSLang`); for this machine it is `de_DE`.
 - Buttons: **Download && install**, **Download only**, **Refresh list**,
-  **Open folder**, **Console** (advanced manual console), **Migrate plugins &&
-  presets**, **Open migration log**.
+  **Open folder**, **Run installer manually**, **Console** (advanced manual
+  console), **Migrate plugins && presets**, **Open migration log**.
 - Inline status and last-result text plus the progress/cancel task dialog.
 
 Changing the app in the combo triggers `_DlOnAppSelectionChanged()` through the
@@ -161,6 +161,13 @@ an exit code. The generated `products\driver.xml` already contains
 `<InstallDir>C:\Program Files\Adobe</InstallDir>` and the chosen language, so
 GenP does not need to pass them. After the installer exits, GenP checks the exit
 code and finds the new/changed app folder under `C:\Program Files\Adobe`.
+
+If the installer exits non-zero, the task dialog now makes clear that the
+download itself completed: it shows the setup path and any Adobe programs that
+are still running, explains the manual steps, and offers **Run installer
+manually**. The same button is always available on the Downloads tab and starts
+the newest complete installer set in its normal window. No re-download is
+needed.
 
 Partially verified: the complete After Effects 27.0.1 download succeeded
 (~4.66 GiB) and the OVD output/layout was observed. The silent install,

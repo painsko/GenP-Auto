@@ -27,7 +27,16 @@ if (Test-Path -LiteralPath $mitm) {
 try {
     $metadata = ''
     if ($WithMetadata) {
-        $metadata = '/execlevel REQUIREADMINISTRATOR /companyname "GenP-Auto" /filedescription "GenP-Auto - Adobe download, install, migrate and patch" /productname "GenP-Auto" /fileversion "4.2.2.0" /productversion "4.2.2.0" /legalcopyright "GenP-Auto 2026 (community)" /comments "GenP-Auto v4.2.2 community build by Pyno"'
+        $version = '4.2.2.1'
+        $srcPath = Join-Path $SourceDir $SourceFile
+        if (Test-Path -LiteralPath $srcPath) {
+            $srcText = Get-Content -LiteralPath $srcPath -Raw
+            if ($srcText -match 'Global \$g_Version\s*=\s*"([^"]+)"') { $version = $Matches[1] }
+        }
+        $fileVersion = $version
+        if ($fileVersion -match '^\d+\.\d+\.\d+$') { $fileVersion = $fileVersion + '.0' }
+        if ($fileVersion -notmatch '^\d+\.\d+\.\d+\.\d+$') { $fileVersion = '0.0.0.0' }
+        $metadata = '/execlevel REQUIREADMINISTRATOR /companyname "GenP-Auto" /filedescription "GenP-Auto - Adobe download, install, migrate and patch" /productname "GenP-Auto" /fileversion "' + $fileVersion + '" /productversion "' + $fileVersion + '" /legalcopyright "GenP-Auto 2026 (community)" /comments "GenP-Auto v' + $version + ' community build by Pyno"'
     }
     $argline = '/in "' + (Join-Path $SourceDir $SourceFile) + '" /out "' + $outPath + '" /icon "' + (Join-Path $SourceDir 'Skull.ico') + '" /comp 2 /nopack /x64' + $(if ($metadata) { ' ' + $metadata } else { '' }) + $(if ($ExtraArgs) { ' ' + $ExtraArgs } else { '' })
     $psi = New-Object System.Diagnostics.ProcessStartInfo
