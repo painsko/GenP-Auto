@@ -198,3 +198,48 @@ Dead ends / traps added this session:
 - Starting child GUI apps with inherited console stdout made the harness command
   wait for the app; launch detached with `DETACHED_PROCESS`/`CREATE_NEW_PROCESS_GROUP`
   and DEVNULL stdio for UI tests.
+
+## 5. Follow-up: Download selection / header-link click-through (2026-12-14, late)
+
+The user reported that the Downloads tab dropdowns were not clickable (not
+merely that the download had no visible effect) and that the three top-right
+links were not clickable either. They also asked whether migration duplicates
+plugins that are already present; the answer is no (see below).
+
+Diagnosis:
+
+- A real mouse click on the App ComboBox did not open a `ComboLBox`, even
+  though programmatic `CB_SETCURSEL` / `ControlClick` on the control handle
+  worked. That pointed to hit-testing rather than the AutoIt handler.
+- `WindowFromPoint` at the combo's arrow returned the tab control first. The
+  tab control's `WM_NCHITTEST` is `HTTRANSPARENT`, so the actual blocker was
+  the next window: the `_UiCardBase` Static background label with style
+  `0x50000100` (`SS_NOTIFY`) whose `WM_NCHITTEST` was `HTCLIENT`. Hiding that
+  label or clearing its `SS_NOTIFY` bit made the dropdown open immediately.
+- The header background label acted the same way against the three header link
+  labels. The AutoIt control order is such that older labels sit above newer
+  controls for mouse hit testing, while the controls still paint visibly.
+
+Fix and verification:
+
+- Added `_UiFixStaticHitTesting()`, called at the end of `MainGui()` after all
+  controls exist. It enumerates Static children of `$MyhGUI`, clears
+  `SS_NOTIFY`, then restores it only on `$g_idHyperlinkMain`,
+  `$g_idStoatLink` and `$g_idRepositoryLink`.
+- Added `analysis/test_ui_clickthrough.py`; it starts the no-admin
+  full-resource test build, verifies that only the three header links keep
+  `SS_NOTIFY`, really clicks the App dropdown, switches After Effects to Media
+  Encoder and waits for the version combo to fill from the live manifest
+  (`27.0.1`). The regression passed repeatedly. Evidence:
+  `docs/evidence/ui-clickthrough-test-2026-12-14.txt`.
+- Updated the Downloads migration help text to say "No duplicates: files are
+  matched by path. Existing files stay unless the incoming file is newer." The
+  engine already skips identical files, skips destination files of the same
+  age or newer, backs up a replaced file, and tracks planned destination paths
+  so a newer source wins over an older one. No duplicate copy is created.
+- Release rebuilt: 72,153,168 bytes, SHA-256
+  `e39a01d1146b911a8dfee7d41ac0a72576e307e632152fb20fb372185f1c308f`;
+  release README, SHA256SUMS, zip, screenshot and docs refreshed.
+- The user's running release instance had toggled `HideUpdateNotice=1` in the
+  release `config.ini`; the packaged default was restored to `HideUpdateNotice=0`
+  so the release artifact matches the committed default.

@@ -153,8 +153,9 @@ message.
 The automated flow is tested with the no-admin, full-resource CLI test build
 (`analysis\make_clitest.py`), which copies the included source and adds a
 test-only Adlib that opens the Downloads tab. Combo changes are driven through
-WM_COMMAND in the test harness; the hidden download/cancel path was exercised
-with Photoshop 28.0.1. `analysis\test_manifest_parse.py` and
+WM_COMMAND in the test harness and, since the follow-up fix, also by a real
+mouse click in `analysis\test_ui_clickthrough.py`; the hidden download/cancel
+path was exercised with Photoshop 28.0.1. `analysis\test_manifest_parse.py` and
 `analysis\test_migration_fixture.py` cover the manifest parser and migration
 engine without a network/Adobe install. See `VERIFICATION.md`.
 
@@ -182,10 +183,44 @@ engine without a network/Adobe install. See `VERIFICATION.md`.
 - Migration log: `migration_log.txt` next to the EXE; Open migration log opens
   it.
 
+## Click-through fix (2026-12-14 follow-up)
+
+Symptom reported after the first downloader build: the App / Version / Language
+dropdowns in the Downloads tab and the three links top right (Wiki, Stoat,
+Source/issues) could not be clicked, while buttons outside the white cards
+still worked.
+
+Cause: AutoIt creates static labels with `SS_NOTIFY`. In the new layout the
+older, large decorative labels (`_UiCardBase` card backgrounds and the
+`$hUiHeaderBg` header background) sit above the newer interactive controls in
+Z-order. At a combo point Windows' hit test returned the card label with
+`HTCLIENT`, so the click never reached the ComboBox; at a header link it
+returned the header background. Clearing `SS_NOTIFY` from the card label at
+runtime immediately made the dropdown open, confirming the cause.
+
+Fix: `_UiFixStaticHitTesting()` is called at the end of `MainGui()` after all
+controls exist. It enumerates every `Static` child of `$MyhGUI`, clears
+`SS_NOTIFY`, and then restores `SS_NOTIFY` only on the three deliberate header
+links (`$g_idHyperlinkMain`, `$g_idStoatLink`, `$g_idRepositoryLink`). The
+helper uses `$MyhGUI` itself, not `GUICtrlGetHandle($MyhGUI)` (that returns 0 for
+a GUI handle, which was an intermediate dead end). The three card/header
+backgrounds, descriptions, headings and status labels are now click-through,
+so controls inside cards (including the Options checkboxes/fields) receive
+their clicks; only the intended links keep click notification.
+
+Verification: `python analysis\test_ui_clickthrough.py` launches the
+full-resource no-admin test build, checks that only the three header links
+retain `SS_NOTIFY`, opens the App dropdown with a real mouse click, changes
+After Effects to Media Encoder and waits for the version dropdown to fill from
+the manifest (`27.0.1`). Output is in
+`docs/evidence/ui-clickthrough-test-2026-12-14.txt`.
+
 ## Validation performed
 
 - `Au3Check` exit 0, no errors/warnings after the final UI edits.
 - 9 tab items found in the preview; all tab screenshots captured.
+- Real mouse click on the Downloads App dropdown opened the list and the
+  version combo filled from the live manifest (see above).
 - Downloader test in full-resource build:
   - button clicked and real `main.exe` extracted (18,401,223 bytes) to redirected
     temp;

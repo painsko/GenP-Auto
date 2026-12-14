@@ -33,6 +33,9 @@ Completed:
   manifest and language selection; hidden download with progress/cancel;
   silent install through Adobe's staged `Set-up.exe`; automatic After Effects /
   Photoshop plugin and preset migration with backup/skip logging.
+- Fixed decorative card/header labels swallowing mouse clicks: the Downloads
+  dropdowns and the three top-right header links are clickable; verified with a
+  real-mouse regression test.
 - Manifest parse test, hidden download start/cancel test, migration fixture
   test and UI combo/migration-button tests passed.
 
@@ -50,8 +53,8 @@ Not covered / remaining:
 
 - Release folder: `GenP-v4.2.2-UI/`
 - Release EXE: `GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe`
-  - size 72,152,656 bytes
-  - SHA-256 `05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4`
+  - size 72,153,168 bytes
+  - SHA-256 `e39a01d1146b911a8dfee7d41ac0a72576e307e632152fb20fb372185f1c308f`
   - x64, admin manifest, self-hash trailer valid
 - Release archive: `GenP-v4.2.2-UI.zip`
 - Buildable working tree: `work/GenP-v4.2.2-UI/`

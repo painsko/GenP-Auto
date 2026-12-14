@@ -67,7 +67,7 @@ Key results:
 File: `GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe`.
 Saved summary: `docs/evidence/final-exe-check.txt`.
 
-- Size: 72,152,656 bytes
+- Size: 72,153,168 bytes
 - PE machine: 0x8664 (x64)
 - Manifest: `requireAdministrator` present, `asInvoker` absent
 - Self-hash trailer:
@@ -75,7 +75,7 @@ Saved summary: `docs/evidence/final-exe-check.txt`.
   - SHA-256 of the first `size-80` bytes matches the stored 64-byte uppercase
     hex string (`selfhash_ok=True`)
 - File SHA-256:
-  `05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4`
+  `e39a01d1146b911a8dfee7d41ac0a72576e307e632152fb20fb372185f1c308f`
 - File version metadata (from `GenP-v4.2.2-UI.exe` VersionInfo):
   - FileDescription: GenP - Adobe Creative Cloud patcher
   - FileVersion: 4.2.2.0
@@ -87,18 +87,19 @@ Saved summary: `docs/evidence/final-exe-check.txt`.
 Release folder checksums (`GenP-v4.2.2-UI/SHA256SUMS.txt`):
 
 ```
-05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4  GenP-v4.2.2-UI.exe
+e39a01d1146b911a8dfee7d41ac0a72576e307e632152fb20fb372185f1c308f  GenP-v4.2.2-UI.exe
 1b5563b0a8bc881e67b1b4d88d34f0519df48672c298308caf31f2312baafa22  config.ini
 1532311559d17cf7ecc0be72fb47ec7d0ea086c414e2280566e0803133fd1d50  Skull.ico
-1eaefc71b86fed72deac3950a0d7d247ef6cd2b4c214773e0d221ed851df3f4d  README.md
+ab6d109d86cff732e9a25c5a8c84baac712c5a1d05580f0e11b1f5b6daa07fa2  README.md
 ```
 
 AutoIt-Ripper inventory of embedded payloads (13 items; output in
 `docs/evidence/final-exe-inventory-2026-12-14.txt`):
 
-- `script.au3` (2,030,044 bytes) - verified to contain the new UI strings
+- `script.au3` (2,031,140 bytes) - verified to contain the new UI strings
   (e.g. "Installed Adobe apps and files", "Download and install Adobe apps",
-  "Migrate plugins", `_ManifestFetchToTsv`, `_CC6111PatternKey`).
+  "Migrate plugins", `_ManifestFetchToTsv`, `_CC6111PatternKey`,
+  `_UiFixStaticHitTesting` and the "No duplicates" migration hint).
 - `config.ini` (56,724 bytes)
 - `resources\mitmproxy\main.exe` (18,401,223)
 - `resources\ccx-start-10.8.1.zip` (23,414,588)
@@ -138,6 +139,19 @@ test. The working source and the full-test build do use real FileInstall calls
 - The combo integration was tested by selecting Photoshop in the test build:
   the WM_COMMAND handler loaded the manifest helper, the version combo changed
   from `Latest available` to `28.0.1`, and the status label updated.
+- Follow-up click-through test (2026-12-14): a real mouse click on the App
+  dropdown initially did not reach the ComboBox. `WindowFromPoint` returned the
+  `_UiCardBase` static label (style `0x50000100`, `SS_NOTIFY` set) and its
+  `WM_NCHITTEST` returned `HTCLIENT`; hiding or clearing `SS_NOTIFY` on that
+  label immediately made `ComboLBox` open. The header links were blocked the
+  same way by the header background label. `_UiFixStaticHitTesting()` now
+  clears `SS_NOTIFY` on all decorative static labels at the end of `MainGui()`
+  and restores it only on the three header links. The regression test
+  `analysis/test_ui_clickthrough.py` passed: only the three header links retain
+  `SS_NOTIFY`, a real mouse click opened the App dropdown, After Effects
+  changed to Media Encoder, and the version dropdown filled from the manifest
+  (`27.0.1`). Output:
+  `docs/evidence/ui-clickthrough-test-2026-12-14.txt`.
 - The Migrate plugins && presets button was exercised on the real machine
   (After Effects 2026 only): it showed the expected informational message
   "No app with both an older and a newer installed version was found." and made
@@ -190,8 +204,8 @@ test. The working source and the full-test build do use real FileInstall calls
 ## 7. Build/reproducibility checks
 
 - Final build via `analysis\build_compile.ps1` with `-WithMetadata`:
-  - compiler exit 0, elapsed ~29.2 s,
-  - compiled size 72,152,576 bytes before trailer, 72,152,656 after trailer,
+  - compiler exit 0, elapsed 22.3 s,
+  - compiled size 72,153,088 bytes before trailer, 72,153,168 after trailer,
   - appended self-hash value equals previous SHA-256,
   - final SHA-256 as above.
 - Release zip recreated with Python `zipfile` and tested with `testzip()`
@@ -228,9 +242,12 @@ python analysis\verify_matrix.py
 python analysis\verify_cc6111.py
 python analysis\test_manifest_parse.py
 python analysis\test_migration_fixture.py
+python analysis\test_ui_clickthrough.py
 python -c "import hashlib,struct;b=open(r'GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
 ```
 
-Expected final line: `72152656 0x8664 True True`. The manifest and migration
+Expected final line: `72153168 0x8664 True True`. The manifest and migration
 tests need the ignored test build at `work/GenP-clitest/`; rebuild it with
-`python analysis\make_clitest.py` and `analysis\build_compile.ps1`.
+`python analysis\make_clitest.py` and `analysis\build_compile.ps1`. The
+click-through test also needs a visible interactive desktop (it performs real
+mouse clicks and terminates the test build afterwards).

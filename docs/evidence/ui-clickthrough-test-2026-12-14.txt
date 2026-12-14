@@ -1,0 +1,5 @@
+PASS: only the three header links retain SS_NOTIFY
+PASS: real mouse click opened the app dropdown
+PASS: app combo changed 'After Effects' -> 'Media Encoder'
+PASS: version combo filled from manifest (27.0.1)
+RESULT: PASS

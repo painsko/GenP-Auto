@@ -33,7 +33,7 @@ extracted packages, compiler tools and test builds are git-ignored.
 
 `GenP-v4.2.2-UI/`:
 
-- `GenP-v4.2.2-UI.exe` - 72,152,656 bytes, x64, admin manifest, self-hash trailer.
+- `GenP-v4.2.2-UI.exe` - 72,153,168 bytes, x64, admin manifest, self-hash trailer.
 - `config.ini` - 4.2.2 config (56,724 bytes) with 86 custom patterns and 241 patches.
 - `Skull.ico`
 - `README.md` - release/usage/compatibility notes.
@@ -41,13 +41,13 @@ extracted packages, compiler tools and test builds are git-ignored.
 - `screenshots/main.png`, `options.png`, `downloads.png`, `splash.png`
 
 Hash of the release EXE:
-`05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4`.
+`e39a01d1146b911a8dfee7d41ac0a72576e307e632152fb20fb372185f1c308f`.
 
 ## work/
 
 ### `work/GenP-v4.2.2-UI/` - keep
 
-- `GenP-v4.2.2.au3` - modified source (~12,889 lines). This is what the release
+- `GenP-v4.2.2.au3` - modified source (~12,917 lines). This is what the release
   was built from, together with the included `GenP-adobeApps.au3`.
 - `GenP-adobeApps.au3` - included source for the manifest parser, OVD
   automation, download progress/cancel, installer runner and migration engine.
@@ -146,6 +146,7 @@ Important files:
 | `make_clitest.py` | Creates the no-admin full-resource test build with the hidden CLI modes and an auto-selected Downloads tab. |
 | `test_migration_fixture.py` | Synthetic old/new After Effects tree test for copy/backup/skip/dry-run migration behavior. |
 | `test_manifest_parse.py` | Offline manifest-helper test against the saved Adobe v6 manifest. |
+| `test_ui_clickthrough.py` | Real-mouse UI regression test for the Downloads dropdowns/header-link hit-testing fix. |
 | `verify_matrix.py` | Applies the GenP pattern-match logic across 4.2.1/4.2.2 configs and CC 6.11.0/6.11.1 extracted files. |
 | `verify_patterns.py`, `verify_patterns_422.py` | Earlier, fixed-target verification scripts. Note `verify_patterns_422.py` still targets `analysis/cc6111/extracted`. |
 | `cc_manifest_probe.py`, `probe_cc_links.py`, `probe_winget_cc.py` | Adobe manifest/winget discovery helpers. |

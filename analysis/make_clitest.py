@@ -12,6 +12,11 @@ os.makedirs(OUT)
 src = open(SRC, encoding="utf-8-sig").read()
 src = re.sub(r"(?m)^#RequireAdmin\s*\r?\n", "", src, count=1)
 src = src.replace(
+    "If _Singleton($g_AppWndTitle, 1) = 0 Then",
+    'If _Singleton($g_AppWndTitle & "-CLITEST", 1) = 0 Then',
+    1,
+)
+src = src.replace(
     "\nMainGui()\n",
     '\nMainGui()\nAdlibRegister("_PreviewSelectDownloadsTab", 700)\n',
     1,

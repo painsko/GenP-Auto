@@ -19,6 +19,9 @@ files and press **Patch**.
 - Tool tabs use a consistent card/action layout with tooltips.
 - Downloads tab (in front of Log) with human-readable app names, version and
   language selection, download/install controls and one-click migration.
+- Fixed click-through handling: decorative card/header labels no longer sit
+  above controls in the hit-test order, so the Downloads dropdowns and the
+  top-right Wiki, Stoat and Source/issues links are clickable.
 - Log tab uses a monospace font and clearer Copy / Diagnostics buttons.
 
 ## Creative Cloud / app compatibility
@@ -72,10 +75,12 @@ Migration currently covers:
 - **Photoshop:** third-party entries in the app's `Plug-ins` folder and user
   presets under `%APPDATA%\Adobe\Adobe Photoshop ...\Presets`.
 
-Existing files are never overwritten unless the incoming file is newer; a
-replaced file is first copied to a `.genp-backup-YYYYMMDD-HHMMSS` backup.
-Identical files and destinations that are the same age or newer are skipped.
-Every action is written to `migration_log.txt` next to the EXE.
+Files are matched by destination path, so an already-present plugin or preset
+is never added a second time. Existing files are never overwritten unless the
+incoming file is newer; a replaced file is first copied to a
+`.genp-backup-YYYYMMDD-HHMMSS` backup. Identical files and destinations that
+are the same age or newer are skipped. Every action is written to
+`migration_log.txt` next to the EXE.
 
 Notes:
 
@@ -114,6 +119,10 @@ backups.
   cancelled from the GenP task dialog; no console window or prompt was needed.
 - Migration fixture test passed for copy, identical skip, newer destination
   skip, backup+replace, built-in skip and dry-run modes.
+- UI click-through regression passed with a real mouse click: the app dropdown
+  opened, changed After Effects to Media Encoder, and the version dropdown
+  filled from the live manifest (27.0.1). Only the three header links retain
+  click notification; decorative labels no longer intercept clicks.
 - Final EXE: PE x64, `requireAdministrator` manifest, file version 4.2.2.0,
   valid 80-byte `GENP_SELFHASH_01` trailer, embedded resources present.
 

@@ -1583,6 +1583,33 @@ Func _UiSetText($id, $iColor, $iBg, $iSize = 9, $iWeight = 400, $iStyle = 0, $sF
 	EndIf
 EndFunc
 
+; AutoIt creates labels with SS_NOTIFY, and labels created before a control sit
+; above it in Z-order. Decorative labels that cover a control therefore swallow
+; its mouse clicks. Clear SS_NOTIFY on all decorative labels after the GUI is
+; built, then restore the deliberately clickable header links.
+Func _UiFixStaticHitTesting()
+	If Not IsHWnd($MyhGUI) Then Return
+	Local $aChildren = _WinAPI_EnumChildWindows($MyhGUI, False)
+	If Not IsArray($aChildren) Then Return
+	For $i = 1 To $aChildren[0][0]
+		If $aChildren[$i][1] <> "Static" Then ContinueLoop
+		Local $hChild = $aChildren[$i][0]
+		Local $iStyle = _WinAPI_GetWindowLong($hChild, $GWL_STYLE)
+		If @error Then ContinueLoop
+		If BitAND($iStyle, $SS_NOTIFY) Then
+			_WinAPI_SetWindowLong($hChild, $GWL_STYLE, BitAND($iStyle, BitNOT($SS_NOTIFY)))
+		EndIf
+	Next
+	Local $aClickable[3] = [$g_idHyperlinkMain, $g_idStoatLink, $g_idRepositoryLink]
+	For $i = 0 To UBound($aClickable) - 1
+		Local $hLink = GUICtrlGetHandle($aClickable[$i])
+		If Not IsHWnd($hLink) Then ContinueLoop
+		Local $iStyle = _WinAPI_GetWindowLong($hLink, $GWL_STYLE)
+		If @error Then ContinueLoop
+		_WinAPI_SetWindowLong($hLink, $GWL_STYLE, BitOR($iStyle, $SS_NOTIFY))
+	Next
+EndFunc
+
 Func _UiStyleProgress($id, $iColor)
 	_WinAPI_SetWindowTheme(GUICtrlGetHandle($id), "", "")
 	GUICtrlSetBkColor($id, $g_cUiProgressBack)
@@ -1987,9 +2014,9 @@ Func MainGui()
 	_UiCardTitle("Plugins, presets and migration", 36, 354, 588)
 	Local $hUiDlHelp1 = GUICtrlCreateLabel("Apps install into C:\Program Files\Adobe using Adobe's own installer." & @CRLF & "After installing, third-party plugins and user presets are copied from the previous version.", 36, 378, 588, 38)
 	_UiSetText($hUiDlHelp1, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-	Local $hUiDlHelp2 = GUICtrlCreateLabel("Migration covers After Effects (plugins, scripts, presets) and Photoshop (plugins, presets)." & @CRLF & "Existing files are kept unless the incoming file is newer; replaced files are backed up first.", 36, 420, 588, 38)
+	Local $hUiDlHelp2 = GUICtrlCreateLabel("Migration covers After Effects (plugins, scripts, presets) and Photoshop (plugins, presets)." & @CRLF & "No duplicates: files are matched by path. Existing files stay unless the incoming file is newer." & @CRLF & "Replaced files are backed up first.", 36, 420, 588, 50)
 	_UiSetText($hUiDlHelp2, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-	$idDlLastResult = GUICtrlCreateLabel("No download or migration has been run in this session.", 36, 466, 588, 48)
+	$idDlLastResult = GUICtrlCreateLabel("No download or migration has been run in this session.", 36, 472, 588, 44)
 	_UiSetText($idDlLastResult, $g_cUiTextMuted, $g_cUiCard, 9, 400)
 
 	$idBtnDlMigrate = _UiButton("Migrate plugins && presets", 20, 540, 220, 36, 500)
@@ -2038,6 +2065,7 @@ Func MainGui()
 	Global $g_aCheckCtrls[5] = [ _
 			$idBtnCheckAll, $idBtnUncheckAll, $idBtnCheckUnpatched, $idBtnCheckPatched, $idBtnRefresh]
 	GUICtrlSetState($idButtonSearch, $GUI_FOCUS)
+	_UiFixStaticHitTesting()
 
 	GUIRegisterMsg($WM_COMMAND, "hL_WM_COMMAND")
 	GUIRegisterMsg($WM_NOTIFY, "WM_NOTIFY")

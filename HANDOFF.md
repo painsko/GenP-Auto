@@ -34,10 +34,17 @@ Done and verified:
 - Manifest parse test, live manifest fetch, GUI combo change/manifest loading,
   hidden Photoshop 28.0.1 download start/cancel (~96 MB fetched then removed),
   migration fixture test and UI migration button test passed.
+- Follow-up click-through fix: decorative card/header labels were silently
+  intercepting mouse clicks. `_UiFixStaticHitTesting()` now clears `SS_NOTIFY`
+  on decorative static labels and restores it only on the three header links.
+  A real-mouse regression test (`analysis/test_ui_clickthrough.py`) opened the
+  Downloads App dropdown, switched After Effects to Media Encoder and loaded
+  versions from the live manifest. Evidence:
+  `docs/evidence/ui-clickthrough-test-2026-12-14.txt`.
 - Final x64 release EXE built, packaged and verified:
   - `GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe`
-  - size 72,152,656 bytes
-  - SHA-256 `05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4`
+  - size 72,153,168 bytes
+  - SHA-256 `e39a01d1146b911a8dfee7d41ac0a72576e307e632152fb20fb372185f1c308f`
   - x64, admin manifest, self-hash trailer valid
   - release config 56,724 bytes, counts 84/86/241/11, final EXE embedded script
     contains the new UI and helper functions.
@@ -108,6 +115,15 @@ Done and verified:
 - Full-resource preview/test builds need `#RequireAdmin` removed; the final
   release must keep `#RequireAdmin`.
 - `analysis/build_compile.ps1` hardcodes v4.2.2 metadata under `-WithMetadata`.
+- AutoIt states: `GUICtrlCreateLabel` gives labels `SS_NOTIFY`, and labels
+  created earlier sit above later controls in the hit-test order. A large
+  card/header background label can therefore swallow clicks on controls or
+  clickable labels beneath it. Keep `_UiFixStaticHitTesting()` after the last
+  main-window label is created; it clears `SS_NOTIFY` and then restores it only
+  on the three header links. It must use `$MyhGUI`, not
+  `GUICtrlGetHandle($MyhGUI)` (the latter returns 0 for a GUI handle).
+  `WindowFromPoint` returning the tab control is misleading: the tab control
+  returns `HTTRANSPARENT`, so the effective blocker was the card label.
 - Test build `work/GenP-clitest` automatically opens the Downloads tab and has
   hidden CLI modes. The `capture_tabs.ps1` UIAutomation tab lookup did not see
   the AutoIt tabs; use the test-build Adlib + `PrintWindow` capture, or rely on
@@ -153,6 +169,9 @@ python analysis\test_manifest_parse.py
 
 # synthetic migration copy/backup/skip/dry-run test (needs the test build)
 python analysis\test_migration_fixture.py
+
+# real-mouse Downloads dropdown/header-link regression test (needs the test build)
+python analysis\test_ui_clickthrough.py
 ```
 
 After rebuilding the final EXE: copy EXE/config/icon into `GenP-v4.2.2-UI/`,
@@ -167,6 +186,7 @@ Useful verification outputs are in `docs/evidence/`:
 `cc6111-generic-patch-hashes-2026-12-14.txt`,
 `manifest-parse-test-2026-12-14.txt`,
 `migration-fixture-test-2026-12-14.txt`,
+`ui-clickthrough-test-2026-12-14.txt`,
 `final-exe-check.txt`, `final-exe-inventory-2026-12-14.txt`.
 
 ## Documentation map

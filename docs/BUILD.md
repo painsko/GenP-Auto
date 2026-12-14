@@ -76,9 +76,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_compile.p
 5. Appends the 80-byte `GENP_SELFHASH_01` trailer if it is not already present.
 6. Prints compiler exit code, size and SHA-256 checksums.
 
-The resulting EXE (follow-up build with 6.11.1 fallback and the automated
-downloader/migration code) was 72,152,656 bytes with SHA-256
-`05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4`.
+The resulting EXE (follow-up build with 6.11.1 fallback, the automated
+downloader/migration code and the click-through fix) was 72,153,168 bytes with
+SHA-256 `e39a01d1146b911a8dfee7d41ac0a72576e307e632152fb20fb372185f1c308f`.
 
 `-WithMetadata` is hardcoded to **4.2.2** strings:
 
@@ -323,8 +323,8 @@ repeated extraction.
 ## Release build status
 
 Final release: `GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe`
-- size 72,152,656 bytes
-- SHA-256 `05b526258a82b4d62172a4fb99c5c3957985f322a8488799e9b17179b0be65b4`
+- size 72,153,168 bytes
+- SHA-256 `e39a01d1146b911a8dfee7d41ac0a72576e307e632152fb20fb372185f1c308f`
 - PE machine 0x8664 (x64)
 - manifest `requireAdministrator`
 - `GENP_SELFHASH_01` trailer valid

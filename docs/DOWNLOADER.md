@@ -163,6 +163,8 @@ a plan and executes it with progress and cancel. The plan has four actions:
 `COPY`, `BACKUP_COPY`, `SKIP_IDENTICAL`, `SKIP_NEWER`, plus `SKIP_BUILTIN`.
 
 - Identical files (same size and SHA-256) are skipped.
+- Files are matched by destination path, so an already-present plugin or preset
+  is never added a second time; the planner only merges missing or newer files.
 - If the destination is the same age or newer than the source, it is skipped.
 - If the source is newer, the existing destination is copied to
   `<name>.genp-backup-YYYYMMDD-HHMMSS` first, then replaced.
