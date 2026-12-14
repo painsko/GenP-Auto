@@ -365,7 +365,11 @@ test. The working source and the full-test build do use real FileInstall calls
     `1F2ED4608E64095F2A71EDB699E421B6FE12F0B762618C6F8E388FC55089A794`.
 - Publishing:
   - Tag `v4.2.2.1` and GitHub pre-release `GenP-Auto v4.2.2.1 hotfix (beta)`
-    with assets `GenP-Auto-v4.2.2.1.zip` and `GenP-Auto.exe`.
+    (release ID 482416758, `prerelease=True`, `draft=False`) with assets
+    `GenP-Auto-v4.2.2.1.zip` and `GenP-Auto.exe`.
+  - GitHub asset digests match the local files: ZIP
+    `sha256:1f2ed4608e64095f2a71edb699e421b6fe12f0b762618c6f8e388fc55089a794`,
+    EXE `sha256:2bc184323e525bc57e9d5afbb165957400b2d9defdfd10c708facbdc781d57d0`.
 - Not verified:
   - A live Adobe installer launch from **Run installer manually** with a real
     AE 27.0.1 installer set and all Adobe apps closed.

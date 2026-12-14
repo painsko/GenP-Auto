@@ -54,8 +54,15 @@ testzip(): None
 GitHub
 ------
 Tag: v4.2.2.1
-Release: GenP-Auto v4.2.2.1 hotfix (beta), pre-release
-Assets: GenP-Auto-v4.2.2.1.zip, GenP-Auto.exe
+Release ID: 482416758
+URL: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.1
+Name: GenP-Auto v4.2.2.1 hotfix (beta)
+Pre-release: true; draft: false
+Assets (uploaded):
+  GenP-Auto-v4.2.2.1.zip, 71678835 bytes
+    digest sha256:1f2ed4608e64095f2a71edb699e421b6fe12f0b762618c6f8e388fc55089a794
+  GenP-Auto.exe, 72167504 bytes
+    digest sha256:2bc184323e525bc57e9d5afbb165957400b2d9defdfd10c708facbdc781d57d0
 
 Not verified
 ------------
