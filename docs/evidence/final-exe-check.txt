@@ -1,0 +1,8 @@
+file=GenP-v4.2.2-UI/GenP-v4.2.2-UI.exe
+size=72117328
+machine=0x8664
+manifest_requireAdministrator=True
+manifest_asInvoker=False
+trailer_magic=GENP_SELFHASH_01
+selfhash_ok=True
+sha256=2355d9fe34be5f84c316c6e1ff9769fa09c2002db97d9ae98c1abf2bdbda9610

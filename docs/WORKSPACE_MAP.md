@@ -1,0 +1,176 @@
+# Workspace map
+
+Last checked: 2026-12-14.
+
+Approximate size at that time: `analysis` 1.9 GB, `work` 577 MB, `upstream`
+213 MB, `GenP-v4.2.2-UI` 69 MB, `tools` 53 MB, release zip 72 MB.
+
+## Root
+
+| Path | Purpose |
+|---|---|
+| `README.md` | Workspace entry point and current status. |
+| `HANDOFF.md` | Next-session handoff. |
+| `docs/` | Full documentation and generated evidence. |
+| `GenP-v4.2.2-UI/` | Final release folder (EXE, `config.ini`, icon, README, checksums, screenshots). |
+| `GenP-v4.2.2-UI.zip` | Release folder archived. |
+| `work/GenP-v4.2.2-UI/` | Buildable source and resources used to produce the release. |
+| `GenP-v4.2.1.exe` | ORIGINAL workspace tool. Untouched. |
+| `config.ini` | ORIGINAL 4.2.1 config (HideUpdateNotice=1). Untouched. |
+| `patch_states.ini` | ORIGINAL state file; records Creative Cloud v6.11.0.479 and four CC files patched. Untouched. |
+| `.a3x`, `.exe`, `.tok` (0 bytes each) | Scratch files left by failed AutoItWrapper attempts; not used by anything. Safe to delete. |
+| `analysis/` | Research, decompiled sources, downloads, reference repos, verification scripts. |
+| `tools/` | AutoIt 3.3.16.1, SciTE/AutoIt3Wrapper, Au3Stripper. |
+| `upstream/` | Extracted `TheMythologist/GenP` repository, including the clean v4.2.1-hotfix source. |
+| `work/` | Final working source and many disposable test/preview builds. |
+
+There is **no git repository** yet (`.git` absent). The next session is
+instructed to initialize a local one first; see `HANDOFF.md`. Preserve files
+directly until then.
+
+## Release folder
+
+`GenP-v4.2.2-UI/`:
+
+- `GenP-v4.2.2-UI.exe` - 72,117,328 bytes, x64, admin manifest, self-hash trailer.
+- `config.ini` - 4.2.2 config (56,474 bytes).
+- `Skull.ico`
+- `README.md` - release/usage/compatibility notes.
+- `SHA256SUMS.txt`
+- `screenshots/main.png`, `options.png`, `downloads.png`, `splash.png`
+
+Hash of the release EXE:
+`2355d9fe34be5f84c316c6e1ff9769fa09c2002db97d9ae98c1abf2bdbda9610`.
+
+## work/
+
+### `work/GenP-v4.2.2-UI/` - keep
+
+- `GenP-v4.2.2.au3` - modified source (12,780 lines, 326 functions). This is what
+  the release was built from.
+- `GenP-v4.2.2.orig.au3` - the unmodified v4.2.2 source backup (before UI
+  changes).
+- `GenP-v4.2.2-UI.exe` - final build.
+- `GenP-v4.2.2-baseline.exe` - unmodified-source build used as a sanity baseline.
+- `config.ini`, `Skull.ico`, `upx.exe`, `wintrust.dll` (patched bundled copy).
+- `resources/` - all embedded resources, including the Lightroom guard binary and
+  `mitmdump.exe` hardlinked to `analysis/autoit/mitmdump.exe` (do not replace the
+  hardlink with a copied file; Defender may block it).
+- `au3check.log` - final Au3Check run record (exit code 0, no output).
+
+### Disposable/test directories
+
+These were created during UI and downloader testing and can be removed once their
+findings are no longer needed; all scripts that recreate them are under
+`analysis/`:
+
+- `work/GenP-preview/` - preview source without `#RequireAdmin`, with `FileInstall`
+  replaced by a stub.
+- `work/GenP-fulltest/` - full-resource test build without `#RequireAdmin`.
+- `work/fulltest-env/` - redirected TEMP/APPDATA for the full-resource test.
+- `work/screenshots/` - copied screenshots; the release has its own copy.
+- `work/a2etmp/` - AutoIt compiler temp directory, recreated by the build script.
+- `work/a2etest/`, `work/baseline/`, `work/fi-diag/`, `work/fi-simple/` - early
+  compiler/FileInstall diagnostics.
+
+## analysis/
+
+### Original decompilation (`analysis/autoit/`, `analysis/README.md`)
+
+The starting point before this agent work was a recovery of the original
+`GenP-v4.2.1.exe` AutoIt payload using `autoit-ripper`. `analysis/README.md` has
+the provenance (SHA-256, EA06 encoding, official release match).
+
+Important files:
+
+- `analysis/autoit/script.au3` - full recovered v4.2.1 script (12,003 lines).
+- `analysis/autoit/GenP-core.au3` - GenP code slice (from the main code onward).
+- `analysis/autoit/config.ini` - embedded release config.
+- `analysis/autoit/main.exe`, `mitmdump.exe`, `wintrust.dll`, `upx.exe`,
+  `ccx-start-10.8.1.zip`, `mitmproxy_genuine_fullguard.py`,
+  `UpdateHostsFile.ps1`, `RemoveGudeLogs.ps1` - extracted embedded resources.
+- `analysis/extract_genp.py` - reproduction script for the extraction.
+
+### Downloaded sources and packages (`analysis/_downloads/`)
+
+| File / directory | Notes |
+|---|---|
+| `GenP-v4.2.1-hotfix.zip` (~205 MB) | GitHub tag archive from TheMythologist/GenP. |
+| `GenP.v4.2.2.zip` (~66 MB) | IbrahimParkar30/GenP v4.2.2 release bundle containing the actual `v4.2.2/GenP/GenP-v4.2.2.au3`, config and resources. |
+| `GenP-4.2.2-source.zip` (~3.7 MB) | GitHub tag source archive; contains a nested `GenP-main.zip` of older content, not the newest source. |
+| `GenP-v4.2.2-codefloe.11-src.zip` (~271 MB) | CodeFloe repository archive at the v4.2.2-codefloe.11 tag; source differs only in repo scaffolding, config/source match GitHub 4.2.2. |
+| `autoit-v3.3.16.1.zip`, `SciTE4AutoIt3_Portable.zip` | AutoIt toolchain. |
+| `ACCCx6_11_0_478_6.zip` (~311 MB) | Official Creative Cloud Desktop 6.11.0.478.6 standalone package. |
+| `ACCCx4_9_0_515.zip` (~326 MB) | Creative Cloud 6.11.1 package fetched from the live KCCC manifest; components 4.9.0.515. |
+| `Creative_Cloud_Set-Up.exe`, `Creative_Cloud_Set-Up_latest.exe` | Adobe online installer stubs (2.1 MB / 3.2 MB). |
+| `manifest_v6.xml`, `kccc_..._manifest.xml` | Saved Adobe product/product manifests. |
+| `genp_revised_profiles/` | Four JSON profile files fetched from the GenP-Revised repository (`catalog.json`, `reviewed-build-profiles.json`, `reviewed-beta-profiles.json`, `uxp-license-profiles.json`). CC profiles cover 6.11.0 only. |
+| `GenP...` other names | Various working-source comparisons downloaded while choosing a base. |
+
+### Extracted Creative Cloud packages
+
+- `analysis/cc6110/` and `analysis/cc6111/` contain outer-package PIM archives
+  (`*.pima`), PIM metadata (`*.pimx`) and relevant extracted binaries under
+  `extracted/`. File names encode the package path and original file name.
+- Binary metadata/hashes: `docs/evidence/cc-binaries-2026-12-14.txt`.
+
+### Reference repos (`analysis/reference/`)
+
+- `genp-codefloe-11/` - CodeFloe `GenP` tag, including the clean v4.2.2 source.
+- `genp-4.2.2-release/` - extracted GitHub v4.2.2 release bundle.
+- `genp-4.2.2-main/`, `genp-4.2.2-src/`, `genp-curious/`,
+  `adobe-patch-audit/`, `genp-abdulhai/` - other fetched references/older
+  archives; not used directly for the final build.
+
+### Scripts in `analysis/`
+
+| Script | Purpose |
+|---|---|
+| `build_compile.ps1` | Working direct-`Aut2Exe_x64` build. Handles temp redirection, mitmdump protection, optional v4.2.2 metadata and self-hash trailer. |
+| `modify_genp_ui.py` | One-shot transform that inserts the new UI helpers/MainGui and other UI edits into the v4.2.2 source. Re-running it is not safe once source has diverged. |
+| `ui_new_maingui.au3` | The helper + new `MainGui` code block used by `modify_genp_ui.py`. |
+| `make_preview.py` | Creates a lightweight preview source (no `#RequireAdmin`, `FileInstall` stubbed, config without BOM/HideUpdateNotice=1). |
+| `make_fulltest.py` | Creates the full-resource test source (no `#RequireAdmin`, real resources). |
+| `build_compile.ps1 -WithMetadata` | Adds v4.2.2 version info (fixed strings). |
+| `capture_preview.ps1`, `capture_splash.ps1` | Start test builds with `UseShellExecute=$false` and save window screenshots; `capture_preview.ps1 -TempRoot` redirects TEMP/APPDATA for full-resource tests. |
+| `capture_tabs.au3`, `capture_tabs.ps1` | AutoIt/UIAutomation tab screenshot harnesses; AutoIt harness successfully captured all nine tabs. |
+| `test_full_downloads.au3` | Clicks the Downloads tab/button and checks for the downloader console. |
+| `test_downloads.au3`, `debug_downloads.au3` | Preview/debug variants of downloader button testing. |
+| `verify_source_config.py` | Checks version, expected section counts and pattern references. |
+| `verify_matrix.py` | Applies the GenP pattern-match logic across 4.2.1/4.2.2 configs and CC 6.11.0/6.11.1 extracted files. |
+| `verify_patterns.py`, `verify_patterns_422.py` | Earlier, fixed-target verification scripts. Note `verify_patterns_422.py` still targets `analysis/cc6111/extracted`. |
+| `cc_manifest_probe.py`, `probe_cc_links.py`, `probe_winget_cc.py` | Adobe manifest/winget discovery helpers. |
+| `parse_manifest_versions.py` | Extracts latest product versions from the saved `manifest_v6.xml` into `docs/evidence/`. |
+| `parse_manifest_products.py` | Extracts SAP-code to display-name map into `docs/evidence/`. |
+| `fetch_assets.py` | Download upstream source and AutoIt archives. |
+| `probe_*.py`, `search_new_patterns.py`, `probe_genp422.py` | Source/version reconnaissance helpers. |
+| `fuzzy_611_to_6111.py`, `fuzzy_out.txt` | Naive 6.11.0-to-6.11.1 fixed-byte-run comparison; did not find a usable pattern candidate. |
+| `decode_strings.py`, `compile_debug.ps1` | Earlier decoding/debugging helpers. |
+
+## tools/autoit/
+
+- AutoIt 3.3.16.1 x64 and x86 interpreters/compiler (`install/AutoIt3_x64.exe`,
+  `install/Aut2Exe/Aut2exe_x64.exe`, `install/Aut2Exe/Aut2exe.exe`).
+- SciTE portable + `AutoIt3Wrapper` under `install/SciTE/AutoIt3Wrapper/`.
+- Au3Stripper under `install/Au3Stripper/`.
+- Include files under `install/Include/`.
+
+## upstream/
+
+Extracted repository archive at tag `v4.2.1-hotfix` (all older version directories
+are present). Important clean sources:
+
+- `upstream/v4.2.1-hotfix/GenP/GenP-v4.2.1.au3`
+- `upstream/v4.2.1-hotfix/GenP/config.ini`
+- `upstream/v4.2.1-hotfix/GenP/resources/mitmproxy/decompiled_main.py` - this is
+  the OVD decompiled source; use it when investigating install/download/migration.
+- `upstream/v4.2.1-hotfix/GenP/resources/mitmproxy/main.exe`.
+
+## Original vs release config
+
+- Root `config.ini`: 4.2.1 config (32,636 bytes, HideUpdateNotice=1), kept for the
+  original `GenP-v4.2.1.exe` and the user's old patch states.
+- `GenP-v4.2.2-UI/config.ini` and `work/GenP-v4.2.2-UI/config.ini`: 4.2.2 config
+  (56,474 bytes), includes CC 6.11 patterns, 2027 app target, 84/82/239/11 counts.
+- The release folder carries no `patch_states.ini`; a fresh baseline will be
+  created. Do not copy the old 4.2.1 state file over silently.

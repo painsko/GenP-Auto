@@ -1,0 +1,59 @@
+ACAI	CAI
+AEFT	After Effects
+AEFTBETA	After Effects (Beta)
+AICY	InCopy
+AICYBETA	InCopy (Beta)
+AME	Media Encoder
+AMEBETA	Media Encoder (Beta)
+ANML	Adobe Character Animator (Preview 4)
+APRO	Acrobat
+ASCT	Scout CC
+AUDT	Audition
+AUDTBETA	Audition (Beta)
+CDEC	Codecs
+CHAR	Character Animator
+CHARBETA	Character Animator (Beta)
+CPVC	Adobe Captivate Voices 2017
+DOTN	Microsoft Dot Net Framework
+DRWV	Dreamweaver
+ECR	Camera Raw Elements 13.0
+ESHR	Dimension
+FLBR	Flash Builder Premium
+FLPR	Animate
+FRSC	Fresco
+HLAN	Animate HLAN
+IDAA	InDesignAIAssistant
+IDSN	InDesign
+IDSNBETA	InDesign (Beta)
+IDVC14w64	Microsoft VC 2022 Runtime
+ILST	Illustrator
+ILSTBETA	Illustrator Beta
+ILSTPR	Illustrator (Prerelease)
+KANC	Adobe Native Client
+KBRG	Bridge
+KBRGBETA	Bridge (Beta)
+KCCC	Creative Cloud
+LRCC	Lightroom
+LTRM	Lightroom Classic
+MUSE	Muse CC
+PHSP	Photoshop
+PHSPBETA	Photoshop (Beta)
+PPRO	Premiere
+PPROBETA	Premiere (Beta)
+PSTI	Adobe Preview CC
+PSXUWP	Adobe Express Photos
+SBSTA	Substance 3D Sampler
+SBSTD	Substance 3D Designer
+SBSTP	Substance 3D Painter
+SBSTPBETA	Substance 3D Painter (Beta)
+SEPS	Adobe Substance 3D Viewer for Photoshop
+SHPR	Substance 3D Modeler
+SHPRBETA	Substance 3D Modeler (Beta)
+SPRKBE	XD (Beta)
+STGR	Substance 3D Stager
+UAM	Unified Account Menu
+UXPD	UXP Developer Tools
+UXPW	UXP WebView Support
+VC10win64	Microsoft VC 2010 Runtime
+VC11win64	Microsoft VC 2012 Runtime
+VC14win64	Microsoft VC 2022 Runtime

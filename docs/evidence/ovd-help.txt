@@ -1,0 +1,26 @@
+﻿                             =========================================
+                                 Adobe Previous Version Downloader    
+                                      Original tool by MP7909         
+                                    Integrated into GenP v4.2.1       
+                             =========================================
+
+usage: main.exe [-h] [-l INSTALLLANGUAGE] [-s SAPCODE] [-v VERSION]
+                [-d DESTINATION] [-u URLVERSION] [-A AUTH] [--skipExisting]
+
+GenP - Adobe Previous Version Downloader
+
+options:
+  -h, --help            show this help message and exit
+  -l, --installLanguage INSTALLLANGUAGE
+                        en_US / en_GB / ALL
+  -s, --sapCode SAPCODE
+                        App SAP code e.g. PHSP, PPRO, AEFT
+  -v, --version VERSION
+                        Version string e.g. 25.9.1
+  -d, --destination DESTINATION
+                        Download destination folder
+  -u, --urlVersion URLVERSION
+                        Manifest version: 4, 5, or 6 (default: 6)
+  -A, --Auth AUTH       Optional Adobe auth token
+  --skipExisting        Skip files already downloaded at correct size
+

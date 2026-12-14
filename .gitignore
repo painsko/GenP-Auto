@@ -1,0 +1,22 @@
+# Reproducible downloads and extracted third-party packages (re-fetchable,
+# paths/URLs are documented in docs/WORKSPACE_MAP.md and docs/COMPATIBILITY.md)
+analysis/_downloads/
+analysis/cc6110/
+analysis/cc6111/
+analysis/reference/
+upstream/
+tools/
+
+# Scratch / test build trees (recreated by scripts under analysis/)
+work/a2etmp/
+work/a2etest/
+work/baseline/
+work/fi-diag/
+work/fi-simple/
+work/fulltest-env/
+work/GenP-fulltest/
+work/GenP-preview/
+
+# Python caches
+__pycache__/
+*.pyc
