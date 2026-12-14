@@ -342,3 +342,9 @@ that context.
   `GenP-Auto/GenP-Auto.exe`, build outputs in `work/`), and slimmed the release
   folder/archive to the three runtime files (`GenP-Auto.exe`, `config.ini`,
   `Skull.ico`). Docs, checksums and screenshots stay in the repository.
+- README.md rewritten as a user/visitor-facing project overview. Root
+  `GenP-v4.2.1.exe` and the root release ZIP were deleted from the working
+  tree (not tracked in `main`; still available in Git history and GitHub
+  Releases). `GenP-Auto/GenP-Auto.exe` remains locally untracked.
+- Added a user-facing `GenP-Auto/README.md` (quick start, runtime notes,
+  credits); `package_release.py` now packages it with the three runtime files.

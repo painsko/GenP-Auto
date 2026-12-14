@@ -144,14 +144,15 @@ count mismatch by itself, so run the verifier manually.
 ## Release packaging checklist
 
 1. Copy the built `GenP-Auto.exe` from `work/GenP-v4.2.2-UI/` to `GenP-Auto/`.
-2. Keep `config.ini` and `Skull.ico` in `GenP-Auto/`. The release folder holds
-   only these three runtime files; docs, checksums and screenshots stay in the
+2. Keep `config.ini`, `Skull.ico` and the user-facing `README.md` in
+   `GenP-Auto/`. The release folder holds only the three runtime files and the
+   short README; developer docs, checksums and screenshots stay in the
    repository (`docs/`, `work/screenshots/`).
 3. Rebuild `GenP-Auto-v4.2.2.zip` with `python analysis\package_release.py`
-   (packages only `GenP-Auto.exe`, `config.ini`, `Skull.ico`; validates with
-   `testzip()`).
-4. Confirm original root files (`GenP-v4.2.1.exe`, `config.ini`,
-   `patch_states.ini`) were not modified.
+   (packages `GenP-Auto.exe`, `config.ini`, `Skull.ico`, `README.md`; validates
+   with `testzip()`).
+4. Confirm the original root files (`config.ini`, `patch_states.ini`) were not
+   modified.
 5. Update `docs/VERIFICATION.md` and the handoff.
 
 ## Preview / test build workflow

@@ -15,8 +15,9 @@ Entry point and handoff: [../HANDOFF.md](../HANDOFF.md).
 
 Current state (2026-12-14 follow-up session): release renamed **GenP-Auto**
 (`GenP-Auto/GenP-Auto.exe`, `GenP-Auto-v4.2.2.zip`, repository
-`https://github.com/leg1tfx/GenP-Auto`); the release folder and archive contain
-only the runtime files (`GenP-Auto.exe`, `config.ini`, `Skull.ico`); Creative
+`https://github.com/leg1tfx/GenP-Auto`); the release folder contains the
+runtime files (`GenP-Auto.exe`, `config.ini`, `Skull.ico`) plus a short user
+README, and the archive is rebuilt on demand with the same files; Creative
 Cloud 6.11.1 fallback
 implemented and verified at the binary level; the Downloads tab offers friendly
 app/version/language selection, hidden download with expected-size progress,

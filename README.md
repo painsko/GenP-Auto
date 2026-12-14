@@ -1,127 +1,109 @@
-# GenP-Auto (AfterEffectsTry workspace)
+# GenP-Auto
 
-**Repository:** https://github.com/leg1tfx/GenP-Auto  
-**Release:** https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2
-**Maintainer / credits:** UI redesign, automated Adobe download/install,
-migration rules, automatic patch-after-install and maintenance by **Pyno**.
+GenP-Auto is a Windows community build of GenP with a redesigned interface and
+one automated Adobe workflow: **download, install, migrate plugins and presets,
+then patch the new app**. Classic manual patching still works the same way.
 
-This workspace holds the original GenP v4.2.1-hotfix deployment plus the
-GenP-Auto v4.2.2 build (based on the GenP v4.2.2 community update set), the
-Creative Cloud compatibility research, automated Adobe app download/install,
-plugin/preset migration and automatic patching of newly installed apps.
+> Unofficial community project - not affiliated with Adobe.
+> Use it at your own risk and only with software you are allowed to modify.
 
-## Start here
+## Download
 
-- [HANDOFF.md](HANDOFF.md) - current state, remaining work, constraints learned the hard way.
-- [docs/README.md](docs/README.md) - documentation map.
-- [GenP-Auto/](GenP-Auto/) - release folder with only what is needed to run the
-  tool: EXE, config, icon (docs, checksums and screenshots stay in the repo).
-- [GenP-Auto-v4.2.2.zip](GenP-Auto-v4.2.2.zip) - the same release as an archive.
-- [work/GenP-v4.2.2-UI/](work/GenP-v4.2.2-UI/) - the buildable source
-  (`GenP-v4.2.2.au3` + included `GenP-adobeApps.au3`), resources and build output.
+Get the latest release from the
+[Releases page](https://github.com/leg1tfx/GenP-Auto/releases).
 
-## Status
+The release contains the tool plus a short usage README:
 
-Completed:
-
-- Local git repository (`main`) with remote `origin`
-  (`https://github.com/leg1tfx/GenP-Auto.git`) and published GitHub release
-  `v4.2.2`; release naming **GenP-Auto** (`GenP-Auto.exe`, release folder
-  `GenP-Auto/`, archive `GenP-Auto-v4.2.2.zip`).
-- AutoIt 3.3.16.1 toolchain installed under `tools/`.
-- UI redesigned (splash, header, tabs, options cards, tooltips, Downloads tab).
-- Creative Cloud 6.11.0.478.6 / 6.11.0.479 compatibility retained.
-- Creative Cloud 6.11.1 (component files 4.9.0.515, HDPIM HDCore 4.3.0.256)
-  implemented as a version-specific fallback. Verified at binary/hash level; no
-  live shell test yet.
-- Downloads tab with human-readable app/version/language selection,
-  **Download && install**, **Download only**, **Refresh list**, **Open folder**,
-  **Console**, **Migrate plugins && presets**, **Open migration log**.
-- Real Adobe OVD behavior handled: the GenP v4.2.1 OVD prints
-  `DOWNLOAD COMPLETE` and stages `setup.exe` + `products\driver.xml` (not
-  `DOWNLOAD COMPLETE - VERIFIED` / `Set-up.exe` + `packages` + `resources`).
-- Overall download progress: expected size is resolved from Adobe's manifest,
-  dependencies and application JSON; progress is calculated from the payload
-  bytes in the workspace and capped at 99% until completion.
-- Automatic patch after install: after a successful install and migration, the
-  new app folder is scanned, unpatched files are queued, and patching starts
-  automatically on the Main tab after the task dialog is closed.
-- Migration rules for After Effects, Photoshop, Premiere Pro, Media Encoder,
-  Audition, Illustrator and InDesign; Lightroom Classic uses shared user
-  folders and needs no per-version migration. New rules tested with synthetic
-  fixtures.
-- Credits for Pyno in the UI (header, splash, info list, diagnostics) and in
-  the release documentation.
-- Final x64 release built and verified:
-  - `GenP-Auto/GenP-Auto.exe`
-  - size 72,163,408 bytes
-  - SHA-256 `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`
-  - x64, admin manifest, self-hash trailer valid
-  - release config and icon packaged; docs, checksums and screenshots stay in
-    the repository
-- Release zip `GenP-Auto-v4.2.2.zip` contains only the runtime files
-  (`GenP-Auto.exe`, `config.ini`, `Skull.ico`) and validates with
-  `zipfile.testzip()`. Documentation, checksums and screenshots stay in the
-  repository (`docs/`, `work/screenshots/`).
-
-Not covered / remaining:
-
-- A real After Effects 27.0.1 download (~4.66 GiB) completed with the embedded
-  OVD. The automatic silent install, migration and auto-patch path was fixed
-  afterwards; a full automated download -> install -> migrate -> patch run
-  should still be confirmed end-to-end on the target machine.
-- No live Creative Cloud 6.11.1 or 6.11.0 shell test was possible here.
-- Migration rules for the additional apps (Premiere Pro, Media Encoder,
-  Audition, Illustrator, InDesign) are fixture-tested, not verified against
-  every real installed layout; AE/PS rules were verified against the installed
-  layouts.
-- Patching of newly installed apps is automatic in the flow, but App builds
-  without a known patch profile will simply remain unpatched with the normal
-  Search/Patch status messages.
-
-## Deliverables
-
-- Release folder: `GenP-Auto/` (runtime files only: EXE, config, icon)
-- Release EXE: `GenP-Auto/GenP-Auto.exe`
-  - size 72,163,408 bytes
-  - SHA-256 `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`
-  - x64, admin manifest, self-hash trailer valid
-- Release archive: `GenP-Auto-v4.2.2.zip` (same three runtime files)
-- Buildable working tree: `work/GenP-v4.2.2-UI/`
-- Docs: `docs/`, `HANDOFF.md`, this file.
-
-## Original workspace files
-
-These were present before the agent work and were left untouched:
-
-- `GenP-v4.2.1.exe`
+- `GenP-Auto.exe`
 - `config.ini`
-- `patch_states.ini`
+- `Skull.ico`
+- `README.md` - quick start, notes and credits
 
-They are local-only: large binaries (this EXE, the release EXE and the release
-ZIP) are untracked and git-ignored; the release binaries are published as
-GitHub Release assets.
+Extract all files into the same writable folder and start `GenP-Auto.exe` as
+administrator. No installer is required.
 
-The old root `config.ini` is a 4.2.1 config; the release carries its own 4.2.2
-`config.ini`. Do not mix the old `patch_states.ini` into the new tool folder
-without accepting the upgrade prompt.
+## Quick start
 
-## Notes
+1. **Classic patching:** open the **Main** tab, press **Search**, select the
+   Adobe files you want and press **Patch**.
+2. **Automated workflow:** open the **Downloads** tab:
+   - choose the app (After Effects, Photoshop, Premiere Pro, Media Encoder,
+     Illustrator, InDesign, Audition, ...), the version and the language;
+   - press **Download && install**. GenP-Auto downloads the installer set,
+     installs the app silently, migrates plugins and user presets/scripts from
+     older versions, and queues the new app files for patching.
+3. **Download only** keeps the installer set in `Adobe Downloads` next to the
+   EXE for a later manual install. **Refresh list** reloads the app versions
+   from Adobe's manifest. **Open folder** opens the download folder.
+4. **Migrate plugins && presets** runs the migration on its own for already
+   installed old/new versions. **Open migration log** shows what was copied,
+   backed up or skipped.
 
-- The workspace is a local git repository (`main`). Reproducible downloads,
-  extracted packages, third-party references, the AutoIt toolchain, scratch
-  test builds and Adobe installer downloads are ignored via `.gitignore`; see
-  [docs/WORKSPACE_MAP.md](docs/WORKSPACE_MAP.md).
-- Scratch/test builds under `work/` were removed; the scripts under `analysis/`
-  recreate them. The release folder and root binaries are untracked.
-- Large research downloads live under `analysis/_downloads/`, extracted
-  reference repositories under `analysis/reference/`, and scratch/test builds
-  under `work/` (all ignored except the buildable release source tree).
+Downloads are staged in `Adobe Downloads` next to the EXE. A cancelled download
+reuses completed packages on the next run.
+
+## Features
+
+- Automated download and silent install of Adobe apps via the embedded Adobe
+  Previous Version Downloader (OVD), with overall progress and Cancel.
+- Automatic patching of newly installed apps after install and migration.
+- Plugin and preset migration for After Effects, Photoshop, Premiere Pro,
+  Media Encoder, Audition, Illustrator and InDesign; Lightroom Classic uses
+  shared user folders and needs no per-version migration.
+- Support for Creative Cloud Desktop 6.11.0 and a version-specific 6.11.1
+  fallback, plus the 2027 app profiles from the v4.2.2 update set.
+- Redesigned UI with a Downloads tab, clearer Options cards, progress display
+  and a monospace log with Copy and Diagnostics.
+- External links open in your normal desktop browser, not from the elevated
+  process.
+
+## Requirements
+
+- Windows 10/11 (x64), starting `GenP-Auto.exe` as administrator.
+- Internet access for Adobe downloads and the live version list.
+- A writable folder for the three release files and the `Adobe Downloads`
+  cache.
+
+## Notes and limits
+
+- The release is unsigned, so Windows SmartScreen may warn about the EXE.
+- The embedded OVD is the GenP v4.2.1 downloader. It reports
+  `DOWNLOAD COMPLETE` and stages `setup.exe` plus `products\...`; GenP-Auto
+  accepts that layout as well as the newer `Set-up.exe` + `packages` +
+  `resources` layout.
+- A complete automated download -> install -> migrate -> patch run should still
+  be confirmed on your own machine or a clean VM. The real After Effects 27.0.1
+  download was tested successfully.
+- Migration rules for Premiere Pro, Media Encoder, Audition, Illustrator and
+  InDesign were tested with synthetic fixtures; check your installed layout if
+  something looks missing. After Effects and Photoshop were checked against
+  installed layouts.
+- Some Adobe changes may require updated patch profiles; unknown app builds
+  remain unpatched and show the normal Search/Patch status.
+- `config.ini` must stay next to the EXE. Keep your `.bak` backups when
+  upgrading from older GenP versions.
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `work/GenP-v4.2.2-UI/` | Buildable AutoIt source and embedded resources. |
+| `work/screenshots/` | UI screenshots. |
+| `analysis/` | Research, verification scripts and test helpers. |
+| `docs/` | Build, compatibility, downloader, UI and verification notes. |
+| `GenP-Auto/` | Local release folder (runtime files only). |
+
+The release binaries and the release archive are not tracked in Git; they are
+published through GitHub Releases. Build and test procedure:
+[docs/BUILD.md](docs/BUILD.md). Documentation index:
+[docs/README.md](docs/README.md). Current work state and next steps:
+[HANDOFF.md](HANDOFF.md).
 
 ## Credits
 
-- **Pyno (leg1tfx)** - UI, automated download/install, migration engine and
-  rules, automatic patch-after-install, release and maintenance.
+- **Pyno (leg1tfx)** - UI redesign, automated Adobe download/install flow,
+  migration engine and rules, automatic patch-after-install, release and
+  maintenance.
 - **Uncia** - original GenP.
 - The GenP/CGP communities, **MP79/MP7909** (embedded Adobe Previous Version
   Downloader), **TheMythologist** and the upstream contributors referenced in

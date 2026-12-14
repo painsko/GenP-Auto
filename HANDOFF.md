@@ -17,9 +17,10 @@ Done and verified:
   - EXE `GenP-Auto/GenP-Auto.exe` (72,163,408 bytes, SHA-256
     `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`)
   - archive `GenP-Auto-v4.2.2.zip`
-  - the release folder and archive now contain only the runtime files
-    (`GenP-Auto.exe`, `config.ini`, `Skull.ico`); docs, checksums and
-    screenshots stay in the repository
+  - the release folder and archive now contain the runtime files
+    (`GenP-Auto.exe`, `config.ini`, `Skull.ico`) plus a short user-facing
+    `README.md`; developer docs, checksums and screenshots stay in the
+    repository
   - source tree and source files still use the historical
     `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3` and `GenP-adobeApps.au3` names.
 - The release EXE metadata is `GenP-Auto`; the window title, splash, credits and
@@ -56,8 +57,11 @@ Done and verified:
 - **Repo cleanup:** disposable test/scratch trees under `work/` were removed
   (recreate them with the scripts under `analysis/`); large binaries
   (`GenP-Auto-v4.2.2.zip`, `GenP-Auto/GenP-Auto.exe`, `GenP-v4.2.1.exe`) are
-  untracked and git-ignored. The release zip was rebuilt with only the three
-  runtime files and validated with `zipfile.testzip()` (`None`, 3 entries).
+  untracked and git-ignored. The root release ZIP and `GenP-v4.2.1.exe` were
+  deleted from the working tree; `GenP-Auto/GenP-Auto.exe` remains locally
+  untracked. The release zip is rebuilt on demand with the three runtime files
+  plus the release README (4 entries, `zipfile.testzip()` `None`). README.md
+  is now the user/visitor-facing entry point.
 
 ## What remains (not verified / possible next work)
 
@@ -135,8 +139,9 @@ Done and verified:
   package sizes are matched with
   `"PackageVersion":"...","DownloadSize":<n>`; delta packages also have a
   `DownloadSize` and must not be counted.
-- Root files `GenP-v4.2.1.exe`, `config.ini`, `patch_states.ini` must remain
-  untouched; the operator's CC 6.11.0.479 setup still uses them.
+- Root files `config.ini` and `patch_states.ini` must remain untouched; the
+  operator's CC 6.11.0.479 setup still uses them. `GenP-v4.2.1.exe` and the
+  root release ZIP were deleted on request.
 - The release folder `GenP-Auto/config.ini` was modified by the user at runtime
   (`HideUpdateNotice=1`); it is intentionally kept in the release folder. The
   source tree config remains the pristine 4.2.2 config for verification.
@@ -182,8 +187,9 @@ python analysis\test_migration_extra.py
 ```
 
 After rebuilding the final EXE: copy EXE to `GenP-Auto/` (keep `config.ini` and
-`Skull.ico` there), update docs, and rebuild `GenP-Auto-v4.2.2.zip` with
-`python analysis\package_release.py` (packages only the three runtime files).
+`Skull.ico` there), update the release README and docs, and rebuild
+`GenP-Auto-v4.2.2.zip` with `python analysis\package_release.py` (packages the
+three runtime files plus `README.md`).
 
 Useful verification outputs are in `docs/evidence/` (older commands from the
 previous session remain there).

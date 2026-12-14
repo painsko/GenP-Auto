@@ -9,13 +9,11 @@ Approximate size at that time: `analysis` 1.9 GB, `work` 69 MB, `upstream`
 
 | Path | Purpose |
 |---|---|
-| `README.md` | Workspace entry point and current status. |
+| `README.md` | User-facing project overview: download, quick start, features, repo layout. |
 | `HANDOFF.md` | Next-session handoff. |
 | `docs/` | Full documentation and generated evidence. |
 | `GenP-Auto/` | Final release folder - runtime files only (EXE, `config.ini`, icon). |
-| `GenP-Auto-v4.2.2.zip` | Runtime files archived (untracked, local). |
 | `work/GenP-v4.2.2-UI/` | Buildable source and resources used to produce the release. |
-| `GenP-v4.2.1.exe` | ORIGINAL workspace tool. Untouched; local/untracked. |
 | `config.ini` | ORIGINAL 4.2.1 config (HideUpdateNotice=1). Untouched. |
 | `patch_states.ini` | ORIGINAL state file; records Creative Cloud v6.11.0.479 and four CC files patched. Untouched. |
 | `analysis/` | Research, decompiled sources, downloads, reference repos, verification scripts. |
@@ -27,21 +25,24 @@ A local git repository now exists (`.git`, branch `main`). The baseline commit
 `bce97ae` contains the pre-follow-up state; later commits add the 6.11.1
 fallback, automated downloads/installs and migration. Reproducible downloads,
 extracted packages, compiler tools and test builds are git-ignored.
-The final cleanup untracked the large binaries (root `GenP-v4.2.1.exe`,
-`GenP-Auto-v4.2.2.zip`, `GenP-Auto/GenP-Auto.exe`, build outputs in `work/`)
-and ignores them; the release binaries remain available as GitHub Release
+The final cleanup untracked the large binaries (`GenP-Auto/GenP-Auto.exe`,
+`GenP-Auto-v4.2.2.zip`, `GenP-v4.2.1.exe`, build outputs in `work/`) and
+ignores them. The root release ZIP and `GenP-v4.2.1.exe` were also deleted
+from the working tree; `GenP-Auto/` keeps the three runtime files plus the
+short user README, and the release binaries are published as GitHub Release
 assets. Scratch/test trees under `work/` were removed.
 
 ## Release folder
 
-`GenP-Auto/` (runtime files only):
+`GenP-Auto/` (runtime files + short user README):
 
 - `GenP-Auto.exe` - 72,163,408 bytes, x64, admin manifest, self-hash trailer.
 - `config.ini` - 4.2.2 config (56,724 bytes) with 86 custom patterns and 241 patches.
 - `Skull.ico`
+- `README.md` - quick start, notes and credits for end users.
 
-Documentation, checksums and screenshots are not part of the release; they stay
-in the repository (`docs/`, `work/screenshots/`).
+Developer documentation, checksums and screenshots are not part of the release;
+they stay in the repository (`docs/`, `work/screenshots/`).
 
 Hash of the release EXE:
 `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`.
@@ -176,8 +177,9 @@ are present). Important clean sources:
 
 ## Original vs release config
 
-- Root `config.ini`: 4.2.1 config (32,636 bytes, HideUpdateNotice=1), kept for the
-  original `GenP-v4.2.1.exe` and the user's old patch states.
+- Root `config.ini`: 4.2.1 config (32,636 bytes, HideUpdateNotice=1), kept for
+  the old 4.2.1 patch states. The original `GenP-v4.2.1.exe` and the root
+  release ZIP were deleted on request (they remain in Git history).
 - `GenP-Auto/config.ini` and `work/GenP-v4.2.2-UI/config.ini`: 4.2.2 config
   (56,724 bytes), includes CC 6.11 patterns, 2027 app target,
   84/86/241/11 counts.

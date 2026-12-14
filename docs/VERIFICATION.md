@@ -237,7 +237,8 @@ test. The working source and the full-test build do use real FileInstall calls
   four screenshots. (Later slimmed in the repo cleanup to the three runtime
   files only: EXE, config, icon.)
 - Original root `GenP-v4.2.1.exe`, `config.ini`, `patch_states.ini` were not
-  modified by the UI/build work.
+  modified by the UI/build work. (Later `GenP-v4.2.1.exe` and the root release
+  ZIP were deleted on request; `config.ini` and `patch_states.ini` remain.)
 
 ## 8. Not verified
 
@@ -285,8 +286,9 @@ test. The working source and the full-test build do use real FileInstall calls
 - Final EXE: 72,163,408 bytes, x64, admin manifest, self-hash trailer valid,
   SHA-256 `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`,
   metadata company/product `GenP-Auto`, version 4.2.2.0.
-- Release zip `GenP-Auto-v4.2.2.zip` (after cleanup): 3 root-level entries
-  (`GenP-Auto.exe`, `config.ini`, `Skull.ico`), `testzip() = None`.
+- Release zip `GenP-Auto-v4.2.2.zip` (after cleanup): 4 root-level entries
+  (`GenP-Auto.exe`, `config.ini`, `Skull.ico`, `README.md`),
+  `testzip() = None`.
 
 ## Reproduce the checks (minimal)
 

@@ -5,9 +5,9 @@ import zipfile
 ROOT = r"F:\Projekte\Apps\AfterEffectsTry"
 FOLDER = os.path.join(ROOT, "GenP-Auto")
 OUT = os.path.join(ROOT, "GenP-Auto-v4.2.2.zip")
-# Everything a basic user needs to run the tool. Docs, checksums and screenshots
-# stay in the repository (docs/, work/screenshots/), not in the release.
-RUNTIME_FILES = ("GenP-Auto.exe", "config.ini", "Skull.ico")
+# Everything a basic user needs: the tool, its runtime files and a short
+# user-facing README. Dev docs, checksums and screenshots stay in the repository.
+RUNTIME_FILES = ("GenP-Auto.exe", "config.ini", "Skull.ico", "README.md")
 
 entries = []
 for rel in RUNTIME_FILES:
