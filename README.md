@@ -1,6 +1,7 @@
 # GenP-Auto (AfterEffectsTry workspace)
 
 **Repository:** https://github.com/leg1tfx/GenP-Auto  
+**Release:** https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2
 **Maintainer / credits:** UI redesign, automated Adobe download/install,
 migration rules, automatic patch-after-install and maintenance by **Pyno**.
 
@@ -22,9 +23,10 @@ plugin/preset migration and automatic patching of newly installed apps.
 
 Completed:
 
-- Local git repository (`main`, no remote yet at the time of writing) and
-  release naming **GenP-Auto** (`GenP-Auto.exe`, release folder `GenP-Auto/`,
-  archive `GenP-Auto-v4.2.2.zip`).
+- Local git repository (`main`) with remote `origin`
+  (`https://github.com/leg1tfx/GenP-Auto.git`) and published GitHub release
+  `v4.2.2`; release naming **GenP-Auto** (`GenP-Auto.exe`, release folder
+  `GenP-Auto/`, archive `GenP-Auto-v4.2.2.zip`).
 - AutoIt 3.3.16.1 toolchain installed under `tools/`.
 - UI redesigned (splash, header, tabs, options cards, tooltips, Downloads tab).
 - Creative Cloud 6.11.0.478.6 / 6.11.0.479 compatibility retained.

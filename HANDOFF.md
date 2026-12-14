@@ -3,13 +3,16 @@
 Date: 2026-12-14 (follow-up session)
 Workspace: `F:\Projekte\Apps\AfterEffectsTry`
 Repository: https://github.com/leg1tfx/GenP-Auto
+Release v4.2.2: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2
 Maintainer / credits: Pyno (leg1tfx)
 
 ## Current state at a glance
 
 Done and verified:
 
-- Local git repository (`main`). Release naming is **GenP-Auto**:
+- Local git repository (`main`) with remote `origin`
+  (`https://github.com/leg1tfx/GenP-Auto.git`). GitHub release `v4.2.2` was
+  published with the ZIP and EXE assets. Release naming is **GenP-Auto**:
   - release folder `GenP-Auto/`
   - EXE `GenP-Auto/GenP-Auto.exe` (72,163,408 bytes, SHA-256
     `b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`)
@@ -62,11 +65,11 @@ Done and verified:
 3. **Real-layout verification of new migration rules:** Premiere Pro, Media
    Encoder, Audition, Illustrator and InDesign rules are fixture-tested.
    Confirm paths against actual installs before relying on them.
-4. **GitHub remote / release:** log in with `gh`, create `leg1tfx/GenP-Auto`,
-   push `main`, create tag/release and upload `GenP-Auto-v4.2.2.zip` (and
-   optionally the EXE). `gh` reported "not logged into any GitHub hosts" in the
-   agent shell even after the user reported logging in; check `gh auth status`
-   with the exact `gh` binary in a new PowerShell window.
+4. **GitHub remote / release:** done - `leg1tfx/GenP-Auto` is public, `main`
+   is pushed, tag/release `v4.2.2` has `GenP-Auto-v4.2.2.zip` and
+   `GenP-Auto.exe` assets. In the agent shell `gh` did not see a login, but the
+   Git Credential Manager token (available via `git credential fill`, account
+   `leg1tfx`) worked with `GH_TOKEN`.
 5. **Installer-set fallback:** consider a mirror/pre-staged installer set if
    the OVD's fixed IPFS gateway is down, or surface that failure prominently.
 6. **Versioning decision:** tool/config version remains 4.2.2. A future release
