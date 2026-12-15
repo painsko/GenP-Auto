@@ -103,6 +103,18 @@ follow-up) and are not in `beta` / `origin/beta` yet:
   `-tab <main|patch|downloads|install|options|wintrust|hosts|proxy|firewall|ags|log>`
   so the redesign UI can open the matching tool directly; the test Adlib in
   `make_clitest.py` respects `-tab` as well.
+- **Pop-up fix actions for the redesigned UI:** a new CLI mode
+  `-clara-popup <action> <out.json>` exposes the classic pop-up fix functions
+  with the main window created hidden. Actions: `hosts-update`, `hosts-clean`,
+  `hosts-restore`, `wintrust-on`, `wintrust-off`, `proxy-setup`,
+  `proxy-start`, `proxy-stop`, `proxy-remove`, `firewall-create`,
+  `firewall-enable`, `firewall-disable`, `firewall-remove`, `ags-remove`,
+  `ags-dummy`, `ags-restore`; `status` is a read-only status JSON. Admin
+  actions return an `ok:false` result when the engine is not elevated; the
+  Tauri bridge starts them with `ShellExecuteW` (`runas`) and polls the result
+  file. `_PrecacheDisplayAssets` now skips the classic splash for all CLI
+  helper modes, `_RequireAdmin` stays silent in headless mode, and the
+  headless selection GUIs select all found apps/files.
 - **Portable build/test tooling:** `analysis/build_compile.ps1` derives repo
   root and tool paths from `$PSScriptRoot`; `run_fast_checks.ps1` accepts the
   repo-relative `ROOT = ... __file__` test scripts instead of demanding the old
@@ -114,6 +126,11 @@ follow-up) and are not in `beta` / `origin/beta` yet:
   Cloud/Common Files: 5 already patched, 22 need patching. A fresh multi-GB
   install E2E and a real headless patch run were not performed in this
   session (patching would change the operator's live installs).
+  Pop-up CLI checks on the no-admin clitest: `-clara-popup status` returned
+  JSON; `-clara-popup hosts-update` returned the expected admin-required
+  result; a temporary build created the main window hidden without a visible
+  window; `-clara-scan` ran without the splash. Real system-changing actions
+  were not run on the operator's live system.
 - **Rust engine port:** noted only. The phased idea (scan/hash first, then
   patch core with golden hashes) is documented in
   `docs/UI_REDESIGN_PLAN.md` on the `clara-redesign` branch; no Rust engine code
