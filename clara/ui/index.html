@@ -114,6 +114,16 @@
           <h3>Installed apps</h3>
           <span id="scanMeta" class="meta"></span>
         </div>
+        <div class="app-toolbar" id="appToolbar" hidden>
+          <label class="select-all">
+            <span class="app-select">
+              <input class="app-check" id="selectAllApps" type="checkbox">
+              <span class="app-check-ui" aria-hidden="true"></span>
+            </span>
+            <span>Select all</span>
+          </label>
+          <span class="selection-count" id="selectionCount">0 of 0 selected</span>
+        </div>
         <div id="appGrid" class="app-grid"></div>
         <div id="homeEmpty" class="empty" hidden></div>
       </section>
@@ -364,7 +374,7 @@
               <span class="help-step-num" aria-hidden="true">2</span>
               <div>
                 <strong>Patch</strong>
-                <p>If Home says files need patching, press <em>Patch now</em>. The result stays visible when the run finishes.</p>
+                <p>If Home says files need patching, select the apps you want (or <em>Select all</em>) and press <em>Patch selected</em>, or use <em>Patch all</em>. The result stays visible when the run finishes.</p>
               </div>
             </li>
             <li>

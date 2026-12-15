@@ -2537,7 +2537,7 @@ EndFunc
 
 ; Shared headless scan/patch used by the Clara bridge and by the headless
 ; install flow. It uses exactly the same pattern engine as the UI patch action.
-Func _ClaraScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "")
+Func _ClaraScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "", $aFilterApps = 0)
 	$g_bIsPatching = True
 	$g_sClaraPhase = "SCAN"
 	$g_sClaraMessage = "Scanning all installed Adobe apps..."
@@ -2559,11 +2559,13 @@ Func _ClaraScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "")
 	Local $iNeeded = 0, $iPatched = 0, $iOther = 0
 	For $i = 0 To UBound($g_aAllFiles) - 1
 		Local $sPath = $g_aAllFiles[$i][0]
+		Local $sApp = _GetAppGroupName($sPath)
+		If Not _ClaraAppFilterMatch($sApp, $aFilterApps) Then ContinueLoop
 		Local $sStatus = _ResolvePatchStatus($sPath)
 		Local $iRow = UBound($aFiles)
 		ReDim $aFiles[$iRow + 1][3]
 		$aFiles[$iRow][0] = $sPath
-		$aFiles[$iRow][1] = _GetAppGroupName($sPath)
+		$aFiles[$iRow][1] = $sApp
 		$aFiles[$iRow][2] = $sStatus
 		If $sStatus = "Unpatched" Or $sStatus = "Modified" Or $sStatus = "Unknown" Then
 			$iNeeded += 1
@@ -2659,6 +2661,15 @@ Func _ClaraScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "")
 	Return $bOk
 EndFunc
 
+Func _ClaraAppFilterMatch($sApp, $aFilterApps)
+	If Not IsArray($aFilterApps) Then Return True
+	If UBound($aFilterApps) = 0 Then Return True
+	For $i = 0 To UBound($aFilterApps) - 1
+		If $sApp = $aFilterApps[$i] Then Return True
+	Next
+	Return False
+EndFunc
+
 Func _ClaraStartLog($sOutFile, $sKind)
 	$g_sClaraLogFile = $sOutFile & ".log"
 	$g_sClaraLogLast = ""
@@ -2683,7 +2694,14 @@ Func _ClaraCliPatch($sOutFile)
 	$g_bClaraLastFinishDone = False
 	$g_bClaraLastFinishOk = False
 	_ClaraStartLog($sOutFile, "patch")
-	Local $bOk = _ClaraScanAndPatch("", True, $sOutFile)
+	Local $aFilterApps[0]
+	If $CmdLine[0] >= 3 Then
+		ReDim $aFilterApps[$CmdLine[0] - 2]
+		For $i = 3 To $CmdLine[0]
+			$aFilterApps[$i - 3] = $CmdLine[$i]
+		Next
+	EndIf
+	Local $bOk = _ClaraScanAndPatch("", True, $sOutFile, $aFilterApps)
 	If $bOk Then Return 0
 	Return 2
 EndFunc

@@ -34,8 +34,9 @@ from the Downloads folder. The prepared installer bundles the new Tauri 2 UI
 `docs\CREDITS.txt`); the README is installed into `docs` and linked from the
 Start Menu, not placed next to the EXEs. Do not publish it without explicit
 operator approval. The new UI is the
-default window (Home, Install, Options, Pop-up fixes, Help, Log); the classic
-tabbed window remains available as **Open full window**. All features of
+default window (Home, Install, Options, Pop-up fixes, Help, Log); Home has
+per-app checkboxes with software icons for **Patch selected** / **Patch all**;
+the classic tabbed window remains available as **Open full window**. All features of
 v4.2.2.5 remain: in-app GitHub update check (classic window), Adobe Downloads
 cleanup with a pre-download free-space check, verified exact-build profiles
 for the five remaining After Effects 27.0.1.10 support files, real CC

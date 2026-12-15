@@ -3,7 +3,7 @@
 Last checked: 2026-12-15.
 
 Approximate sizes are volatile. At this snapshot the prepared (unpublished)
-installer `GenP-Auto-Setup-v4.2.2.7.exe` is 75,536,829 bytes; research/test downloads
+installer `GenP-Auto-Setup-v4.2.2.7.exe` is 75,557,961 bytes; research/test downloads
 under `analysis/` and `work/` are untracked.
 
 ## Root
@@ -48,7 +48,7 @@ results are in `work/e2e-results/` (untracked); committed evidence is in
 
 `GenP-Auto/` (runtime files + short user README):
 
-- `GenP-Auto.exe` - 9,337,856 bytes, v4.2.2.7, Tauri 2 default UI, x64,
+- `GenP-Auto.exe` - 9,315,328 bytes, v4.2.2.7, Tauri 2 default UI, x64,
   `requireAdministrator`; the Skull icon is embedded in this file.
 - `GenP-Auto-engine.exe` - 72,206,928 bytes, v4.2.2.7, x64, admin manifest,
   self-hash trailer; the AutoIt engine and classic full window.
@@ -60,8 +60,8 @@ Developer documentation, checksums and screenshots are not part of the release;
 they stay in the repository (`docs/`, `work/screenshots/`).
 
 Hashes of the release EXEs:
-- UI: `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`
-- Engine: `344EEAF13C1238E63386EA42E24FE7B6598CDDA1BAEC21BAF14D4478AFF926DB`
+- UI: `8ECA41A15BB776A35E5A1AB298FC088708F845536BDE0193F4D12322381BB76E`
+- Engine: `834C1BE3E2884A906801ACD95E1E343227A07B791BD0B3EE957F72491F41B11D`
 
 ## work/
 

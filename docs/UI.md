@@ -374,6 +374,10 @@ launch still requires a normal user-run release test.
   drives it through the hidden `-clara-scan`, `-clara-patch`,
   `-clara-install` and `-clara-popup` CLI modes, reads the engine log files
   and opens the classic window with `-nosplash` / `-tab`.
+- Home shows each installed app with a software icon and a checkbox. Apps can
+  be patched individually with **Patch selected** (the engine filters
+  `-clara-patch` by the selected app groups), **Select all** selects every app
+  that needs patching, and **Patch all** still patches the full scope.
 - The UI embeds `requireAdministrator` (`clara/src-tauri/manifest.xml`) so
   its engine children inherit elevation; the classic tabs remain available
   via **Open full window** (including update check, Download only, Run

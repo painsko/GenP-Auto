@@ -384,20 +384,21 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 ## Release build status
 
 Prepared release (v4.2.2.7, **NOT published**; Windows installer; withdrawn
-2026-12-15, per-user fix prepared and awaiting operator approval):
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,829 bytes, SHA-256
-  `CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3`;
+2026-12-15, per-user and Home-selection fixes prepared and awaiting operator
+approval):
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,557,961 bytes, SHA-256
+  `3F14D6DC4A5E3464141226420FA98E68D54FD009C8CD62B4AEAC1715B84F6843`;
   FileVersion/ProductVersion 4.2.2.7. Installs the UI, engine, config and
   documentation per-user into `%LOCALAPPDATA%\Programs\GenP-Auto`; shows AGB
   and Credits pages; no administrator rights are needed for the installer
   itself.
-- `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,337,856 bytes,
-  SHA-256 `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`;
+- `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,315,328 bytes,
+  SHA-256 `8ECA41A15BB776A35E5A1AB298FC088708F845536BDE0193F4D12322381BB76E`;
   PE x64, `requireAdministrator`, FileVersion string `4.2.2+7` / numeric
   4.2.2.7.
 - `GenP-Auto/GenP-Auto-engine.exe` (engine/classic window, inside installer):
   72,206,928 bytes, SHA-256
-  `344EEAF13C1238E63386EA42E24FE7B6598CDDA1BAEC21BAF14D4478AFF926DB`;
+  `834C1BE3E2884A906801ACD95E1E343227A07B791BD0B3EE957F72491F41B11D`;
   PE x64, `requireAdministrator`, valid `GENP_SELFHASH_01` trailer,
   FileVersion/ProductVersion 4.2.2.7.
 - Built with `analysis\build_release.ps1`; silent installer test passed

@@ -40,7 +40,8 @@ frontend; the old working name is not part of the product surface.
    WinTrust, AGS, logs) get their own pages in the secondary navigation and
    are not required for the normal workflow.
 5. **Short copy.** Every sentence must fit on one line if possible. Use
-   concrete verbs: "Patch now", "Install & patch", "Check again".
+   concrete verbs: "Patch selected", "Patch all", "Install & patch",
+   "Check again".
 6. **No dead ends.** Every error has one next action and a way back.
 7. **Background-friendly.** A running download/install/patch keeps a clear
    progress view and never closes itself without a visible final state.
@@ -74,7 +75,7 @@ Default screen. Shows the scan state and the installed Adobe apps.
 │ ○ Install    │  │  ⚠  6 files need patching                   │    │
 │ ○ More       │  │  After Effects 2027 is not patched yet      │    │
 │              │  │                                             │    │
-│              │  │            [  Patch now  ]                  │    │
+│              │  │            [  Patch all  ]                  │    │
 │              │  └─────────────────────────────────────────────┘    │
 │              │                                                     │
 │              │  Your Adobe apps                    [ Check again ] │
@@ -94,7 +95,7 @@ Default screen. Shows the scan state and the installed Adobe apps.
 | Scan running | Checking your Adobe apps… | small spinner | none |
 | No apps found | No Adobe apps yet | Install one to get started. | Install an app |
 | Needed = 0, patched > 0 | All set — everything is patched | Last checked 2 min ago | Check again |
-| Needed > 0 | `<n>` file(s) need patching | `<app>` is not patched yet | **Patch now** |
+| Needed > 0 | `<n>` file(s) need patching | `<app>` is not patched yet | **Patch selected** when apps are checked, otherwise **Patch all** |
 | Patch running | Patching… | file count / spinner | none |
 | Patch done, needed = 0 | Done — everything is patched | `<n>` file(s) patched | Check again |
 | Patch done, needed > 0 | Not finished | `<n>` file(s) still need patching | Try again |
@@ -109,9 +110,14 @@ Group engine results by the app group the engine already reports. One card per
 app:
 
 - short app name and detected version,
-- status chip: **Up to date** (green), **Needs patch** (orange),
-  **Not checked** (grey),
+- software icon and a checkbox (plus a **Select all** checkbox above the grid),
+- status chip without a leading status dot: **Up to date** (green),
+  **Needs patch** (orange), **Not checked** (grey),
 - file counts only in a tooltip/secondary line, not as the main message.
+
+Checking one or more cards enables **Patch selected**; **Patch all** remains
+available as the bulk option. Selection is by app group, so patching a checked
+app never touches another app's files.
 
 Apps that are installed but have no patchable files still appear with
 "No patch needed" so the user knows they were checked.
@@ -346,8 +352,9 @@ headless selection paths.
 
 - Opening the app shows Home with a single clear status and one primary action.
 - A real scan lists the same result counts as the engine CLI.
-- "Patch now" patches all supported files, then Home shows **Done** or
-  **Not finished** with a next action.
+- "Patch selected" patches only the checked apps; "Patch all" patches every
+  supported file. Home then shows **Done** or **Not finished** with a next
+  action.
 - After installation, the final state stays visible; no silent close.
 - The UI never labels an installed-but-unpatched app as done.
 - The old AutoIt UI still works as the fallback until the bridge is complete.

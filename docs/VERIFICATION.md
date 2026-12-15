@@ -1025,6 +1025,17 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   default (CreateProcess as the non-elevated user), which failed with
   "requires elevated rights" / error 740 because `GenP-Auto.exe` has a
   `requireAdministrator` manifest.
+- Home per-app selection: each app card has a checkbox; **Select all**
+  (tri-state) and **Patch selected** are available while **Patch all** stays
+  as the bulk option. The UI sends the raw app group names of the checked
+  cards to the new `run_patch_selected` Tauri command; the AutoIt
+  `-clara-patch <out.json> [<app> ...]` CLI filters the scan by those groups
+  and writes a separate `patch-selected.json`, which the UI merges into the
+  full cached scan so other apps are not dropped.
+- Home app cards now use brand-coloured software icons (Ae, Ps, Pr, Me, Ai,
+  Id, Au, Lr, Cc, ...) instead of only letter badges. Status chips no longer
+  render the leading dot. Sidebar, theme, stat and tool icons use fixed size
+  boxes; the active nav icon no longer shifts horizontally.
 - Tooling: `installer/GenP-Auto.iss`, `analysis/build_installer.ps1`;
   `analysis/build_release.ps1` now builds engine + UI + installer
   (`-PortableZip` is an optional flag for the old ZIP).
@@ -1036,13 +1047,24 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 ### Verification
 
 - `analysis/run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`:
-  **PASS, 11 passed / 0 failed / 0 skipped, 57.1 s** (`Au3Check` exit 0;
+  **PASS, 11 passed / 0 failed / 0 skipped, 76.3 s** (`Au3Check` exit 0;
   `verify_source_config.py` PASS, source/config 4.2.2.7; `check_doc_links.py`
   no missing links; `verify_cc6111.py` PASS; `verify_matrix.py` report-only,
   119 lines, 0 missing patterns; manifest parse and migration tests
   `FAILURES: 0`; source EXE valid version 4.2.2.7).
 - `python analysis/test_ui_clickthrough.py`: PASS (classic test build).
 - `node --check clara/ui/app.js` exit 0; `cargo build --release` succeeds.
+- Selective engine filter test with the no-admin test build:
+  `-clara-patch work/patch-empty.json NoSuchAppXYZ` -> exit 0, 0 files,
+  "No patchable Adobe files were found."; `-clara-patch
+  work/patch-mediaenc.json "Media Encoder 2027"` -> exit 0, exactly 1 file
+  from `Media Encoder 2027`, already patched, so no file was changed. This
+  proves the optional app argument is parsed and filters the scan.
+- Demo UI Home checked in headless Edge (dark and light): app icons rendered
+  per app, all cards aligned, no leading chip dots; selecting one app showed
+  **Patch selected (1)** plus **Patch all**; **Select all** selected 2 of 2;
+  the demo **Patch selected** flow patched After Effects and left Creative
+  Cloud as Needs patch.
 - Installer compiled with Inno Setup 7.1.1 (`ISCC.exe`), no compile errors.
 - Silent installer test (non-elevated, `/LANG=de`, installer copied to the
   Downloads folder, default per-user path): install exit 0; files installed
@@ -1065,19 +1087,20 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   The installer was additionally changed to a per-user install (no UAC at
   install time; app still elevates).
 - The elevated release UI smoke test from v4.2.2.6 (launch, engine discovery,
-  headless scan) was not repeated for the 4.2.2.7 build because the UI code
-  changed only in the version string; the engine/build checks above cover the
-  new version.
+  headless scan) was not repeated for the 4.2.2.7 build; the UI now changes
+  Home layout, so the demo preview, `node --check`, `cargo build` and the
+  engine CLI tests cover the new code. Live Adobe files still need the normal
+  manual test before release.
 
 ### Build and packaging
 
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,829 bytes, SHA-256
-  `CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3`;
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,557,961 bytes, SHA-256
+  `3F14D6DC4A5E3464141226420FA98E68D54FD009C8CD62B4AEAC1715B84F6843`;
   FileVersion/ProductVersion 4.2.2.7. Unsigned.
-- `GenP-Auto/GenP-Auto.exe` (new UI): 9,337,856 bytes, SHA-256
-  `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`.
+- `GenP-Auto/GenP-Auto.exe` (new UI): 9,315,328 bytes, SHA-256
+  `8ECA41A15BB776A35E5A1AB298FC088708F845536BDE0193F4D12322381BB76E`.
 - `GenP-Auto/GenP-Auto-engine.exe`: 72,206,928 bytes, SHA-256
-  `344EEAF13C1238E63386EA42E24FE7B6598CDDA1BAEC21BAF14D4478AFF926DB`;
+  `834C1BE3E2884A906801ACD95E1E343227A07B791BD0B3EE957F72491F41B11D`;
   valid `GENP_SELFHASH_01` trailer, FileVersion/ProductVersion 4.2.2.7.
 - **The v4.2.2.7 release was WITHDRAWN on 2026-12-15.** The GitHub release
   (id `483587821`, asset id `886199951`) and tag `v4.2.2.7` were deleted on
@@ -1098,6 +1121,10 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   to launch through UAC in the v4.2.2.6 smoke test).
 - Patch, install, options, pop-up-fix and classic-window buttons were not
   clicked on the final elevated build against live Adobe files.
+- The Home per-app selection and Patch selected / Patch all buttons were
+  previewed in headless Edge (demo) and the engine filter was tested through
+  the CLI, but the selection UI was not clicked in the elevated release UI
+  against live Adobe files.
 - Creative Cloud 6.11.1.1.9 live install/launch remains blocked at Adobe's
   installer sign-in; other apps are fixture-tested only.
 - Installer and EXEs are unsigned; WebView2 Runtime is needed for the new UI.

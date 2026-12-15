@@ -53,9 +53,10 @@ installer) are unsigned.
 
 1. **Home:** start `GenP-Auto.exe` as administrator (or **GenP-Auto** from the
    Start Menu once the v4.2.2.7 installer is released). Home scans your Adobe
-   apps automatically; use
-   **Check again** and **Patch now**. A `.bak` backup is created before a file
-   is changed.
+   apps automatically; each app card has its software icon and a checkbox.
+   Tick apps (or **Select all**) and use **Patch selected**, or use **Patch
+   all**; **Check again** rescans. A `.bak` backup is created before a file is
+   changed.
 2. **Install:** open **Install**, choose the app (After Effects, Photoshop,
    Premiere Pro, Media Encoder, Illustrator, InDesign, Audition, ...), the
    version and the language, and press **Install & patch**. The wizard shows

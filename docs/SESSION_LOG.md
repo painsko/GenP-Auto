@@ -695,13 +695,13 @@ that context.
   `analysis\build_release.ps1` builds engine + UI + installer (`-PortableZip`
   optional for the old ZIP). CI workflow unchanged except earlier UI syntax
   check.
-- Verification: strict fast checks PASS 11/0/0 (57.1 s); `test_ui_clickthrough.py`
+- Verification: strict fast checks PASS 11/0/0 (76.3 s); `test_ui_clickthrough.py`
   PASS; `node --check clara/ui/app.js` exit 0; `cargo build --release`
   succeeds; installer compiled; silent install/uninstall test passed
   (files, docs, Start Menu shortcuts, config backup, uninstall removes group).
-- Artifacts: installer `GenP-Auto-Setup-v4.2.2.7.exe` 75,536,829 bytes SHA-256
-  `CF637D9F...9C1D3`; UI 9,337,856 bytes SHA-256 `5980CB7C...8C1267`;
-  engine 72,206,928 bytes SHA-256 `344EEAF1...926DB`.
+- Artifacts: installer `GenP-Auto-Setup-v4.2.2.7.exe` 75,557,961 bytes SHA-256
+  `3F14D6DC...F6843`; UI 9,315,328 bytes SHA-256 `8ECA41A1...1BB76E`;
+  engine 72,206,928 bytes SHA-256 `834C1BE3...1B11D`.
 - Pushed `main` (`43cfca5..8563f5f`) and tag `v4.2.2.7`; published GitHub
   release `https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.7`
   (release ID `483587821`) as the latest stable release with the installer
@@ -726,13 +726,27 @@ that context.
   installer, the app still elevates). Non-elevated silent test from
   Downloads: install exit 0 (10.4 s), files and `docs` installed, per-user
   Start Menu shortcuts, uninstall exit 0 and removed app + shortcuts; test
-  install cleaned up. New installer: 75,536,829 bytes, SHA-256
-  `CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3`.
+  install cleaned up. New installer: 75,557,961 bytes, SHA-256
+  `3F14D6DC4A5E3464141226420FA98E68D54FD009C8CD62B4AEAC1715B84F6843`.
   Still withheld; publish only after explicit operator approval.
 - **Finish-page launch fix:** operator reported that clicking **Launch GenP-Auto**
   on the installer finish page required elevated rights. The app has a
   `requireAdministrator` manifest and the postinstall [Run] default used
   CreateProcess as the non-elevated user (error 740). The [Run] entry now
   uses `shellexec`, `Verb: "runas"` and `runascurrentuser`; installer rebuilt
-  (75,536,829 bytes, SHA-256
-  `CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3`).
+  (75,557,961 bytes, SHA-256
+  `3F14D6DC4A5E3464141226420FA98E68D54FD009C8CD62B4AEAC1715B84F6843`).
+- **Home per-app selection, icons and dotless chips (still unreleased):**
+  operator asked for aligned icons everywhere, individual app selection while
+  keeping a bulk option, removal of the chip status dot, and software icons in
+  the patch view. Added checkboxes plus **Select all** to the Home app cards,
+  brand-coloured app icons (Ae, Ps, Pr, Me, Ai, Id, Au, Lr, Cc, ...),
+  `-clara-patch <out.json> [<app> ...]` filtering in the AutoIt engine, the
+  `run_patch_selected` Tauri command (separate `patch-selected.json` + log,
+  merged into the full cached scan), and fixed-size icon boxes in CSS.
+  Removed `.chip::before` (the dot) and stopped the active nav icon shifting.
+  Fast checks: 11/11 pass, 76.3 s. Selective engine tests: unmatched filter
+  returns 0 files; `Media Encoder 2027` filter returns only that group's
+  already-patched file. Headless Edge previews confirmed dark/light Home,
+  single selection, Select all and the patch-selected merge. Still no GitHub
+  release or tag; publish only after explicit approval.

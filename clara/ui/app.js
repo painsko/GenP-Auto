@@ -131,6 +131,8 @@ const state = {
   scanAt: null,
   scanning: false,
   patching: false,
+  patchTarget: null,
+  selectedApps: new Set(),
   scanError: null,
   screen: "home",
   theme: initialThemePreference(),
@@ -260,7 +262,7 @@ const demoPopupState = {
   firewall: { rules: 0, enabled: 0 },
   ags: { services: 2, files: 3, dummy: false, present: true },
 };
-let demoPatched = false;
+let demoPatchedApps = new Set();
 let demoInstall = null;
 let demoLogs = ["[demo] GenP-Auto interface preview."];
 
@@ -272,12 +274,14 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function demoScan(patched) {
-  const files = DEMO_BASE_FILES.map(([app, file, status]) => ({
-    app,
-    path: `C:\\Program Files\\Adobe\\${app}\\Support Files\\${file}`,
-    status: patched ? "Patched" : status,
-  }));
+function demoScan(patchedApps = demoPatchedApps, filterApps = null) {
+  const files = DEMO_BASE_FILES
+    .filter(([app]) => !filterApps || filterApps.has(app))
+    .map(([app, file, status]) => ({
+      app,
+      path: `C:\\Program Files\\Adobe\\${app}\\Support Files\\${file}`,
+      status: patchedApps.has(app) ? "Patched" : status,
+    }));
   const counts = { total: files.length, patched: 0, needed: 0, other: 0 };
   for (const file of files) {
     if (file.status === "Patched") counts.patched += 1;
@@ -312,17 +316,28 @@ async function demoInvoke(cmd, args = {}) {
   if (cmd === "run_scan") {
     await sleep(1400);
     demoLog("=== scan ===");
-    const result = demoScan(demoPatched);
+    const result = demoScan();
     demoLog(result.message);
     return result;
   }
   if (cmd === "run_patch") {
     await sleep(1700);
-    demoPatched = true;
-    const result = demoScan(true);
+    for (const [app] of DEMO_BASE_FILES) demoPatchedApps.add(app);
+    const result = demoScan();
     result.ok = true;
-    result.message = "Done. 5 file(s) patched; all found files are up to date.";
+    result.message = "Done. All found files are patched.";
     demoLog("=== patch ===");
+    demoLog(result.message);
+    return result;
+  }
+  if (cmd === "run_patch_selected") {
+    await sleep(1200);
+    const apps = new Set(Array.isArray(args.apps) ? args.apps : []);
+    for (const app of apps) demoPatchedApps.add(app);
+    const result = demoScan(demoPatchedApps, apps);
+    result.ok = true;
+    result.message = "Done. Selected app files are patched.";
+    demoLog("=== patch selected ===");
     demoLog(result.message);
     return result;
   }
@@ -370,7 +385,7 @@ async function demoInvoke(cmd, args = {}) {
     } else if (t < 7.2) {
       status = { done: false, ok: false, phase: "PATCH", message: "Patching Adobe files…", detail: "Applying verified patches." };
     } else {
-      demoPatched = true;
+      for (const [app] of DEMO_BASE_FILES) demoPatchedApps.add(app);
       status = {
         done: true,
         ok: true,
@@ -563,6 +578,77 @@ function appBadge(name) {
   return (words[0][0] + words[1][0]).toUpperCase();
 }
 
+const APP_ICON_RULES = [
+  { pattern: /after effects/i, label: "Ae", background: "#160B3D", foreground: "#B7A6FF" },
+  { pattern: /media encoder/i, label: "Me", background: "#2C0A45", foreground: "#E0A8FF" },
+  { pattern: /premiere/i, label: "Pr", background: "#30103D", foreground: "#E6A4FF" },
+  { pattern: /photoshop elements|elements .*organizer/i, label: "El", background: "#0E3B2D", foreground: "#7FE3B0" },
+  { pattern: /photoshop/i, label: "Ps", background: "#001E36", foreground: "#31A8FF" },
+  { pattern: /illustrator/i, label: "Ai", background: "#330000", foreground: "#FF9A00" },
+  { pattern: /indesign/i, label: "Id", background: "#49021F", foreground: "#FF3366" },
+  { pattern: /audition/i, label: "Au", background: "#0B2B27", foreground: "#36E2C2" },
+  { pattern: /lightroom/i, label: "Lr", background: "#002D42", foreground: "#4CB8FF" },
+  { pattern: /acrobat|reader/i, label: "Ac", background: "#320000", foreground: "#FF5C5C" },
+  { pattern: /creative cloud|desktop common|ccx|acc/i, label: "Cc", background: "#2A1018", foreground: "#FF6BCB" },
+  { pattern: /adobe xd/i, label: "Xd", background: "#2E113D", foreground: "#F4A8FF" },
+  { pattern: /substance/i, label: "St", background: "#2B1B0C", foreground: "#FFB454" },
+];
+
+function appIcon(name) {
+  const rule = APP_ICON_RULES.find((entry) => entry.pattern.test(name));
+  if (rule) return rule;
+  return { label: appBadge(name), background: "#283244", foreground: "#9FC7FF" };
+}
+
+function patchableGroups(scan) {
+  return appGroups(scan).filter((group) => group.needed > 0);
+}
+
+function selectedPatchGroups() {
+  if (!state.scan) return [];
+  return patchableGroups(state.scan).filter((group) => state.selectedApps.has(group.app));
+}
+
+function pruneSelectedApps() {
+  const valid = new Set(patchableGroups(state.scan).map((group) => group.app));
+  for (const app of [...state.selectedApps]) {
+    if (!valid.has(app)) state.selectedApps.delete(app);
+  }
+}
+
+function rawAppNamesForSelection(selection) {
+  const raw = new Set();
+  if (!state.scan || !Array.isArray(state.scan.files)) return [];
+  for (const file of state.scan.files) {
+    const app = file.app || "Adobe";
+    if (selection.has(friendlyGroupName(app))) raw.add(app);
+  }
+  return [...raw];
+}
+
+function mergeScanWithPatch(base, patch) {
+  if (!base || !Array.isArray(base.files)) return patch;
+  if (!patch || !Array.isArray(patch.files)) return base;
+  const updates = new Map(patch.files.map((file) => [file.path, file]));
+  const seen = new Set();
+  const files = base.files.map((file) => {
+    seen.add(file.path);
+    const update = updates.get(file.path);
+    return update ? { ...file, ...update } : file;
+  });
+  for (const file of patch.files) {
+    if (!seen.has(file.path)) files.push(file);
+  }
+  const counts = scanCounts({ files });
+  return {
+    ...base,
+    files,
+    counts,
+    ok: counts.needed === 0,
+    message: patch.message || base.message,
+  };
+}
+
 function selectedApp() {
   if (!state.manifest) return null;
   return state.manifest.find((app) => app.sap === state.selectedSap) || null;
@@ -651,6 +737,7 @@ async function startScan(silent = false) {
     const scan = await invoke("run_scan");
     state.scan = scan;
     state.scanAt = Date.now();
+    pruneSelectedApps();
   } catch (error) {
     if (!silent || !state.scan) state.scanError = String(error);
     if (!silent) toast(`Check failed: ${error}`, true);
@@ -661,21 +748,39 @@ async function startScan(silent = false) {
   }
 }
 
-async function startPatch() {
+async function startPatch(target = "all") {
   if (state.scanning || state.patching) return;
+  const selected = target === "selected" ? selectedPatchGroups() : [];
+  if (target === "selected" && selected.length === 0) {
+    toast("Select at least one app to patch.", true);
+    return;
+  }
   state.patching = true;
+  state.patchTarget = target;
   state.scanError = null;
   render();
   try {
-    const scan = await invoke("run_patch");
-    state.scan = scan;
-    state.scanAt = Date.now();
-    if (!scan.ok) toast(scan.message || "Some files still need patching.", true);
+    if (target === "selected") {
+      const apps = rawAppNamesForSelection(new Set(selected.map((group) => group.app)));
+      if (apps.length === 0) throw new Error("No patchable files were found for the selected apps.");
+      const patch = await invoke("run_patch_selected", { apps });
+      state.scan = mergeScanWithPatch(state.scan, patch);
+      state.scanAt = Date.now();
+      pruneSelectedApps();
+      if (patch.message) toast(patch.message, !patch.ok);
+    } else {
+      const scan = await invoke("run_patch");
+      state.scan = scan;
+      state.scanAt = Date.now();
+      pruneSelectedApps();
+      if (!scan.ok) toast(scan.message || "Some files still need patching.", true);
+    }
   } catch (error) {
     state.scanError = String(error);
     toast(`Patch failed: ${error}`, true);
   } finally {
     state.patching = false;
+    state.patchTarget = null;
     render();
     if (state.screen === "log") loadLogs();
   }
@@ -913,7 +1018,10 @@ function renderHero() {
       state: "active",
       icon: '<span class="spinner"></span>',
       title: "Patching…",
-      detail: "Applying patches to every unpatched Adobe file.",
+      detail:
+        state.patchTarget === "selected"
+          ? "Applying patches to the apps you selected."
+          : "Applying patches to every unpatched Adobe file.",
       actions: [],
     };
   } else if (state.scanning && !state.scan) {
@@ -944,13 +1052,20 @@ function renderHero() {
       };
     } else if (counts.needed > 0) {
       const needing = appGroups(state.scan).filter((group) => group.needed > 0);
+      const selected = selectedPatchGroups();
       const names = needing.map((group) => group.app).join(", ");
       view = {
         state: "warning",
         icon: "!",
         title: `${counts.needed} file${counts.needed === 1 ? "" : "s"} need patching`,
         detail: `${names} — not patched yet.`,
-        actions: [heroAction("Patch now", "patch", true)],
+        actions:
+          selected.length > 0
+            ? [
+                heroAction(`Patch selected (${selected.length})`, "patch-selected", true),
+                heroAction("Patch all", "patch-all", false),
+              ]
+            : [heroAction("Patch all", "patch-all", true)],
       };
       showRing = true;
       ringRatio = counts.total > 0 ? counts.patched / counts.total : 0;
@@ -1006,6 +1121,34 @@ function renderStats() {
   animateNumber(openNode, counts.needed);
 }
 
+function renderAppToolbar() {
+  const toolbar = $("appToolbar");
+  if (!toolbar) return;
+  const groups = state.scan ? patchableGroups(state.scan) : [];
+  toolbar.hidden = groups.length === 0;
+  if (groups.length === 0) return;
+  const selected = groups.filter((group) => state.selectedApps.has(group.app));
+  const selectAll = $("selectAllApps");
+  const count = $("selectionCount");
+  if (selectAll) {
+    selectAll.disabled = state.scanning || state.patching;
+    selectAll.checked = selected.length === groups.length;
+    selectAll.indeterminate = selected.length > 0 && selected.length < groups.length;
+  }
+  if (count) count.textContent = `${selected.length} of ${groups.length} selected`;
+}
+
+function renderSelectionState() {
+  document.querySelectorAll("#appGrid .app-check[data-app]").forEach((input) => {
+    const selected = state.selectedApps.has(input.dataset.app);
+    input.checked = selected;
+    const card = input.closest(".app-card");
+    if (card) card.dataset.selected = selected ? "true" : "false";
+  });
+  renderAppToolbar();
+  renderHero();
+}
+
 function renderApps() {
   const grid = $("appGrid");
   const empty = $("homeEmpty");
@@ -1046,10 +1189,32 @@ function renderApps() {
     card.className = "app-card";
     card.style.setProperty("--i", String(index));
     card.dataset.tone = group.needed > 0 ? "warn" : group.patched > 0 ? "ok" : "neutral";
+    const selectable = group.needed > 0 && !state.scanning && !state.patching;
+    const selected = state.selectedApps.has(group.app);
+    card.dataset.selectable = selectable ? "true" : "false";
+    card.dataset.selected = selected ? "true" : "false";
+
+    const select = document.createElement("label");
+    select.className = "app-select";
+    select.title = selectable ? `Include ${group.app} when patching` : "Nothing to patch for this app";
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.className = "app-check";
+    check.dataset.app = group.app;
+    check.checked = selected;
+    check.disabled = !selectable;
+    check.setAttribute("aria-label", `Patch ${group.app}`);
+    const checkUi = document.createElement("span");
+    checkUi.className = "app-check-ui";
+    checkUi.setAttribute("aria-hidden", "true");
+    select.append(check, checkUi);
 
     const badge = document.createElement("div");
     badge.className = "app-badge";
-    badge.textContent = appBadge(group.app);
+    const icon = appIcon(group.app);
+    badge.textContent = icon.label;
+    badge.style.setProperty("--app-bg", icon.background);
+    badge.style.setProperty("--app-fg", icon.foreground);
 
     const copy = document.createElement("div");
     copy.className = "app-copy";
@@ -1084,7 +1249,7 @@ function renderApps() {
       chip.textContent = "No patch needed";
     }
 
-    card.append(badge, copy, chip);
+    card.append(select, badge, copy, chip);
     grid.appendChild(card);
   });
 }
@@ -1328,7 +1493,7 @@ function renderLogs() {
   } else if (state.logs && state.logs.trim()) {
     view.textContent = state.logs;
   } else {
-    view.textContent = "No activity yet.\nRun Check again or Patch now on Home.";
+    view.textContent = "No activity yet.\nRun Check again or use Patch selected / Patch all on Home.";
   }
   if (!state.logsLoading) {
     view.scrollTop = view.scrollHeight;
@@ -1613,6 +1778,7 @@ function render() {
   renderHero();
   renderStats();
   renderApps();
+  renderAppToolbar();
   renderScanMeta();
   renderInstall();
   renderOptions();
@@ -1631,9 +1797,33 @@ function bindEvents() {
   $("heroActions").addEventListener("click", (event) => {
     const button = event.target.closest("button[data-action]");
     if (!button) return;
-    if (button.dataset.action === "patch") startPatch();
+    if (button.dataset.action === "patch-selected") startPatch("selected");
+    else if (button.dataset.action === "patch-all" || button.dataset.action === "patch") startPatch("all");
     else if (button.dataset.action === "install") setScreen("install");
     else if (button.dataset.action === "check") startScan(false);
+  });
+  $("appGrid").addEventListener("change", (event) => {
+    const input = event.target.closest(".app-check");
+    if (!input) return;
+    if (input.checked) state.selectedApps.add(input.dataset.app);
+    else state.selectedApps.delete(input.dataset.app);
+    renderSelectionState();
+  });
+  $("appGrid").addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element) || target.closest(".app-select")) return;
+    const card = target.closest(".app-card");
+    const input = card && card.querySelector(".app-check");
+    if (input && !input.disabled) input.click();
+  });
+  $("selectAllApps").addEventListener("change", (event) => {
+    const groups = patchableGroups(state.scan);
+    if (event.target.checked) {
+      for (const group of groups) state.selectedApps.add(group.app);
+    } else {
+      state.selectedApps.clear();
+    }
+    renderSelectionState();
   });
   $("appSelect").addEventListener("change", () => {
     state.selectedSap = $("appSelect").value;
@@ -1717,6 +1907,7 @@ async function boot() {
     if (data.cached_scan) {
       state.scan = data.cached_scan;
       state.scanAt = data.scan_mtime || null;
+      pruneSelectedApps();
     }
     if (data.system_language) state.selectedLang = data.system_language;
     syncSelection();

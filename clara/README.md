@@ -63,9 +63,11 @@ four-part release version 4.2.2.7 to the Windows numeric file version
 ## What is in this slice
 
 - **Home:** one status InfoBar with an animated progress ring, summary
-  counters, app cards with per-app progress bars, and a single primary action
-  (Patch now / Check again / Install an app). Scan results are cached so Home
-  paints immediately on the next start and refreshes in the background.
+  counters, app cards with software icons, per-app progress bars and a
+  per-app checkbox (plus **Select all**). **Patch selected** patches only the
+  checked apps, while **Patch all** remains available; the InfoBar also
+  offers Check again / Install an app. Scan results are cached so Home paints
+  immediately on the next start and refreshes in the background.
 - **Install:** live Adobe app list, version/language selection, and a step
   tracker for Download → Installer data → Install → Migrate → Patch → Done,
   driven by the headless install status JSON. The flow is a small wizard:

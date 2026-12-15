@@ -21,6 +21,11 @@ What changed
   uninstaller. Installer requires no UAC; the app still requires admin.
 - README is no longer next to the EXEs; it is installed under docs\ and linked
   from the Start Menu (README, AGB, Credits shortcuts).
+- Home app cards show the matching Adobe software icon and a checkbox; apps can
+  be patched individually via **Patch selected** (engine `-clara-patch` app
+  group filters + Tauri `run_patch_selected`), with **Select all** and **Patch
+  all** kept as bulk options. Status chips are dotless; sidebar/tool/theme
+  icons use fixed alignment boxes.
 - Start Menu group GenP-Auto with app, README, AGB, Credits and Uninstall;
   optional desktop shortcut; post-install launch; existing config.ini is
   backed up to config.ini.bak before an upgrade overwrites it.
@@ -43,8 +48,8 @@ Version
 Release artifacts
 -----------------
 - GenP-Auto-Setup-v4.2.2.7.exe (single release download)
-  size: 75,536,829 bytes
-  SHA-256: CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3
+  size: 75,557,961 bytes
+  SHA-256: 3F14D6DC4A5E3464141226420FA98E68D54FD009C8CD62B4AEAC1715B84F6843
   FileVersion/ProductVersion: 4.2.2.7
   unsigned
   per-user installer: PrivilegesRequired=lowest, DefaultDirName=
@@ -52,14 +57,14 @@ Release artifacts
     itself still requires administrator rights
 
 - Inside installer: GenP-Auto/GenP-Auto.exe (new Tauri 2 UI)
-  size: 9,337,856 bytes
-  SHA-256: 5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267
+  size: 9,315,328 bytes
+  SHA-256: 8ECA41A15BB776A35E5A1AB298FC088708F845536BDE0193F4D12322381BB76E
   PE x64, requireAdministrator, FileVersion/ProductVersion string 4.2.2+7
   (numeric 4.2.2.7)
 
 - Inside installer: GenP-Auto/GenP-Auto-engine.exe (AutoIt engine/classic)
   size: 72,206,928 bytes
-  SHA-256: 344EEAF13C1238E63386EA42E24FE7B6598CDDA1BAEC21BAF14D4478AFF926DB
+  SHA-256: 834C1BE3E2884A906801ACD95E1E343227A07B791BD0B3EE957F72491F41B11D
   PE x64, requireAdministrator, valid GENP_SELFHASH_01 trailer,
   FileVersion/ProductVersion 4.2.2.7
 
@@ -69,7 +74,7 @@ Verification
 - verify_source_config.py: PASS (source and config 4.2.2.7, all counts OK)
 - check_doc_links.py: no missing links
 - run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe: PASS
-  11 passed, 0 failed, 0 skipped, 57.1 s
+  11 passed, 0 failed, 0 skipped, 76.3 s
   (verify_cc6111.py PASS; verify_matrix.py report-only, 119 lines, 0 missing
   patterns; test_manifest_parse.py FAILURES: 0; test_migration_fixture.py
   FAILURES: 0; test_migration_extra.py FAILURES: 0; source EXE valid version
@@ -78,6 +83,17 @@ Verification
 - node --check clara/ui/app.js: exit 0
 - cargo build --release (clara/src-tauri): succeeded
 - Installer compile with Inno Setup 7.1.1: succeeded
+- Selective engine filter test (no-admin test build):
+  `-clara-patch work/patch-empty.json NoSuchAppXYZ` -> exit 0, 0 files,
+  "No patchable Adobe files were found."
+  `-clara-patch work/patch-mediaenc.json "Media Encoder 2027"` -> exit 0,
+  1 file (Media Encoder 2027, already patched), no file changed.
+- Headless Edge demo previews: Home dark and light, one app checked
+  (Patch selected (1) + Patch all, 1 of 2 selected), Select all (2 of 2), and
+  patch-selected demo marking After Effects Up to date while Creative Cloud
+  stayed Needs patch. Icons aligned; status chips dotless.
+  Screenshots: work/screenshots/ui-home-4.2.2.7-dark-selection.png and
+  work/screenshots/ui-home-4.2.2.7-light.png.
 - Installer failure root cause (reproduced 2026-12-15):
   The operator's error "Das Setup konnte den Ordner
   C:\Users\pinom\AppData\Local\Temp\is-...tmp nicht erstellen. Fehler 5:
@@ -100,12 +116,15 @@ Verification
     GenP-Auto entfernen.lnk, GenP-Auto.lnk, README.lnk
   uninstall exit 0; app folder and Start Menu group removed
   (test install was removed afterwards)
-- Final installer (SHA-256 CF637D9F...9C1D3) re-tested non-elevated from
-  Downloads after the README update: install exit 0; GenP-Auto.exe,
-  GenP-Auto-engine.exe, config.ini, docs\README.md (9,422 bytes),
-  docs\AGB.txt, docs\CREDITS.txt, unins000.exe installed; user Start Menu
-  group with AGB, Credits und Danksagungen, GenP-Auto entfernen, GenP-Auto,
-  README; uninstall exit 0 and app folder + Start Menu group removed.
+- Final installer (SHA-256 3F14D6DC...F6843) re-tested non-elevated from
+  Downloads after the UI/engine update: install exit 0; GenP-Auto.exe
+  (8ECA41A1...1BB76E), GenP-Auto-engine.exe (834C1BE3...1B11D), config.ini,
+  docs\README.md (9,583 bytes), docs\AGB.txt, docs\CREDITS.txt and unins000.exe
+  installed; Start Menu shortcuts created; uninstall exit 0 and the Start Menu
+  group removed. The uninstaller left the pre-existing user backup
+  config.ini.bak and an update-check temp file in the app folder, as expected
+  for files it did not install. That folder was cleaned and the final build
+  was reinstalled (English UI/shortcuts) for the operator to test.
 - Finish-page **Launch GenP-Auto** entry changed from the postinstall
   CreateProcess default to `shellexec` + `Verb: "runas"` +
   `runascurrentuser`, because the app has a requireAdministrator manifest and

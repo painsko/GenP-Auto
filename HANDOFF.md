@@ -44,6 +44,11 @@ Maintainer / credits: Pyno (leg1tfx)
   downloads, installers, migration and state remain in this engine.
 - `config.ini` stays next to `GenP-Auto-engine.exe`; options writes from the
   UI go to that file.
+- Home lists each app with its software icon and a checkbox. **Select all**
+  selects every app that needs patching; **Patch selected** calls
+  `run_patch_selected` and passes the raw app group names to the engine's
+  `-clara-patch` CLI, which filters the scan. **Patch all** keeps the full
+  scope. The partial selected-patch result is merged into the cached scan.
 - Build: `analysis/build_ui.ps1` (`cargo build --release`) copies the UI to
   `GenP-Auto/GenP-Auto.exe`; `analysis/build_release.ps1` builds engine + UI
   and the Windows installer (`analysis/build_installer.ps1`; `-PortableZip`
@@ -143,6 +148,8 @@ owning patching, downloads, installers, migration and state. See
 `clara/README.md` and `docs/UI_REDESIGN_PLAN.md`.
 
 - Screens: Home, Install, Options, Pop-up fixes, Help, Log.
+- Home has per-app checkboxes (plus Select all), app-specific software icons and
+  dotless status chips; **Patch selected** and **Patch all** are both available.
 - Theme switcher (System / Light / Dark) stored app-side, applied before first
   paint, Tauri `set_theme`; removed engine status/meta chrome.
 - Install wizard (Choose app -> Install -> Done) with numbered sub-steps,
@@ -165,30 +172,35 @@ owning patching, downloads, installers, migration and state. See
 Local v4.2.2.7 artifacts (prepared, **not published**; untracked binaries in
 this worktree):
 
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,829 bytes, SHA-256
-  `CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3`
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,557,961 bytes, SHA-256
+  `3F14D6DC4A5E3464141226420FA98E68D54FD009C8CD62B4AEAC1715B84F6843`
   (FileVersion/ProductVersion 4.2.2.7; installer asset; release withdrawn).
-- `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,337,856 bytes,
+- `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,315,328 bytes,
   SHA-256
-  `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`
+  `8ECA41A15BB776A35E5A1AB298FC088708F845536BDE0193F4D12322381BB76E`
   (x64, `requireAdministrator`, FileVersion string `4.2.2+7` / numeric
   4.2.2.7).
 - `GenP-Auto/GenP-Auto-engine.exe` (engine/classic window, inside installer):
   72,206,928 bytes, SHA-256
-  `344EEAF13C1238E63386EA42E24FE7B6598CDDA1BAEC21BAF14D4478AFF926DB`
+  `834C1BE3E2884A906801ACD95E1E343227A07B791BD0B3EE957F72491F41B11D`
   (FileVersion/ProductVersion 4.2.2.7, x64, admin manifest, valid
   self-hash).
 
 Checks on the v4.2.2.7 `main` tree:
 
 - `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`: 11 passed /
-  0 failed / 0 skipped, 57.1 s.
+  0 failed / 0 skipped, 76.3 s.
 - `test_ui_clickthrough.py` PASS; `Au3Check` exit 0; `verify_source_config.py`
   PASS (source/config 4.2.2.7); `check_doc_links.py` no missing links;
   `verify_cc6111.py` PASS; `verify_matrix.py` exit 0; manifest/migration
   tests `FAILURES: 0`.
 - `node --check clara/ui/app.js` exit 0; `cargo build --release` (Tauri UI)
   succeeds; Inno Setup 7.1.1 compiles the installer.
+- Selective engine filter test (no-admin test build): an unmatched filter
+  produced 0 files and "No patchable Adobe files were found."; the filter
+  `Media Encoder 2027` returned exactly that group's already-patched file, and
+  no file was changed. Headless Edge demo previews checked Home in dark/light,
+  one-app selection, Select all and the patch-selected merge.
 - Silent installer test (non-elevated, German, installer copied to Downloads,
   default per-user path): install exit 0; UI, engine, config,
   `docs\README.md`, `docs\AGB.txt`, `docs\CREDITS.txt` installed into
@@ -197,8 +209,10 @@ Checks on the v4.2.2.7 `main` tree:
   Start Menu group removed. The earlier workspace launch failed with the
   temp-dir access-denied error; see the trap above.
 - The elevated release UI smoke test from v4.2.2.6 (launch, engine discovery,
-  headless scan: 27 files, 5 patched, 22 need patching) applies to the
-  unchanged UI code; it was not repeated for the version-only change.
+  headless scan: 27 files, 5 patched, 22 need patching) was not repeated after
+  the v4.2.2.7 Home changes; the demo preview, `node --check`, `cargo build`
+  and engine CLI tests cover the new code, but the live release UI still needs
+  the normal manual test.
 
 E2E: the v4.2.2.3 automatic-patch chain passed in a clean Windows Sandbox
 (auto-close dialog, no tab switch, AfterFXLib patched, 1 patched / 5 unpatched)
@@ -230,7 +244,9 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
    pop-up-fix and classic-window buttons from the new UI on the elevated
    release build; click through the installer AGB/Credits pages interactively
    (the silent install/uninstall path was tested). The installer is present
-   and unsigned.
+   and unsigned. Home per-app selection / Patch selected was previewed in the
+   demo and tested at the engine CLI level, but the new selection UI still
+   needs a live click test in the elevated release build.
 8. **Installer-set asset.** Still on the v4.2.2.1 release; the embedded primary
    URL is unchanged. Move it only if the old release is ever removed.
 

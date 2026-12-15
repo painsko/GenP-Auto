@@ -60,8 +60,10 @@ optional. No separate ZIP extraction is needed. Keep `GenP-Auto.exe`,
 
 1. Start **GenP-Auto** from the Start Menu (or `GenP-Auto.exe` as
    administrator).
-2. **Home** checks your Adobe apps automatically. Press **Check again** to
-   rescan or **Patch now** to patch what needs it.
+2. **Home** checks your Adobe apps automatically. Each app card shows its
+   software icon and a checkbox. Tick one or more apps (or **Select all**) and
+   press **Patch selected**, or press **Patch all** to patch everything that
+   needs it. **Check again** rescans the installed apps.
 3. A `.bak` backup is created before a file is changed. The result stays
    visible on Home and in **Log**.
 

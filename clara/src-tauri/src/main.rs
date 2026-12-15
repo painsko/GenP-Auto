@@ -109,15 +109,25 @@ fn file_mtime_ms(path: &Path) -> Option<u64> {
         .map(|duration| duration.as_millis() as u64)
 }
 
-fn run_scan_like(engine: &Path, cache_dir: &Path, patch: bool) -> Result<Value, String> {
+fn run_scan_like(
+    engine: &Path,
+    cache_dir: &Path,
+    patch: bool,
+    selected_apps: Option<&[String]>,
+) -> Result<Value, String> {
     fs::create_dir_all(cache_dir).map_err(|error| format!("Cannot create cache folder: {error}"))?;
-    let output_path = cache_dir.join("scan.json");
+    let output_path = if patch && selected_apps.is_some() {
+        cache_dir.join("patch-selected.json")
+    } else {
+        cache_dir.join("scan.json")
+    };
     let _ = fs::remove_file(&output_path);
     let flag = if patch { "-clara-patch" } else { "-clara-scan" };
-    let output = run_cli(
-        engine,
-        &[flag.to_string(), output_path.display().to_string()],
-    )?;
+    let mut args = vec![flag.to_string(), output_path.display().to_string()];
+    if let Some(apps) = selected_apps {
+        args.extend(apps.iter().cloned());
+    }
+    let output = run_cli(engine, &args)?;
     match read_json(&output_path) {
         Some(mut value) => {
             let complete = value.get("done").and_then(Value::as_bool) == Some(true)
@@ -333,7 +343,7 @@ async fn run_scan(state: State<'_, AppState>) -> Result<Value, String> {
         .clone()
         .ok_or_else(|| "GenP-Auto engine not found.".to_string())?;
     let cache_dir = state.cache_dir.clone();
-    tauri::async_runtime::spawn_blocking(move || run_scan_like(&engine, &cache_dir, false))
+    tauri::async_runtime::spawn_blocking(move || run_scan_like(&engine, &cache_dir, false, None))
         .await
         .map_err(|error| format!("Scan task failed: {error}"))?
 }
@@ -345,9 +355,29 @@ async fn run_patch(state: State<'_, AppState>) -> Result<Value, String> {
         .clone()
         .ok_or_else(|| "GenP-Auto engine not found.".to_string())?;
     let cache_dir = state.cache_dir.clone();
-    tauri::async_runtime::spawn_blocking(move || run_scan_like(&engine, &cache_dir, true))
+    tauri::async_runtime::spawn_blocking(move || run_scan_like(&engine, &cache_dir, true, None))
         .await
         .map_err(|error| format!("Patch task failed: {error}"))?
+}
+
+#[tauri::command]
+async fn run_patch_selected(
+    state: State<'_, AppState>,
+    apps: Vec<String>,
+) -> Result<Value, String> {
+    if apps.is_empty() {
+        return Err("Select at least one app to patch.".to_string());
+    }
+    let engine = state
+        .engine
+        .clone()
+        .ok_or_else(|| "GenP-Auto engine not found.".to_string())?;
+    let cache_dir = state.cache_dir.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        run_scan_like(&engine, &cache_dir, true, Some(&apps))
+    })
+    .await
+    .map_err(|error| format!("Patch task failed: {error}"))?
 }
 
 #[tauri::command]
@@ -508,6 +538,7 @@ fn read_logs(state: State<AppState>) -> Value {
     let mut parts: Vec<String> = Vec::new();
     for (label, file) in [
         ("Scan / patch log", "scan.json.log"),
+        ("Selected patch log", "patch-selected.json.log"),
         ("Install log", "install-status.json.log"),
     ] {
         let text = fs::read_to_string(state.cache_dir.join(file)).unwrap_or_default();
@@ -813,6 +844,7 @@ fn main() {
             bootstrap,
             run_scan,
             run_patch,
+            run_patch_selected,
             fetch_manifest,
             start_install,
             install_status,

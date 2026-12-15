@@ -38,9 +38,15 @@ and the documentation into one setup executable.
 
 ### UI and engine
 
-- Unchanged from v4.2.2.6: the **Tauri 2 UI is the default window** (Home,
-  Install, Options, Pop-up fixes, Help, Log) and `GenP-Auto-engine.exe` is the
-  AutoIt engine plus the classic full window (**Open full window**).
+- The **Tauri 2 UI is the default window** (Home, Install, Options, Pop-up
+  fixes, Help, Log) and `GenP-Auto-engine.exe` is the AutoIt engine plus the
+  classic full window (**Open full window**).
+- Home app cards now show the matching Adobe app icon (Ae, Ps, Pr, Me, Ai,
+  Id, Au, Lr, Cc, ...) and a selection checkbox. Apps can be patched
+  individually with **Patch selected**; **Select all** and the bulk **Patch
+  all** option remain. The engine's `-clara-patch` mode accepts optional app
+  group filters for this. Status chips no longer have a leading dot, and the
+  sidebar/tool icons are fixed-box aligned.
 - The new UI keeps the embedded `requireAdministrator` manifest; the engine
   keeps its own administrator manifest and self-hash trailer.
 - Tauri semver version is `4.2.2+7` (numeric Windows file version 4.2.2.7);
@@ -78,6 +84,10 @@ section 17 and `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
 - Finish-page launch entry uses `shellexec` + `Verb: "runas"` +
   `runascurrentuser` (compiled; the checkbox itself requires a UAC prompt and
   was not clicked in the automated test).
+- Selective engine patch filter tested with the no-admin test build (0 files
+  for an unmatched filter; exactly one already-patched Media Encoder file for
+  that group). Headless Edge previews verified Home dark/light, app icons,
+  single selection, Select all and the patch-selected merge.
 - Silent installer test (non-elevated, German UI, installer copied to the
   Downloads folder, default per-user path): install exit 0; files installed
   to `%LOCALAPPDATA%\Programs\GenP-Auto` with `docs\README.md`, `docs\AGB.txt`
@@ -102,6 +112,9 @@ section 17 and `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
   interactively in this session.
 - Patch, install, options, pop-up-fix and classic-window buttons were not
   clicked on the final elevated build against live Adobe files.
+- The Home per-app selection and **Patch selected** / **Patch all** buttons
+  were exercised in the demo preview and with engine CLI filter tests, not
+  yet clicked in the elevated release UI against live Adobe files.
 - Creative Cloud 6.11.1.1.9 live install/launch remains blocked at Adobe's
   installer sign-in; the profiles are binary-verified only.
 - Other Adobe apps (Photoshop, Premiere, etc.) are fixture-tested only.
@@ -111,13 +124,13 @@ section 17 and `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
 
 ## Checksums
 
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,829 bytes, SHA-256
-  `CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3`
-- `GenP-Auto.exe` (new UI, inside installer): 9,337,856 bytes, SHA-256
-  `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,557,961 bytes, SHA-256
+  `3F14D6DC4A5E3464141226420FA98E68D54FD009C8CD62B4AEAC1715B84F6843`
+- `GenP-Auto.exe` (new UI, inside installer): 9,315,328 bytes, SHA-256
+  `8ECA41A15BB776A35E5A1AB298FC088708F845536BDE0193F4D12322381BB76E`
 - `GenP-Auto-engine.exe` (engine/classic window, inside installer):
   72,206,928 bytes, SHA-256
-  `344EEAF13C1238E63386EA42E24FE7B6598CDDA1BAEC21BAF14D4478AFF926DB`
+  `834C1BE3E2884A906801ACD95E1E343227A07B791BD0B3EE957F72491F41B11D`
 
 ## Install
 
