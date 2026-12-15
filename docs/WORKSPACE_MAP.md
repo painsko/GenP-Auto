@@ -2,9 +2,9 @@
 
 Last checked: 2026-12-15.
 
-Approximate sizes are volatile. At this snapshot the final release ZIP is
-74,604,941 bytes; research/test downloads under `analysis/` and `work/` are
-untracked.
+Approximate sizes are volatile. At this snapshot the final release installer
+`GenP-Auto-Setup-v4.2.2.7.exe` is 75,536,705 bytes; research/test downloads
+under `analysis/` and `work/` are untracked.
 
 ## Root
 
@@ -15,11 +15,12 @@ untracked.
 | `docs/` | Full documentation and generated evidence. |
 | `GenP-Auto/` | Final release folder - runtime files only (new UI EXE, engine EXE, `config.ini`, `README.md`). |
 | `clara/` | Tauri 2 frontend source (Home, Install, Options, Pop-up fixes, Help, Log); built with Cargo and shipped as `GenP-Auto/GenP-Auto.exe`. |
+| `installer/` | Inno Setup 7 installer script and the AGB/Credits texts (German and English). |
 | `work/GenP-v4.2.2-UI/` | Buildable source and resources used to produce the release. |
 | `config.ini` | Pre-existing local deletion (`git status` `D`); original 4.2.1 config. Do not restore/stage without the operator. |
 | `patch_states.ini` | Pre-existing local deletion; original patch state for Creative Cloud v6.11.0.479. Do not restore/stage without the operator. |
 | `analysis/` | Research, decompiled sources, downloads, reference repos, verification scripts. |
-| `tools/` | AutoIt 3.3.16.1, SciTE/AutoIt3Wrapper, Au3Stripper. |
+| `tools/` | AutoIt 3.3.16.1, SciTE/AutoIt3Wrapper, Au3Stripper, Inno Setup 7 (installer compiler). |
 | `upstream/` | Extracted `TheMythologist/GenP` repository, including the clean v4.2.1-hotfix source. |
 | `work/` | Final working source and research screenshots; scratch/test builds are recreated by scripts under `analysis/`. |
 
@@ -31,9 +32,11 @@ the merged Tauri 2 redesign. The repository now has a single worktree:
 merged into `main` for v4.2.2.5 and their local branches/worktrees were removed
 after the release (`origin/beta` still exists as a stale remote branch).
 Reproducible downloads, extracted packages, compiler tools and test
-builds are git-ignored. The final release binaries
+The `GenP-Auto/` folder holds the installer inputs; `installer/GenP-Auto.iss`
+packages them and installs the README/AGB/Credits into `docs\` in the install
+folder. The final release binaries
 (`GenP-Auto/GenP-Auto.exe`, `GenP-Auto/GenP-Auto-engine.exe`,
-root `GenP-Auto-v4.2.2.6.zip`) and build outputs
+root `GenP-Auto-Setup-v4.2.2.7.exe`) and build outputs
 are untracked/git-ignored; the release binaries are published as GitHub
 Release assets. `GenP-Auto/` keeps the four runtime files (UI, engine,
 `config.ini`, short user README). Older release ZIPs are published on GitHub.
@@ -45,11 +48,11 @@ results are in `work/e2e-results/` (untracked); committed evidence is in
 
 `GenP-Auto/` (runtime files + short user README):
 
-- `GenP-Auto.exe` - 9,337,856 bytes, v4.2.2.6, Tauri 2 default UI, x64,
+- `GenP-Auto.exe` - 9,337,856 bytes, v4.2.2.7, Tauri 2 default UI, x64,
   `requireAdministrator`; the Skull icon is embedded in this file.
-- `GenP-Auto-engine.exe` - 72,206,928 bytes, v4.2.2.6, x64, admin manifest,
+- `GenP-Auto-engine.exe` - 72,206,928 bytes, v4.2.2.7, x64, admin manifest,
   self-hash trailer; the AutoIt engine and classic full window.
-- `config.ini` - 4.2.2.6 config (57,949 bytes) with 91 custom patterns,
+- `config.ini` - 4.2.2.7 config (57,949 bytes) with 91 custom patterns,
   16 exact builds and 241 patches.
 - `README.md` - quick start, notes and credits for end users.
 
@@ -57,8 +60,8 @@ Developer documentation, checksums and screenshots are not part of the release;
 they stay in the repository (`docs/`, `work/screenshots/`).
 
 Hashes of the release EXEs:
-- UI: `C3476823F6D9A5A43F177FF066D5AF3B8A63B0CF457AA74A0A309642188EB634`
-- Engine: `7DE59F22C1390AE7C777426F50158E43848507E8905747619599E72DFE795B29`
+- UI: `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`
+- Engine: `344EEAF13C1238E63386EA42E24FE7B6598CDDA1BAEC21BAF14D4478AFF926DB`
 
 ## work/
 

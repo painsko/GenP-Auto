@@ -674,3 +674,31 @@ that context.
   (release ID `483563939`) as the latest stable release with the complete ZIP
   (asset ID `886126187`; the ZIP is the only asset because UI + engine must
   stay together).
+
+## 19. v4.2.2.7: Windows installer with AGB and Credits (2026-12-15)
+
+- Operator decision after v4.2.2.6: ship a Windows installer instead of two
+  loose EXEs, include AGB (terms) and Credits in the installer, and move the
+  README out of the EXE folder (installed under `docs\` and linked from the
+  Start Menu).
+- Installer: Inno Setup 7.1.1 at `tools\InnoSetup7\ISCC.exe`;
+  `installer\GenP-Auto.iss` installs `GenP-Auto.exe`, `GenP-Auto-engine.exe`,
+  `config.ini`, `docs\README.md`, `docs\AGB.txt`, `docs\CREDITS.txt`, Start
+  Menu shortcuts (app, README, AGB, Credits, Uninstall), optional desktop
+  shortcut, uninstaller and post-install launch. AGB license files are
+  language-specific (`AGB.de.txt` / `AGB.en.txt`); a custom Credits page
+  follows the license page (German/English). Existing `config.ini` is backed
+  up to `config.ini.bak` before an upgrade.
+- Version bumped to 4.2.2.7; Tauri UI config version `4.2.2+7` (numeric
+  FileVersion 4.2.2.7); installer `AppVersion` 4.2.2.7.
+- New scripts: `analysis\build_installer.ps1`;
+  `analysis\build_release.ps1` builds engine + UI + installer (`-PortableZip`
+  optional for the old ZIP). CI workflow unchanged except earlier UI syntax
+  check.
+- Verification: strict fast checks PASS 11/0/0 (57.1 s); `test_ui_clickthrough.py`
+  PASS; `node --check clara/ui/app.js` exit 0; `cargo build --release`
+  succeeds; installer compiled; silent install/uninstall test passed
+  (files, docs, Start Menu shortcuts, config backup, uninstall removes group).
+- Artifacts: installer `GenP-Auto-Setup-v4.2.2.7.exe` 75,536,705 bytes SHA-256
+  `11899257...080BF8`; UI 9,337,856 bytes SHA-256 `5980CB7C...8C1267`;
+  engine 72,206,928 bytes SHA-256 `344EEAF1...926DB`.

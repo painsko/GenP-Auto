@@ -1,0 +1,65 @@
+Allgemeine Geschäftsbedingungen (AGB) – GenP-Auto
+Stand: 15.12.2026
+
+1. Geltungsbereich
+Diese Bedingungen gelten für die Installation und Nutzung von GenP-Auto
+(nachfolgend „Software“), einem inoffiziellen Community-Projekt von
+Pyno (leg1tfx). Mit der Bestätigung „Ich akzeptiere die Vereinbarung“ und
+der Installation erklären Sie, dass Sie diese Bedingungen gelesen haben und
+akzeptieren. Wenn Sie nicht einverstanden sind, beenden Sie die Installation.
+
+2. Zweck und keine Verbindung zu Adobe
+Die Software ist ein unabhängiges, nicht offizielles Projekt. Sie steht in
+keiner Verbindung zu Adobe Inc. oder deren Tochtergesellschaften und wird
+von Adobe weder unterstützt noch gebilligt. „Adobe“, „Creative Cloud“ und
+weitere Bezeichnungen sind Marken ihrer jeweiligen Rechteinhaber.
+
+3. Zulässige Nutzung
+Die Software wird ausschließlich für Bildungs-, Forschungs- und private
+Testzwecke bereitgestellt. Sie sind allein dafür verantwortlich, dass Ihre
+Nutzung mit dem anwendbaren Recht sowie den Lizenz- und
+Nutzungsbedingungen der von Ihnen verwendeten Software und Dienste
+vereinbar ist. Die Software verschafft Ihnen keine Rechte an
+Adobe-Software und enthält keine Adobe-Programme. Heruntergeladene
+Installationspakete stammen von Adobe oder Drittanbietern und unterliegen
+deren Bedingungen. Die Weitergabe der Software ist nur zusammen mit diesen
+Bedingungen und den Credits zulässig.
+
+4. Keine Gewährleistung
+Die Software wird „wie besehen“ („as is“) und „wie verfügbar“ bereitgestellt.
+Es wird keine ausdrückliche oder stillschweigende Gewährleistung übernommen,
+insbesondere nicht für Funktionsfähigkeit, Eignung für einen bestimmten
+Zweck, Fehlerfreiheit, Virenfreiheit, Kompatibilität oder den Fortbestand von
+Funktionen oder Patch-Profilen. Es besteht kein Anspruch auf Support, Updates
+oder Fehlerbehebung.
+
+5. Haftungsbeschränkung
+Soweit gesetzlich zulässig, haftet der Autor nicht für direkte oder indirekte
+Schäden, Datenverlust, Betriebsunterbrechungen, Lizenz- oder Kontoprobleme,
+Ansprüche Dritter oder sonstige Folgen, die aus der Installation oder Nutzung
+der Software entstehen. Die Nutzung erfolgt auf eigenes Risiko. Legen Sie vor
+dem Patchen Sicherungskopien an. Zwingende gesetzliche Haftungsregeln
+bleiben unberührt.
+
+6. Updates und Netzwerkzugriffe
+Die Software kann öffentliche Schnittstellen von GitHub (z. B. für
+Update-Informationen) sowie Adobe-Dienste oder Drittanbieter-Spiegel für
+Downloads kontaktieren. Dabei werden Daten wie IP-Adresse und Anfrage an die
+jeweiligen Betreiber übertragen; es gelten deren Bestimmungen. Der Autor
+betreibt keinen eigenen Server und erhebt keine Telemetrie.
+
+7. Marken und Rechte Dritter
+Alle genannten Marken, Namen und Werke Dritter gehören ihren jeweiligen
+Inhabern. Die wichtigsten Mitwirkenden und Vorarbeiten sind in den Credits
+(installationsbegleitend und unter docs\CREDITS.txt) genannt.
+
+8. Änderungen der Bedingungen
+Der Autor kann diese Bedingungen für künftige Versionen aktualisieren. Die
+beim Installationsvorgang angezeigte Fassung ist maßgeblich.
+
+9. Salvatorische Klausel
+Sollten einzelne Bestimmungen unwirksam sein oder werden, bleibt die
+Wirksamkeit der übrigen Bestimmungen unberührt. An die Stelle der unwirksamen
+Bestimmung tritt die gesetzlich zulässige Regelung, die dem wirtschaftlichen
+Zweck am nächsten kommt. Es gilt das Recht der Bundesrepublik Deutschland,
+soweit zwingende Verbraucherschutzvorschriften nicht entgegenstehen.

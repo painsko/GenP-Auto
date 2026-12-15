@@ -999,6 +999,82 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   Runtime (normally preinstalled). The in-app update check remains in the
   classic full window; the new window links to the Releases page from Help.
 
+## 17. v4.2.2.7 (2026-12-15): Windows installer with AGB and Credits
+
+### Changes
+
+- GenP-Auto is distributed as an Inno Setup 7 installer
+  (`GenP-Auto-Setup-v4.2.2.7.exe`) with one download instead of a portable
+  ZIP. It installs `GenP-Auto.exe`, `GenP-Auto-engine.exe` and `config.ini`
+  into `C:\Program Files\GenP-Auto` (changeable), creates Start Menu entries
+  (GenP-Auto, README, AGB, Credits, Uninstall), an optional desktop shortcut
+  and an uninstaller, and can launch the app after installation.
+- License page: AGB text per installer language
+  (`installer/AGB.de.txt` / `installer/AGB.en.txt`). Custom **Credits** page
+  after the license page (German/English text built into the script).
+  `installer/CREDITS.de.txt` / `CREDITS.en.txt` are installed as
+  `docs\CREDITS.txt`; the selected AGB is installed as `docs\AGB.txt`. The
+  user-facing README is installed as `docs\README.md` (not next to the EXEs)
+  and linked from the Start Menu.
+- Before an upgrade overwrites `config.ini`, the installer copies the existing
+  file to `config.ini.bak` in the installation folder.
+- Tooling: `installer/GenP-Auto.iss`, `analysis/build_installer.ps1`;
+  `analysis/build_release.ps1` now builds engine + UI + installer
+  (`-PortableZip` is an optional flag for the old ZIP).
+  Inno Setup 7.1.1 is installed at `tools\InnoSetup7\ISCC.exe` (ignored).
+- Version bumped to 4.2.2.7 (engine/config/installer). Tauri UI config version
+  `4.2.2+7` (Windows numeric FileVersion 4.2.2.7, FileVersion string
+  `4.2.2+7`); Cargo package remains 4.2.2.
+
+### Verification
+
+- `analysis/run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`:
+  **PASS, 11 passed / 0 failed / 0 skipped, 57.1 s** (`Au3Check` exit 0;
+  `verify_source_config.py` PASS, source/config 4.2.2.7; `check_doc_links.py`
+  no missing links; `verify_cc6111.py` PASS; `verify_matrix.py` report-only,
+  119 lines, 0 missing patterns; manifest parse and migration tests
+  `FAILURES: 0`; source EXE valid version 4.2.2.7).
+- `python analysis/test_ui_clickthrough.py`: PASS (classic test build).
+- `node --check clara/ui/app.js` exit 0; `cargo build --release` succeeds.
+- Installer compiled with Inno Setup 7.1.1 (`ISCC.exe`), no compile errors.
+- Silent installer test (elevated helper, `/LANG=de`, custom test folder):
+  install exit 0; installed files `GenP-Auto.exe`, `GenP-Auto-engine.exe`,
+  `config.ini`, `docs\README.md`, `docs\AGB.txt`, `docs\CREDITS.txt`,
+  `unins000.exe`; Start Menu group `GenP-Auto` with `GenP-Auto.lnk`,
+  `README.lnk`, `AGB.lnk`, `Credits und Danksagungen.lnk`,
+  `GenP-Auto entfernen.lnk`; pre-existing `config.ini` backed up to
+  `config.ini.bak`; uninstall exit 0, Start Menu group removed, user backup
+  `config.ini.bak` intentionally left.
+- The elevated release UI smoke test from v4.2.2.6 (launch, engine discovery,
+  headless scan) was not repeated for the 4.2.2.7 build because the UI code
+  changed only in the version string; the engine/build checks above cover the
+  new version.
+
+### Build and packaging
+
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,705 bytes, SHA-256
+  `118992573F5420AF8CD97FC042D211D5B1E893E8A555264F5E04CE5FBD080BF8`;
+  FileVersion/ProductVersion 4.2.2.7. Unsigned.
+- `GenP-Auto/GenP-Auto.exe` (new UI): 9,337,856 bytes, SHA-256
+  `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,206,928 bytes, SHA-256
+  `344EEAF13C1238E63386EA42E24FE7B6598CDDA1BAEC21BAF14D4478AFF926DB`;
+  valid `GENP_SELFHASH_01` trailer, FileVersion/ProductVersion 4.2.2.7.
+- The ZIP is not a release asset for v4.2.2.7; the installer is the single
+  release download. Evidence: `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
+
+### Not verified / limits for v4.2.2.7
+
+- No fresh multi-GB download/install/patch E2E with v4.2.2.7; the v4.2.2.3
+  automatic-chain E2E remains the last full run.
+- Installer wizard pages were compiled and silent install/uninstall was tested;
+  the AGB and Credits pages were not clicked through interactively.
+- Patch, install, options, pop-up-fix and classic-window buttons were not
+  clicked on the final elevated build against live Adobe files.
+- Creative Cloud 6.11.1.1.9 live install/launch remains blocked at Adobe's
+  installer sign-in; other apps are fixture-tested only.
+- Installer and EXEs are unsigned; WebView2 Runtime is needed for the new UI.
+
 ## Reproduce the checks (minimal)
 
 ```powershell
@@ -1012,6 +1088,7 @@ python analysis\test_migration_extra.py
 python analysis\test_ui_clickthrough.py
 node --check clara\ui\app.js
 cargo build --release --manifest-path clara\src-tauri\Cargo.toml
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_installer.ps1
 python -c "import hashlib,struct;b=open(r'GenP-Auto/GenP-Auto-engine.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
 ```
 

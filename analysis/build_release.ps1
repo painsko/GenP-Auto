@@ -1,7 +1,8 @@
 param(
     [switch]$SkipEngine,
     [switch]$SkipUi,
-    [switch]$SkipPackage
+    [switch]$SkipInstaller,
+    [switch]$PortableZip
 )
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
@@ -27,7 +28,12 @@ if (-not $SkipUi) {
     if ($LASTEXITCODE -ne 0) { throw "UI build failed (exit $LASTEXITCODE)." }
 }
 
-if (-not $SkipPackage) {
+if (-not $SkipInstaller) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build_installer.ps1')
+    if ($LASTEXITCODE -ne 0) { throw "Installer build failed (exit $LASTEXITCODE)." }
+}
+
+if ($PortableZip) {
     & python (Join-Path $PSScriptRoot 'package_release.py')
     if ($LASTEXITCODE -ne 0) { throw "Packaging failed (exit $LASTEXITCODE)." }
 }

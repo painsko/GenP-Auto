@@ -2,7 +2,8 @@
 
 Status: design baseline for the Tauri 2 frontend, implemented in `clara/`,
 merged into `main` for v4.2.2.5 and the **default UI since v4.2.2.6** (shipped
-as `GenP-Auto.exe` next to `GenP-Auto-engine.exe`). Visual direction is
+as `GenP-Auto.exe` next to `GenP-Auto-engine.exe`, installed by the Windows
+installer since v4.2.2.7). Visual direction is
 Windows 11 Fluent with Mica-inspired surfaces, Fluent icons, options screens
 and state-change animations (operator request, 2026-12-15).
 

@@ -15,37 +15,41 @@ Get the latest release from the
 [Releases page](https://github.com/leg1tfx/GenP-Auto/releases).
 
 The current published stable release is
-[v4.2.2.6](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.6). It
-makes the **Tauri 2 UI the default window**: Home, Install, Options, Pop-up
-fixes, Help and Log. The AutoIt engine keeps all patching, downloading,
-installing and migration logic and stays available as the classic tabbed
-window (**Open full window**). The release includes the automatic install
-chain, full-scope automatic patching, the automatic continuation after a
-manual installer run, the in-app update check in the classic window, Adobe
-Downloads cleanup with an opt-in delete-after-install mode, a pre-download
-free-space check, verified exact-build profiles for the remaining After
-Effects 27.0.1 support files, real Creative Cloud 6.11.1.1.9 profiles, safer
-AdobeUpdateService handling and a hardened installer-set mirror list. See
-[docs/RELEASE_NOTES_v4.2.2.6.md](docs/RELEASE_NOTES_v4.2.2.6.md).
+[v4.2.2.7](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.7). The
+release is a Windows installer, `GenP-Auto-Setup-v4.2.2.7.exe`:
 
-The release contains the new UI, the engine and the runtime files:
+- installs `GenP-Auto.exe` (the new default Tauri 2 UI),
+  `GenP-Auto-engine.exe` (the AutoIt engine and classic full window) and
+  `config.ini` into `C:\Program Files\GenP-Auto`;
+- shows the **terms and conditions (AGB)** and a **Credits** page before
+  installation;
+- installs the README, AGB and Credits into the `docs` folder and adds Start
+  Menu shortcuts for GenP-Auto, README, AGB and Credits;
+- optionally creates a desktop shortcut, registers an uninstaller and can
+  start GenP-Auto after installation.
 
-- `GenP-Auto.exe` - the new default UI (start this as administrator)
-- `GenP-Auto-engine.exe` - the AutoIt engine and classic full window
-- `config.ini` - patch configuration (keep it next to the engine)
-- `README.md` - quick start, notes and credits
+The new UI (Home, Install, Options, Pop-up fixes, Help, Log) is the default
+window; the classic tabbed window stays available as **Open full window**.
+The release includes the automatic install chain, full-scope automatic
+patching, the automatic continuation after a manual installer run, the
+in-app update check in the classic window, Adobe Downloads cleanup with an
+opt-in delete-after-install mode, a pre-download free-space check, verified
+exact-build profiles for the remaining After Effects 27.0.1 support files,
+real Creative Cloud 6.11.1.1.9 profiles, safer AdobeUpdateService handling
+and a hardened installer-set mirror list. See
+[docs/RELEASE_NOTES_v4.2.2.7.md](docs/RELEASE_NOTES_v4.2.2.7.md).
 
-The Skull icon is embedded in both EXEs; no separate icon file is needed.
-
-Extract all files into the same writable folder and start `GenP-Auto.exe` as
-administrator. No installer is required. Microsoft Edge WebView2 Runtime is
-needed for the new window (normally already installed with Windows/Edge).
+The Skull icon is embedded in the EXEs and the installer; no separate icon
+file is needed. Microsoft Edge WebView2 Runtime is needed for the new window
+(normally already installed with Windows/Edge). The installer and the EXEs
+are unsigned.
 
 ## Quick start
 
-1. **Home:** start `GenP-Auto.exe` as administrator. Home scans your Adobe apps
-   automatically; use **Check again** and **Patch now**. A `.bak` backup is
-   created before a file is changed.
+1. **Home:** start **GenP-Auto** from the Start Menu (the EXE requests
+   administrator rights). Home scans your Adobe apps automatically; use
+   **Check again** and **Patch now**. A `.bak` backup is created before a file
+   is changed.
 2. **Install:** open **Install**, choose the app (After Effects, Photoshop,
    Premiere Pro, Media Encoder, Illustrator, InDesign, Audition, ...), the
    version and the language, and press **Install & patch**. The wizard shows
@@ -110,14 +114,17 @@ cancelled download reuses completed packages on the next run.
 - Internet access for Adobe downloads and the live version list.
 - Internet access for the classic window's startup update check (disable it
   with `CheckForUpdates=0` under `[Options]` in `config.ini`).
-- A writable folder for the runtime files and the `Adobe Downloads` cache.
+- Enough free disk space for the `Adobe Downloads` cache (the installer and
+  the app request administrator rights).
 
 ## Notes and limits
 
-- The release is unsigned, so Windows SmartScreen may warn about the EXE.
+- The installer and the EXEs are unsigned, so Windows SmartScreen may warn.
 - The new UI (`GenP-Auto.exe`) and the engine (`GenP-Auto-engine.exe`) are
-  separate files; keep them, `config.ini` and `README.md` together. The new UI
-  starts the engine elevated for scan, patch and install actions.
+  separate files inside the install folder; the installer keeps them together.
+  The new UI starts the engine elevated for scan, patch and install actions.
+  README, AGB and Credits live in the installation's `docs` folder and are
+  linked from the Start Menu.
 - The legacy startup "System Notice" self-hash popup/title override is removed
   (since v4.2.2.4); the normal GenP-Auto window title is always used.
 - The embedded OVD is the GenP v4.2.1 downloader. It reports
@@ -131,9 +138,9 @@ cancelled download reuses completed packages on the next run.
   completion, silent install, migration and automatic patch. `AfterFXLib.dll`
   matches the expected patched hash and its `.bak` matches the original; After
   Effects 27.0.1 started successfully after the patch on the normal desktop.
-  The v4.2.2.4-v4.2.2.6 builds include verified exact-build profiles for the
+  The v4.2.2.4-v4.2.2.7 builds include verified exact-build profiles for the
   five support files that earlier builds left unchanged (see
-  docs/VERIFICATION.md sections 14-16).
+  docs/VERIFICATION.md sections 14-17).
 - The real CC 6.11.1.1.9 package was identified and its ContainerBL/HDPIM
   6.11.1.6 profiles were added and verified against the official binaries. A
   live CC 6.11.1.1.9 install could not be completed in the sandbox because
@@ -148,12 +155,22 @@ cancelled download reuses completed packages on the next run.
 - `config.ini` must stay next to `GenP-Auto-engine.exe`. Keep your `.bak`
   backups when upgrading from older GenP versions.
 
+## Terms and credits
+
+The installer shows the terms and conditions (AGB) and a Credits page before
+installation, and installs them as `docs\AGB.txt` and `docs\CREDITS.txt`. The
+source texts are in the repository:
+
+- [AGB (Deutsch)](installer/AGB.de.txt) / [Terms and Conditions (English)](installer/AGB.en.txt)
+- [Credits (Deutsch)](installer/CREDITS.de.txt) / [Credits (English)](installer/CREDITS.en.txt)
+
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
 | `work/GenP-v4.2.2-UI/` | Buildable AutoIt source and embedded resources. |
-| `clara/` | Tauri 2 frontend source; shipped as `GenP-Auto.exe` in the release ZIP. |
+| `clara/` | Tauri 2 frontend source; built and bundled by the installer. |
+| `installer/` | Inno Setup installer script, AGB texts and Credits texts. |
 | `work/screenshots/` | UI screenshots. |
 | `analysis/` | Research, verification scripts and test helpers. |
 | `docs/` | Build, compatibility, downloader, UI and verification notes. |

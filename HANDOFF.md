@@ -3,14 +3,14 @@
 Date: 2026-12-15
 Workspace: `F:\Projekte\Apps\AfterEffectsTry` (only worktree, on `main`)
 Repository: https://github.com/leg1tfx/GenP-Auto
-Published stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.6
+Published stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.7
 Maintainer / credits: Pyno (leg1tfx)
 
 ## Branch state (2026-12-15)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | `a75c75f`, tag `v4.2.2.6` | `origin/main` | v4.2.2.6: new Tauri 2 UI is the default window; engine and classic window in `GenP-Auto-engine.exe` |
+| `main` (this worktree) | release commit for `v4.2.2.7` | `origin/main` | v4.2.2.7: Windows installer (AGB + Credits pages, README in docs folder); new Tauri 2 UI default |
 
 - `main` now contains the full history/content of both other branches; the
   duplicated engine cherry-picks (`main` vs `clara-redesign`) had identical
@@ -21,15 +21,14 @@ Maintainer / credits: Pyno (leg1tfx)
   switched to `main`, and the local `beta` and `clara-redesign` branches were
   deleted (both were merged into `main`). `origin/beta` still exists at
   `1a00949` (stale, not pushed); only `main` is local.
-- `v4.2.2.6` is tagged and published as the latest stable release (release ID
-  `483563939`; ZIP asset ID `886126187`); release details are in
-  `docs/evidence/release-v4.2.2.6-2026-12-15.txt`.
+- `v4.2.2.7` is tagged and published as the latest stable release; release
+  details are in `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
 - `installer-set.zip` stays on the v4.2.2.1 release (the embedded primary URL
   in `GenP-adobeApps.au3` points there); it was not moved.
 
 ## Current state
 
-### Default UI (v4.2.2.6)
+### Default UI (v4.2.2.7)
 
 - `GenP-Auto.exe` is the Tauri 2 UI (Home, Install, Options, Pop-up fixes,
   Help, Log), the default window since v4.2.2.6. It embeds
@@ -43,13 +42,23 @@ Maintainer / credits: Pyno (leg1tfx)
   UI go to that file.
 - Build: `analysis/build_ui.ps1` (`cargo build --release`) copies the UI to
   `GenP-Auto/GenP-Auto.exe`; `analysis/build_release.ps1` builds engine + UI
-  and packages the ZIP. Non-admin test builds use `GENP_UI_NO_ADMIN=1` and
-  `GENP_UI_CACHE_DIR` / `GENP_ENGINE` for workspace-local results.
-- Tauri semver mapping: `tauri.conf.json` version `4.2.2+6` gives Windows
-  numeric FileVersion 4.2.2.6 (string `4.2.2+6`); Cargo package version is
+  and the Windows installer (`analysis/build_installer.ps1`; `-PortableZip`
+  creates the old portable ZIP). Non-admin test builds use
+  `GENP_UI_NO_ADMIN=1` and `GENP_UI_CACHE_DIR` / `GENP_ENGINE` for
+  workspace-local results.
+- Tauri semver mapping: `tauri.conf.json` version `4.2.2+7` gives Windows
+  numeric FileVersion 4.2.2.7 (string `4.2.2+7`); Cargo package version is
   4.2.2. Use `4.2.2+N` for the next four-part release.
+- Installer (`installer/GenP-Auto.iss`, Inno Setup 7.1.1 at
+  `tools\InnoSetup7\ISCC.exe`): installs `GenP-Auto.exe`,
+  `GenP-Auto-engine.exe`, `config.ini` to `{autopf}\GenP-Auto`; shows AGB
+  (German/English license files) and a custom Credits page; installs
+  `docs\README.md`, `docs\AGB.txt`, `docs\CREDITS.txt`; Start Menu shortcuts
+  for app/README/AGB/Credits/Uninstall; optional desktop shortcut; uninstaller;
+  post-install launch. Existing `config.ini` is backed up to
+  `config.ini.bak` before an upgrade. README is not next to the EXEs.
 
-### Engine (v4.2.2.6, all on `main`)
+### Engine (v4.2.2.7, all on `main`)
 
 Everything from the v4.2.2.4 candidate:
 
@@ -81,8 +90,8 @@ Everything from the v4.2.2.4 candidate:
 - Legacy self-hash "System Notice" popup and spoofed title removed; the
   `GENP_SELFHASH_01` trailer is still verified silently, and test EXEs built by
   `run_fast_checks.ps1` now get the trailer too.
-- Embedded Skull icon; release ZIP contains only `GenP-Auto.exe`, `config.ini`
-  and `README.md`.
+- Embedded Skull icon; the installer bundles `GenP-Auto.exe`,
+  `GenP-Auto-engine.exe`, `config.ini` and docs (README/AGB/CREDITS).
 
 Engine bridge and fixes already on `main` (also in `clara-redesign`):
 
@@ -124,7 +133,7 @@ owning patching, downloads, installers, migration and state. See
   `-clara-popup`; advanced options still open the classic tool.
 - Help with Wiki/guides, Source/issues, Stoat updates, Credits, and
   HTTPS-only `open_external`.
-- Shipped in the release ZIP as `GenP-Auto.exe` next to
+- Shipped by the Windows installer as `GenP-Auto.exe` next to
   `GenP-Auto-engine.exe`. Verified in this session with a non-admin test
   build (launch, `GENP_ENGINE` discovery, headless scan) and the elevated
   release build (UAC approved, release-layout engine discovery, headless
@@ -135,49 +144,52 @@ owning patching, downloads, installers, migration and state. See
 
 ## Artifacts and verification
 
-Local v4.2.2.6 artifacts (untracked release binaries, in this worktree):
+Local v4.2.2.7 artifacts (untracked release binaries, in this worktree):
 
-- `GenP-Auto/GenP-Auto.exe` (new UI): 9,337,856 bytes, SHA-256
-  `C3476823F6D9A5A43F177FF066D5AF3B8A63B0CF457AA74A0A309642188EB634`
-  (x64, `requireAdministrator`, FileVersion string `4.2.2+6` / numeric
-  4.2.2.6).
-- `GenP-Auto/GenP-Auto-engine.exe` (engine/classic window): 72,206,928
-  bytes, SHA-256
-  `7DE59F22C1390AE7C777426F50158E43848507E8905747619599E72DFE795B29`
-  (FileVersion/ProductVersion 4.2.2.6, x64, admin manifest, valid
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,705 bytes, SHA-256
+  `118992573F5420AF8CD97FC042D211D5B1E893E8A555264F5E04CE5FBD080BF8`
+  (FileVersion/ProductVersion 4.2.2.7; single release asset).
+- `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,337,856 bytes,
+  SHA-256
+  `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`
+  (x64, `requireAdministrator`, FileVersion string `4.2.2+7` / numeric
+  4.2.2.7).
+- `GenP-Auto/GenP-Auto-engine.exe` (engine/classic window, inside installer):
+  72,206,928 bytes, SHA-256
+  `344EEAF13C1238E63386EA42E24FE7B6598CDDA1BAEC21BAF14D4478AFF926DB`
+  (FileVersion/ProductVersion 4.2.2.7, x64, admin manifest, valid
   self-hash).
-- `GenP-Auto-v4.2.2.6.zip`: 74,604,941 bytes, SHA-256
-  `3B48418AD7461E3764F12FBFE7E60B3F7E555663FAD8550DE4DC266C487CC97A`
-  (4 entries: `GenP-Auto-engine.exe`, `GenP-Auto.exe`, `README.md`,
-  `config.ini`; `testzip() = None`).
 
-Checks on the v4.2.2.6 `main` tree:
+Checks on the v4.2.2.7 `main` tree:
 
 - `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`: 11 passed /
-  0 failed / 0 skipped, 48.6 s.
+  0 failed / 0 skipped, 57.1 s.
 - `test_ui_clickthrough.py` PASS; `Au3Check` exit 0; `verify_source_config.py`
-  PASS (source/config 4.2.2.6); `check_doc_links.py` no missing links;
+  PASS (source/config 4.2.2.7); `check_doc_links.py` no missing links;
   `verify_cc6111.py` PASS; `verify_matrix.py` exit 0; manifest/migration
   tests `FAILURES: 0`.
 - `node --check clara/ui/app.js` exit 0; `cargo build --release` (Tauri UI)
-  succeeds.
-- Elevated release UI smoke test (UAC approved): `GenP-Auto.exe` opens, finds
-  `GenP-Auto-engine.exe` next to it, runs `-clara-scan` and updates the scan
-  JSON (27 files: 5 patched, 22 need patching). Non-admin test UI + no-admin
-  test engine passed launch/discovery/scan with `GENP_UI_CACHE_DIR` in the
-  workspace. No system-changing action was run.
+  succeeds; Inno Setup 7.1.1 compiles the installer.
+- Silent installer test (elevated helper, German, custom folder): install
+  exit 0; UI, engine, config, `docs\README.md`, `docs\AGB.txt`,
+  `docs\CREDITS.txt` installed; Start Menu shortcuts (GenP-Auto, README,
+  AGB, Credits, Uninstall) created; old config backed up to
+  `config.ini.bak`; uninstall exit 0 and Start Menu group removed.
+- The elevated release UI smoke test from v4.2.2.6 (launch, engine discovery,
+  headless scan: 27 files, 5 patched, 22 need patching) applies to the
+  unchanged UI code; it was not repeated for the version-only change.
 
 E2E: the v4.2.2.3 automatic-patch chain passed in a clean Windows Sandbox
 (auto-close dialog, no tab switch, AfterFXLib patched, 1 patched / 5 unpatched)
 and on the normal desktop with After Effects 27.0.1. No fresh multi-GB E2E was
-run with the v4.2.2.6 build. Evidence and team research: `docs/evidence/`
+run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 (durable), `work/e2e-results/`, `work/profile-research/`, `work/cc6111-live/`,
 `work/fallback-service/`, `work/ci-automation/` (working, untracked), plus
-`docs/VERIFICATION.md` section 16.
+`docs/VERIFICATION.md` section 17.
 
 ## What remains (not verified / possible next work)
 
-1. **Fresh v4.2.2.6 E2E.** Run the full download -> install -> migrate -> patch
+1. **Fresh v4.2.2.7 E2E.** Run the full download -> install -> migrate -> patch
    chain with the merged build; the v4.2.2.3 run patched only `AfterFXLib.dll`
    and the v4.2.2.4 profiles cover the five support files left behind.
 2. **Manual fallback in a real elevated run.** The automatic continuation
@@ -193,17 +205,19 @@ run with the v4.2.2.6 build. Evidence and team research: `docs/evidence/`
    exercised by filling a real disk.
 6. **Other apps with a real install.** Only After Effects 27.0.1 was installed
    end to end; the manifest-driven completion is app-agnostic.
-7. **Tauri UI follow-ups.** Exercise patch, install, options, pop-up-fix and
-   classic-window buttons from the new UI on the elevated release build.
-   The UI already has the administrator manifest and the two-EXE release
-   layout; a full MSI/NSIS installer is optional future work.
+7. **Tauri UI / installer follow-ups.** Exercise patch, install, options,
+   pop-up-fix and classic-window buttons from the new UI on the elevated
+   release build; click through the installer AGB/Credits pages interactively
+   (the silent install/uninstall path was tested). The installer is present
+   and unsigned.
 8. **Installer-set asset.** Still on the v4.2.2.1 release; the embedded primary
    URL is unchanged. Move it only if the old release is ever removed.
 
 ## Versioning notes
 
-- Current version: `4.2.2.6` (published stable, new UI default). Previous
-  published stable: `4.2.2.5`; `4.2.2.4` was never published.
+- Current version: `4.2.2.7` (published stable, Windows installer, new UI
+  default). Previous published stable: `4.2.2.6`; `4.2.2.4` was never
+  published.
 - Version bumps must update `g_Version` in the source, `[Info] ConfigVer` in
   both source and release config, the wrapper `#AutoIt3Wrapper_Res_*Version`
   lines, `$g_aExpectedCounts`, `verify_source_config.py`, the source
@@ -213,12 +227,14 @@ run with the v4.2.2.6 build. Evidence and team research: `docs/evidence/`
   For the Tauri UI set `clara/src-tauri/tauri.conf.json` to `4.2.2+N` (semver
   build metadata maps to Windows numeric version 4.2.2.N) and the Cargo
   package to `4.2.2`; `build_ui.ps1` copies the release binary.
+  `installer/GenP-Auto.iss` has `#define AppVersion`; `build_installer.ps1`
+  fails if it differs from `g_Version`.
 - The source tree and files keep the historical
   `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3` / `GenP-adobeApps.au3` names.
 - Publish checklist for the next release: run `build_release.ps1`, update
   README/release notes/evidence, commit, tag, push main + tag, create the
-  GitHub release with the ZIP (and EXEs if desired), update README links and
-  HANDOFF.
+  GitHub release with `GenP-Auto-Setup-v<version>.exe`, update README links
+  and HANDOFF.
 
 ## Critical traps
 
@@ -250,6 +266,13 @@ Full lists: `docs/BUILD.md` (build/environment traps), `docs/DOWNLOADER.md`
   they would otherwise write to `%LOCALAPPDATA%`. Both are test-environment
   workarounds, not release requirements. WebView2 Runtime is present on this
   machine (159.0.4402.55).
+- Installer: Inno Setup 7.1.1 is at `tools\InnoSetup7\ISCC.exe` (git-ignored).
+  `installer/GenP-Auto.iss` carries its own `#define AppVersion` and must match
+  `g_Version`; `build_installer.ps1` enforces that. The AGB/Credits texts are
+  in `installer/`; the README is installed to `{app}\docs\README.md` (not next
+  to the EXEs). The installer backs up an existing `config.ini` to
+  `config.ini.bak` before overwriting it on upgrades. The installer and EXEs
+  are unsigned.
 - `GUICtrlCreateLabel` adds `SS_NOTIFY` and creates a hit-test trap; keep
   `_UiFixStaticHitTesting()` and leave `SS_NOTIFY` only on the header links.
 - The repository has a single worktree
@@ -258,9 +281,10 @@ Full lists: `docs/BUILD.md` (build/environment traps), `docs/DOWNLOADER.md`
   `analysis/_downloads/manifest_v6.xml`) live in this workspace for strict
   checks and are not tracked. Build/test scratch (`work/a2etmp*`,
   `work/GenP-clitest`, `work/clitest-env`, `work/mig-fixture*`, `work/ci-automation/logs`,
-  `work/ci-automation/tmp`, source EXE build output, old release ZIPs) was
+  `work/ci-automation/tmp`, installer test folders, source EXE build output,
+  old release ZIPs) was
   removed after the release; the scripts recreate it.
-- Release binaries, ZIPs and multi-GB installer sets are untracked; do not
+- Release binaries, installers, ZIPs and multi-GB installer sets are untracked; do not
   commit build outputs.
 
 ## Build and verify commands
@@ -284,8 +308,14 @@ python analysis\verify_source_config.py
 python analysis\verify_cc6111.py
 python analysis\verify_matrix.py
 
-# build engine + UI + ZIP (recommended)
+# build engine + UI + Windows installer (recommended)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_release.ps1
+
+# build only the installer (GenP-Auto/ inputs must already be built)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_installer.ps1
+
+# optional portable ZIP instead of / in addition to the installer
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_release.ps1 -PortableZip
 
 # or rebuild just the engine EXE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_compile.ps1 `
@@ -311,17 +341,18 @@ node --check clara\ui\app.js
 cargo build --release --manifest-path clara\src-tauri\Cargo.toml
 ```
 
-After rebuilding final files: update `GenP-Auto/README.md`, rebuild the ZIP
-with `python analysis\package_release.py`, and refresh hashes in docs/release
-notes. The GitHub release can be created
+After rebuilding final files: update `GenP-Auto/README.md`, rebuild the
+installer with `analysis\build_installer.ps1`, and refresh hashes in
+docs/release notes. The GitHub release can be created
 with the Python `urllib` pattern used for v4.2.2.2/v4.2.2.3 (token from
 `git credential fill`, account `leg1tfx`; `gh` was not logged in here).
 
 ## Documentation map
 
 - `README.md` - user/visitor entry point; `GenP-Auto/README.md` - quick start
-  shipped in the ZIP.
-- `docs/RELEASE_NOTES_v4.2.2.6.md` - current (published) release notes;
+  installed as `docs\README.md` by the installer.
+- `docs/RELEASE_NOTES_v4.2.2.7.md` - current (published) release notes;
+  `docs/RELEASE_NOTES_v4.2.2.6.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.5.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.4.md` - unpublished candidate notes;
   `docs/RELEASE_NOTES_v4.2.2.3.md` - previous published notes.
@@ -334,10 +365,10 @@ with the Python `urllib` pattern used for v4.2.2.2/v4.2.2.3 (token from
 - `docs/COMPATIBILITY.md` - Creative Cloud pattern evidence.
 - `docs/VERIFICATION.md` - full evidence, tests, limits (section 13 for
   v4.2.2.3, section 14 for v4.2.2.4, section 15 for v4.2.2.5, section 16 for
-  v4.2.2.6).
+  v4.2.2.6, section 17 for v4.2.2.7).
 - `docs/SESSION_LOG.md` - chronological work log.
 - `docs/WORKSPACE_MAP.md` - file/directory inventory.
-- `docs/evidence/` - generated evidence; `docs/evidence/release-v4.2.2.6-2026-12-15.txt`
+- `docs/evidence/` - generated evidence; `docs/evidence/release-v4.2.2.7-2026-12-15.txt`
   - release record.
 - `.github/workflows/verify.yml`, `analysis/run_fast_checks.ps1` - CI/local
   verification.

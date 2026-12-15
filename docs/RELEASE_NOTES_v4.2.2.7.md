@@ -1,0 +1,108 @@
+# GenP-Auto v4.2.2.7
+
+Stable release, 2026-12-15. **GenP-Auto is now distributed as a Windows
+installer.** The installer bundles the new Tauri 2 UI, the AutoIt engine, the
+configuration and the documentation into one setup executable.
+
+## Highlights
+
+### Windows installer
+
+- `GenP-Auto-Setup-v4.2.2.7.exe` is the only release download (no ZIP needed).
+- Installs to `C:\Program Files\GenP-Auto` (changeable in the wizard):
+  `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`.
+- Shows the **terms and conditions (AGB)** on the license page and a separate
+  **Credits** page before installation. Both are available in German and
+  English; the installer selects the language at the start (German/English).
+- Documentation is installed under `docs\`: `README.md`, `AGB.txt` and
+  `CREDITS.txt`. The **README is no longer placed next to the EXEs**; it is
+  available through the Start Menu shortcuts **README**, **AGB** and
+  **Credits**.
+- Creates a Start Menu group (GenP-Auto, README, AGB, Credits, Uninstall), an
+  optional desktop shortcut, a registered uninstaller and can start GenP-Auto
+  after installation.
+- Before an upgrade overwrites `config.ini`, the existing file is copied to
+  `config.ini.bak` in the installation folder.
+- The installer and the EXEs are unsigned (SmartScreen warning is expected).
+
+### UI and engine
+
+- Unchanged from v4.2.2.6: the **Tauri 2 UI is the default window** (Home,
+  Install, Options, Pop-up fixes, Help, Log) and `GenP-Auto-engine.exe` is the
+  AutoIt engine plus the classic full window (**Open full window**).
+- The new UI keeps the embedded `requireAdministrator` manifest; the engine
+  keeps its own administrator manifest and self-hash trailer.
+- Tauri semver version is `4.2.2+7` (numeric Windows file version 4.2.2.7);
+  the engine and `config.ini` are 4.2.2.7.
+- All v4.2.2.6 features remain: full-scope automatic patching, automatic
+  continuation after a manual installer run, AE 27 migration additions,
+  headless `-clara-*` engine CLI, update check in the classic window, Downloads
+  cleanup and free-space check, AE 27.0.1.10 and CC 6.11.1.1.9 profiles,
+  AdobeUpdateService handling, hardened installer-set mirrors, embedded icon
+  and CI checks.
+
+### Build tooling
+
+- Installer script: `installer/GenP-Auto.iss` (Inno Setup 7).
+- AGB and Credits texts: `installer/AGB.de.txt`, `installer/AGB.en.txt`,
+  `installer/CREDITS.de.txt`, `installer/CREDITS.en.txt`.
+- `analysis/build_installer.ps1` compiles the installer (reads the version
+  from the engine source and verifies it against the installer script).
+- `analysis/build_release.ps1` now builds engine + UI + installer; pass
+  `-PortableZip` to additionally create the optional portable ZIP with
+  `analysis/package_release.py`.
+
+## Verification in this build
+
+Full commands, outputs and hashes: [docs/VERIFICATION.md](VERIFICATION.md)
+section 17 and `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
+
+- `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`: **11 passed,
+  0 failed, 0 skipped**; `test_ui_clickthrough.py` PASS; `Au3Check` exit 0;
+  `verify_source_config.py` PASS (source and config 4.2.2.7);
+  `check_doc_links.py` no missing links.
+- `node --check clara/ui/app.js` exit 0; `cargo build --release` succeeds.
+- Installer compiled successfully with Inno Setup 7.1.1; FileVersion/Product
+  Version 4.2.2.7.
+- Silent installer test (elevated, German UI, custom test folder):
+  install exit 0; installed files and `docs` files present; Start Menu
+  shortcuts (GenP-Auto, README, AGB, Credits, Uninstall) created; old
+  `config.ini` backed up to `config.ini.bak`; uninstall exit 0 and Start Menu
+  group removed. The uninstaller intentionally leaves user-created files such
+  as `config.ini.bak` and Adobe downloads.
+- The elevated release UI smoke test from v4.2.2.6 (launch, engine discovery,
+  headless scan) applies unchanged; the UI code differs only in the version
+  string.
+
+## Not verified / notes
+
+- No fresh multi-GB download/install/patch E2E with v4.2.2.7; the v4.2.2.3
+  automatic-chain E2E remains the last full run.
+- The installer wizard pages were compiled and the silent install/uninstall
+  path was exercised; AGB and Credits pages were not clicked through
+  interactively in this session.
+- Patch, install, options, pop-up-fix and classic-window buttons were not
+  clicked on the final elevated build against live Adobe files.
+- Creative Cloud 6.11.1.1.9 live install/launch remains blocked at Adobe's
+  installer sign-in; the profiles are binary-verified only.
+- Other Adobe apps (Photoshop, Premiere, etc.) are fixture-tested only.
+- The installer and EXEs are unsigned; Microsoft Edge WebView2 Runtime is
+  needed for the new UI. The in-app update check remains in the classic full
+  window.
+
+## Checksums
+
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,705 bytes, SHA-256
+  `118992573F5420AF8CD97FC042D211D5B1E893E8A555264F5E04CE5FBD080BF8`
+- `GenP-Auto.exe` (new UI, inside installer): 9,337,856 bytes, SHA-256
+  `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`
+- `GenP-Auto-engine.exe` (engine/classic window, inside installer):
+  72,206,928 bytes, SHA-256
+  `344EEAF13C1238E63386EA42E24FE7B6598CDDA1BAEC21BAF14D4478AFF926DB`
+
+## Install
+
+Run `GenP-Auto-Setup-v4.2.2.7.exe` as administrator, accept the terms and
+conditions, review the credits and follow the installer. It installs the
+application into `C:\Program Files\GenP-Auto`, creates Start Menu entries and
+starts GenP-Auto when requested.

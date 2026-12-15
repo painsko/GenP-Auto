@@ -5,7 +5,8 @@ all binary patching, downloads, installers, migration and state; the UI only
 renders state and drives the engine through the `-clara-*` CLI modes.
 The frontend was developed on `clara-redesign` and is merged into `main` for
 v4.2.2.5. Since v4.2.2.6 it is the **default UI** and ships as `GenP-Auto.exe`
-next to the AutoIt engine `GenP-Auto-engine.exe` in the release ZIP.
+next to the AutoIt engine `GenP-Auto-engine.exe`; since v4.2.2.7 both are
+installed by the Windows installer.
 
 The product name is **GenP-Auto**. The old working name of this frontend is
 not shown in the app.
@@ -47,7 +48,7 @@ workspace.
 ```powershell
 # release UI -> GenP-Auto\GenP-Auto.exe (requires Cargo/MSVC)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_ui.ps1
-# full release: engine + UI + versioned ZIP
+# full release: engine + UI + Windows installer
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_release.ps1
 ```
 
@@ -55,9 +56,9 @@ The release UI embeds a `requireAdministrator` manifest
 (`src-tauri/manifest.xml`) so the engine it starts for scan/patch/install
 inherits elevation. For automated UI tests build with `GENP_UI_NO_ADMIN=1` to
 get the non-elevated test manifest (`manifest-nonadmin.xml`); the release build
-uses the administrator manifest. Tauri's semver version `4.2.2+6` maps the
-four-part release version 4.2.2.6 to the Windows numeric file version
-4.2.2.6 (the FileVersion string is `4.2.2+6`).
+uses the administrator manifest. Tauri's semver version `4.2.2+7` maps the
+four-part release version 4.2.2.7 to the Windows numeric file version
+4.2.2.7 (the FileVersion string is `4.2.2+7`).
 
 ## What is in this slice
 

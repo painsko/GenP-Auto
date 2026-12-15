@@ -1,0 +1,22 @@
+GenP-Auto – Credits und Mitwirkende
+==================================
+
+Entwicklung und Wartung
+- Pyno (leg1tfx): GenP-Auto, neue Tauri-2-UI, automatisierte
+  Adobe-Downloads und -Installationen, Migrationsregeln, automatisches
+  Patchen, Releases und Wartung.
+
+Grundlagen und Upstream
+- Uncia: ursprüngliches GenP.
+- MP79 / MP7909: eingebetteter Adobe Previous Version Downloader (OVD).
+- TheMythologist und die Upstream-Mitwirkenden: frühere Arbeit, auf der
+  dieser Build basiert.
+- GenP- und CGP-Communities: Anleitungen, Tests und Support.
+
+Technik
+- Tauri 2, Rust und WebView2: die neue Oberfläche.
+- AutoIt: die Engine und das klassische Fenster.
+
+Hinweis
+GenP-Auto ist ein inoffizielles Community-Projekt und nicht mit Adobe
+verbunden. Alle genannten Marken und Namen gehören ihren jeweiligen Inhabern.

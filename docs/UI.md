@@ -366,9 +366,9 @@ launch still requires a normal user-run release test.
 
 - The `clara-redesign` branch was merged into `main`; its Windows 11 Fluent
   Tauri 2 frontend lives in `clara/` (`ui/` HTML/CSS/JS and the Rust bridge in
-  `src-tauri/`). Since v4.2.2.6 it is the default UI and ships in the release
-  ZIP as `GenP-Auto.exe`; the AutoIt engine/classic window ships beside it as
-  `GenP-Auto-engine.exe` and `config.ini` stays beside them.
+  `src-tauri/`). Since v4.2.2.6 it is the default UI; since v4.2.2.7 the
+  Windows installer installs it as `GenP-Auto.exe` next to
+  `GenP-Auto-engine.exe` and `config.ini`.
 - Screens: Home, Install, Options, Pop-up fixes, Help, Log. The engine keeps
   owning patching, downloads, installers, migration and state; the frontend
   drives it through the hidden `-clara-scan`, `-clara-patch`,

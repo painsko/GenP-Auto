@@ -1,20 +1,23 @@
-# GenP-Auto v4.2.2.6
+# GenP-Auto v4.2.2.7
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
 plugins and presets, then patch the new app**.
 
-> **v4.2.2.6:** the default window is now the redesigned **Tauri 2 UI**
-> (Home, Install, Options, Pop-up fixes, Help, Log). It uses the included
-> AutoIt engine for all patching, downloading, installation, migration and
-> state. The classic tabbed window is still included as **Open full window**
-> in `GenP-Auto-engine.exe`.
+> **v4.2.2.7:** GenP-Auto is installed with a Windows installer. The default
+> window is the redesigned **Tauri 2 UI** (Home, Install, Options, Pop-up
+> fixes, Help, Log). It uses the included AutoIt engine for all patching,
+> downloading, installation, migration and state. The classic tabbed window
+> is still included as **Open full window** in `GenP-Auto-engine.exe`.
 
 > **For educational and research purposes only.**
 > This is an unofficial community project and is not affiliated with Adobe.
 > Use it at your own risk and only with software you are allowed to modify.
 
-## Files in this folder
+## Installed files
+
+The installer normally puts the app in `C:\Program Files\GenP-Auto` and adds a
+**GenP-Auto** group to the Start Menu.
 
 - `GenP-Auto.exe` - start this file as administrator. This is the new default
   UI (Tauri 2).
@@ -22,13 +25,18 @@ plugins and presets, then patch the new app**.
   `GenP-Auto.exe` starts it automatically; start it directly only when you
   want the classic window on its own.
 - `config.ini` - patch configuration. Keep it next to `GenP-Auto-engine.exe`.
-- `README.md` - this quick start, notes and credits.
+- `docs\README.md` - this guide (also available from the Start Menu).
+- `docs\AGB.txt` - the terms and conditions shown by the installer.
+- `docs\CREDITS.txt` - the credits shown by the installer.
 
 The window/tray icon is embedded in the EXEs; no separate icon file is
 needed.
 
-Extract all files into one writable folder (for example
-`C:\Tools\GenP-Auto`). Do not run the EXEs directly from inside the ZIP.
+Run `GenP-Auto-Setup-v4.2.2.7.exe`, accept the terms and conditions, review
+the credits and follow the installer. The installer creates the Start Menu
+entries for GenP-Auto, README, AGB and Credits; a desktop shortcut is
+optional. No separate ZIP extraction is needed. Keep `GenP-Auto.exe`,
+`GenP-Auto-engine.exe` and `config.ini` together in the install folder.
 
 ## Requirements
 
@@ -45,7 +53,8 @@ Extract all files into one writable folder (for example
 
 ### Home - patch already installed apps
 
-1. Start `GenP-Auto.exe` as administrator.
+1. Start **GenP-Auto** from the Start Menu (or `GenP-Auto.exe` as
+   administrator).
 2. **Home** checks your Adobe apps automatically. Press **Check again** to
    rescan or **Patch now** to patch what needs it.
 3. A `.bak` backup is created before a file is changed. The result stays
@@ -115,14 +124,14 @@ Extract all files into one writable folder (for example
   still complete. Close all Adobe apps (including older After Effects versions
   that are rendering), then use **Run installer manually** in the classic
   window; do not download the multi-GB set again.
-- The EXEs are unsigned. Windows SmartScreen may warn you; choose **More
-  info** -> **Run anyway** only if you downloaded the files from the official
-  repository.
+- The installer and the EXEs are unsigned. Windows SmartScreen may warn you;
+  choose **More info** -> **Run anyway** only if you downloaded the files from
+  the official repository.
 - The legacy startup "System Notice" self-hash popup and the spoofed
   "Not Official" window title are removed; GenP-Auto starts directly with its
   normal title.
 - Creative Cloud Desktop 6.11.0 and 6.11.1 are supported. The v4.2.2 update set
-  also includes the 2027 app profiles. v4.2.2.6 includes exact profiles for the
+  also includes the 2027 app profiles. v4.2.2.7 includes exact profiles for the
   real CC 6.11.1.1.9 package (ContainerBL/HDPIM 6.11.1.6), verified against
   the official binaries; a live CC 6.11.1.1.9 install could not be tested in
   the sandbox because Adobe's installer requires a sign-in. The old 4.9.0.515

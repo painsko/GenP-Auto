@@ -1,0 +1,60 @@
+Terms and Conditions (AGB) - GenP-Auto
+Version: 2026-12-15
+
+1. Scope
+These terms apply to the installation and use of GenP-Auto (the "Software"),
+an unofficial community project by Pyno (leg1tfx). By confirming "I accept
+the agreement" and installing the Software, you confirm that you have read
+and accept these terms. If you do not agree, cancel the installation.
+
+2. Purpose and no affiliation with Adobe
+The Software is an independent, unofficial project. It is not affiliated
+with, endorsed by, or sponsored by Adobe Inc. or its subsidiaries. "Adobe",
+"Creative Cloud" and other names are trademarks of their respective owners.
+
+3. Permitted use
+The Software is provided for educational, research and private testing
+purposes only. You are solely responsible for ensuring that your use
+complies with applicable law and with the license and usage terms of the
+software and services you use. The Software does not grant you any rights
+to Adobe software and contains no Adobe programs. Downloaded installation
+packages come from Adobe or third parties and are subject to their terms.
+Redistribution of the Software is permitted only together with these terms
+and the Credits.
+
+4. No warranty
+The Software is provided "as is" and "as available". There is no express or
+implied warranty, including for fitness for a particular purpose,
+availability, error-free operation, absence of viruses, compatibility or
+the continuation of features or patch profiles. There is no entitlement to
+support, updates or fixes.
+
+5. Limitation of liability
+To the extent permitted by law, the author is not liable for direct or
+indirect damage, data loss, interruption of operations, license or account
+issues, third-party claims or other consequences arising from the
+installation or use of the Software. Use is at your own risk. Create backups
+before patching. Mandatory statutory liability rules remain unaffected.
+
+6. Updates and network access
+The Software may contact public GitHub interfaces (for example for update
+information) and Adobe services or third-party mirrors for downloads. Data
+such as your IP address and request are sent to those operators, whose terms
+apply. The author does not operate an own server and does not collect
+telemetry.
+
+7. Trademarks and third-party rights
+All third-party trademarks, names and works belong to their respective
+owners. The main contributors and prior work are listed in the Credits
+(shown by the installer and installed at docs\CREDITS.txt).
+
+8. Changes to these terms
+The author may update these terms for future versions. The version shown
+during installation is the applicable one.
+
+9. Severability
+If any provision is or becomes invalid, the remaining provisions remain in
+effect. An invalid provision is replaced by a legally permissible provision
+that comes closest to its intended purpose. The laws of the Federal Republic
+of Germany apply, unless mandatory consumer protection rules require
+otherwise.
