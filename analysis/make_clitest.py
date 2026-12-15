@@ -25,6 +25,7 @@ src += '''
 
 Func _PreviewSelectDownloadsTab()
 	AdlibUnRegister("_PreviewSelectDownloadsTab")
+	If $CmdLine[0] >= 1 And StringLower($CmdLine[1]) = "-tab" Then Return
 	Local $hTabCtl = GUICtrlGetHandle($hTab)
 	_GUICtrlTab_ClickTab($hTabCtl, 1)
 EndFunc

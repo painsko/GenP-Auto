@@ -46,6 +46,7 @@ Global $g_sManualSetupSap = ""
 Global $g_sManualSetupVersion = ""
 Global $g_sManualSetupWorkspace = ""
 Global $g_mManualBeforeAdobe = 0
+Global $g_sClaraLogLast = ""
 
 Func _ClaraJsonEscape($sText)
 	Local $s = String($sText)
@@ -55,6 +56,15 @@ Func _ClaraJsonEscape($sText)
 	$s = StringReplace($s, @LF, "\n")
 	$s = StringReplace($s, @TAB, "\t")
 	Return $s
+EndFunc
+
+Func _ClaraAppendLog($sText)
+	If $g_sClaraLogFile = "" Then Return
+	If $sText = "" Then Return
+	Local $h = FileOpen($g_sClaraLogFile, $FO_APPEND)
+	If $h = -1 Then Return
+	FileWrite($h, "[" & @HOUR & ":" & @MIN & ":" & @SEC & "] " & $sText & @CRLF)
+	FileClose($h)
 EndFunc
 
 Func _ClaraWriteStatus()
@@ -68,6 +78,11 @@ Func _ClaraWriteStatus()
 	If $h = -1 Then Return
 	FileWrite($h, StringToBinary($sJson, 4))
 	FileClose($h)
+	Local $sKey = $g_sClaraPhase & "|" & $g_sClaraMessage
+	If $sKey <> $g_sClaraLogLast Then
+		$g_sClaraLogLast = $sKey
+		_ClaraAppendLog($g_sClaraPhase & ": " & $g_sClaraMessage)
+	EndIf
 EndFunc
 
 Func _DlComError()
@@ -2629,6 +2644,10 @@ Func _ClaraScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "")
 	$g_sClaraPhase = "DONE"
 	$g_sClaraMessage = $sMessage
 	$g_sClaraDetail = $sMessage
+	_ClaraAppendLog("RESULT: " & $sMessage)
+	For $i = 0 To UBound($aFiles) - 1
+		_ClaraAppendLog("[" & $aFiles[$i][2] & "] " & $aFiles[$i][0])
+	Next
 	If $sOutFile <> "" Then
 		_ClaraWriteFile($sOutFile, _ClaraBuildResultJson($bDoPatch ? "patch" : "scan", $aFiles, $aRoots, $iNeeded, $iPatched, $iOther, $bOk, $sMessage))
 	Else
@@ -2637,11 +2656,19 @@ Func _ClaraScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "")
 	Return $bOk
 EndFunc
 
+Func _ClaraStartLog($sOutFile, $sKind)
+	$g_sClaraLogFile = $sOutFile & ".log"
+	$g_sClaraLogLast = ""
+	FileDelete($g_sClaraLogFile)
+	_ClaraAppendLog("=== " & $sKind & " ===")
+EndFunc
+
 Func _ClaraCliScan($sOutFile)
 	$g_bClaraHeadless = True
 	$g_sClaraStatusFile = $sOutFile
 	$g_bClaraLastFinishDone = False
 	$g_bClaraLastFinishOk = False
+	_ClaraStartLog($sOutFile, "scan")
 	Local $bOk = _ClaraScanAndPatch("", False, $sOutFile)
 	If $bOk Then Return 0
 	Return 2
@@ -2652,6 +2679,7 @@ Func _ClaraCliPatch($sOutFile)
 	$g_sClaraStatusFile = $sOutFile
 	$g_bClaraLastFinishDone = False
 	$g_bClaraLastFinishOk = False
+	_ClaraStartLog($sOutFile, "patch")
 	Local $bOk = _ClaraScanAndPatch("", True, $sOutFile)
 	If $bOk Then Return 0
 	Return 2
@@ -2662,6 +2690,7 @@ Func _ClaraCliInstall($sSap, $sVersion, $sLang, $sOutFile)
 	$g_sClaraStatusFile = $sOutFile
 	$g_bClaraLastFinishDone = False
 	$g_bClaraLastFinishOk = False
+	_ClaraStartLog($sOutFile, "install")
 	$g_sClaraInstallSap = StringUpper(StringStripWS($sSap, 3))
 	$g_sClaraInstallVersion = StringStripWS($sVersion, 3)
 	$g_sClaraInstallLang = StringStripWS($sLang, 3)

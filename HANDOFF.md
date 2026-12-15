@@ -94,6 +94,12 @@ follow-up) and are not in `beta` / `origin/beta` yet:
   guards exist in `MemoWrite`, `LogWrite`, `ToggleLog`, `ProgressWrite`,
   `_SubProgressWrite`, `_ShowStatusScreen`, the task-dialog helpers and the
   capture-loop cancel UI.
+- **Headless logs and classic tab routing:** each `-clara-*` run writes
+  `<out>.log` with phase/status lines, patch detail lines and the final
+  per-file scan result. The classic window accepts
+  `-tab <main|patch|downloads|install|options|wintrust|hosts|proxy|firewall|ags|log>`
+  so the redesign UI can open the matching tool directly; the test Adlib in
+  `make_clitest.py` respects `-tab` as well.
 - **Portable build/test tooling:** `analysis/build_compile.ps1` derives repo
   root and tool paths from `$PSScriptRoot`; `run_fast_checks.ps1` accepts the
   repo-relative `ROOT = ... __file__` test scripts instead of demanding the old

@@ -51,6 +51,7 @@ AutoItSetOption("GUICloseOnESC", 0)
 Global $g_Version = "4.2.2.4"
 Global $g_bClaraHeadless = False
 Global $g_sClaraStatusFile = ""
+Global $g_sClaraLogFile = ""
 Global $g_sClaraPhase = ""
 Global $g_sClaraDetail = ""
 Global $g_sClaraMessage = ""
@@ -499,6 +500,7 @@ _CheckPatchStatesVersion()
 GUIRegisterMsg($WM_COMMAND, "WM_COMMAND")
 
 MainGui()
+_ApplyStartupTab()
 
 Local $bHostsbakExists = False
 If FileExists(@WindowsDir & "\System32\drivers\etc\hosts.bak") Then
@@ -1683,6 +1685,35 @@ EndFunc
 Func _UiFixStaticHitTesting()
 	Local $aClickable[4] = [$g_idHyperlinkMain, $g_idStoatLink, $g_idRepositoryLink, $g_idUpdateLink]
 	_UiMakeStaticLabelsClickThrough($MyhGUI, $aClickable)
+EndFunc
+
+; Optional classic-window start tab: GenP-Auto.exe -tab hosts
+Func _ApplyStartupTab()
+	If $CmdLine[0] < 2 Then Return
+	If StringLower($CmdLine[1]) <> "-tab" Then Return
+	Local $sTab = StringLower(StringStripWS($CmdLine[2], 3))
+	Local $iIndex = -1
+	Switch $sTab
+		Case "main", "patch"
+			$iIndex = 0
+		Case "downloads", "install"
+			$iIndex = $g_iDownloadsTabIndex
+		Case "options"
+			$iIndex = 2
+		Case "wintrust"
+			$iIndex = 3
+		Case "hosts"
+			$iIndex = 4
+		Case "proxy"
+			$iIndex = 5
+		Case "firewall"
+			$iIndex = 6
+		Case "ags"
+			$iIndex = 7
+		Case "log"
+			$iIndex = $g_iLogTabIndex
+	EndSwitch
+	If $iIndex >= 0 Then _GUICtrlTab_SetCurFocus($hTab, $iIndex)
 EndFunc
 
 Func _UiSetEmbeddedWindowIcon($hWnd)
@@ -3746,7 +3777,10 @@ Func _LogLightroomCloudNotice()
 EndFunc
 
 Func LogWrite($bTS, $sMessage)
-	If $g_bClaraHeadless Then Return
+	If $g_bClaraHeadless Then
+		_ClaraAppendLog($sMessage)
+		Return
+	EndIf
 	GUICtrlSetDataEx($idLog, $sMessage, $bTS)
 EndFunc
 
