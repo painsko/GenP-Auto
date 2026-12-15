@@ -6,6 +6,12 @@ Repository: https://github.com/leg1tfx/GenP-Auto
 Published stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3
 Beta branch `beta` (pushed to `origin/beta`): v4.2.2.4 (not yet published)
 
+Branch state after the 2026-12-15 follow-up session: `main` was fast-forwarded
+to `beta`'s v4.2.2.4 commit `1a00949` and additionally carries the fixes and
+engine bridge from commit `c292a7b`. `beta` and `origin/beta` are still at
+`1a00949`; the redesign lives on `clara-redesign` (worktree
+`F:\Projekte\Apps\AfterEffectsTry-clara`).
+
 Maintainer / credits: Pyno (leg1tfx)
 
 ## Current state at a glance
@@ -53,6 +59,61 @@ v4.2.2.4 adds:
 - removed the legacy self-hash "System Notice" popup and the spoofed
   "Not Official / Use at your own risk" title from startup; the test-EXE build
   now appends/verifies the `GENP_SELFHASH_01` trailer like the release build.
+
+### Fixes on main after v4.2.2.4 (2026-12-15)
+
+These are on `main` in commit `c292a7b` (plus the portable build-script
+follow-up) and are not in `beta` / `origin/beta` yet:
+
+- **Automatic patch scans the full Adobe scope.** `_DlPrepareAutoPatch()` now
+  scans the configured Adobe root, `Program Files\Adobe`, both
+  `Common Files\Adobe` trees (when FindACC is on) and the new install root if
+  it lives elsewhere. It no longer overwrites `$MyDefPath` with the app root,
+  so the Main tab and later manual Search keep the full scope. Root list and
+  dedupe helpers: `_DlAutoPatchScanRoots`, `_DlAddScanRoot`,
+  `_DlPathWithinRoot`.
+- **Manual installer is fully automatic after it closes.** The main loop polls
+  `_DlPollManualSetup()`; when the installer process exits, it detects the
+  installed root, runs `_DlAutoMigrate()` and then `_DlPrepareAutoPatch()`.
+  SAP/version are passed or parsed from the `Install_<SAP>_<version>_<lang>`
+  workspace. The failure-dialog manual path passes them too.
+- **AE 27 migration covers more third-party content beyond FX Console:**
+  `Support Files\Scripts\Startup`, `Support Files\Scripts\Shutdown` and the
+  non-built-in `Support Files\Presets` top-level folders (Video Copilot, Red
+  Giant, third-party installers). FX Console's `Plug-ins\VideoCopilot` and
+  `ScriptUI Panels\FX Console.jsx` rules remain. Fixture tests cover the new
+  trees and built-in skips.
+- **Headless engine CLI for Clara** (implemented in `GenP-adobeApps.au3` /
+  `GenP-v4.2.2.au3`):
+  - `-clara-scan <out.json>`: scans all roots, writes JSON files/counts;
+  - `-clara-patch <out.json>`: scans and patches all unpatched files;
+  - `-clara-install <sap> <version> <lang> <status.json>`: download, complete
+    installer data, silent install, migrate and patch, updating status JSON
+    with `phase` / `message` / `detail` / `done` / `ok`.
+  Exit 0 = success, 2 = action needed; the JSON is authoritative. Headless
+  guards exist in `MemoWrite`, `LogWrite`, `ToggleLog`, `ProgressWrite`,
+  `_SubProgressWrite`, `_ShowStatusScreen`, the task-dialog helpers and the
+  capture-loop cancel UI.
+- **Portable build/test tooling:** `analysis/build_compile.ps1` derives repo
+  root and tool paths from `$PSScriptRoot`; `run_fast_checks.ps1` accepts the
+  repo-relative `ROOT = ... __file__` test scripts instead of demanding the old
+  hardcoded path.
+- **Verification:** `run_fast_checks.ps1` 7 PASS / 3 SKIP (CC fixtures and the
+  ignored manifest snapshot are absent), migration fixture and extra tests 0
+  failures, Au3Check clean. A real headless scan on the host returned 27
+  target files across After Effects 2026/2027, Media Encoder 2027 and Creative
+  Cloud/Common Files: 5 already patched, 22 need patching. A fresh multi-GB
+  install E2E and a real headless patch run were not performed in this
+  session (patching would change the operator's live installs).
+- **Rust engine port:** noted only. The phased idea (scan/hash first, then
+  patch core with golden hashes) is documented in
+  `docs/CLARA_UI_PLAN.md` on the `clara-redesign` branch; no Rust engine code
+  exists.
+- **Clara UI:** `clara/` on `clara-redesign` (Tauri 2 + thin Rust bridge) uses
+  these CLI modes. Home/Install/More, scan/patch/install bridge, manifest
+  fetch, Win11 Fluent styling and screenshots are in that branch; see
+  `clara/README.md` and `docs/CLARA_UI_PLAN.md`. Write operations still need
+  an elevated app/engine; bundling the engine as a sidecar is a phase-2 item.
 
 Local v4.2.2.4 artifacts:
 

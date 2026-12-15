@@ -1,13 +1,15 @@
 param(
-    [string]$SourceDir = 'F:\Projekte\Apps\AfterEffectsTry\work\GenP-v4.2.2-UI',
+    [string]$SourceDir = '',
     [string]$SourceFile = 'GenP-v4.2.2.au3',
     [string]$OutFile = 'GenP-Auto.exe',
     [string]$ExtraArgs = '',
     [switch]$WithMetadata
 )
 $ErrorActionPreference = 'Stop'
-$ai = 'F:\Projekte\Apps\AfterEffectsTry\tools\autoit\install\Aut2Exe\Aut2exe_x64.exe'
-$tmp = 'F:\Projekte\Apps\AfterEffectsTry\work\a2etmp'
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+if (-not $SourceDir) { $SourceDir = Join-Path $RepoRoot 'work\GenP-v4.2.2-UI' }
+$ai = Join-Path $RepoRoot 'tools\autoit\install\Aut2Exe\Aut2exe_x64.exe'
+$tmp = Join-Path $RepoRoot 'work\a2etmp'
 New-Item -ItemType Directory -Force "$tmp\AutoIt v3\Aut2exe", "$tmp\Temp" | Out-Null
 
 $outPath = Join-Path $SourceDir $OutFile

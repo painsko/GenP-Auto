@@ -51,8 +51,9 @@ administrator. No installer is required.
      Illustrator, InDesign, Audition, ...), the version and the language;
    - press **Download && install**. GenP-Auto downloads the app packages and
      completes missing installer data, installs the app silently, migrates
-     plugins and user presets/scripts from older versions, then patches the new
-     app automatically; the completion dialog closes itself and the tool
+     plugins and user presets/scripts from older versions, then patches every
+     unpatched Adobe file it can find automatically (the new app plus shared
+     Adobe components and other installed Adobe apps); the completion dialog closes itself and the tool
      returns to the Downloads tab. If the silent
      installation fails, close all Adobe apps and use **Run installer
      manually** on the Downloads tab; the installer set is already complete.
@@ -60,7 +61,8 @@ administrator. No installer is required.
    EXE for a later manual install. **Refresh list** reloads the app versions
    from Adobe's manifest. **Open folder** opens the download folder.
    **Run installer manually** starts the newest downloaded `Set-up.exe` in its
-   normal window.
+   normal window. When that installer closes, GenP-Auto migrates plugins and
+   presets and patches everything it can find automatically.
 4. **Migrate plugins && presets** runs the migration on its own for already
    installed old/new versions. **Open migration log** shows what was copied,
    backed up or skipped.
@@ -80,12 +82,16 @@ reuses completed packages on the next run.
 
 - Automated download and silent install of Adobe apps via the embedded Adobe
   Previous Version Downloader (OVD), with overall progress and Cancel.
-- Automatic patching of newly installed apps after install and migration.
+- Automatic patching of all installed Adobe files after an install: the new
+  app, shared Adobe components in Common Files/ACC and other installed Adobe
+  apps.
 - Visible manual fallback when Adobe's silent installer fails: the failure
   dialog and the Downloads tab explain how to run `Set-up.exe` yourself.
 - Plugin and preset migration for After Effects, Photoshop, Premiere Pro,
   Media Encoder, Audition, Illustrator and InDesign; Lightroom Classic uses
-  shared user folders and needs no per-version migration.
+  shared user folders and needs no per-version migration. After Effects 27
+  migration also covers third-party `Support Files\Presets` folders and
+  third-party `Scripts\Startup` / `Scripts\Shutdown` scripts.
 - Support for Creative Cloud Desktop 6.11.0, the real 6.11.1.1.9 package
   (ContainerBL/HDPIM 6.11.1.6 profiles) and the legacy 4.9.0.515 fallback,
   plus the 2027 app profiles from the v4.2.2 update set.

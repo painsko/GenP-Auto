@@ -56,7 +56,8 @@ Extract all files into one writable folder (for example
 4. GenP-Auto downloads the app packages and completes any missing Adobe
    installer data, installs the app silently into `C:\Program Files\Adobe`,
    copies plugins and user presets/scripts from older versions, then patches
-   the newly installed app automatically.
+   every unpatched Adobe file it can find automatically (the new app plus
+   shared Adobe components and other installed Adobe apps).
 5. No extra step is needed. After a successful install GenP-Auto closes the
    task dialog itself, starts the queued patch, and returns to the Downloads
    tab with the patch result. The full log remains on the **Log** tab.
@@ -68,8 +69,9 @@ Use these buttons when needed:
 - **Refresh list** - reload the app versions from Adobe's live manifest.
 - **Open folder** - open the `Adobe Downloads` folder.
 - **Run installer manually** - start `Set-up.exe` from the newest downloaded
-  installer set in its normal window. Close all Adobe apps first; after
-  installation, use **Search** and **Patch** on the **Main** tab.
+  installer set in its normal window. Close all Adobe apps first. When the
+  installer window closes, GenP-Auto automatically migrates plugins/presets
+  and patches everything it can find.
 - **Console** - open the advanced downloader console.
 - **Migrate plugins && presets** - copy plugins/presets from older installed
   versions without downloading or patching.
@@ -113,7 +115,10 @@ Use these buttons when needed:
   **Check updates** link still works for a manual check.
 - Migration rules cover After Effects, Photoshop, Premiere Pro, Media Encoder,
   Audition, Illustrator and InDesign. Lightroom Classic uses shared user
-  folders and needs no per-version migration.
+  folders and needs no per-version migration. For After Effects 27 the
+  migration also carries over third-party folders under `Support Files\Presets`
+  and third-party scripts from `Scripts\Startup` and `Scripts\Shutdown` (for
+  example the Video Copilot / FX Console panel and presets).
 - The full automated download -> install -> automatic patch chain was verified
   with After Effects 27.0.1 in a clean Windows Sandbox on 2026-12-15, and on a
   normal Windows desktop on the same day (download, silent install, migration,
