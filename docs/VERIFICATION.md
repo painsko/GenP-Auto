@@ -913,7 +913,7 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 ## Reproduce the checks (minimal)
 
 ```powershell
-cd F:\Projekte\Apps\AfterEffectsTry-main
+cd F:\Projekte\Apps\AfterEffectsTry
 python analysis\verify_source_config.py
 python analysis\verify_matrix.py
 python analysis\verify_cc6111.py

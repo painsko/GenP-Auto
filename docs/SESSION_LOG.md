@@ -618,3 +618,23 @@ that context.
 - No fresh multi-GB E2E with this build; the v4.2.2.5 deltas are covered by
   the checks above, and the v4.2.2.3 automatic-chain E2E remains the last full
   run. Evidence: `docs/evidence/release-v4.2.2.5-2026-12-15.txt`.
+
+## 17. Post-release workspace cleanup (2026-12-15)
+
+- Removed the linked worktrees `AfterEffectsTry-main` and
+  `AfterEffectsTry-clara`; the primary workspace
+  (`F:\Projekte\Apps\AfterEffectsTry`) was switched to `main` and is now the
+  only worktree. Deleted the merged local branches `beta` and
+  `clara-redesign`; `origin/beta` remains at `1a00949` as a stale remote
+  branch.
+- Copied the v4.2.2.5 release EXE and ZIP into the primary workspace before
+  removing the extra worktrees (hashes unchanged). Removed superseded local
+  release ZIPs (v4.2.2.3, v4.2.2.4) and recreated build/test scratch
+  (`work/a2etmp*`, `work/GenP-clitest`, `work/clitest-env`,
+  `work/mig-fixture*`, `work/ci-automation/logs|tmp`, source EXE build
+  output). Research data (`work/cc6111-live`, `work/profile-research`,
+  `work/e2e-*`), ignored fixtures under `analysis/` and `tools/` were kept.
+- Updated `HANDOFF.md`, `docs/WORKSPACE_MAP.md`, `docs/VERIFICATION.md` and
+  `clara/README.md` for the single-worktree layout, and removed the stale
+  `AfterEffectsTry-main` development fallback paths from
+  `clara/src-tauri/src/main.rs`.

@@ -26,10 +26,11 @@ untracked.
 A local git repository now exists (`.git`, branch `main`). The baseline commit
 `bce97ae` contains the pre-follow-up state; later commits add the 6.11.1
 fallback, automated downloads/installs, migration, the v4.2.2.4 candidate and
-the merged Tauri 2 redesign. The three worktrees are this `main` checkout,
-`..\AfterEffectsTry` (`beta`) and `..\AfterEffectsTry-clara`
-(`clara-redesign`); both other branches are merged into `main` as of
-v4.2.2.5. Reproducible downloads, extracted packages, compiler tools and test
+the merged Tauri 2 redesign. The repository now has a single worktree:
+`F:\Projekte\Apps\AfterEffectsTry` on `main`. `beta` and `clara-redesign` were
+merged into `main` for v4.2.2.5 and their local branches/worktrees were removed
+after the release (`origin/beta` still exists as a stale remote branch).
+Reproducible downloads, extracted packages, compiler tools and test
 builds are git-ignored. The final release binaries
 (`GenP-Auto/GenP-Auto.exe`, root `GenP-Auto-v4.2.2.5.zip`) and build outputs
 are untracked/git-ignored; the release binaries are published as GitHub

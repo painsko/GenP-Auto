@@ -1,7 +1,7 @@
 # Handoff - GenP-Auto (AfterEffectsTry)
 
 Date: 2026-12-15
-Workspace: `F:\Projekte\Apps\AfterEffectsTry-main` (`main` worktree)
+Workspace: `F:\Projekte\Apps\AfterEffectsTry` (only worktree, on `main`)
 Repository: https://github.com/leg1tfx/GenP-Auto
 Published stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.5
 Maintainer / credits: Pyno (leg1tfx)
@@ -10,17 +10,17 @@ Maintainer / credits: Pyno (leg1tfx)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | `b78c044`, tag `v4.2.2.5` | pushed to `origin/main` | v4.2.2.5: all branches merged; engine + Tauri 2 redesign in `clara/` |
-| `beta` | `e154ae3` | local; `origin/beta` is at `1a00949` | v4.2.2.4 base + docs cleanup; merged into `main` via `4f5ad19` |
-| `clara-redesign` | `003e6c7` | local only | v4.2.2.4 + engine bridge + Tauri 2 redesign; merged into `main` via `75d0006` |
+| `main` (this worktree) | `0b06500` (release commit `b78c044`, tag `v4.2.2.5`) | `origin/main` | v4.2.2.5: all branches merged; engine + Tauri 2 redesign in `clara/` |
 
 - `main` now contains the full history/content of both other branches; the
   duplicated engine cherry-picks (`main` vs `clara-redesign`) had identical
   file content, and `beta`'s docs cleanup matched `main`'s `a08f068`. Both
   merges were clean.
-- The other two worktrees still exist at `..\AfterEffectsTry` (`beta`) and
-  `..\AfterEffectsTry-clara` (`clara-redesign`). Do not confuse them with the
-  `main` worktree.
+- Cleanup after the release: the `AfterEffectsTry-main` and
+  `AfterEffectsTry-clara` worktrees were removed, the primary workspace was
+  switched to `main`, and the local `beta` and `clara-redesign` branches were
+  deleted (both were merged into `main`). `origin/beta` still exists at
+  `1a00949` (stale, not pushed); only `main` is local.
 - `v4.2.2.5` is tagged and published as the latest stable release (release ID
   `483505487`, not a pre-release). Evidence:
   `docs/evidence/release-v4.2.2.5-2026-12-15.txt`.
@@ -207,19 +207,20 @@ Full lists: `docs/BUILD.md` (build/environment traps), `docs/DOWNLOADER.md`
   classic window opened from the redesign uses `-nosplash`.
 - `GUICtrlCreateLabel` adds `SS_NOTIFY` and creates a hit-test trap; keep
   `_UiFixStaticHitTesting()` and leave `SS_NOTIFY` only on the header links.
-- The three worktrees share one repository. Make changes in the worktree of
-  the branch you are releasing (`..\AfterEffectsTry-main` for `main`), not in
-  the beta or clara checkout. Ignored fixtures (`analysis/cc6110`,
-  `analysis/cc6111`, `analysis/reference/genp-4.2.2-release`,
-  `analysis/_downloads/manifest_v6.xml`) currently exist only in the beta
-  worktree; they are linked/copied into `main` locally for strict checks and
-  are not tracked.
+- The repository has a single worktree
+  (`F:\Projekte\Apps\AfterEffectsTry`, branch `main`). The ignored fixtures
+  (`analysis/cc6110`, `analysis/cc6111`, `analysis/reference/genp-4.2.2-release`,
+  `analysis/_downloads/manifest_v6.xml`) live in this workspace for strict
+  checks and are not tracked. Build/test scratch (`work/a2etmp*`,
+  `work/GenP-clitest`, `work/clitest-env`, `work/mig-fixture*`, `work/ci-automation/logs`,
+  `work/ci-automation/tmp`, source EXE build output, old release ZIPs) was
+  removed after the release; the scripts recreate it.
 - Release binaries, ZIPs and multi-GB installer sets are untracked; do not
   commit build outputs.
 
 ## Build and verify commands
 
-From the `main` worktree root (`F:\Projekte\Apps\AfterEffectsTry-main`):
+From the workspace root (`F:\Projekte\Apps\AfterEffectsTry`, branch `main`):
 
 ```powershell
 # full fast verification (CI-equivalent; redirects child temp into the workspace)
@@ -240,13 +241,13 @@ python analysis\verify_matrix.py
 
 # rebuild the final release EXE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_compile.ps1 `
-  -SourceDir F:\Projekte\Apps\AfterEffectsTry-main\work\GenP-v4.2.2-UI `
+  -SourceDir F:\Projekte\Apps\AfterEffectsTry\work\GenP-v4.2.2-UI `
   -SourceFile GenP-v4.2.2.au3 -OutFile GenP-Auto.exe -WithMetadata
 
 # no-admin, full-resource CLI/UI test build
 python analysis\make_clitest.py
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_compile.ps1 `
-  -SourceDir F:\Projekte\Apps\AfterEffectsTry-main\work\GenP-clitest `
+  -SourceDir F:\Projekte\Apps\AfterEffectsTry\work\GenP-clitest `
   -SourceFile GenP-clitest.au3 -OutFile GenP-clitest.exe
 
 # helper/migration tests

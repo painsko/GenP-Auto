@@ -48,12 +48,6 @@ fn find_engine(app: &tauri::AppHandle) -> Option<PathBuf> {
     }
     // Development fallbacks. Release builds use the bundled engine path above.
     candidates.push(PathBuf::from(
-        r"F:\Projekte\Apps\AfterEffectsTry-main\work\GenP-clitest\GenP-clitest.exe",
-    ));
-    candidates.push(PathBuf::from(
-        r"F:\Projekte\Apps\AfterEffectsTry-main\GenP-Auto\GenP-Auto.exe",
-    ));
-    candidates.push(PathBuf::from(
         r"F:\Projekte\Apps\AfterEffectsTry\work\GenP-clitest\GenP-clitest.exe",
     ));
     candidates.into_iter().find(|candidate| candidate.is_file())

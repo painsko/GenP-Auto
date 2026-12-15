@@ -23,13 +23,14 @@ The Rust host finds the engine in this order:
 1. `GENP_ENGINE` environment variable (absolute path to the engine EXE),
 2. `GenP-Auto.exe` next to the UI executable or in `engine\`,
 3. `clara\src-tauri\engine\GenP-Auto.exe`,
-4. development fallbacks in the sibling `AfterEffectsTry-main` worktree.
+4. development fallbacks in this workspace (`GenP-Auto\GenP-Auto.exe` and the
+   `work\GenP-clitest` test build).
 
 For a stable run, copy `GenP-Auto.exe` and `config.ini` from the main checkout
 into `clara\src-tauri\engine\` (the folder is git-ignored) or set:
 
 ```powershell
-$env:GENP_ENGINE = 'F:\Projekte\Apps\AfterEffectsTry-main\GenP-Auto\GenP-Auto.exe'
+$env:GENP_ENGINE = 'F:\Projekte\Apps\AfterEffectsTry\GenP-Auto\GenP-Auto.exe'
 cargo run
 ```
 
