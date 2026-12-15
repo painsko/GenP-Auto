@@ -43,8 +43,8 @@ Version
 Release artifacts
 -----------------
 - GenP-Auto-Setup-v4.2.2.7.exe (single release download)
-  size: 75,536,826 bytes
-  SHA-256: BB9B56D60D57B1E8A05FA890AB5CE2D281448993EB8B5730E7BE722C56F18C87
+  size: 75,536,829 bytes
+  SHA-256: CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3
   FileVersion/ProductVersion: 4.2.2.7
   unsigned
   per-user installer: PrivilegesRequired=lowest, DefaultDirName=
@@ -100,19 +100,26 @@ Verification
     GenP-Auto entfernen.lnk, GenP-Auto.lnk, README.lnk
   uninstall exit 0; app folder and Start Menu group removed
   (test install was removed afterwards)
-- Final installer (SHA-256 BB9B56D6...18C87) re-tested non-elevated from
+- Final installer (SHA-256 CF637D9F...9C1D3) re-tested non-elevated from
   Downloads after the README update: install exit 0; GenP-Auto.exe,
   GenP-Auto-engine.exe, config.ini, docs\README.md (9,422 bytes),
   docs\AGB.txt, docs\CREDITS.txt, unins000.exe installed; user Start Menu
   group with AGB, Credits und Danksagungen, GenP-Auto entfernen, GenP-Auto,
   README; uninstall exit 0 and app folder + Start Menu group removed.
+- Finish-page **Launch GenP-Auto** entry changed from the postinstall
+  CreateProcess default to `shellexec` + `Verb: "runas"` +
+  `runascurrentuser`, because the app has a requireAdministrator manifest and
+  the old entry failed with "requires elevated rights"/error 740. Recompiled
+  and the silent install/uninstall test passed again; the finish-page
+  checkbox itself was not clicked in the automated test.
 
 Not verified
 ------------
 - No fresh multi-GB download/install/patch E2E with the v4.2.2.7 build; the
   v4.2.2.3 automatic-patch E2E remains the last full run.
 - Installer wizard pages were compiled and silent install/uninstall was tested;
-  the AGB and Credits pages were not clicked through interactively.
+  the AGB and Credits pages and the finish-page Launch checkbox were not
+  clicked through interactively (launch entry now uses ShellExecute `runas`).
 - Patch, install, options, pop-up-fix and classic-window buttons were not
   clicked on the final elevated build against live Adobe files.
 - Elevated UI smoke test from v4.2.2.6 (launch, engine discovery, headless

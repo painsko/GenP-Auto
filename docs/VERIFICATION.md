@@ -1020,6 +1020,11 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   and linked from the Start Menu.
 - Before an upgrade overwrites `config.ini`, the installer copies the existing
   file to `config.ini.bak` in the installation folder.
+- The finish-page **Launch GenP-Auto** entry uses `ShellExecuteEx` with verb
+  `runas` (`shellexec`, `runascurrentuser`). Earlier it used the postinstall
+  default (CreateProcess as the non-elevated user), which failed with
+  "requires elevated rights" / error 740 because `GenP-Auto.exe` has a
+  `requireAdministrator` manifest.
 - Tooling: `installer/GenP-Auto.iss`, `analysis/build_installer.ps1`;
   `analysis/build_release.ps1` now builds engine + UI + installer
   (`-PortableZip` is an optional flag for the old ZIP).
@@ -1066,8 +1071,8 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 
 ### Build and packaging
 
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,826 bytes, SHA-256
-  `BB9B56D60D57B1E8A05FA890AB5CE2D281448993EB8B5730E7BE722C56F18C87`;
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,829 bytes, SHA-256
+  `CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3`;
   FileVersion/ProductVersion 4.2.2.7. Unsigned.
 - `GenP-Auto/GenP-Auto.exe` (new UI): 9,337,856 bytes, SHA-256
   `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`.
@@ -1087,7 +1092,10 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 - No fresh multi-GB download/install/patch E2E with v4.2.2.7; the v4.2.2.3
   automatic-chain E2E remains the last full run.
 - Installer wizard pages were compiled and silent install/uninstall was tested;
-  the AGB and Credits pages were not clicked through interactively.
+  the AGB and Credits pages were not clicked through interactively. The
+  finish-page **Launch GenP-Auto** checkbox was not clicked in the automated
+  test (the entry now uses ShellExecute `runas`; the app itself was verified
+  to launch through UAC in the v4.2.2.6 smoke test).
 - Patch, install, options, pop-up-fix and classic-window buttons were not
   clicked on the final elevated build against live Adobe files.
 - Creative Cloud 6.11.1.1.9 live install/launch remains blocked at Adobe's

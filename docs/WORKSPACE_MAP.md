@@ -3,7 +3,7 @@
 Last checked: 2026-12-15.
 
 Approximate sizes are volatile. At this snapshot the prepared (unpublished)
-installer `GenP-Auto-Setup-v4.2.2.7.exe` is 75,536,826 bytes; research/test downloads
+installer `GenP-Auto-Setup-v4.2.2.7.exe` is 75,536,829 bytes; research/test downloads
 under `analysis/` and `work/` are untracked.
 
 ## Root

@@ -62,7 +62,10 @@ Maintainer / credits: Pyno (leg1tfx)
   `docs\README.md`, `docs\AGB.txt`, `docs\CREDITS.txt`; Start Menu shortcuts
   for app/README/AGB/Credits/Uninstall; optional desktop shortcut; uninstaller;
   post-install launch. Existing `config.ini` is backed up to
-  `config.ini.bak` before an upgrade. README is not next to the EXEs.
+  `config.ini.bak` before an upgrade. README is not next to the EXEs. The
+  finish-page launch entry uses `shellexec` + `Verb: "runas"` +
+  `runascurrentuser` so it triggers UAC instead of failing with error 740
+  ("requires elevated rights").
 - **Installer launch trap:** in this environment unsigned executables located
   in the DSH workspace (`F:\Projekte\Apps\AfterEffectsTry`) are denied writes
   outside the workspace, so the unsigned setup cannot create `%TEMP%\is-*.tmp`
@@ -162,8 +165,8 @@ owning patching, downloads, installers, migration and state. See
 Local v4.2.2.7 artifacts (prepared, **not published**; untracked binaries in
 this worktree):
 
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,826 bytes, SHA-256
-  `BB9B56D60D57B1E8A05FA890AB5CE2D281448993EB8B5730E7BE722C56F18C87`
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,829 bytes, SHA-256
+  `CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3`
   (FileVersion/ProductVersion 4.2.2.7; installer asset; release withdrawn).
 - `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,337,856 bytes,
   SHA-256

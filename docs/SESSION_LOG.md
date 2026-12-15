@@ -699,8 +699,8 @@ that context.
   PASS; `node --check clara/ui/app.js` exit 0; `cargo build --release`
   succeeds; installer compiled; silent install/uninstall test passed
   (files, docs, Start Menu shortcuts, config backup, uninstall removes group).
-- Artifacts: installer `GenP-Auto-Setup-v4.2.2.7.exe` 75,536,826 bytes SHA-256
-  `BB9B56D6...18C87`; UI 9,337,856 bytes SHA-256 `5980CB7C...8C1267`;
+- Artifacts: installer `GenP-Auto-Setup-v4.2.2.7.exe` 75,536,829 bytes SHA-256
+  `CF637D9F...9C1D3`; UI 9,337,856 bytes SHA-256 `5980CB7C...8C1267`;
   engine 72,206,928 bytes SHA-256 `344EEAF1...926DB`.
 - Pushed `main` (`43cfca5..8563f5f`) and tag `v4.2.2.7`; published GitHub
   release `https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.7`
@@ -726,6 +726,13 @@ that context.
   installer, the app still elevates). Non-elevated silent test from
   Downloads: install exit 0 (10.4 s), files and `docs` installed, per-user
   Start Menu shortcuts, uninstall exit 0 and removed app + shortcuts; test
-  install cleaned up. New installer: 75,536,826 bytes, SHA-256
-  `BB9B56D60D57B1E8A05FA890AB5CE2D281448993EB8B5730E7BE722C56F18C87`.
+  install cleaned up. New installer: 75,536,829 bytes, SHA-256
+  `CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3`.
   Still withheld; publish only after explicit operator approval.
+- **Finish-page launch fix:** operator reported that clicking **Launch GenP-Auto**
+  on the installer finish page required elevated rights. The app has a
+  `requireAdministrator` manifest and the postinstall [Run] default used
+  CreateProcess as the non-elevated user (error 740). The [Run] entry now
+  uses `shellexec`, `Verb: "runas"` and `runascurrentuser`; installer rebuilt
+  (75,536,829 bytes, SHA-256
+  `CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3`).

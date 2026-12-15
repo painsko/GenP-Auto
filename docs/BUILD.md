@@ -385,8 +385,8 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 Prepared release (v4.2.2.7, **NOT published**; Windows installer; withdrawn
 2026-12-15, per-user fix prepared and awaiting operator approval):
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,826 bytes, SHA-256
-  `BB9B56D60D57B1E8A05FA890AB5CE2D281448993EB8B5730E7BE722C56F18C87`;
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,829 bytes, SHA-256
+  `CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3`;
   FileVersion/ProductVersion 4.2.2.7. Installs the UI, engine, config and
   documentation per-user into `%LOCALAPPDATA%\Programs\GenP-Auto`; shows AGB
   and Credits pages; no administrator rights are needed for the installer

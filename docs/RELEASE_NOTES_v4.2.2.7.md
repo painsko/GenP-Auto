@@ -29,7 +29,9 @@ and the documentation into one setup executable.
   **Credits**.
 - Creates a Start Menu group (GenP-Auto, README, AGB, Credits, Uninstall), an
   optional desktop shortcut, a registered uninstaller and can start GenP-Auto
-  after installation.
+  after installation. The finish-page **Launch GenP-Auto** entry uses
+  `ShellExecute` with the `runas` verb, so Windows shows the normal UAC
+  prompt instead of an "requires elevation" error.
 - Before an upgrade overwrites `config.ini`, the existing file is copied to
   `config.ini.bak` in the installation folder.
 - The installer and the EXEs are unsigned (SmartScreen warning is expected).
@@ -73,6 +75,9 @@ section 17 and `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
 - `node --check clara/ui/app.js` exit 0; `cargo build --release` succeeds.
 - Installer compiled successfully with Inno Setup 7.1.1; FileVersion/Product
   Version 4.2.2.7.
+- Finish-page launch entry uses `shellexec` + `Verb: "runas"` +
+  `runascurrentuser` (compiled; the checkbox itself requires a UAC prompt and
+  was not clicked in the automated test).
 - Silent installer test (non-elevated, German UI, installer copied to the
   Downloads folder, default per-user path): install exit 0; files installed
   to `%LOCALAPPDATA%\Programs\GenP-Auto` with `docs\README.md`, `docs\AGB.txt`
@@ -106,8 +111,8 @@ section 17 and `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
 
 ## Checksums
 
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,826 bytes, SHA-256
-  `BB9B56D60D57B1E8A05FA890AB5CE2D281448993EB8B5730E7BE722C56F18C87`
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,829 bytes, SHA-256
+  `CF637D9FA83B92FFD9271EB3D21D5D8FFED8CE7B25BDB130D8A703D62B99C1D3`
 - `GenP-Auto.exe` (new UI, inside installer): 9,337,856 bytes, SHA-256
   `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`
 - `GenP-Auto-engine.exe` (engine/classic window, inside installer):
