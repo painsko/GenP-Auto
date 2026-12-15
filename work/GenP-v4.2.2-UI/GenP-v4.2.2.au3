@@ -369,6 +369,11 @@ If $CmdLine[0] = 1 And $CmdLine[1] = "-updatehosts" Then
 	Exit
 EndIf
 
+Global $g_bNoSplash = False
+For $iNosplash = 1 To $CmdLine[0]
+	If StringLower(StringStripWS($CmdLine[$iNosplash], 3)) = "-nosplash" Then $g_bNoSplash = True
+Next
+
 _InitializeFontLayoutEngine()
 
 Func _ConfigSectionCount($sSection)
@@ -3348,7 +3353,7 @@ Func _InitializeFontLayoutEngine()
 EndFunc
 
 Func _PrecacheDisplayAssets()
-	If _CliHelperMode() Then Return
+	If _CliHelperMode() Or $g_bNoSplash Then Return
 	Local $iW = 560, $iH = 320
 	Local $hSplash = GUICreate("GenP-Auto", $iW, $iH, -1, -1, BitOR($WS_POPUP, $WS_BORDER), $WS_EX_TOPMOST)
 	GUISetBkColor($g_cUiHeader, $hSplash)
