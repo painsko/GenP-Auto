@@ -13,8 +13,8 @@ then patch the new app**. Classic manual patching still works the same way.
 Get the latest release from the
 [Releases page](https://github.com/leg1tfx/GenP-Auto/releases).
 
-The current pre-release is the
-[v4.2.2.3 beta](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3),
+The current stable release is the
+[v4.2.2.3](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3),
 which completes the automatic install chain for real Adobe app packages and
 patches the new app without any extra click or tab switch. After the app
 packages are downloaded, GenP-Auto fetches the missing `Application.json`

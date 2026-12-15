@@ -11,10 +11,10 @@ Entry point and handoff: [../HANDOFF.md](../HANDOFF.md).
 | [DOWNLOADER.md](DOWNLOADER.md) | The embedded Adobe app downloader, the new human-friendly automated download/install flow, migration rules and open limits. |
 | [VERIFICATION.md](VERIFICATION.md) | Commands, outputs, test evidence and known unverified areas. |
 | [SESSION_LOG.md](SESSION_LOG.md) | Chronological record of the work, discoveries and dead ends. |
-| [RELEASE_NOTES_v4.2.2.3.md](RELEASE_NOTES_v4.2.2.3.md) | Current v4.2.2.3 beta release notes. |
+| [RELEASE_NOTES_v4.2.2.3.md](RELEASE_NOTES_v4.2.2.3.md) | Current v4.2.2.3 release notes. |
 | [evidence/](evidence/) | Generated check outputs (pattern matrix, source/config check, binary hashes, self-hash check, OVD help). |
 
-Current state (2026-12-15 follow-up session): **GenP-Auto v4.2.2.3 beta** is
+Current state (2026-12-15 follow-up session): **GenP-Auto v4.2.2.3** is
 published (`GenP-Auto/GenP-Auto.exe`, `GenP-Auto-v4.2.2.3.zip`; the
 repository is `https://github.com/leg1tfx/GenP-Auto`). It keeps the v4.2.2.2
 install-chain repair and adds two UX changes: after a successful install the

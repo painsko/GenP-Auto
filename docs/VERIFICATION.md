@@ -553,7 +553,7 @@ Release:
   live Creative Cloud 6.11.1 shell, the manual fallback button in a real
   elevated run, and the installer-set IPFS path.
 
-## 13. v4.2.2.3 beta (2026-12-15): automatic patch without a manual step
+## 13. v4.2.2.3 (2026-12-15): automatic patch without a manual step
 
 ### Real desktop run (v4.2.2.2) that closes the AE startup question
 
@@ -628,11 +628,11 @@ in v4.2.2.2.
   `DE7EBFC1A4F00521CF30E12A93E118B4D75D114DE0A8FE6BF5B49B8246BB524C`;
   PE machine 0x8664, `requireAdministrator`, `GENP_SELFHASH_01` trailer valid;
   FileVersion/ProductVersion `4.2.2.3`.
-- `GenP-Auto-v4.2.2.3.zip`: 71,693,146 bytes, SHA-256
-  `C82E7329A834767C217C9D877E026FFA62B1A3783ED9B85CD7C11569EB94B1D1`;
+- `GenP-Auto-v4.2.2.3.zip`: 71,693,132 bytes, SHA-256
+  `8E49B67836DF9C18B57AAEB7AC7922CDDF13E2033D938A2A4C349044099BC6C4`;
   4 entries, `testzip() = None`. The packaged config has the base default
   `HideUpdateNotice=0`.
-- Published as the `v4.2.2.3` GitHub pre-release with the release ZIP and EXE
+- Published as the `v4.2.2.3` GitHub stable release with the release ZIP and EXE
   assets (release ID `482975648`, verified digests matching the local files;
   evidence `docs/evidence/release-v4.2.2.3-2026-12-15.txt`).
 - Not verified from the v4.2.2.3 build: a fresh multi-GB download/install E2E

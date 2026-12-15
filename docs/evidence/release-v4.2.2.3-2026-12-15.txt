@@ -1,20 +1,20 @@
-GenP-Auto v4.2.2.3 beta release evidence (2026-12-15)
+GenP-Auto v4.2.2.3 stable release evidence (2026-12-15)
 ======================================================
 
 Release
 -------
-GitHub pre-release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3
+GitHub stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3
 Release ID: 482975648
-draft=False, prerelease=True
+draft=False, prerelease=False (promoted from beta; version unchanged)
 Tag/commit target: main at 86c69a4 ("Release v4.2.2.3 beta: fully automatic patch and Downloads as second tab")
 
 Assets (local files and GitHub digests)
 ---------------------------------------
 GenP-Auto-v4.2.2.3.zip
-  size   71,693,146 bytes
-  SHA-256 c82e7329a834767c217c9d877e026ffa62b1a3783ed9b85cd7c11569eb94b1d1
+  size   71,693,132 bytes
+  SHA-256 8e49b67836df9c18b57aaeb7ac7922cddf13e2033d938a2a4c349044099bc6c4
   4 entries (GenP-Auto.exe, config.ini, Skull.ico, README.md), testzip() = None
-  GitHub digest: sha256:c82e7329a834767c217c9d877e026ffa62b1a3783ed9b85cd7c11569eb94b1d1
+  GitHub digest: sha256:8e49b67836df9c18b57aaeb7ac7922cddf13e2033d938a2a4c349044099bc6c4
 
 GenP-Auto.exe
   size   72,180,816 bytes

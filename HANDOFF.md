@@ -3,17 +3,17 @@
 Date: 2026-12-15
 Workspace: `F:\Projekte\Apps\AfterEffectsTry`
 Repository: https://github.com/leg1tfx/GenP-Auto
-Stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2
-Current beta: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3
+Stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3
+Previous stable: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2
 Previous beta: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.2
-Previous beta (still hosts `installer-set.zip`):
+Older beta (still hosts `installer-set.zip`):
 https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.1
 
 Maintainer / credits: Pyno (leg1tfx)
 
 ## Current state at a glance
 
-The current release is **v4.2.2.3 (beta)**. It keeps the v4.2.2.2
+The current stable release is **v4.2.2.3**. It keeps the v4.2.2.2
 download/install-chain repair and adds a fully automatic patch after install
 (no Close click, no manual tab switch; returns to Downloads) and moves the
 Downloads tab to second position:
@@ -21,13 +21,13 @@ Downloads tab to second position:
 - `GenP-Auto/GenP-Auto.exe`: 72,180,816 bytes, SHA-256
   `DE7EBFC1A4F00521CF30E12A93E118B4D75D114DE0A8FE6BF5B49B8246BB524C`
   (file/product version 4.2.2.3, x64, admin manifest, valid self-hash).
-- `GenP-Auto-v4.2.2.3.zip`: 71,693,146 bytes, SHA-256
-  `C82E7329A834767C217C9D877E026FFA62B1A3783ED9B85CD7C11569EB94B1D1`,
+- `GenP-Auto-v4.2.2.3.zip`: 71,693,132 bytes, SHA-256
+  `8E49B67836DF9C18B57AAEB7AC7922CDDF13E2033D938A2A4C349044099BC6C4`,
   4 entries (`GenP-Auto.exe`, `config.ini`, `Skull.ico`, `README.md`),
   `testzip() = None`. The packaged config uses the base default
   `HideUpdateNotice=0`.
-- Both assets are on the v4.2.2.3 GitHub pre-release. The stable v4.2.2
-  release and the previous betas remain published.
+- Both assets are on the v4.2.2.3 GitHub release (stable). The previous v4.2.2
+  stable release and the previous betas remain published.
 - Release ID `482975648`; evidence:
   `docs/evidence/release-v4.2.2.3-2026-12-15.txt`.
 - The installer framework (`installer-set.zip`) is still the asset on the
@@ -38,7 +38,7 @@ Downloads tab to second position:
   (186,799,723 bytes). The app has two fallback URLs, but the IPFS fallback was
   not exercised in the final test.
 
-### Done in v4.2.2.3 (local follow-up)
+### Done in v4.2.2.3 (stable)
 
 - **Patch starts directly after install.** `_DlTaskFinish()` gained an optional
   auto-close (~900 ms) used when the install finished with a queued patch; the
@@ -153,13 +153,12 @@ Downloads tab to second position:
    the media.githubusercontent/IPFS fallbacks were not tested in the final run.
 6. **Code signing.** The release is unsigned; SmartScreen behavior is not
    assessed.
-7. **Promote to stable.** v4.2.2.3 is published as a beta; promoting it to
-   stable remains an operator step. A fresh multi-GB E2E from the 4.2.2.3
-   build itself was not run.
+7. **Fresh E2E from the stable build.** A fresh multi-GB download/install E2E
+   from the 4.2.2.3 build itself was not run.
 
 ## Versioning
 
-- Current version: `4.2.2.3` (beta on the 4.2.2 line). Stable remains `4.2.2`.
+- Current version: `4.2.2.3` (stable). Previous stable: `4.2.2`.
 - A future release must update `g_Version` in the source, config `ConfigVer`
   in both the source and release folder, the release README, the new release
   notes, `HANDOFF.md`, docs and checksums.

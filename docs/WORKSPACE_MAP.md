@@ -3,7 +3,7 @@
 Last checked: 2026-12-15.
 
 Approximate sizes are volatile. At this snapshot the final release ZIP is
-71,693,146 bytes; research/test downloads under `analysis/` and `work/` are
+71,693,132 bytes; research/test downloads under `analysis/` and `work/` are
 untracked.
 
 ## Root

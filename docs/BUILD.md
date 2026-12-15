@@ -329,7 +329,7 @@ repeated extraction.
 
 ## Release build status
 
-Current release: `GenP-Auto/GenP-Auto.exe` (v4.2.2.3 beta)
+Current release: `GenP-Auto/GenP-Auto.exe` (v4.2.2.3)
 - size 72,180,816 bytes
 - SHA-256 `DE7EBFC1A4F00521CF30E12A93E118B4D75D114DE0A8FE6BF5B49B8246BB524C`
 - PE machine 0x8664 (x64)
@@ -337,8 +337,8 @@ Current release: `GenP-Auto/GenP-Auto.exe` (v4.2.2.3 beta)
 - `GENP_SELFHASH_01` trailer valid
 - file version 4.2.2.3, product version 4.2.2.3
 - `Au3Check` exit 0; source/config checks pass.
-- release ZIP `GenP-Auto-v4.2.2.3.zip`: 71,693,146 bytes, SHA-256
-  `C82E7329A834767C217C9D877E026FFA62B1A3783ED9B85CD7C11569EB94B1D1`,
+- release ZIP `GenP-Auto-v4.2.2.3.zip`: 71,693,132 bytes, SHA-256
+  `8E49B67836DF9C18B57AAEB7AC7922CDDF13E2033D938A2A4C349044099BC6C4`,
   4 entries, `testzip() = None`.
 - v4.2.2.3 changes were verified with `Au3Check`, `verify_source_config.py`,
   `verify_cc6111.py`, `verify_matrix.py`, the manifest/migration tests and

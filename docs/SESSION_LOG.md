@@ -442,8 +442,9 @@ that context.
 - Artifacts:
   - `GenP-Auto/GenP-Auto.exe`: 72,180,816 bytes, SHA-256
     `DE7EBFC1A4F00521CF30E12A93E118B4D75D114DE0A8FE6BF5B49B8246BB524C`;
-  - `GenP-Auto-v4.2.2.3.zip`: 71,693,146 bytes, SHA-256
-    `C82E7329A834767C217C9D877E026FFA62B1A3783ED9B85CD7C11569EB94B1D1`;
+  - `GenP-Auto-v4.2.2.3.zip`: 71,693,132 bytes, SHA-256
+    `8E49B67836DF9C18B57AAEB7AC7922CDDF13E2033D938A2A4C349044099BC6C4`;
   - no fresh multi-GB E2E was run from the 4.2.2.3 build itself.
-  - published as GitHub pre-release `v4.2.2.3` (release ID 482975648) with the
-    ZIP and EXE assets; GitHub digests match the local files.
+  - published as GitHub stable release `v4.2.2.3` (release ID 482975648) with
+    the ZIP and EXE assets; the release was promoted from pre-release without
+    changing the version number.

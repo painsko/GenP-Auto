@@ -1,11 +1,11 @@
-# GenP-Auto v4.2.2.3 (beta)
+# GenP-Auto v4.2.2.3
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
 plugins and presets, then patch the new app**.
 
-> **Beta:** this pre-release for the v4.2.2 line completes the silent install
-> chain for real Adobe packages and patches the new app fully automatically.
+> This release for the v4.2.2 line completes the silent install chain for real
+> Adobe packages and patches the new app fully automatically.
 > After the embedded downloader finishes, GenP-Auto fetches the missing
 > `Application.json` files and packages and stages Adobe's `Set-up.exe`,
 > `packages` and `resources`. The completion dialog closes itself after a

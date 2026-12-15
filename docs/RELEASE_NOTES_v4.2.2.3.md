@@ -1,6 +1,6 @@
-# GenP-Auto v4.2.2.3 (beta)
+# GenP-Auto v4.2.2.3
 
-Follow-up beta for the v4.2.2 line. It keeps the complete automatic download →
+Stable release for the v4.2.2 line. It keeps the complete automatic download →
 install → migrate → patch chain from v4.2.2.2 and removes the remaining manual
 steps in that chain.
 
@@ -39,8 +39,8 @@ steps in that chain.
   72,180,816 bytes, SHA-256
   `DE7EBFC1A4F00521CF30E12A93E118B4D75D114DE0A8FE6BF5B49B8246BB524C`.
 - Release ZIP `GenP-Auto-v4.2.2.3.zip` (4 entries, `testzip() = None`):
-  71,693,146 bytes, SHA-256
-  `C82E7329A834767C217C9D877E026FFA62B1A3783ED9B85CD7C11569EB94B1D1`.
+  71,693,132 bytes, SHA-256
+  `8E49B67836DF9C18B57AAEB7AC7922CDDF13E2033D938A2A4C349044099BC6C4`.
 
 ## Not verified
 
