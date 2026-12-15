@@ -1,10 +1,10 @@
-﻿; GenP-Auto installer script (Inno Setup 7)
+; GenP-Auto installer script (Inno Setup 7)
 ; Build with: powershell -File analysis\build_installer.ps1
 
 #define AppName "GenP-Auto"
 #define AppVersion "4.2.2.7"
-#define AppPublisher "Pyno (leg1tfx)"
-#define AppURL "https://github.com/leg1tfx/GenP-Auto"
+#define AppPublisher "Pyno (painsko)"
+#define AppURL "https://github.com/painsko/GenP-Auto"
 #define AppExeName "GenP-Auto.exe"
 #define EngineExeName "GenP-Auto-engine.exe"
 #define InstallerName "GenP-Auto-Setup-v" + AppVersion
@@ -88,6 +88,8 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; WorkingDir: "{app}"; Verb: "runas"; Flags: nowait postinstall skipifsilent shellexec runascurrentuser
 
 [Code]
+#include "MergeSettings.iss"
+
 var
   CreditsPage: TOutputMsgMemoWizardPage;
 
@@ -101,7 +103,7 @@ begin
       'GenP-Auto – Credits und Mitwirkende' + #13#10 +
       '==================================' + #13#10 + #13#10 +
       'Entwicklung und Wartung' + #13#10 +
-      '- Pyno (leg1tfx): GenP-Auto, neue Tauri-2-UI, automatisierte Adobe-Downloads und -Installationen, Migrationsregeln, automatisches Patchen, Releases und Wartung.' + #13#10 + #13#10 +
+      '- Pyno (painsko): GenP-Auto, neue Tauri-2-UI, automatisierte Adobe-Downloads und -Installationen, Migrationsregeln, automatisches Patchen, Releases und Wartung.' + #13#10 + #13#10 +
       'Grundlagen und Upstream' + #13#10 +
       '- Uncia: ursprüngliches GenP.' + #13#10 +
       '- MP79 / MP7909: eingebetteter Adobe Previous Version Downloader (OVD).' + #13#10 +
@@ -123,7 +125,7 @@ begin
       'GenP-Auto - Credits and Contributors' + #13#10 +
       '====================================' + #13#10 + #13#10 +
       'Development and maintenance' + #13#10 +
-      '- Pyno (leg1tfx): GenP-Auto, the new Tauri 2 UI, automated Adobe downloads and installations, migration rules, automatic patching, releases and maintenance.' + #13#10 + #13#10 +
+      '- Pyno (painsko): GenP-Auto, the new Tauri 2 UI, automated Adobe downloads and installations, migration rules, automatic patching, releases and maintenance.' + #13#10 + #13#10 +
       'Foundation and upstream work' + #13#10 +
       '- Uncia: the original GenP.' + #13#10 +
       '- MP79 / MP7909: the embedded Adobe Previous Version Downloader (OVD).' + #13#10 +
@@ -144,11 +146,21 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ConfigPath: String;
+  BackupPath: String;
 begin
   if CurStep = ssInstall then
   begin
     ConfigPath := ExpandConstant('{app}\config.ini');
     if FileExists(ConfigPath) then
       CopyFile(ConfigPath, ExpandConstant('{app}\config.ini.bak'), True);
+  end;
+
+  if CurStep = ssPostInstall then
+  begin
+    ConfigPath := ExpandConstant('{app}\config.ini');
+    BackupPath := ExpandConstant('{app}\config.ini.bak');
+    // Keep [Options] and the custom path sections from the previous version;
+    // new keys/sections from this installer's config.ini keep their defaults.
+    MergeUserSettings(BackupPath, ConfigPath);
   end;
 end;

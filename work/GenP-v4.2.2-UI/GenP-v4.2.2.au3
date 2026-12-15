@@ -50,6 +50,8 @@ AutoItSetOption("GUICloseOnESC", 0)
 
 Global $g_Version = "4.2.2.7"
 Global $g_bClaraHeadless = False
+Global $g_aClaraTrustSelection = 0
+Global $g_aClaraFirewallSelection = 0
 Global $g_sClaraStatusFile = ""
 Global $g_sClaraLogFile = ""
 Global $g_sClaraPhase = ""
@@ -62,8 +64,7 @@ Global $g_sClaraInstallVersion = ""
 Global $g_sClaraInstallLang = ""
 Global $g_sClaraPatchSummary = ""
 Global $g_bClaraPatchOk = False
-Global Const $g_sRepositoryURL = "https://github.com/leg1tfx/GenP-Auto"
-Global Const $g_sStoatURL = "https://stt.gg/gDD68vxn"
+Global Const $g_sRepositoryURL = "https://github.com/painsko/GenP-Auto"
 Global Const $g_cUiBackground = 0xFBF8F6
 Global Const $g_cUiCard = 0xFFFFFF
 Global Const $g_cUiHeader = 0x271811
@@ -77,7 +78,7 @@ Global Const $g_cUiProgressBack = 0xF0E8E2
 Global Const $g_cUiError = 0x2828C6
 Global $idBtnOpenDownloader = -1, $idBtnOpenDownloadsFolder = -1
 Global $g_idRepositoryLink = 0, $g_idCopyFilePath = 0, $g_idCopyDirectory = 0
-Global $g_idStoatLink = 0, $g_idDiagnostics = 0
+Global $g_idDiagnostics = 0
 Global $g_idLightroomGuard = 0, $g_idLightroomGuardStatus = 0, $g_idLightroomGuardLog = 0
 Global $g_sLightroomGuardDir = EnvGet("LOCALAPPDATA") & "\LightroomServiceGuard"
 Global $g_sLightroomGuardPending = "", $g_tLightroomGuardPending = 0, $g_tLightroomGuardPoll = TimerInit()
@@ -1688,7 +1689,7 @@ Func _UiMakeStaticLabelsClickThrough($hTargetGui, $aKeepNotify = 0)
 EndFunc
 
 Func _UiFixStaticHitTesting()
-	Local $aClickable[4] = [$g_idHyperlinkMain, $g_idStoatLink, $g_idRepositoryLink, $g_idUpdateLink]
+	Local $aClickable[3] = [$g_idHyperlinkMain, $g_idRepositoryLink, $g_idUpdateLink]
 	_UiMakeStaticLabelsClickThrough($MyhGUI, $aClickable)
 EndFunc
 
@@ -1889,15 +1890,11 @@ Func MainGui()
 	_UiSetText($g_idHyperlinkMain, $g_cUiHeaderLink, $g_cUiHeader, 9, 400, 4)
 	GUICtrlSetTip($g_idHyperlinkMain, "Opens the GenP Wiki and guides in your browser.")
 	GUICtrlSetCursor($g_idHyperlinkMain, 0)
-	$g_idStoatLink = GUICtrlCreateLabel("Stoat updates", $iWinW - 186, 22, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
-	_UiSetText($g_idStoatLink, $g_cUiHeaderLink, $g_cUiHeader, 9, 400, 4)
-	GUICtrlSetTip($g_idStoatLink, $g_sStoatURL)
-	GUICtrlSetCursor($g_idStoatLink, 0)
-	$g_idRepositoryLink = GUICtrlCreateLabel("Source / issues", $iWinW - 186, 40, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
+	$g_idRepositoryLink = GUICtrlCreateLabel("Source / issues", $iWinW - 186, 22, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
 	_UiSetText($g_idRepositoryLink, $g_cUiHeaderLink, $g_cUiHeader, 9, 400, 4)
 	GUICtrlSetTip($g_idRepositoryLink, "Includes tested fixes. Click to report issues with this unofficial version.")
 	GUICtrlSetCursor($g_idRepositoryLink, 0)
-	$g_idUpdateLink = GUICtrlCreateLabel("Check updates", $iWinW - 186, 58, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
+	$g_idUpdateLink = GUICtrlCreateLabel("Check updates", $iWinW - 186, 40, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
 	_UiSetText($g_idUpdateLink, $g_cUiHeaderLink, $g_cUiHeader, 9, 400, 4)
 	GUICtrlSetTip($g_idUpdateLink, "Check GitHub for a newer GenP-Auto release.")
 	GUICtrlSetCursor($g_idUpdateLink, 0)
@@ -7326,6 +7323,7 @@ EndFunc
 
 Func _RequireAdmin($sAction)
 	If $g_bClaraHeadless Then
+		If IsAdmin() Then Return True
 		LogWrite(1, "Action requires administrator rights: " & $sAction)
 		Return False
 	EndIf
@@ -9138,10 +9136,6 @@ Func hL_WM_COMMAND($hWnd, $iMsg, $wParam, $lParam)
 	EndIf
 
 	If $iCode = $STN_CLICKED Then
-		If $iIDFrom = $g_idStoatLink Then
-			_OpenExternalUrl($g_sStoatURL)
-			Return $GUI_RUNDEFMSG
-		EndIf
 		If $iIDFrom = $g_idRepositoryLink Then
 			_OpenExternalUrl($g_sRepositoryURL)
 			Return $GUI_RUNDEFMSG
@@ -9968,6 +9962,10 @@ Func ScanDNSCache(ByRef $sHostsContent)
 
 	Local $sPrompt = "Found " & UBound($aNewDomains) & " new domain(s) in DNS cache:" & @CRLF & _
 			_ArrayToString($aNewDomains, @CRLF) & @CRLF & "Add to hosts file?"
+	If $g_bClaraHeadless Then
+		MemoWrite("DNS cache contains " & UBound($aNewDomains) & " additional Adobe domain(s); skipped in headless mode.")
+		Return 0
+	EndIf
 	Local $iResponse = MsgBox($MB_YESNO + $MB_ICONQUESTION, "New Domains Detected", $sPrompt)
 	If $iResponse = $IDNO Then
 		MemoWrite("User declined to add new DNS domains." & @CRLF)
@@ -10015,16 +10013,18 @@ Func _SetupHostsAutoUpdate($iMethod, $sDailyTime = "00:00")
 				StringInStr($sGenPExePath, "\Desktop\") Or _
 				StringInStr($sGenPExePath, "\Documents\") Or _
 				StringInStr($sGenPExePath, "\Downloads\") Then
-			Local $iAns = MsgBox(BitOR($MB_YESNO, $MB_ICONWARNING), _
-					"Hosts Auto-Update Setup", _
-					"GenP appears to be in a user-specific folder:" & @CRLF & _
-					$sGenPExePath & @CRLF & @CRLF & _
-					"The scheduled task runs as SYSTEM, which usually cannot reach" & @CRLF & _
-					"user folders. The task will be created but will likely fail when" & @CRLF & _
-					"it tries to run." & @CRLF & @CRLF & _
-					"Recommended: move GenP to a root folder like C:\GenP\ first." & @CRLF & @CRLF & _
-					"Proceed anyway?")
-			If $iAns <> $IDYES Then Return SetError(2, 0, False)
+			If Not $g_bClaraHeadless Then
+				Local $iAns = MsgBox(BitOR($MB_YESNO, $MB_ICONWARNING), _
+						"Hosts Auto-Update Setup", _
+						"GenP appears to be in a user-specific folder:" & @CRLF & _
+						$sGenPExePath & @CRLF & @CRLF & _
+						"The scheduled task runs as SYSTEM, which usually cannot reach" & @CRLF & _
+						"user folders. The task will be created but will likely fail when" & @CRLF & _
+						"it tries to run." & @CRLF & @CRLF & _
+						"Recommended: move GenP to a root folder like C:\GenP\ first." & @CRLF & @CRLF & _
+						"Proceed anyway?")
+				If $iAns <> $IDYES Then Return SetError(2, 0, False)
+			EndIf
 		EndIf
 	EndIf
 
@@ -10544,7 +10544,13 @@ Func _StartMitmproxy()
 			' --set connection_strategy=lazy' & _
 			' --set console_eventlog_verbosity=error' & _
 			' --set termlog_verbosity=error'
-	$g_iMitmproxyPID = Run($sCmd, $g_sMITM_DIR, @SW_HIDE, BitOR($STDOUT_CHILD, $STDERR_CHILD))
+	If $g_bClaraHeadless Then
+		; The CLI engine exits after the action; keep a file log for the new UI.
+		Local $sLogCmd = @ComSpec & ' /s /c "' & $sCmd & ' >> "' & $g_sMITM_LOG & '" 2>&1"'
+		$g_iMitmproxyPID = Run($sLogCmd, $g_sMITM_DIR, @SW_HIDE)
+	Else
+		$g_iMitmproxyPID = Run($sCmd, $g_sMITM_DIR, @SW_HIDE, BitOR($STDOUT_CHILD, $STDERR_CHILD))
+	EndIf
 	If $g_iMitmproxyPID = 0 Then Return SetError(2, 0, False)
 
 	Sleep(1500)
@@ -11725,7 +11731,10 @@ Func ShowAppSelectionGUI($foundFiles)
 		Return -1
 	EndIf
 
-	If $g_bClaraHeadless Then Return $foundFiles
+	If $g_bClaraHeadless Then
+		If IsArray($g_aClaraFirewallSelection) Then Return $g_aClaraFirewallSelection
+		Return $foundFiles
+	EndIf
 
 	Local $aMainPos = WinGetPos($MyhGUI)
 	Local $iPopupX = $aMainPos[0] + ($aMainPos[2] - 500) / 2
@@ -12546,6 +12555,7 @@ Func RemoveDevOverride()
 EndFunc
 
 Func ShowRebootPopup()
+	If $g_bClaraHeadless Then Return
 	Local $aMainPos = WinGetPos($MyhGUI)
 	Local $iPopupX = $aMainPos[0] + ($aMainPos[2] - 200) / 2
 	Local $iPopupY = $aMainPos[1] + ($aMainPos[3] - 100) / 2
@@ -13125,7 +13135,10 @@ Func TrustSelectionGUI($foundFiles, $operation)
 		Return ""
 	EndIf
 
-	If $g_bClaraHeadless Then Return $foundFiles
+	If $g_bClaraHeadless Then
+		If IsArray($g_aClaraTrustSelection) Then Return $g_aClaraTrustSelection
+		Return $foundFiles
+	EndIf
 
 	Local $aMainPos = WinGetPos($MyhGUI)
 	Local $iPopupX = $aMainPos[0] + ($aMainPos[2] - 500) / 2

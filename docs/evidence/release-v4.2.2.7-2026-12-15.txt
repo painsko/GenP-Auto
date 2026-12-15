@@ -4,9 +4,9 @@ GenP-Auto v4.2.2.7 release record
 Date: 2026-12-15
 Tag: v4.2.2.7
 Target branch: main
-Release URL: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.7
-Release state: WITHDRAWN (was published briefly, deleted 2026-12-15); fixed
-per-user installer prepared, NOT published pending explicit operator approval
+Release URL: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.7
+Release state: PUBLISHED (2026-12-15) under painsko/GenP-Auto after the
+per-user installer fix; an earlier build was withdrawn (historical record below)
 Release notes: docs/RELEASE_NOTES_v4.2.2.7.md
 
 What changed
@@ -148,8 +148,8 @@ Not verified
 - Other Adobe apps are fixture-tested only.
 - Installer and EXEs are unsigned; the new UI needs WebView2 Runtime.
 
-GitHub release state (WITHDRAWN)
---------------------------------
+GitHub release state (historical: WITHDRAWN, later replaced)
+------------------------------------------------------------
 - 2026-12-15: release id 483587821 (tag v4.2.2.7, asset id 886199951)
   was deleted from GitHub at the operator's request. The remote and local
   tag v4.2.2.7 were deleted too. The latest published release is again
@@ -158,6 +158,64 @@ GitHub release state (WITHDRAWN)
   Ordner C:\Users\pinom\AppData\Local\Temp\is-O8HMVHXP4F.tmp nicht erstellen.
   Fehler 5: Zugriff verweigert." The installer build is withheld pending a
   fix and explicit operator approval before any new release.
-- Do NOT publish v4.2.2.7 or a replacement without explicit operator approval.
+- Operator approval was later granted and the repaired per-user build was
+  published under the renamed `painsko/GenP-Auto` account.
 - installer-set.zip remains on the v4.2.2.1 release (id 482416758, asset id
-  882247644).
+  882247644), now reachable under `painsko/GenP-Auto`.
+
+Local rebuild after the Home icon/update/settings pass (NOT published)
+----------------------------------------------------------------------
+- 2026-12-15: the Tauri UI loading states were made explicit across Home,
+  Install, Options, Log and Pop-up fixes; Home app cards keep the Adobe app
+  icon and use a circular animated checkmark; pop-up fixes expose the full set
+  of controls
+  (hosts edit/schedule/list URL, WinTrust per-app trust/untrust/path/registry
+  keys, proxy targeting/log, firewall per-app rules/open, AGS). Engine fix:
+  headless admin check no longer rejects elevated actions, and action paths no
+  longer block on reboot/scan dialogs. The new UI gained the GitHub update
+  check at startup and from Help, with an Update available banner. The
+  installer now merges the previous config.ini's [Options],
+  [Custom_Default] and [Custom_WinTrust] sections after an upgrade.
+- GenP-Auto-Setup-v4.2.2.7.exe
+  size: 75,572,491 bytes
+  SHA-256: 39B82679CE8DF0BFC14A7132205B97AE0173898E2209D3907C0408136E05E215
+- GenP-Auto.exe (new UI)
+  size: 9,420,800 bytes
+  SHA-256: 674BF7AEFBA675CFC486BD868516E46F60BF22007D665021308A31AFD17E62F9
+- GenP-Auto-engine.exe
+  size: 72,213,072 bytes
+  SHA-256: B57FD60E1274ED26A61144000477EF16707C1B39EC29293DEA513B84719EA236
+- Checks: strict fast checks PASS (10/0/0, 36.9 s); node --check exit 0;
+  headless Chrome demo checks in dark/light with no JS exceptions, Adobe app
+  icons + circular checkmark, an update banner from startup and from the Help
+  check, dismiss/re-show, and View Transition calls recorded; no-admin engine
+  test build returned status/catalog;
+  a test-only engine copy with a redirected hosts file passed hosts update/
+  clean/restore (7,622 entries); a test installer using the shared
+  MergeSettings.iss code preserved custom [Options] values and custom
+  Adobe/WinTrust paths while keeping new keys and the new Info version; cargo
+  build --release and Inno Setup 7.1.1 compile succeeded. The update preview
+  injected a simulated v4.2.2.8 because no newer real release exists. Not run
+  for this rebuild: elevated live fix actions, installer silent install/
+  uninstall, real newer-release update detection, live elevated UI smoke test.
+  Still not published.
+
+Final public build (2026-12-15)
+-------------------------------
+- Repository, source links, update-check endpoint, installer URLs and credits
+  moved to the new `painsko` account; the old Stoat updates link was removed.
+- GenP-Auto-Setup-v4.2.2.7.exe
+  size: 75,572,352 bytes
+  SHA-256: 277AE2EA9824110B683A62D25FF1F875F38958D5E9205E0DEA253ED8CBA59CF4
+- GenP-Auto.exe (new UI)
+  size: 9,420,800 bytes
+  SHA-256: B506362ED4D6DCB15E8C2C78902E0F0BBEB7A2070E91BBE1750D2F5FEA722391
+- GenP-Auto-engine.exe
+  size: 72,213,072 bytes
+  SHA-256: 2E03AB1057E2C8BC4601F3437C57C4B9ED2973EBDBF302A29DFA72F21FDC900D
+- Checks: strict fast checks PASS (10/0/0, 26.4 s); node --check and Au3Check
+  exit 0; final headless Chrome check confirmed no Stoat link, new painsko
+  links, Adobe icons, circular checkmark and update banner with no JS
+  exceptions; Inno Setup 7.1.1 compile succeeded. Not run for this final
+  rebuild: fresh elevated live system actions, installer silent install/
+  uninstall, live newer-release detection.

@@ -325,6 +325,13 @@ fn bootstrap(state: State<AppState>) -> Value {
             .ok()
             .and_then(|text| ini_get(&text, "Info", "ConfigVer"))
     });
+    let check_for_updates = state.engine.as_ref().and_then(|engine| {
+        fs::read_to_string(config_path(engine)).ok().map(|text| {
+            ini_get(&text, "Options", "CheckForUpdates")
+                .map(|value| value.trim() == "1")
+                .unwrap_or(true)
+        })
+    }).unwrap_or(false);
     json!({
         "engine_found": state.engine.is_some(),
         "engine_path": state.engine.as_ref().map(|path| path.display().to_string()),
@@ -333,6 +340,7 @@ fn bootstrap(state: State<AppState>) -> Value {
         "scan_mtime": file_mtime_ms(&scan_path),
         "system_language": system_language(),
         "config_version": config_version,
+        "check_for_updates": check_for_updates,
     })
 }
 
@@ -674,20 +682,32 @@ fn open_external(url: String) -> Result<(), String> {
     }
 }
 
-const POPUP_ACTIONS: [&str; 16] = [
+const POPUP_ACTIONS: [&str; 28] = [
     "hosts-update",
     "hosts-clean",
     "hosts-restore",
+    "hosts-edit",
+    "hosts-schedule-setup",
+    "hosts-schedule-remove",
+    "hosts-schedule-run",
+    "hosts-set-url",
     "wintrust-on",
     "wintrust-off",
+    "wintrust-reg-on",
+    "wintrust-reg-off",
+    "wintrust-trust-selected",
+    "wintrust-untrust-selected",
+    "wintrust-set-path",
     "proxy-setup",
     "proxy-start",
     "proxy-stop",
     "proxy-remove",
+    "proxy-set-targeting",
     "firewall-create",
     "firewall-enable",
     "firewall-disable",
     "firewall-remove",
+    "firewall-open",
     "ags-remove",
     "ags-dummy",
     "ags-restore",
@@ -747,28 +767,35 @@ fn shell_execute_runas(engine: &Path, parameters: &str) -> Result<(), isize> {
     }
 }
 
-fn run_popup_action(engine: &Path, cache_dir: &Path, action: &str) -> Result<Value, String> {
-    if action != "status" && !POPUP_ACTIONS.contains(&action) {
+fn run_popup_action(
+    engine: &Path,
+    cache_dir: &Path,
+    action: &str,
+    args: Option<&[String]>,
+) -> Result<Value, String> {
+    if action != "status" && action != "catalog" && !POPUP_ACTIONS.contains(&action) {
         return Err("Unknown pop-up action.".to_string());
     }
     fs::create_dir_all(cache_dir).map_err(|error| format!("Cannot create cache folder: {error}"))?;
     let out_path = cache_dir.join(format!("popup-{action}.json"));
     let log_path = cache_dir.join(format!("popup-{action}.json.log"));
+    let args_path = cache_dir.join(format!("popup-{action}.args"));
     let _ = fs::remove_file(&out_path);
     let _ = fs::remove_file(&log_path);
-    if action == "status" {
+    let _ = fs::remove_file(&args_path);
+    if action == "status" || action == "catalog" {
         let output = run_cli(
             engine,
             &[
                 "-clara-popup".to_string(),
-                "status".to_string(),
+                action.to_string(),
                 out_path.display().to_string(),
             ],
         )?;
         return match read_json(&out_path) {
             Some(value) => Ok(value),
             None => Err(format!(
-                "The engine did not return pop-up status (exit code {:?}). {}",
+                "The engine did not return pop-up {action} data (exit code {:?}). {}",
                 output.status.code(),
                 short_text(&output)
             )),
@@ -784,7 +811,27 @@ fn run_popup_action(engine: &Path, cache_dir: &Path, action: &str) -> Result<Val
 
     #[cfg(windows)]
     {
-        let parameters = format!("-clara-popup {action} \"{}\"", out_path.display());
+        let mut has_args = false;
+        if let Some(values) = args {
+            let mut lines: Vec<String> = Vec::new();
+            for value in values {
+                let line = value
+                    .replace('\r', " ")
+                    .replace('\n', " ")
+                    .trim()
+                    .to_string();
+                if !line.is_empty() {
+                    lines.push(line);
+                }
+            }
+            fs::write(&args_path, lines.join("\n"))
+                .map_err(|error| format!("Cannot write pop-up action arguments: {error}"))?;
+            has_args = true;
+        }
+        let mut parameters = format!("-clara-popup {action} \"{}\"", out_path.display());
+        if has_args {
+            parameters.push_str(&format!(" \"{}\"", args_path.display()));
+        }
         shell_execute_runas(engine, &parameters).map_err(|code| {
             if code == 5 || code == 1223 {
                 "Administrator approval was cancelled or denied.".to_string()
@@ -792,7 +839,8 @@ fn run_popup_action(engine: &Path, cache_dir: &Path, action: &str) -> Result<Val
                 format!("Windows could not start the elevated engine (code {code}).")
             }
         })?;
-        let deadline = Instant::now() + Duration::from_secs(180);
+        let timeout_secs = if action == "hosts-edit" { 330 } else { 180 };
+        let deadline = Instant::now() + Duration::from_secs(timeout_secs);
         loop {
             if let Some(value) = read_json(&out_path) {
                 return Ok(value);
@@ -809,16 +857,119 @@ fn run_popup_action(engine: &Path, cache_dir: &Path, action: &str) -> Result<Val
 }
 
 #[tauri::command]
-async fn popup_action(state: State<'_, AppState>, action: String) -> Result<Value, String> {
+async fn popup_action(
+    state: State<'_, AppState>,
+    action: String,
+    args: Option<Vec<String>>,
+) -> Result<Value, String> {
     let engine = state
         .engine
         .clone()
         .ok_or_else(|| "GenP-Auto engine not found.".to_string())?;
     let cache_dir = state.cache_dir.clone();
     let action = action.trim().to_lowercase();
-    tauri::async_runtime::spawn_blocking(move || run_popup_action(&engine, &cache_dir, &action))
+    tauri::async_runtime::spawn_blocking(move || {
+        run_popup_action(&engine, &cache_dir, &action, args.as_deref())
+    })
+    .await
+    .map_err(|error| format!("Pop-up task failed: {error}"))?
+}
+
+#[tauri::command]
+async fn pick_folder(
+    title: Option<String>,
+    start: Option<String>,
+) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut dialog = rfd::FileDialog::new();
+        if let Some(title) = title {
+            if !title.trim().is_empty() {
+                dialog = dialog.set_title(title);
+            }
+        }
+        if let Some(start) = start {
+            let path = PathBuf::from(start);
+            if path.is_dir() {
+                dialog = dialog.set_directory(path);
+            }
+        }
+        Ok::<Option<String>, String>(dialog
+            .pick_folder()
+            .map(|folder| folder.display().to_string()))
+    })
+    .await
+    .map_err(|error| format!("Folder picker failed: {error}"))?
+}
+
+#[tauri::command]
+fn read_proxy_log() -> Result<Value, String> {
+    let base = std::env::var_os("ProgramData")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
+    let path = base.join("GenP").join("mitmproxy").join("mitmdump.log");
+    let text = fs::read(&path)
+        .map(|bytes| String::from_utf8_lossy(&bytes).to_string())
+        .unwrap_or_default();
+    let total = text.chars().count();
+    let tail: String = if total > 14000 {
+        text.chars().skip(total - 14000).collect()
+    } else {
+        text
+    };
+    Ok(json!({
+        "path": path.display().to_string(),
+        "text": tail,
+    }))
+}
+
+fn run_update_check(engine: &Path, cache_dir: &Path) -> Result<Value, String> {
+    fs::create_dir_all(cache_dir)
+        .map_err(|error| format!("Cannot create cache folder for the update check: {error}"))?;
+    let out_path = cache_dir.join("update-check.txt");
+    let _ = fs::remove_file(&out_path);
+    let output = run_cli(
+        engine,
+        &[
+            "-updatecheck".to_string(),
+            out_path.display().to_string(),
+        ],
+    )?;
+    let text = fs::read_to_string(&out_path).unwrap_or_default();
+    let field = |name: &str| {
+        text.lines().find_map(|line| {
+            line.strip_prefix(&format!("{name}="))
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_string)
+        })
+    };
+    let ok = text.lines().any(|line| line.trim() == "status=ok");
+    if ok {
+        if let (Some(tag), Some(url)) = (field("tag"), field("url")) {
+            return Ok(json!({ "tag": tag, "url": url }));
+        }
+    }
+    let error = field("error").unwrap_or_else(|| {
+        let detail = short_text(&output);
+        if detail.trim().is_empty() {
+            "Update check failed.".to_string()
+        } else {
+            format!("Update check failed: {}", detail.trim())
+        }
+    });
+    Err(error)
+}
+
+#[tauri::command]
+async fn check_update(state: State<'_, AppState>) -> Result<Value, String> {
+    let engine = state
+        .engine
+        .clone()
+        .ok_or_else(|| "GenP-Auto engine not found.".to_string())?;
+    let cache_dir = state.cache_dir.clone();
+    tauri::async_runtime::spawn_blocking(move || run_update_check(&engine, &cache_dir))
         .await
-        .map_err(|error| format!("Pop-up task failed: {error}"))?
+        .map_err(|error| format!("Update check task failed: {error}"))?
 }
 
 fn main() {
@@ -855,7 +1006,10 @@ fn main() {
             open_downloads,
             set_theme,
             open_external,
-            popup_action
+            popup_action,
+            pick_folder,
+            read_proxy_log,
+            check_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running the GenP-Auto UI");

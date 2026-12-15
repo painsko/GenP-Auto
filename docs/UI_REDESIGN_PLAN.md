@@ -110,13 +110,15 @@ Group engine results by the app group the engine already reports. One card per
 app:
 
 - short app name and detected version,
-- software icon and a checkbox (plus a **Select all** checkbox above the grid),
+- each selectable card keeps the Adobe app icon and has a circular checkmark
+  control (the card is also clickable), with a **Select all** / **Clear
+  selection** button above the grid; selected cards are highlighted,
 - status chip without a leading status dot: **Up to date** (green),
   **Needs patch** (orange), **Not checked** (grey),
 - file counts only in a tooltip/secondary line, not as the main message.
 
-Checking one or more cards enables **Patch selected**; **Patch all** remains
-available as the bulk option. Selection is by app group, so patching a checked
+Selecting one or more cards enables **Patch selected**; **Patch all** remains
+available as the bulk option. Selection is by app group, so patching a selected
 app never touches another app's files.
 
 Apps that are installed but have no patchable files still appear with
@@ -178,7 +180,10 @@ card states the fix in one line and opens an in-app detail panel. The panel
 shows live state from `-clara-popup status` and runs the main fix actions
 directly (hosts update/remove/restore, WinTrust on/off, proxy setup/start/stop/
 remove, firewall create/enable/disable/remove, AGS remove/dummy/restore).
-Advanced options stay in the full GenP-Auto window on the matching tab.
+The panel also includes hosts editing/scheduling/list URL, WinTrust per-app
+selection/trust path/registry keys, proxy targeting/log, and per-app firewall
+rules plus the Windows Firewall shortcut. The classic tab remains available for
+the rest of the full tool.
 
 ## Screen 5: Log
 
@@ -189,8 +194,8 @@ shows them in a monospace viewer and offers Refresh / Open full log.
 
 A quick-start walkthrough, short answers for common problems (install
 failures, engine detection, status labels, requirements), and buttons for the
-GenP Wiki & guides (also in the Help header), Source / issues and Stoat updates.
-A Credits card keeps the original GenP credit (Uncia), Pyno (leg1tfx), the
+GenP Wiki & guides (also in the Help header) and Source / issues.
+A Credits card keeps the original GenP credit (Uncia), Pyno (painsko), the
 embedded downloader (MP79/MP7909), TheMythologist/upstream contributors and
 the communities visible in the app. The links open in the default browser
 through the Tauri host, never inside the app window.

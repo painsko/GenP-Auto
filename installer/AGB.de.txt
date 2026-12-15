@@ -4,7 +4,7 @@ Stand: 15.12.2026
 1. Geltungsbereich
 Diese Bedingungen gelten für die Installation und Nutzung von GenP-Auto
 (nachfolgend „Software“), einem inoffiziellen Community-Projekt von
-Pyno (leg1tfx). Mit der Bestätigung „Ich akzeptiere die Vereinbarung“ und
+Pyno (painsko). Mit der Bestätigung „Ich akzeptiere die Vereinbarung“ und
 der Installation erklären Sie, dass Sie diese Bedingungen gelesen haben und
 akzeptieren. Wenn Sie nicht einverstanden sind, beenden Sie die Installation.
 

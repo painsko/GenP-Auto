@@ -59,6 +59,17 @@
     </aside>
 
     <main class="main">
+      <div class="update-banner" id="updateBanner" role="status" aria-live="polite" hidden>
+        <div class="update-copy">
+          <span class="update-label">Update available</span>
+          <p id="updateBannerText"></p>
+        </div>
+        <div class="update-actions">
+          <button class="primary" id="updateOpenBtn" type="button">View release</button>
+          <button class="ghost" id="updateDismissBtn" type="button">Dismiss</button>
+        </div>
+      </div>
+
       <section class="screen active" id="screen-home" aria-label="Home">
         <header class="screen-head">
           <div>
@@ -88,21 +99,18 @@
 
         <section class="stats" id="stats" aria-label="Summary">
           <article class="stat stat-apps">
-            <span class="stat-icon" aria-hidden="true"></span>
             <div>
               <span class="stat-label">Adobe apps</span>
               <strong id="statApps">–</strong>
             </div>
           </article>
           <article class="stat stat-patched">
-            <span class="stat-icon" aria-hidden="true"></span>
             <div>
               <span class="stat-label">Patched files</span>
               <strong id="statPatched">–</strong>
             </div>
           </article>
           <article class="stat stat-open">
-            <span class="stat-icon" aria-hidden="true"></span>
             <div>
               <span class="stat-label">Needs patching</span>
               <strong id="statOpen">–</strong>
@@ -115,13 +123,7 @@
           <span id="scanMeta" class="meta"></span>
         </div>
         <div class="app-toolbar" id="appToolbar" hidden>
-          <label class="select-all">
-            <span class="app-select">
-              <input class="app-check" id="selectAllApps" type="checkbox">
-              <span class="app-check-ui" aria-hidden="true"></span>
-            </span>
-            <span>Select all</span>
-          </label>
+          <button class="ghost small" type="button" id="selectAllBtn">Select all</button>
           <span class="selection-count" id="selectionCount">0 of 0 selected</span>
         </div>
         <div id="appGrid" class="app-grid"></div>
@@ -144,6 +146,10 @@
         </ol>
 
         <section class="card form-card" id="installFormCard">
+          <p class="form-loading" id="manifestLoading" role="status" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Loading available Adobe apps…</span>
+          </p>
           <div class="form-row">
             <label for="appSelect">App</label>
             <select id="appSelect" disabled><option>Loading apps…</option></select>
@@ -261,7 +267,7 @@
             <input class="switch" type="checkbox" data-option="ShowLaunchBar" disabled>
           </label>
           <label class="option-row">
-            <span class="option-copy"><strong>Check for updates at startup</strong><small>Classic full window: ask GitHub for a newer GenP-Auto release.</small></span>
+            <span class="option-copy"><strong>Check for updates at startup</strong><small>Ask GitHub for a newer GenP-Auto release and show it here.</small></span>
             <input class="switch" type="checkbox" data-option="CheckForUpdates" disabled>
           </label>
           <label class="option-row">
@@ -285,31 +291,26 @@
         <div id="popupOverview">
           <div class="tool-grid">
             <article class="tool-card" style="--i:0">
-              <span class="tool-icon icon-hosts" aria-hidden="true"></span>
               <h3>Hosts</h3>
               <p>Block the domains that trigger pop-ups and update the Windows hosts list.</p>
               <button class="secondary" data-popup-tool="hosts">View fix</button>
             </article>
             <article class="tool-card" style="--i:1">
-              <span class="tool-icon icon-wintrust" aria-hidden="true"></span>
               <h3>WinTrust</h3>
               <p>Trust DLL redirection to reduce repeated Adobe security prompts.</p>
               <button class="secondary" data-popup-tool="wintrust">View fix</button>
             </article>
             <article class="tool-card" style="--i:2">
-              <span class="tool-icon icon-proxy" aria-hidden="true"></span>
               <h3>Proxy</h3>
               <p>Intercept and neutralise Adobe heartbeat traffic with mitmproxy.</p>
               <button class="secondary" data-popup-tool="proxy">View fix</button>
             </article>
             <article class="tool-card" style="--i:3">
-              <span class="tool-icon icon-firewall" aria-hidden="true"></span>
               <h3>Firewall</h3>
               <p>Create outbound firewall rules for selected Adobe processes.</p>
               <button class="secondary" data-popup-tool="firewall">View fix</button>
             </article>
             <article class="tool-card" style="--i:4">
-              <span class="tool-icon icon-ags" aria-hidden="true"></span>
               <h3>Adobe Genuine Service</h3>
               <p>Remove or dummy the genuine-service components and their pop-ups.</p>
               <button class="secondary" data-popup-tool="ags">View fix</button>
@@ -322,21 +323,20 @@
           <button class="ghost back-link" id="popupBackBtn">← All pop-up fixes</button>
           <section class="card popup-detail-card">
             <div class="popup-detail-head">
-              <span class="tool-icon" id="popupDetailIcon" aria-hidden="true"></span>
               <div>
                 <p class="eyebrow">Pop-up fix</p>
                 <h2 id="popupDetailTitle"></h2>
                 <p class="popup-detail-lead" id="popupDetailLead"></p>
               </div>
             </div>
-            <div class="fix-panel">
+            <div class="fix-panel" id="popupFixPanel">
               <div class="fix-panel-head">
                 <h3>Current state</h3>
                 <button class="ghost small" type="button" id="popupRefreshBtn">Refresh</button>
               </div>
-              <div class="fix-status-row" id="popupDetailStatus"></div>
+              <div class="fix-status-row" id="popupDetailStatus" aria-live="polite"></div>
               <p class="fix-hint">Windows asks for administrator approval when a fix changes the system.</p>
-              <div class="fix-result" id="popupDetailResult" hidden></div>
+              <div class="fix-result" id="popupDetailResult" role="status" hidden></div>
               <div class="fix-actions" id="popupDetailActions"></div>
             </div>
             <div class="popup-detail-body" id="popupDetailBody"></div>
@@ -388,7 +388,7 @@
               <span class="help-step-num" aria-hidden="true">4</span>
               <div>
                 <strong>Stop pop-ups</strong>
-                <p>On Pop-up fixes, open a fix to see its state, then use the action buttons. Advanced options open in the full GenP-Auto window.</p>
+                <p>On Pop-up fixes, open a fix to see its state, then use the action buttons. Per-app choices, schedules, targeting and registry controls are available in the same panel.</p>
               </div>
             </li>
           </ol>
@@ -425,10 +425,10 @@
           <h3>More help</h3>
           <p>Open the GenP Wiki, report an issue, or follow updates. These links open in your normal browser.</p>
           <div class="help-actions">
+            <button class="secondary" type="button" id="helpCheckUpdateBtn">Check for updates</button>
             <button class="secondary" type="button" data-external-url="https://wiki.dbzer0.com/genp-guides/guide/">Wiki &amp; guides</button>
-            <button class="secondary" type="button" data-external-url="https://github.com/leg1tfx/GenP-Auto">Source / issues</button>
-            <button class="secondary" type="button" data-external-url="https://github.com/leg1tfx/GenP-Auto/releases">Releases</button>
-            <button class="secondary" type="button" data-external-url="https://stt.gg/gDD68vxn">Stoat updates</button>
+            <button class="secondary" type="button" data-external-url="https://github.com/painsko/GenP-Auto">Source / issues</button>
+            <button class="secondary" type="button" data-external-url="https://github.com/painsko/GenP-Auto/releases">Releases</button>
           </div>
           <p class="help-meta"><span id="helpVersion"></span>Unofficial community build. Not affiliated with Adobe.</p>
         </section>
@@ -436,7 +436,7 @@
         <section class="card help-card help-credits">
           <h3>Credits</h3>
           <ul class="credit-list">
-            <li><strong>Pyno (leg1tfx)</strong> — GenP-Auto, the redesigned UI, download and install automation, the migration engine, automatic patching, releases and maintenance.</li>
+            <li><strong>Pyno (painsko)</strong> — GenP-Auto, the redesigned UI, download and install automation, the migration engine, automatic patching, releases and maintenance.</li>
             <li><strong>Uncia</strong> — the original GenP.</li>
             <li><strong>MP79 / MP7909</strong> — the embedded Adobe Previous Version Downloader.</li>
             <li><strong>TheMythologist and the upstream contributors</strong> referenced in the source — earlier work this build is based on.</li>
@@ -458,7 +458,7 @@
           </div>
         </header>
 
-        <section class="card log-card">
+        <section class="card log-card" id="logCard">
           <div class="log-toolbar">
             <span class="log-title">Engine log</span>
             <span class="log-meta" id="logMeta">Loading…</span>

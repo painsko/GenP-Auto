@@ -365,6 +365,10 @@ repeated extraction.
   `build_installer.ps1` fails if it differs from `g_Version`. Set
   `clara/src-tauri/tauri.conf.json` to `4.2.2+N` for a four-part release
   `4.2.2.N` (Cargo package remains `4.2.2`).
+- `installer/MergeSettings.iss` is included inside the installer's `[Code]`
+  section. It merges the previous `config.ini` backup into the newly installed
+  config after files are copied (`[Options]`, `[Custom_Default]`,
+  `[Custom_WinTrust]`).
 - Update the source `ConfigVer` (source and release folder), release README,
   release notes, verification results and HANDOFF together.
 
@@ -383,28 +387,35 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
 
-Prepared release (v4.2.2.7, **NOT published**; Windows installer; withdrawn
-2026-12-15, per-user and Home-selection fixes prepared and awaiting operator
-approval):
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,557,961 bytes, SHA-256
-  `3F14D6DC4A5E3464141226420FA98E68D54FD009C8CD62B4AEAC1715B84F6843`;
+Published release (v4.2.2.7, Windows installer, published 2026-12-15 under
+`painsko/GenP-Auto`; rebuilt 2026-12-15 with the loading/fix parity, Home
+icons/checkmark, update banner, settings merge, Stoat-link removal and
+new-account links):
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,572,352 bytes, SHA-256
+  `277AE2EA9824110B683A62D25FF1F875F38958D5E9205E0DEA253ED8CBA59CF4`;
   FileVersion/ProductVersion 4.2.2.7. Installs the UI, engine, config and
   documentation per-user into `%LOCALAPPDATA%\Programs\GenP-Auto`; shows AGB
   and Credits pages; no administrator rights are needed for the installer
   itself.
-- `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,315,328 bytes,
-  SHA-256 `8ECA41A15BB776A35E5A1AB298FC088708F845536BDE0193F4D12322381BB76E`;
+- `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,420,800 bytes,
+  SHA-256 `B506362ED4D6DCB15E8C2C78902E0F0BBEB7A2070E91BBE1750D2F5FEA722391`;
   PE x64, `requireAdministrator`, FileVersion string `4.2.2+7` / numeric
   4.2.2.7.
 - `GenP-Auto/GenP-Auto-engine.exe` (engine/classic window, inside installer):
-  72,206,928 bytes, SHA-256
-  `834C1BE3E2884A906801ACD95E1E343227A07B791BD0B3EE957F72491F41B11D`;
+  72,213,072 bytes, SHA-256
+  `2E03AB1057E2C8BC4601F3437C57C4B9ED2973EBDBF302A29DFA72F21FDC900D`;
   PE x64, `requireAdministrator`, valid `GENP_SELFHASH_01` trailer,
   FileVersion/ProductVersion 4.2.2.7.
 - Built with `analysis\build_release.ps1`; silent installer test passed
   non-elevated from the Downloads folder (install to the per-user default
   path, docs, Start Menu shortcuts, uninstall). No fresh multi-GB E2E was run
-  from this build; see `VERIFICATION.md` section 17.
+  from this build; see `VERIFICATION.md` section 17. After the later rebuilds
+  on 2026-12-15 only compile-time and isolated tests were re-run; the silent
+  install/uninstall and elevated live UI tests were not repeated. The
+  installer's config merge was exercised with a test installer using the same
+  `MergeSettings.iss` include, and the final headless UI check verified the
+  new account links, icon/checkmark state, update banner and absence of the
+  removed Stoat link.
 
 ### v4.2.2.6 (current published stable)
 

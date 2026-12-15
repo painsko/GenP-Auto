@@ -38,7 +38,7 @@ _src_version = re.search(
     (ROOT / "work" / "GenP-v4.2.2-UI" / "GenP-v4.2.2.au3").read_text(encoding="utf-8-sig"),
 )
 MAIN_TITLE = "GenP-Auto v" + (_src_version.group(1) if _src_version else "4.2.2.7")
-HEADER_LINK_TEXTS = {"Wiki && Guides", "Stoat updates", "Source / issues", "Check updates"}
+HEADER_LINK_TEXTS = {"Wiki && Guides", "Source / issues", "Check updates"}
 SS_NOTIFY = 0x0100
 GWL_STYLE = -16
 WM_GETTEXT = 0x000D
@@ -194,7 +194,7 @@ def main() -> int:
         if set(clickable) != HEADER_LINK_TEXTS:
             failures.append(f"visible SS_NOTIFY labels = {clickable!r}, expected {sorted(HEADER_LINK_TEXTS)!r}")
         else:
-            print("PASS: only the four header links retain SS_NOTIFY")
+            print("PASS: only the three header links retain SS_NOTIFY")
 
         # Bring the window on-screen and to the front so a real click can hit it.
         user32.SetWindowPos(main_hwnd, -1, 100, 100, 0, 0, 0x0001 | 0x0040)  # topmost, no size, show

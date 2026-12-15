@@ -1102,13 +1102,33 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 - `GenP-Auto/GenP-Auto-engine.exe`: 72,206,928 bytes, SHA-256
   `834C1BE3E2884A906801ACD95E1E343227A07B791BD0B3EE957F72491F41B11D`;
   valid `GENP_SELFHASH_01` trailer, FileVersion/ProductVersion 4.2.2.7.
-- **The v4.2.2.7 release was WITHDRAWN on 2026-12-15.** The GitHub release
-  (id `483587821`, asset id `886199951`) and tag `v4.2.2.7` were deleted on
-  the operator's request after the installer reported "Zugriff verweigert"
-  while creating its `%LOCALAPPDATA%\Temp` folder. The latest published
-  release is v4.2.2.6. `main` (commit `8563f5f` plus docs) is pushed. Do not
-  publish v4.2.2.7 or a replacement without explicit operator approval.
-  Evidence: `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
+- **Final build for the published v4.2.2.7 release (2026-12-15):** installer
+  75,572,352 bytes, SHA-256
+  `277AE2EA9824110B683A62D25FF1F875F38958D5E9205E0DEA253ED8CBA59CF4`;
+  UI 9,420,800 bytes, SHA-256
+  `B506362ED4D6DCB15E8C2C78902E0F0BBEB7A2070E91BBE1750D2F5FEA722391`;
+  engine 72,213,072 bytes, SHA-256
+  `2E03AB1057E2C8BC4601F3437C57C4B9ED2973EBDBF302A29DFA72F21FDC900D`.
+  Verified: strict fast checks PASS (10/0/0, 26.4 s); `node --check` and
+  `Au3Check` exit 0; the final headless Chrome check confirmed no Stoat text,
+  the new `painsko` repository links, Adobe icons, the circular checkmark, the
+  update banner after startup and a manual Help check, dismiss/re-show, and no
+  JS exceptions. Earlier dark/light demo checks also recorded View Transition
+  calls and no stat/pop-up-tool icon tiles; no-admin engine build
+  for status/catalog; a test-only engine copy with redirected hosts file
+  passed hosts update/clean/restore; a test installer using the shared
+  `MergeSettings.iss` code preserved `[Options]` custom values plus
+  `[Custom_Default]`/`[Custom_WinTrust]` paths while keeping new keys and the
+  new `Info` version; Inno Setup 7.1.1 compile passed. The update preview
+  injected a simulated v4.2.2.8 because no newer real release exists. Not
+  verified for this rebuild: elevated live fix actions, the installer's
+  silent install/uninstall path, live GitHub update detection with a newer
+  release, and a live elevated UI smoke test.
+- **An earlier v4.2.2.7 build was withdrawn on 2026-12-15.** Its GitHub
+  release was deleted after the installer reported "Zugriff verweigert" while
+  creating its `%LOCALAPPDATA%\Temp` folder. The per-user installer was fixed
+  and v4.2.2.7 was published later under `painsko/GenP-Auto`. Evidence:
+  `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
 
 ### Not verified / limits for v4.2.2.7
 

@@ -33,13 +33,13 @@ Global $g_sOVD_AUTO_EXE = $g_sOVD_AUTO_DIR & "\main.exe"
 Global $g_sDlInstallerCacheDir = $g_sDlDownloadsDir & "\_installer"
 Global Const $g_sDlInstallerHash = "6490ca587adb40bff3589305fa21f6607ab624cf2feefecd6644f99e3ebf1be2"
 Global Const $g_sDlSetupHash = "3d20655679c8829a6baad001851905927ef1b826e3eea594b7be3f8331211e39"
-Global Const $g_sDlInstallerUrls = "https://github.com/leg1tfx/GenP-Auto/releases/download/v4.2.2.1/installer-set.zip|https://media.githubusercontent.com/media/TheMythologist/GenP/9c3a5c1bac86865c546e5b341b86235ec963b926/v4.2.1-hotfix/GenP/resources/mitmproxy/installer.zip"
+Global Const $g_sDlInstallerUrls = "https://github.com/painsko/GenP-Auto/releases/download/v4.2.2.1/installer-set.zip|https://media.githubusercontent.com/media/TheMythologist/GenP/9c3a5c1bac86865c546e5b341b86235ec963b926/v4.2.1-hotfix/GenP/resources/mitmproxy/installer.zip"
 Global $g_iDlTaskDlg = 0, $g_idDlTaskTitle = 0, $g_idDlTaskStep = 0
 Global $g_idDlTaskLog = 0, $g_idDlTaskBar = 0, $g_idDlTaskCancel = 0
 Global $g_sDlTaskLogText = ""
 Global $g_bComError = False
 Global $g_mMigratePlannedDest = 0
-Global Const $g_sUpdateCheckApiUrl = "https://api.github.com/repos/leg1tfx/GenP-Auto/releases/latest"
+Global Const $g_sUpdateCheckApiUrl = "https://api.github.com/repos/painsko/GenP-Auto/releases/latest"
 Global $g_iManualSetupPid = 0
 Global $g_bManualFollowUp = False
 Global $g_sManualSetupSap = ""
@@ -124,7 +124,11 @@ Func _CliRunHelper()
 		Case "-clara-install"
 			If $CmdLine[0] >= 5 Then Exit(_ClaraCliInstall($CmdLine[2], $CmdLine[3], $CmdLine[4], $CmdLine[5]))
 		Case "-clara-popup"
-			If $CmdLine[0] >= 3 Then Exit(_ClaraPopupCliRun($CmdLine[2], $CmdLine[3]))
+			If $CmdLine[0] >= 3 Then
+				Local $sPopupArgs = ""
+				If $CmdLine[0] >= 4 Then $sPopupArgs = $CmdLine[4]
+				Exit(_ClaraPopupCliRun($CmdLine[2], $CmdLine[3], $sPopupArgs))
+			EndIf
 	EndSwitch
 	Exit 2
 EndFunc
@@ -3155,9 +3159,13 @@ EndFunc
 Func _ClaraPopupActionKnown($sAction)
 	Switch $sAction
 		Case "hosts-update", "hosts-clean", "hosts-restore", _
+				"hosts-edit", "hosts-schedule-setup", "hosts-schedule-remove", "hosts-schedule-run", "hosts-set-url", _
 				"wintrust-on", "wintrust-off", _
+				"wintrust-reg-on", "wintrust-reg-off", "wintrust-trust-selected", "wintrust-untrust-selected", "wintrust-set-path", _
 				"proxy-setup", "proxy-start", "proxy-stop", "proxy-remove", _
+				"proxy-set-targeting", _
 				"firewall-create", "firewall-enable", "firewall-disable", "firewall-remove", _
+				"firewall-open", _
 				"ags-remove", "ags-dummy", "ags-restore"
 			Return True
 	EndSwitch
@@ -3165,21 +3173,54 @@ Func _ClaraPopupActionKnown($sAction)
 EndFunc
 
 Func _ClaraPopupActionNeedsAdmin($sAction)
-	Return $sAction <> "status"
+	Return $sAction <> "status" And $sAction <> "catalog"
 EndFunc
 
-Func _ClaraPopupWriteResult($sOutFile, $sAction, $bOk, $sMessage, $sDetail, $sStatusJson = "")
+Func _ClaraPopupWriteResult($sOutFile, $sAction, $bOk, $sMessage, $sDetail, $sStatusJson = "", $sCatalogJson = "")
 	Local $sJson = '{"done":true,"ok":' & ($bOk ? "true" : "false") & _
 			',"action":"' & _ClaraJsonEscape($sAction) & '"' & _
 			',"message":"' & _ClaraJsonEscape($sMessage) & '"' & _
 			',"detail":"' & _ClaraJsonEscape($sDetail) & '"'
 	If $sStatusJson <> "" Then $sJson &= ',"status":' & $sStatusJson
+	If $sCatalogJson <> "" Then $sJson &= ',"catalog":' & $sCatalogJson
 	$sJson &= '}'
 	Local $h = FileOpen($sOutFile, $FO_OVERWRITE + $FO_BINARY)
 	If $h = -1 Then Return False
 	FileWrite($h, StringToBinary($sJson, 4))
 	FileClose($h)
 	Return True
+EndFunc
+
+Func _ClaraReadArgLines($sArgsFile)
+	Local $aLines[0]
+	If $sArgsFile = "" Or Not FileExists($sArgsFile) Then Return $aLines
+	Local $sText = FileRead($sArgsFile)
+	If @error Then Return $aLines
+	Local $aRaw = StringSplit(StringReplace($sText, @CR, ""), @LF, 2)
+	For $i = 0 To UBound($aRaw) - 1
+		Local $sLine = StringStripWS($aRaw[$i], 3)
+		If $sLine <> "" Then _ArrayAdd($aLines, $sLine)
+	Next
+	Return $aLines
+EndFunc
+
+Func _ClaraArgAt($aArgs, $iIndex, $sDefault = "")
+	If Not IsArray($aArgs) Then Return $sDefault
+	If $iIndex < 0 Or $iIndex >= UBound($aArgs) Then Return $sDefault
+	Return $aArgs[$iIndex]
+EndFunc
+
+Func _ClaraJsonStringArray($aItems)
+	If Not IsArray($aItems) Then Return "[]"
+	Local $sJson = "[", $bFirst = True
+	For $v In $aItems
+		Local $sValue = StringStripWS(String($v), 3)
+		If $sValue = "" Then ContinueLoop
+		If Not $bFirst Then $sJson &= ","
+		$sJson &= '"' & _ClaraJsonEscape($sValue) & '"'
+		$bFirst = False
+	Next
+	Return $sJson & "]"
 EndFunc
 
 Func _ClaraJsonBool($bValue)
@@ -3223,6 +3264,19 @@ Func _ClaraWinTrustEnabled()
 	Local $bWT32 = Not @error
 	Return ($bIFEO And $bSxS And $bWT64 And $bWT32 _
 			And $iIFEO = 1 And $iSxS = 1 And $iWT64 = 0 And $iWT32 = 0)
+EndFunc
+
+Func _ClaraDevOverrideKeyState()
+	Local $aState[4] = [False, False, False, False]
+	Local $v = RegRead($g_sWT_IFEO, "DevOverrideEnable")
+	If Not @error And $v = 1 Then $aState[0] = True
+	$v = RegRead($g_sWT_SxS, "DevOverrideEnable")
+	If Not @error And $v = 1 Then $aState[1] = True
+	$v = RegRead($g_sWT_WT64, "EnableCertPaddingCheck")
+	If Not @error And $v = 0 Then $aState[2] = True
+	$v = RegRead($g_sWT_WT32, "EnableCertPaddingCheck")
+	If Not @error And $v = 0 Then $aState[3] = True
+	Return $aState
 EndFunc
 
 Func _ClaraAgsStatus()
@@ -3271,24 +3325,44 @@ EndFunc
 
 Func _ClaraPopupStatusJson()
 	Local $iHostsCount = _ClaraHostsBlockCount()
+	Local $iSchedule = _GetHostsAutoUpdateMethod()
+	Local $sSchedule = "none"
+	If $iSchedule = $g_iHAU_METHOD_BASIC Then
+		$sSchedule = "basic"
+	ElseIf $iSchedule = $g_iHAU_METHOD_ADVANCED Then
+		$sSchedule = "advanced"
+	EndIf
 	Local $sHosts = '{"active":' & _ClaraJsonBool($iHostsCount > 0) & _
 			',"entries":' & $iHostsCount & _
-			',"backup":' & _ClaraJsonBool(FileExists(_ClaraHostsPath() & ".bak")) & '}'
+			',"backup":' & _ClaraJsonBool(FileExists(_ClaraHostsPath() & ".bak")) & _
+			',"schedule":"' & $sSchedule & '"' & _
+			',"listUrl":"' & _ClaraJsonEscape($sCurrentDomainListURL) & '"}'
 	Local $bWtEnabled = _ClaraWinTrustEnabled()
 	Local $aUntrusted = FindUntrustedEXEs()
 	Local $aTrusted = FindTrustEXEs()
 	Local $iUntrusted = IsArray($aUntrusted) ? UBound($aUntrusted) : 0
 	Local $iTrusted = IsArray($aTrusted) ? UBound($aTrusted) : 0
+	Local $aDevKeys = _ClaraDevOverrideKeyState()
+	Local $sDev = '{"ifeo":' & _ClaraJsonBool($aDevKeys[0]) & _
+			',"sxs":' & _ClaraJsonBool($aDevKeys[1]) & _
+			',"wt64":' & _ClaraJsonBool($aDevKeys[2]) & _
+			',"wt32":' & _ClaraJsonBool($aDevKeys[3]) & '}'
 	Local $sWintrust = '{"enabled":' & _ClaraJsonBool($bWtEnabled) & _
-			',"trusted":' & $iTrusted & ',"untrusted":' & $iUntrusted & '}'
+			',"trusted":' & $iTrusted & ',"untrusted":' & $iUntrusted & _
+			',"path":"' & _ClaraJsonEscape($g_sWinTrustPath) & '"' & _
+			',"dev":' & $sDev & '}'
 	Local $bInstalled = _IsMitmproxyInstalled()
 	Local $bRunning = _IsMitmproxyRunning()
 	Local $bWindowsProxy = _IsWindowsProxyOn()
 	Local $bCertTrusted = _IsMitmproxyCertTrusted()
+	Local $sProxyMode = IniRead($sINIPath, "Options", "ProxyMode", "Global")
+	Local $sProxyApps = IniRead($sINIPath, "Options", "ProxyApps", "Global")
 	Local $sProxy = '{"installed":' & _ClaraJsonBool($bInstalled) & _
 			',"running":' & _ClaraJsonBool($bRunning) & _
 			',"windowsProxy":' & _ClaraJsonBool($bWindowsProxy) & _
-			',"certTrusted":' & _ClaraJsonBool($bCertTrusted) & '}'
+			',"certTrusted":' & _ClaraJsonBool($bCertTrusted) & _
+			',"mode":"' & _ClaraJsonEscape($sProxyMode) & '"' & _
+			',"apps":"' & _ClaraJsonEscape($sProxyApps) & '"}'
 	Local $aFirewall = _ClaraFirewallRuleCounts()
 	Local $sFirewall = '{"rules":' & $aFirewall[0] & ',"enabled":' & $aFirewall[1] & '}'
 	Local $aAgs = _ClaraAgsStatus()
@@ -3298,6 +3372,30 @@ Func _ClaraPopupStatusJson()
 	Return '{"hosts":' & $sHosts & ',"wintrust":' & $sWintrust & _
 			',"proxy":' & $sProxy & ',"firewall":' & $sFirewall & _
 			',"ags":' & $sAgs & '}'
+EndFunc
+
+Func _ClaraProxyAvailableAppNames()
+	Local $aNames[0]
+	Local $aApps = _DiscoverAdobeApps()
+	If UBound($aApps) = 0 Then $aApps = _ProxyScanPathApps()
+	For $i = 0 To UBound($aApps) - 1
+		Local $sName = StringStripWS(String($aApps[$i][0]), 3)
+		If $sName <> "" Then _ArrayAdd($aNames, $sName)
+	Next
+	Return $aNames
+EndFunc
+
+Func _ClaraPopupCatalogJson()
+	Local $aUntrusted = FindUntrustedEXEs()
+	Local $aTrusted = FindTrustEXEs()
+	Local $aFirewallApps = FindApps()
+	Local $aProxyApps = _ClaraProxyAvailableAppNames()
+	Local $sWintrust = '{"path":"' & _ClaraJsonEscape($g_sWinTrustPath) & '"' & _
+			',"untrustedApps":' & _ClaraJsonStringArray($aUntrusted) & _
+			',"trustedApps":' & _ClaraJsonStringArray($aTrusted) & '}'
+	Local $sFirewall = '{"apps":' & _ClaraJsonStringArray($aFirewallApps) & '}'
+	Local $sProxy = '{"availableApps":' & _ClaraJsonStringArray($aProxyApps) & '}'
+	Return '{"wintrust":' & $sWintrust & ',"firewall":' & $sFirewall & ',"proxy":' & $sProxy & '}'
 EndFunc
 
 Func _ClaraPopupLogTail()
@@ -3338,7 +3436,7 @@ Func _ClaraProxyStartError($iErr)
 	EndSwitch
 EndFunc
 
-Func _ClaraPopupCliRun($sAction, $sOutFile)
+Func _ClaraPopupCliRun($sAction, $sOutFile, $sArgsFile = "")
 	Local $sAct = StringLower(StringStripWS($sAction, 3))
 	$g_bClaraHeadless = True
 	$g_sClaraLogFile = $sOutFile & ".log"
@@ -3349,6 +3447,10 @@ Func _ClaraPopupCliRun($sAction, $sOutFile)
 		_ClaraPopupWriteResult($sOutFile, $sAct, True, "Status loaded.", "", _ClaraPopupStatusJson())
 		Return 0
 	EndIf
+	If $sAct = "catalog" Then
+		_ClaraPopupWriteResult($sOutFile, $sAct, True, "Catalog loaded.", "", "", _ClaraPopupCatalogJson())
+		Return 0
+	EndIf
 	If Not _ClaraPopupActionKnown($sAct) Then
 		_ClaraPopupWriteResult($sOutFile, $sAct, False, "Unknown pop-up action.", "", "")
 		Return 2
@@ -3357,6 +3459,22 @@ Func _ClaraPopupCliRun($sAction, $sOutFile)
 		_ClaraPopupWriteResult($sOutFile, $sAct, False, _
 				"Administrator rights required. Restart GenP-Auto as administrator or approve the elevation prompt.", "", "")
 		Return 2
+	EndIf
+
+	Local $aArgs = _ClaraReadArgLines($sArgsFile)
+	If $sAct = "firewall-create" And $sArgsFile <> "" Then
+		If UBound($aArgs) = 0 Then
+			_ClaraPopupWriteResult($sOutFile, $sAct, False, "Select at least one app to block.", "", "")
+			Return 2
+		EndIf
+		$g_aClaraFirewallSelection = $aArgs
+	EndIf
+	If ($sAct = "wintrust-trust-selected" Or $sAct = "wintrust-untrust-selected") Then
+		If UBound($aArgs) = 0 Then
+			_ClaraPopupWriteResult($sOutFile, $sAct, False, "Select at least one app first.", "", "")
+			Return 2
+		EndIf
+		$g_aClaraTrustSelection = $aArgs
 	EndIf
 
 	MainGui()
@@ -3387,6 +3505,71 @@ Func _ClaraPopupCliRun($sAction, $sOutFile)
 				$bOk = Not FileExists($sHostsBackup)
 				$sMessage = $bOk ? "Hosts file restored from the backup." : "Could not restore the hosts file from the backup."
 			EndIf
+		Case "hosts-edit"
+			If Not FileExists(_ClaraHostsPath()) Then
+				$sMessage = "The Windows hosts file was not found."
+			Else
+				EditHosts()
+				$bOk = True
+				$sMessage = "Hosts file editing finished."
+			EndIf
+		Case "hosts-schedule-setup"
+			Local $sScheduleMethod = StringLower(StringStripWS(_ClaraArgAt($aArgs, 0, "basic"), 3))
+			Local $iScheduleMethod = 0
+			If $sScheduleMethod = "basic" Then
+				$iScheduleMethod = $g_iHAU_METHOD_BASIC
+			ElseIf $sScheduleMethod = "advanced" Then
+				$iScheduleMethod = $g_iHAU_METHOD_ADVANCED
+			EndIf
+			If $iScheduleMethod = 0 Then
+				$sMessage = "Unknown hosts schedule method."
+			Else
+				Local $bScheduleSetup = _SetupHostsAutoUpdate($iScheduleMethod, "00:00")
+				Local $iScheduleErr = @error
+				$bOk = $bScheduleSetup
+				If $bOk Then
+					$sMessage = ($iScheduleMethod = $g_iHAU_METHOD_ADVANCED) ? "Hosts schedule installed (every 3 hours)." : "Hosts schedule installed (daily at 00:00)."
+					If StringInStr(@ScriptFullPath, "\Users\") Or StringInStr(@ScriptFullPath, "\Desktop\") Or StringInStr(@ScriptFullPath, "\Documents\") Or StringInStr(@ScriptFullPath, "\Downloads\") Then
+						$sMessage &= " The engine is in a user folder; if the SYSTEM task cannot reach it, move the engine to a folder such as C:\GenP."
+					EndIf
+				Else
+					Switch $iScheduleErr
+						Case 1
+							$sMessage = "Administrator rights are required to install the schedule."
+						Case 2
+							$sMessage = "The schedule was not installed because the engine is in a user-specific folder such as Downloads. Move it first."
+						Case 3
+							$sMessage = "The scheduled task could not be created."
+						Case 4
+							$sMessage = "The schedule helper script could not be deployed."
+						Case 5
+							$sMessage = "The scheduled task was created but is not visible to Task Scheduler."
+						Case Else
+							$sMessage = "The hosts schedule could not be installed."
+					EndSwitch
+				EndIf
+			EndIf
+		Case "hosts-schedule-remove"
+			Local $bScheduleRemoved = _RemoveHostsAutoUpdate(True)
+			$bOk = $bScheduleRemoved
+			$sMessage = $bOk ? "Hosts schedule removed." : "The hosts schedule could not be removed."
+		Case "hosts-schedule-run"
+			If Not _IsHostsAutoUpdateInstalled() Then
+				$sMessage = "No hosts schedule is installed."
+			Else
+				$bOk = _RunHostsAutoUpdateNow()
+				$sMessage = $bOk ? "The scheduled hosts update was started." : "The scheduled hosts update could not be started."
+			EndIf
+		Case "hosts-set-url"
+			Local $sHostsUrl = StringStripWS(_ClaraArgAt($aArgs, 0, ""), 3)
+			If $sHostsUrl = "" Or StringLen($sHostsUrl) > 255 Or Not StringRegExp($sHostsUrl, "(?i)^https?://") Or StringRegExp($sHostsUrl, "\s") Then
+				$sMessage = "Enter a valid http:// or https:// list URL (up to 255 characters)."
+			Else
+				IniWrite($sINIPath, "Options", "CustomDomainListURL", $sHostsUrl)
+				$sCurrentDomainListURL = $sHostsUrl
+				$bOk = True
+				$sMessage = "Hosts list URL saved."
+			EndIf
 		Case "wintrust-on"
 			AddDevOverride()
 			TrustEXEs()
@@ -3401,6 +3584,46 @@ Func _ClaraPopupCliRun($sAction, $sOutFile)
 			RemoveDevOverride()
 			$bOk = Not _ClaraWinTrustEnabled()
 			$sMessage = $bOk ? "WinTrust disabled and trusted app files removed." : "WinTrust could not be disabled completely."
+		Case "wintrust-reg-on"
+			$bOk = AddDevOverride()
+			$sMessage = $bOk ? "WinTrust registry keys enabled. A restart may be required." : "WinTrust registry keys could not be enabled."
+		Case "wintrust-reg-off"
+			$bOk = RemoveDevOverride()
+			$sMessage = $bOk ? "WinTrust registry keys restored. A restart may be required." : "WinTrust registry keys could not be restored."
+		Case "wintrust-trust-selected"
+			TrustEXEs()
+			Local $iTrustOk = 0
+			For $sTrustApp In $aArgs
+				Local $sTrustDir = StringLeft($sTrustApp, StringInStr($sTrustApp, "\", 0, -1) - 1)
+				Local $sTrustName = StringMid($sTrustApp, StringInStr($sTrustApp, "\", 0, -1) + 1)
+				If $sTrustDir <> "" And FileExists($sTrustDir & "\" & $sTrustName & ".local\wintrust.dll") Then $iTrustOk += 1
+			Next
+			$bOk = ($iTrustOk = UBound($aArgs))
+			$sMessage = "Trusted " & $iTrustOk & " of " & UBound($aArgs) & " selected app(s)."
+		Case "wintrust-untrust-selected"
+			UntrustEXEs()
+			Local $iUntrustOk = 0
+			For $sUntrustApp In $aArgs
+				Local $sUntrustDir = StringLeft($sUntrustApp, StringInStr($sUntrustApp, "\", 0, -1) - 1)
+				Local $sUntrustName = StringMid($sUntrustApp, StringInStr($sUntrustApp, "\", 0, -1) + 1)
+				If $sUntrustDir <> "" And Not FileExists($sUntrustDir & "\" & $sUntrustName & ".local\wintrust.dll") Then $iUntrustOk += 1
+			Next
+			$bOk = ($iUntrustOk = UBound($aArgs))
+			$sMessage = "Untrusted " & $iUntrustOk & " of " & UBound($aArgs) & " selected app(s)."
+		Case "wintrust-set-path"
+			Local $sTrustPath = StringStripWS(_ClaraArgAt($aArgs, 0, ""), 3)
+			If $sTrustPath = "" Or Not FileExists($sTrustPath) Or Not StringInStr(FileGetAttrib($sTrustPath), "D") Then
+				$sMessage = "The selected WinTrust path is not a valid folder."
+			Else
+				$g_sWinTrustPath = $sTrustPath
+				$g_sCustomWinTrustPath = $sTrustPath
+				$bUseCustomWinTrust = 1
+				IniWrite($sINIPath, "Custom_WinTrust", "Path", $sTrustPath)
+				IniWrite($sINIPath, "Options", "UseCustomWinTrust", "1")
+				IniDelete($sINIPath, "Options", "WinTrustPath")
+				$bOk = True
+				$sMessage = "WinTrust path set to: " & $sTrustPath
+			EndIf
 		Case "proxy-setup"
 			Local $bSetup = _SetupMitmproxy()
 			Local $iSetupErr = @error
@@ -3425,6 +3648,61 @@ Func _ClaraPopupCliRun($sAction, $sOutFile)
 			_RemoveMitmproxy()
 			$bOk = Not _IsMitmproxyInstalled()
 			$sMessage = $bOk ? "mitmproxy and its certificate were removed." : "mitmproxy could not be removed completely."
+		Case "proxy-set-targeting"
+			Local $sProxyModeArg = StringStripWS(_ClaraArgAt($aArgs, 0, "Global"), 3)
+			Local $sProxyAppsArg = StringStripWS(_ClaraArgAt($aArgs, 1, ""), 3)
+			Local $bProxyOk = False, $sProxyMsg = ""
+			If StringLower($sProxyModeArg) = "global" Then
+				IniWrite($sINIPath, "Options", "ProxyMode", "Global")
+				IniWrite($sINIPath, "Options", "ProxyApps", "Global")
+				$bProxyOk = True
+				$sProxyMsg = "Proxy targeting saved: Global (all Adobe traffic)."
+			ElseIf StringLower($sProxyModeArg) = "target" Then
+				If $sProxyAppsArg = "" Then
+					$sProxyMsg = "Select between 1 and 4 apps for targeted proxy mode."
+				Else
+					Local $aAvailableApps = _ClaraProxyAvailableAppNames()
+					Local $aChosenApps = StringSplit($sProxyAppsArg, ",", 2)
+					Local $aValidApps[0]
+					Local $sProxyErr = ""
+					For $sChosen In $aChosenApps
+						Local $sChosenNorm = StringStripWS(String($sChosen), 3)
+						If $sChosenNorm = "" Then ContinueLoop
+						Local $bFound = False
+						For $sAvailable In $aAvailableApps
+							If StringLower(StringStripWS(String($sAvailable), 3)) = StringLower($sChosenNorm) Then
+								$sChosenNorm = StringStripWS(String($sAvailable), 3)
+								$bFound = True
+								ExitLoop
+							EndIf
+						Next
+						If Not $bFound Then
+							$sProxyErr = "App not found: " & $sChosenNorm
+							ExitLoop
+						EndIf
+						If UBound($aValidApps) >= 4 Then
+							$sProxyErr = "Targeted mode allows at most 4 apps."
+							ExitLoop
+						EndIf
+						_ArrayAdd($aValidApps, $sChosenNorm)
+					Next
+					If $sProxyErr <> "" Then
+						$sProxyMsg = $sProxyErr
+					ElseIf UBound($aValidApps) = 0 Then
+						$sProxyMsg = "Select between 1 and 4 apps for targeted proxy mode."
+					Else
+						Local $sTargetedList = _ArrayToString($aValidApps, ", ")
+						IniWrite($sINIPath, "Options", "ProxyMode", "Target")
+						IniWrite($sINIPath, "Options", "ProxyApps", $sTargetedList)
+						$bProxyOk = True
+						$sProxyMsg = "Proxy targeting saved: " & $sTargetedList & ". Restart the proxy to apply it."
+					EndIf
+				EndIf
+			Else
+				$sProxyMsg = "Unknown proxy mode."
+			EndIf
+			$bOk = $bProxyOk
+			$sMessage = $sProxyMsg
 		Case "firewall-create"
 			CreateFirewallRules()
 			Local $aFirewallAfter = _ClaraFirewallRuleCounts()
@@ -3457,6 +3735,10 @@ Func _ClaraPopupCliRun($sAction, $sOutFile)
 			Local $aFirewallRemove = _ClaraFirewallRuleCounts()
 			$bOk = ($aFirewallRemove[0] = 0)
 			$sMessage = $bOk ? "All Adobe block rules were removed." : $aFirewallRemove[0] & " Adobe block rules are still present."
+		Case "firewall-open"
+			OpenWF()
+			$bOk = True
+			$sMessage = "Windows Firewall opened."
 		Case "ags-remove"
 			Local $aAgsBefore = _ClaraAgsStatus()
 			RemoveAGS()

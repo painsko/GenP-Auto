@@ -750,3 +750,80 @@ that context.
   already-patched file. Headless Edge previews confirmed dark/light Home,
   single selection, Select all and the patch-selected merge. Still no GitHub
   release or tag; publish only after explicit approval.
+- **Loading states in the Tauri UI (still unreleased):** Home scan/patch now
+  shows labelled busy controls, skeletons and dimmed app cards; Install has
+  a manifest loading row and animated progress bar; Options shows
+  loading/saving as a visible sticky status; Log has busy refresh and a
+  loading state; Pop-up fixes show status skeletons, a busy refresh button,
+  an applying panel with progress and a visible state refresh after each
+  action. Stale Pop-up status requests are ignored when switching fixes.
+  Verified with `node --check` and headless Chrome in dark/light (no JS
+  exceptions).
+- **Installer rebuilt locally (still unpublished):** Inno Setup 7.1.1
+  compiled `GenP-Auto-Setup-v4.2.2.7.exe` (75,538,668 bytes, SHA-256
+  `D3549EECDFBA4789BFF2AE4711C90B021F8E0A996FCBB1D5A46A68CCB08A3A26`) with UI
+  `9,295,872` bytes SHA-256
+  `40748DA4FF27CDD02AE1AFBC4917F409DDBC2FCA1171FBD60DC303E95D9136FF`; engine
+  unchanged. No silent-install/uninstall or live elevated UI test was run
+  again for this rebuild.
+- **Repo cleanup (2026-12-15):** removed about 6 GB of re-downloadable
+  archives/Adobe test installer copies, duplicate extractions, Cargo/Chrome
+  caches, unused reference clones and scratch screenshots/logs. Kept build
+  tools, the strict-check fixtures, E2E/CC 6.11.1 harnesses, the screenshot
+  archive, the installer and the built EXEs. `verify_source_config.py`,
+  `verify_cc6111.py`, `verify_matrix.py` and `node --check` still pass.
+- **Home card redesign, loading transitions and Pop-up fix parity (still
+  unreleased):** operator feedback asked for the Home checkmark and the app/
+  stat/pop-up icons to go, an animated loading-to-loaded swap, and the same
+  Pop-up fix controls as the classic window. Home cards have a circular
+  animated checkmark and are click-selectable (highlighted, with Select all /
+  Clear selection) without icon tiles. Pop-up loading/loaded content uses the View Transitions
+  API (CSS reveal fallback). The new UI exposes full controls: hosts edit,
+  schedules and list URL; WinTrust per-app trust/untrust, trust path, registry
+  keys; proxy targeting and log; firewall per-app rules and Windows Firewall.
+  Engine fix: headless `_RequireAdmin` no longer rejects elevated actions, the
+  WinTrust reboot popup and hosts DNS-cache prompt no longer block headless
+  actions, and new `-clara-popup` actions accept a line-based args file.
+  Validation: strict fast checks PASS (10/0/0, 36.9 s); headless Chrome demo
+  tests in dark/light had no JS exceptions, recorded View Transition calls and
+  found no stat/pop-up-tool icon tiles and the new checkmark present; no-admin
+  engine status/catalog worked; a
+  test-only copy with redirected hosts file passed update/clean/restore. No
+  elevated live action, live UI smoke test or installer silent install/
+  uninstall was run.
+- **Intermediate local build (2026-12-15, NOT published; superseded by the
+  final entry below):** rebuilt engine
+  `72,213,072` bytes SHA-256
+  `B57FD60E1274ED26A61144000477EF16707C1B39EC29293DEA513B84719EA236`, UI
+  `9,400,832` bytes SHA-256
+  `B6F08B540CB9A728615649077BBD05B4ED97906247C1473B8CCA88E8C3F0D554`, and
+  installer `75,566,105` bytes SHA-256
+  `61A383B6C005BD113D38FBC9167E5C6865E2FD2A8FBA76787BE9C48EB32BE807`.
+  Version remains 4.2.2.7; installer not published. The Home selection
+  checkmark was then restored in a circular, animated style as requested.
+- **Home icons, update detection and persistent settings (still unreleased):**
+  the Adobe app icons are back on the Home cards; the stat and pop-up-tool
+  icon tiles remain removed. The Tauri UI now runs the GitHub update check at
+  startup (when enabled) and from a Help button, shows an **Update available**
+  banner with View release / Dismiss, and uses the engine `-updatecheck` helper
+  through a new Rust `check_update` command. The installer now includes
+  `MergeSettings.iss` and merges `[Options]`, `[Custom_Default]` and
+  `[Custom_WinTrust]` from `config.ini.bak` into the new config after an
+  in-place upgrade. Validation: headless Chrome demo showed Ae/Cc/Ps icons,
+  the circular checkmark, an update banner from startup and Help (simulated
+  v4.2.2.8), dismiss/re-show, and no JS exceptions; a test installer using the
+  shared merge code preserved custom options and custom paths while keeping
+  new keys and the new `Info` version; `node --check`, cargo release build and
+  Inno Setup compile passed. A real newer release does not exist yet, so live
+  GitHub detection was not observed. The installer's silent install path and
+  elevated live actions were not repeated.
+- **Intermediate local build (2026-12-15, before the account/Stoat update;
+  superseded):** UI `9,420,800` bytes
+  SHA-256
+  `674BF7AEFBA675CFC486BD868516E46F60BF22007D665021308A31AFD17E62F9`,
+  installer `75,572,491` bytes SHA-256
+  `39B82679CE8DF0BFC14A7132205B97AE0173898E2209D3907C0408136E05E215`; engine
+  unchanged at `72,213,072` bytes SHA-256
+  `B57FD60E1274ED26A61144000477EF16707C1B39EC29293DEA513B84719EA236`.
+  Update preview screenshot: `work/screenshots/update-detected-preview.png`.
+  Version remains 4.2.2.7.

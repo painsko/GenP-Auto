@@ -2,15 +2,15 @@
 
 Date: 2026-12-15
 Workspace: `F:\Projekte\Apps\AfterEffectsTry` (only worktree, on `main`)
-Repository: https://github.com/leg1tfx/GenP-Auto
-Published stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.6
-Maintainer / credits: Pyno (leg1tfx)
+Repository: https://github.com/painsko/GenP-Auto
+Published stable release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.7
+Maintainer / credits: Pyno (painsko)
 
 ## Branch state (2026-12-15)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | docs commit after `8c2b216`; no v4.2.2.7 tag | `origin/main` | v4.2.2.7 installer prepared locally but **not published**; current published release remains v4.2.2.6 |
+| `main` (this worktree) | v4.2.2.7 release commit, tagged and pushed | `origin/main` | v4.2.2.7 published as a Windows installer under `painsko/GenP-Auto`; previous release v4.2.2.6 |
 
 - `main` now contains the full history/content of both other branches; the
   duplicated engine cherry-picks (`main` vs `clara-redesign`) had identical
@@ -21,14 +21,14 @@ Maintainer / credits: Pyno (leg1tfx)
   switched to `main`, and the local `beta` and `clara-redesign` branches were
   deleted (both were merged into `main`). `origin/beta` still exists at
   `1a00949` (stale, not pushed); only `main` is local.
-- **v4.2.2.7 is NOT published.** Its GitHub release (id `483587821`) and tag
-  were deleted on 2026-12-15 at the operator's request after the installer
-  reported "Zugriff verweigert" while creating its `%LOCALAPPDATA%\Temp`
-  folder. The latest published release is v4.2.2.6. Do not publish v4.2.2.7
-  (or any replacement) without explicit operator approval. Details:
-  `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
-- `installer-set.zip` stays on the v4.2.2.1 release (the embedded primary URL
-  in `GenP-adobeApps.au3` points there); it was not moved.
+- **v4.2.2.7 is published** under the new `painsko/GenP-Auto` account. An
+  earlier 2026-12-15 build was withdrawn after the installer reported
+  "Zugriff verweigert" while creating its `%LOCALAPPDATA%\Temp` folder; the
+  per-user installer was fixed, tested from Downloads and republished.
+  Details: `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
+- `installer-set.zip` stays on the v4.2.2.1 release under the new account (the
+  embedded primary URL in `GenP-adobeApps.au3` now uses `painsko`); it was not
+  moved.
 
 ## Current state
 
@@ -44,11 +44,13 @@ Maintainer / credits: Pyno (leg1tfx)
   downloads, installers, migration and state remain in this engine.
 - `config.ini` stays next to `GenP-Auto-engine.exe`; options writes from the
   UI go to that file.
-- Home lists each app with its software icon and a checkbox. **Select all**
-  selects every app that needs patching; **Patch selected** calls
-  `run_patch_selected` and passes the raw app group names to the engine's
-  `-clara-patch` CLI, which filters the scan. **Patch all** keeps the full
-  scope. The partial selected-patch result is merged into the cached scan.
+- Home lists each app as a selectable card with the Adobe app icon and a
+  circular animated checkmark (the card itself also toggles; selected cards are highlighted, with **Select
+  all** / **Clear selection** in the toolbar).
+  **Patch selected** calls `run_patch_selected` and passes the raw app group
+  names to the engine's `-clara-patch` CLI, which filters the scan. **Patch
+  all** keeps the full scope. The partial selected-patch result is merged into
+  the cached scan.
 - Build: `analysis/build_ui.ps1` (`cargo build --release`) copies the UI to
   `GenP-Auto/GenP-Auto.exe`; `analysis/build_release.ps1` builds engine + UI
   and the Windows installer (`analysis/build_installer.ps1`; `-PortableZip`
@@ -67,7 +69,9 @@ Maintainer / credits: Pyno (leg1tfx)
   `docs\README.md`, `docs\AGB.txt`, `docs\CREDITS.txt`; Start Menu shortcuts
   for app/README/AGB/Credits/Uninstall; optional desktop shortcut; uninstaller;
   post-install launch. Existing `config.ini` is backed up to
-  `config.ini.bak` before an upgrade. README is not next to the EXEs. The
+  `config.ini.bak` before an upgrade. After installing, the saved `[Options]`
+  values and `[Custom_Default]` / `[Custom_WinTrust]` paths are merged into the
+  new `config.ini` (`installer/MergeSettings.iss`). README is not next to the EXEs. The
   finish-page launch entry uses `shellexec` + `Verb: "runas"` +
   `runascurrentuser` so it triggers UAC instead of failing with error 740
   ("requires elevated rights").
@@ -148,16 +152,24 @@ owning patching, downloads, installers, migration and state. See
 `clara/README.md` and `docs/UI_REDESIGN_PLAN.md`.
 
 - Screens: Home, Install, Options, Pop-up fixes, Help, Log.
-- Home has per-app checkboxes (plus Select all), app-specific software icons and
-  dotless status chips; **Patch selected** and **Patch all** are both available.
+- Home has selectable app cards with the Adobe app icon, a circular animated
+  checkmark and highlighted selection (stat and pop-up-tool icon tiles remain
+  removed), plus **Select all** / **Clear selection**; **Patch selected** and
+  **Patch all** are both available.
 - Theme switcher (System / Light / Dark) stored app-side, applied before first
   paint, Tauri `set_theme`; removed engine status/meta chrome.
 - Install wizard (Choose app -> Install -> Done) with numbered sub-steps,
   overall progress, success/failure panels and retry.
-- Pop-up fixes detail panels with live engine status and the main actions via
-  `-clara-popup`; advanced options still open the classic tool.
-- Help with Wiki/guides, Source/issues, Stoat updates, Credits, and
-  HTTPS-only `open_external`.
+- Pop-up fixes detail panels with live engine status and the full set of fix
+  controls via `-clara-popup`: hosts edit/schedule/list URL, WinTrust per-app
+  trust/untrust/trust path/registry keys, proxy targeting/log, firewall
+  per-app rules and Windows Firewall shortcut, plus AGS actions. Loading and
+  loaded content swap with a View Transition (CSS fallback).
+- Help with **Check for updates**, Wiki/guides, Source/issues, Credits, and
+  HTTPS-only `open_external`. At startup (when enabled) the Tauri
+  command `check_update` uses the engine's `-updatecheck` helper; a newer
+  release shows an **Update available** banner above the screen with
+  **View release** / **Dismiss**.
 - Shipped by the Windows installer as `GenP-Auto.exe` next to
   `GenP-Auto-engine.exe`. Verified in this session with a non-admin test
   build (launch, `GENP_ENGINE` discovery, headless scan) and the elevated
@@ -169,20 +181,22 @@ owning patching, downloads, installers, migration and state. See
 
 ## Artifacts and verification
 
-Local v4.2.2.7 artifacts (prepared, **not published**; untracked binaries in
-this worktree):
+Local v4.2.2.7 artifacts (published under `painsko/GenP-Auto`; untracked
+binaries in this worktree; rebuilt 2026-12-15 after the loading/fix parity,
+Home icons/checkmark, update banner, settings-merge, Stoat-link removal and
+new-account updates):
 
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,557,961 bytes, SHA-256
-  `3F14D6DC4A5E3464141226420FA98E68D54FD009C8CD62B4AEAC1715B84F6843`
-  (FileVersion/ProductVersion 4.2.2.7; installer asset; release withdrawn).
-- `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,315,328 bytes,
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,572,352 bytes, SHA-256
+  `277AE2EA9824110B683A62D25FF1F875F38958D5E9205E0DEA253ED8CBA59CF4`
+  (FileVersion/ProductVersion 4.2.2.7; installer asset).
+- `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,420,800 bytes,
   SHA-256
-  `8ECA41A15BB776A35E5A1AB298FC088708F845536BDE0193F4D12322381BB76E`
+  `B506362ED4D6DCB15E8C2C78902E0F0BBEB7A2070E91BBE1750D2F5FEA722391`
   (x64, `requireAdministrator`, FileVersion string `4.2.2+7` / numeric
   4.2.2.7).
 - `GenP-Auto/GenP-Auto-engine.exe` (engine/classic window, inside installer):
-  72,206,928 bytes, SHA-256
-  `834C1BE3E2884A906801ACD95E1E343227A07B791BD0B3EE957F72491F41B11D`
+  72,213,072 bytes, SHA-256
+  `2E03AB1057E2C8BC4601F3437C57C4B9ED2973EBDBF302A29DFA72F21FDC900D`
   (FileVersion/ProductVersion 4.2.2.7, x64, admin manifest, valid
   self-hash).
 
@@ -196,6 +210,31 @@ Checks on the v4.2.2.7 `main` tree:
   tests `FAILURES: 0`.
 - `node --check clara/ui/app.js` exit 0; `cargo build --release` (Tauri UI)
   succeeds; Inno Setup 7.1.1 compiles the installer.
+- Loading/fix parity update (2026-12-15): strict fast checks PASS (10/0/0,
+  36.9 s); `node --check`; headless Chrome demo tests in dark/light (no JS
+  exceptions, view transitions triggered, no stat/pop-up-tool icon tiles and the
+  new checkmark control present); cargo
+  build release; Inno Setup 7.1.1 compile. A no-admin test build returned the
+  new status/catalog fields; a test-only copy (admin check bypassed, hosts path
+  redirected) ran hosts update/clean/restore against an isolated hosts file
+  (7,622 entries, clean, restore). No elevated live action or installer
+  silent-install/uninstall test was run for this rebuild.
+- Home icons/update banner/settings pass (2026-12-15): headless Chrome demo
+  verified Adobe app icons (Ae/Cc/Ps), the circular checkmark, the update
+  banner after startup and a manual Help check, dismiss and re-show, with no
+  JS exceptions; cargo release build and Inno Setup 7.1.1 compile succeeded.
+  The update preview injected a simulated v4.2.2.8 because no newer real
+  release exists. The installer's shared `MergeSettings.iss` function was
+  exercised with a test installer from Downloads: custom `[Options]` values,
+  `[Custom_Default]` and `[Custom_WinTrust]` paths were preserved while new
+  keys stayed at their new defaults and `[Info] ConfigVer` stayed current.
+- Release prep (2026-12-15): rebuilt engine, UI and installer with
+  `painsko` links, updated credits and the Stoat-link removal. Strict fast
+  checks PASS (10/0/0, 26.4 s); `node --check` and `Au3Check` exit 0; a final
+  headless Chrome check confirmed no Stoat text, the new repository links,
+  Adobe icons, circular checkmark and update banner with no JS exceptions;
+  Inno Setup 7.1.1 compile succeeded. No final elevated live action or fresh
+  installer silent install/uninstall was run.
 - Selective engine filter test (no-admin test build): an unmatched filter
   produced 0 files and "No patchable Adobe files were found."; the filter
   `Media Encoder 2027` returned exactly that group's already-patched file, and
@@ -252,8 +291,9 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 
 ## Versioning notes
 
-- Working version: `4.2.2.7` (Windows installer prepared, **not published**).
-  Current published stable: `4.2.2.6`; `4.2.2.4` was never published.
+- Current release: `4.2.2.7` (Windows installer, published 2026-12-15 under
+  `painsko/GenP-Auto`). Previous published stable: `4.2.2.6`; `4.2.2.4` was
+  never published.
 - Version bumps must update `g_Version` in the source, `[Info] ConfigVer` in
   both source and release config, the wrapper `#AutoIt3Wrapper_Res_*Version`
   lines, `$g_aExpectedCounts`, `verify_source_config.py`, the source
@@ -380,16 +420,17 @@ cargo build --release --manifest-path clara\src-tauri\Cargo.toml
 
 After rebuilding final files: update `GenP-Auto/README.md`, rebuild the
 installer with `analysis\build_installer.ps1`, and refresh hashes in
-docs/release notes. The GitHub release can be created
-with the Python `urllib` pattern used for v4.2.2.2/v4.2.2.3 (token from
-`git credential fill`, account `leg1tfx`; `gh` was not logged in here).
+docs/release notes. The GitHub release can be created with
+`gh release create v<version> <asset> --repo painsko/GenP-Auto --title ... --notes-file ...`;
+`gh` is authenticated and the remote now points at
+`https://github.com/painsko/GenP-Auto.git`.
 
 ## Documentation map
 
 - `README.md` - user/visitor entry point; `GenP-Auto/README.md` - quick start
   installed as `docs\README.md` by the installer.
-- `docs/RELEASE_NOTES_v4.2.2.7.md` - prepared (NOT published, withdrawn)
-  release notes; `docs/RELEASE_NOTES_v4.2.2.6.md` - current published notes;
+- `docs/RELEASE_NOTES_v4.2.2.7.md` - current published release notes;
+  `docs/RELEASE_NOTES_v4.2.2.6.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.5.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.4.md` - unpublished candidate notes;
   `docs/RELEASE_NOTES_v4.2.2.3.md` - previous published notes.
@@ -406,6 +447,6 @@ with the Python `urllib` pattern used for v4.2.2.2/v4.2.2.3 (token from
 - `docs/SESSION_LOG.md` - chronological work log.
 - `docs/WORKSPACE_MAP.md` - file/directory inventory.
 - `docs/evidence/` - generated evidence;
-  `docs/evidence/release-v4.2.2.7-2026-12-15.txt` - withdrawn release record.
+  `docs/evidence/release-v4.2.2.7-2026-12-15.txt` - v4.2.2.7 release record.
 - `.github/workflows/verify.yml`, `analysis/run_fast_checks.ps1` - CI/local
   verification.

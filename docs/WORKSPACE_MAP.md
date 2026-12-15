@@ -2,9 +2,14 @@
 
 Last checked: 2026-12-15.
 
-Approximate sizes are volatile. At this snapshot the prepared (unpublished)
-installer `GenP-Auto-Setup-v4.2.2.7.exe` is 75,557,961 bytes; research/test downloads
-under `analysis/` and `work/` are untracked.
+Approximate sizes are volatile. At this snapshot the published
+installer `GenP-Auto-Setup-v4.2.2.7.exe` is 75,572,352 bytes; research/test
+downloads under `analysis/` and `work/` are untracked. On 2026-12-15 large
+re-downloadable archives, duplicate Adobe installer trees, build caches and
+scratch screenshots were removed; the strict-check fixtures
+(`analysis/cc6110`, `analysis/cc6111`,
+`analysis/reference/genp-4.2.2-release`, `analysis/_downloads/manifest_v6.xml`)
+remain.
 
 ## Root
 
@@ -15,7 +20,7 @@ under `analysis/` and `work/` are untracked.
 | `docs/` | Full documentation and generated evidence. |
 | `GenP-Auto/` | Final release folder - runtime files only (new UI EXE, engine EXE, `config.ini`, `README.md`). |
 | `clara/` | Tauri 2 frontend source (Home, Install, Options, Pop-up fixes, Help, Log); built with Cargo and shipped as `GenP-Auto/GenP-Auto.exe`. |
-| `installer/` | Inno Setup 7 installer script and the AGB/Credits texts (German and English). |
+| `installer/` | Inno Setup 7 installer script, `MergeSettings.iss` (upgrade settings merge) and the AGB/Credits texts (German and English). |
 | `work/GenP-v4.2.2-UI/` | Buildable source and resources used to produce the release. |
 | `config.ini` | Pre-existing local deletion (`git status` `D`); original 4.2.1 config. Do not restore/stage without the operator. |
 | `patch_states.ini` | Pre-existing local deletion; original patch state for Creative Cloud v6.11.0.479. Do not restore/stage without the operator. |
@@ -48,9 +53,9 @@ results are in `work/e2e-results/` (untracked); committed evidence is in
 
 `GenP-Auto/` (runtime files + short user README):
 
-- `GenP-Auto.exe` - 9,315,328 bytes, v4.2.2.7, Tauri 2 default UI, x64,
+- `GenP-Auto.exe` - 9,420,800 bytes, v4.2.2.7, Tauri 2 default UI, x64,
   `requireAdministrator`; the Skull icon is embedded in this file.
-- `GenP-Auto-engine.exe` - 72,206,928 bytes, v4.2.2.7, x64, admin manifest,
+- `GenP-Auto-engine.exe` - 72,213,072 bytes, v4.2.2.7, x64, admin manifest,
   self-hash trailer; the AutoIt engine and classic full window.
 - `config.ini` - 4.2.2.7 config (57,949 bytes) with 91 custom patterns,
   16 exact builds and 241 patches.
@@ -58,10 +63,12 @@ results are in `work/e2e-results/` (untracked); committed evidence is in
 
 Developer documentation, checksums and screenshots are not part of the release;
 they stay in the repository (`docs/`, `work/screenshots/`).
+Current UI preview: `work/screenshots/update-detected-preview.png` (simulated
+newer release in the demo backend).
 
 Hashes of the release EXEs:
-- UI: `8ECA41A15BB776A35E5A1AB298FC088708F845536BDE0193F4D12322381BB76E`
-- Engine: `834C1BE3E2884A906801ACD95E1E343227A07B791BD0B3EE957F72491F41B11D`
+- UI: `B506362ED4D6DCB15E8C2C78902E0F0BBEB7A2070E91BBE1750D2F5FEA722391`
+- Engine: `2E03AB1057E2C8BC4601F3437C57C4B9ED2973EBDBF302A29DFA72F21FDC900D`
 
 ## work/
 
@@ -111,6 +118,10 @@ Important files:
 
 ### Downloaded sources and packages (`analysis/_downloads/`)
 
+The large installers and source archives below were removed in the 2026-12-15
+cleanup and can be re-fetched with `analysis/fetch_assets.py`. The manifests
+and `genp_revised_profiles/` remain as strict-check/research fixtures.
+
 | File / directory | Notes |
 |---|---|
 | `GenP-v4.2.1-hotfix.zip` (~205 MB) | GitHub tag archive from TheMythologist/GenP. |
@@ -133,6 +144,9 @@ Important files:
 - Binary metadata/hashes: `docs/evidence/cc-binaries-2026-12-14.txt`.
 
 ### Reference repos (`analysis/reference/`)
+
+Only `genp-4.2.2-release/` remains after the cleanup (used by the strict
+checks); the other fetched clones below were removed and can be re-fetched.
 
 - `genp-codefloe-11/` - CodeFloe `GenP` tag, including the clean v4.2.2 source.
 - `genp-4.2.2-release/` - extracted GitHub v4.2.2 release bundle.

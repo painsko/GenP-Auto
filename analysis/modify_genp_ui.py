@@ -14,7 +14,7 @@ shutil.copyfile(SRC, BACKUP)
 new_block = open(UI_BLOCK, encoding="utf-8").read().replace("\r\n", "\n").rstrip("\n")
 
 # 1. UI colour constants and new downloader control IDs
-marker = 'Global Const $g_sStoatURL = "https://stt.gg/gDD68vxn"'
+marker = 'Global Const $g_sRepositoryURL = "https://github.com/painsko/GenP-Auto"'
 assert text.count(marker) == 1
 colors = r'''
 Global Const $g_cUiBackground = 0xFBF8F6

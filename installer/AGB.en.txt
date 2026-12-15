@@ -3,7 +3,7 @@ Version: 2026-12-15
 
 1. Scope
 These terms apply to the installation and use of GenP-Auto (the "Software"),
-an unofficial community project by Pyno (leg1tfx). By confirming "I accept
+an unofficial community project by Pyno (painsko). By confirming "I accept
 the agreement" and installing the Software, you confirm that you have read
 and accept these terms. If you do not agree, cancel the installation.
 

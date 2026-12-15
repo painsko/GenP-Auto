@@ -2,7 +2,7 @@ GenP-Auto - Credits and Contributors
 ====================================
 
 Development and maintenance
-- Pyno (leg1tfx): GenP-Auto, the new Tauri 2 UI, automated Adobe downloads
+- Pyno (painsko): GenP-Auto, the new Tauri 2 UI, automated Adobe downloads
   and installations, migration rules, automatic patching, releases and
   maintenance.
 

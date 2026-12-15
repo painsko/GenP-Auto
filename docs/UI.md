@@ -11,7 +11,7 @@ The downloader, installer and migration code lives in
 
 - Window enlarged from 595x610/685 to **660x720** client area.
 - Dark slate header band with monogram tile `G`, title, version, subtitle and
-  four header links (Wiki, Stoat, Source/issues, Check updates).
+  three header links (Wiki, Source/issues, Check updates).
 - Windows 11 DWM rounded corners and dark title bar requested through
   `DwmSetWindowAttribute` (attributes 33 and 20/19), failure-tolerant on
   older Windows.
@@ -114,8 +114,8 @@ click handler is `_Collapse_All_Click` and toggles on any column click.
 
 The per-tab "GenP Wiki" labels were removed. Instead the header has one Wiki
 link; all `$g_idHyperlink*` variables are assigned the same header control ID so
-the existing `hL_WM_COMMAND` OR-check still works. The footer repository/Stoat
-labels are now the other two header links.
+the existing `hL_WM_COMMAND` OR-check still works. The footer repository label
+is now another header link.
 
 The Save Options button's system icon (`imageres.dll` index 5358) rendered as a
 broken icon on this Windows build; it was removed. Other imageres indexes
@@ -224,8 +224,8 @@ engine without a network/Adobe install. See `VERIFICATION.md`.
 ## Click-through fix (2026-12-14 follow-up)
 
 Symptom reported after the first downloader build: the App / Version / Language
-dropdowns in the Downloads tab and the three links top right (Wiki, Stoat,
-Source/issues) could not be clicked, while buttons outside the white cards
+dropdowns in the Downloads tab and the links top right (Wiki, Source/issues)
+could not be clicked, while buttons outside the white cards
 still worked.
 
 Cause: AutoIt creates static labels with `SS_NOTIFY`. In the new layout the
@@ -239,8 +239,8 @@ runtime immediately made the dropdown open, confirming the cause.
 Fix: `_UiFixStaticHitTesting()` is called at the end of `MainGui()` after all
 controls exist. It uses `_UiMakeStaticLabelsClickThrough()` to enumerate every
 `Static` child of `$MyhGUI`, clear `SS_NOTIFY`, and then restore `SS_NOTIFY`
-only on the four deliberate header links (`$g_idHyperlinkMain`,
-`$g_idStoatLink`, `$g_idRepositoryLink`, `$g_idUpdateLink`). The helper uses `$MyhGUI` itself, not
+only on the three deliberate header links (`$g_idHyperlinkMain`,
+`$g_idRepositoryLink`, `$g_idUpdateLink`). The helper uses `$MyhGUI` itself, not
 `GUICtrlGetHandle($MyhGUI)` (that returns 0 for a GUI handle, which was an
 intermediate dead end). The three card/header backgrounds, descriptions,
 headings and status labels are now click-through, so controls inside cards
@@ -301,8 +301,8 @@ context.
 - when GenP is not elevated, runs the same command through `Run()`;
 - falls back to `ShellExecute($sUrl)` only if the command cannot be started.
 
-The four external-link sites (Wiki, Stoat, Source/issues, update-notice issue
-link) call `_OpenExternalUrl()`. `ProcessConstants.au3` was added for
+The three external-link sites (Wiki, Source/issues, update-notice issue link)
+call `_OpenExternalUrl()`. `ProcessConstants.au3` was added for
 `$PROCESS_ALL_ACCESS`. The diagnostic build confirmed that the link handler sees
 the synthetic WM_COMMAND and that `_OpenExternalUrl()` receives each URL; in
 the agent session, browser launches from AutoIt child processes did not open a
@@ -374,14 +374,19 @@ launch still requires a normal user-run release test.
   drives it through the hidden `-clara-scan`, `-clara-patch`,
   `-clara-install` and `-clara-popup` CLI modes, reads the engine log files
   and opens the classic window with `-nosplash` / `-tab`.
-- Home shows each installed app with a software icon and a checkbox. Apps can
-  be patched individually with **Patch selected** (the engine filters
-  `-clara-patch` by the selected app groups), **Select all** selects every app
-  that needs patching, and **Patch all** still patches the full scope.
+- Home shows each installed app as a selectable card with the Adobe app icon
+  and a circular checkmark (clicking the card also toggles it); selected cards are highlighted, and
+  **Select all** / **Clear selection** provides the bulk toggle. Apps can be
+  patched individually with
+  **Patch selected** (the engine filters `-clara-patch` by the selected app
+  groups), and **Patch all** still patches the full scope.
 - The UI embeds `requireAdministrator` (`clara/src-tauri/manifest.xml`) so
   its engine children inherit elevation; the classic tabs remain available
-  via **Open full window** (including update check, Download only, Run
-  installer manually, Console and Clean up downloads).
+  via **Open full window** (including Download only, Run installer manually,
+  Console and Clean up downloads). The GitHub update check is now also in the
+  new UI: the bootstrap option starts a check, Help has **Check for updates**,
+  and a newer release shows an **Update available** banner with the release
+  link and a Dismiss action.
 - See `clara/README.md` and `docs/UI_REDESIGN_PLAN.md` for the design, engine
   lookup order (`GenP-Auto-engine.exe` next to the UI or `GENP_ENGINE`),
   build instructions and the current limits.

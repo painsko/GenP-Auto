@@ -43,6 +43,12 @@ entries for GenP-Auto, README, AGB and Credits; a desktop shortcut is
 optional. No separate ZIP extraction is needed. Keep `GenP-Auto.exe`,
 `GenP-Auto-engine.exe` and `config.ini` together in the install folder.
 
+When you install a newer version over an existing copy, your settings stay:
+the installer backs up `config.ini` and merges the saved `[Options]` values and
+the `[Custom_Default]` / `[Custom_WinTrust]` paths into the new configuration.
+The UI theme is stored in the app's WebView settings, and separate files such
+as `patch_states.ini` or custom hosts lists are kept.
+
 ## Requirements
 
 - Windows 10 or 11, 64-bit.
@@ -60,10 +66,12 @@ optional. No separate ZIP extraction is needed. Keep `GenP-Auto.exe`,
 
 1. Start **GenP-Auto** from the Start Menu (or `GenP-Auto.exe` as
    administrator).
-2. **Home** checks your Adobe apps automatically. Each app card shows its
-   software icon and a checkbox. Tick one or more apps (or **Select all**) and
-   press **Patch selected**, or press **Patch all** to patch everything that
-   needs it. **Check again** rescans the installed apps.
+2. **Home** checks your Adobe apps automatically. Each card shows the Adobe
+   app icon. Select an app with its circular checkmark, or click the card
+   (selected cards are highlighted);
+   use **Select all** / **Clear selection** for every patchable app. Press
+   **Patch selected**, or press **Patch all** to patch everything that needs
+   it. **Check again** rescans the installed apps.
 3. A `.bak` backup is created before a file is changed. The result stays
    visible on Home and in **Log**.
 
@@ -92,15 +100,18 @@ optional. No separate ZIP extraction is needed. Keep `GenP-Auto.exe`,
 ### Pop-up fixes
 
 - Shows cards for **Hosts**, **WinTrust**, **Proxy**, **Firewall** and **AGS**
-  with live engine state, the main actions and inline results.
-- Advanced options (manual hosts editing/schedules, individual WinTrust apps,
-  proxy targeting, per-app firewall selection) stay in the classic full
-  window.
+  with live engine state, the fix actions and inline results.
+- The same panel includes the full set of controls: hosts editing, scheduling
+  and list URL; WinTrust per-app selection, trust path and registry keys;
+  proxy targeting and log; and per-app firewall rules plus the Windows
+  Firewall shortcut. Results and loading states update in place.
 
 ### Help and Log
 
-- **Help** has a quick start, short answers, links to the GenP Wiki/guides,
-  Source/issues, Stoat updates, and Credits.
+- **Help** has a quick start, short answers, a **Check for updates** button,
+  links to the GenP Wiki/guides, Source/issues, and Credits.
+  When a newer release exists, an **Update available** banner appears above
+  the screen with a View release button.
 - **Log** shows the latest scan, patch and install activity from the engine.
 
 ### Classic full window
@@ -172,14 +183,14 @@ optional. No separate ZIP extraction is needed. Keep `GenP-Auto.exe`,
 
 ## Links
 
-- Repository: https://github.com/leg1tfx/GenP-Auto
-- Releases: https://github.com/leg1tfx/GenP-Auto/releases
+- Repository: https://github.com/painsko/GenP-Auto
+- Releases: https://github.com/painsko/GenP-Auto/releases
 - Build and verification notes: `docs/BUILD.md` and `docs/VERIFICATION.md` in
   the repository.
 
 ## Credits
 
-- **Pyno (leg1tfx)** - UI redesign, automated Adobe download/install flow,
+- **Pyno (painsko)** - UI redesign, automated Adobe download/install flow,
   migration engine and rules, automatic patch-after-install, release and
   maintenance.
 - **Uncia** - original GenP.

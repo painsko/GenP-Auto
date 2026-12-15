@@ -63,11 +63,14 @@ four-part release version 4.2.2.7 to the Windows numeric file version
 ## What is in this slice
 
 - **Home:** one status InfoBar with an animated progress ring, summary
-  counters, app cards with software icons, per-app progress bars and a
-  per-app checkbox (plus **Select all**). **Patch selected** patches only the
-  checked apps, while **Patch all** remains available; the InfoBar also
-  offers Check again / Install an app. Scan results are cached so Home paints
-  immediately on the next start and refreshes in the background.
+  counters, selectable app cards with the Adobe app icon and a circular,
+  animated checkmark (the card itself is also clickable; selected cards are
+  highlighted) and per-app progress bars, plus **Select all** / **Clear
+  selection**.
+  **Patch selected** patches only the selected apps, while **Patch all**
+  remains available; the InfoBar also offers Check again / Install an app.
+  Scan results are cached so Home paints immediately on the next start and
+  refreshes in the background.
 - **Install:** live Adobe app list, version/language selection, and a step
   tracker for Download → Installer data → Install → Migrate → Patch → Done,
   driven by the headless install status JSON. The flow is a small wizard:
@@ -78,28 +81,32 @@ four-part release version 4.2.2.7 to the Windows numeric file version
   options (scan, patch, update/pop-up cleanup settings). Changes save
   immediately to the engine's `config.ini`. The Appearance group switches the
   UI between System, Light and Dark; that preference is stored in the app's
-  local settings, not in `config.ini`.
+  local settings, not in `config.ini`. On an installer update, the installer
+  merges the saved `[Options]` values and the custom Adobe/WinTrust paths into
+  the new `config.ini`, so options and paths stay.
 - **Pop-up fixes:** Hosts, WinTrust, Proxy, Firewall and AGS cards, each with an
-  in-app detail panel. The panels show live state and run the main fix actions
-  directly (hosts update/remove/restore, WinTrust on/off, proxy setup/start/
-  stop/remove, firewall create/enable/disable/remove, AGS remove/dummy/restore)
-  through the engine's `-clara-popup` CLI. Advanced options (manual hosts
-  editing and schedules, individual WinTrust apps and trust path, proxy
-  targeting and log, per-app firewall selection) stay in the full tool.
-  The elevated engine performs the system-changing actions.
+  in-app detail panel. The panels show live state and run the fix actions
+  directly through the engine's `-clara-popup` CLI, including hosts editing/
+  scheduling/list URL, WinTrust per-app selection/trust path/registry keys,
+  proxy setup/start/stop/remove plus targeting and log, firewall per-app rules
+  and the Windows Firewall shortcut, and AGS remove/dummy/restore. The elevated
+  engine performs the system-changing actions.
 - **Help:** a Support screen with a quick start, short answers for install
-  failures, engine detection, statuses and requirements, plus buttons for the
-  GenP Wiki & guides (also in the Help header), Source / issues and Stoat
-  updates. A Credits card names Pyno (leg1tfx), Uncia, MP79/MP7909,
+  failures, engine detection, statuses and requirements, a **Check for
+  updates** button, plus buttons for the GenP Wiki & guides (also in the Help
+  header), Source / issues and Releases. When the checked GitHub release
+  is newer than the running version, an **Update available** banner appears
+  above the screen with **View release** and **Dismiss** actions. A Credits
+  card names Pyno (painsko), Uncia, MP79/MP7909,
   TheMythologist and the upstream contributors, and the GenP/CGP communities.
   The links open in the default browser through the `open_external` Tauri
   command.
 - **Log:** reads the headless engine log files (`<out>.log`) and shows the
   last scan/patch/install activity.
 - **Look:** Windows 11 Fluent light and dark looks with Mica-inspired tinted
-  surfaces, Fluent icons, status colours and entry/status animations. The
-  selected theme is applied before the first paint and also updates the window
-  title bar.
+  surfaces, status colours, loading states and animated loading-to-loaded
+  transitions. The selected theme is applied before the first paint and also
+  updates the window title bar.
 - **Quiet engine calls:** scan, patch, install and pop-up helper launches run
   the engine hidden in CLI mode and no longer show the classic splash window.
   The classic window opened from the redesign is started with `-nosplash` too.
@@ -115,8 +122,8 @@ four-part release version 4.2.2.7 to the Windows numeric file version
 - The AutoIt scan takes roughly 30–40 seconds on a full machine. The UI shows
   progress and cached results; the future Rust engine port will remove the
   delay.
-- The classic window still holds the in-app update check and some advanced
-  downloader controls (Download only, Run installer manually, Console,
+- The classic window still holds some advanced downloader controls (Download
+  only, Run installer manually, Console,
   migration log, Clean up downloads); individual-app selection and other
   advanced options open the classic tab.
 - The UI is distributed as two portable EXEs beside `config.ini`, not as an

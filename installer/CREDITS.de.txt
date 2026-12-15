@@ -2,7 +2,7 @@ GenP-Auto – Credits und Mitwirkende
 ==================================
 
 Entwicklung und Wartung
-- Pyno (leg1tfx): GenP-Auto, neue Tauri-2-UI, automatisierte
+- Pyno (painsko): GenP-Auto, neue Tauri-2-UI, automatisierte
   Adobe-Downloads und -Installationen, Migrationsregeln, automatisches
   Patchen, Releases und Wartung.
 
