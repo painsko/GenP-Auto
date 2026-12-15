@@ -40,11 +40,15 @@
         <div class="nav-separator"></div>
         <div class="nav-caption">Settings</div>
         <button class="nav-item" data-screen="options"><span class="nav-icon" aria-hidden="true"></span>Options</button>
-        <button class="nav-item" data-screen="popups"><span class="nav-icon" aria-hidden="true"></span>Popup fixes</button>
+        <button class="nav-item" data-screen="popups"><span class="nav-icon" aria-hidden="true"></span>Pop-up fixes</button>
 
         <div class="nav-separator"></div>
         <div class="nav-caption">Activity</div>
         <button class="nav-item" data-screen="log"><span class="nav-icon" aria-hidden="true"></span>Log</button>
+
+        <div class="nav-separator"></div>
+        <div class="nav-caption">Support</div>
+        <button class="nav-item" data-screen="help"><span class="nav-icon" aria-hidden="true"></span>Help</button>
       </nav>
 
       <div class="sidebar-footer">
@@ -259,11 +263,11 @@
         <p class="options-status" id="optionsStatus">Loading settings…</p>
       </section>
 
-      <section class="screen" id="screen-popups" aria-label="Popup fixes">
+      <section class="screen" id="screen-popups" aria-label="Pop-up fixes">
         <header class="screen-head">
           <div>
             <p class="eyebrow">Settings</p>
-            <h1>Popup fixes</h1>
+            <h1>Pop-up fixes</h1>
             <p class="sub">Stop Adobe pop-ups, license prompts and background phone-home traffic.</p>
           </div>
         </header>
@@ -305,12 +309,12 @@
         </div>
 
         <div id="popupDetail" class="popup-detail" hidden>
-          <button class="ghost back-link" id="popupBackBtn">← All popup fixes</button>
+          <button class="ghost back-link" id="popupBackBtn">← All pop-up fixes</button>
           <section class="card popup-detail-card">
             <div class="popup-detail-head">
               <span class="tool-icon" id="popupDetailIcon" aria-hidden="true"></span>
               <div>
-                <p class="eyebrow">Popup fix</p>
+                <p class="eyebrow">Pop-up fix</p>
                 <h2 id="popupDetailTitle"></h2>
                 <p class="popup-detail-lead" id="popupDetailLead"></p>
               </div>
@@ -321,6 +325,89 @@
             </div>
           </section>
         </div>
+      </section>
+
+      <section class="screen" id="screen-help" aria-label="Help">
+        <header class="screen-head">
+          <div>
+            <p class="eyebrow">Support</p>
+            <h1>Help</h1>
+            <p class="sub">Quick answers, a short walkthrough, and links to the full guides.</p>
+          </div>
+        </header>
+
+        <section class="card help-card help-quick">
+          <p class="eyebrow">Quick start</p>
+          <h2>From installed app to patched app</h2>
+          <ol class="help-steps">
+            <li>
+              <span class="help-step-num" aria-hidden="true">1</span>
+              <div>
+                <strong>Check what is installed</strong>
+                <p>Home lists your Adobe apps and shows whether each one already has the expected patches.</p>
+              </div>
+            </li>
+            <li>
+              <span class="help-step-num" aria-hidden="true">2</span>
+              <div>
+                <strong>Patch</strong>
+                <p>If Home says files need patching, press <em>Patch now</em>. The result stays visible when the run finishes.</p>
+              </div>
+            </li>
+            <li>
+              <span class="help-step-num" aria-hidden="true">3</span>
+              <div>
+                <strong>Install or update</strong>
+                <p>On Install, pick the app, version and language, then press <em>Install &amp; patch</em>. GenP-Auto downloads the installer, installs the app, keeps your plugins and presets, and patches it.</p>
+              </div>
+            </li>
+            <li>
+              <span class="help-step-num" aria-hidden="true">4</span>
+              <div>
+                <strong>Stop pop-ups</strong>
+                <p>On Pop-up fixes, open a fix to see what it does, then start the matching tool. It opens in the full GenP-Auto window.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <div class="help-grid">
+          <article class="card help-card">
+            <h3>Before you install</h3>
+            <p>Close every Adobe app first. The installer can take a while; keep this window open until the Done panel appears.</p>
+          </article>
+          <article class="card help-card">
+            <h3>If an install fails</h3>
+            <p>Use <em>Try again</em> for the same selection, or <em>Open full window</em> to run the prepared installer yourself. The full window shows the installer folder and any Adobe apps still running.</p>
+          </article>
+          <article class="card help-card">
+            <h3>The app cannot find the engine</h3>
+            <p>Put <code>GenP-Auto.exe</code> next to this app or in an <code>engine</code> folder beside it, or set the <code>GENP_ENGINE</code> environment variable to its full path.</p>
+          </article>
+          <article class="card help-card">
+            <h3>What the statuses mean</h3>
+            <p><strong>Up to date</strong> and <strong>No patch needed</strong> both mean nothing is waiting for a patch; Up to date means patched files were found, No patch needed means none were found. <strong>Needs patch</strong> means at least one file still needs patching.</p>
+          </article>
+          <article class="card help-card">
+            <h3>Options and theme</h3>
+            <p>Options writes its switches to <code>config.ini</code>; changes apply to the next scan, patch or install. The theme switcher stores System, Light or Dark for this app only.</p>
+          </article>
+          <article class="card help-card">
+            <h3>Requirements</h3>
+            <p>Windows 10 or 11 (x64), internet access for Adobe downloads, and administrator rights for installs and patches. The release is unsigned, so Windows SmartScreen may warn.</p>
+          </article>
+        </div>
+
+        <section class="card help-card help-links">
+          <h3>More help</h3>
+          <p>Open the guides, report an issue, or follow updates. These links open in your normal browser.</p>
+          <div class="help-actions">
+            <button class="secondary" type="button" data-external-url="https://wiki.dbzer0.com/genp-guides/guide/">Wiki &amp; guides</button>
+            <button class="secondary" type="button" data-external-url="https://github.com/leg1tfx/GenP-Auto">Source / issues</button>
+            <button class="secondary" type="button" data-external-url="https://stt.gg/gDD68vxn">Stoat updates</button>
+          </div>
+          <p class="help-meta"><span id="helpVersion"></span>Unofficial community build. Not affiliated with Adobe.</p>
+        </section>
       </section>
 
       <section class="screen" id="screen-log" aria-label="Log">

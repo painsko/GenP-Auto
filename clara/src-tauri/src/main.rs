@@ -574,6 +574,69 @@ fn set_theme(window: tauri::WebviewWindow, theme: String) -> Result<(), String> 
         .map_err(|error| format!("Could not switch the window theme: {error}"))
 }
 
+#[cfg(windows)]
+fn open_external_url(url: &str) -> Result<(), String> {
+    use std::ffi::{c_void, OsStr};
+    use std::os::windows::ffi::OsStrExt;
+
+    #[link(name = "shell32")]
+    extern "system" {
+        fn ShellExecuteW(
+            hwnd: *mut c_void,
+            operation: *const u16,
+            file: *const u16,
+            parameters: *const u16,
+            directory: *const u16,
+            show_cmd: i32,
+        ) -> *mut c_void;
+    }
+
+    fn wide(text: &str) -> Vec<u16> {
+        OsStr::new(text)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect()
+    }
+
+    let operation = wide("open");
+    let file = wide(url);
+    let result = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            operation.as_ptr(),
+            file.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            1,
+        )
+    };
+    if (result as isize) <= 32 {
+        return Err("Windows could not open the link.".to_string());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn open_external(url: String) -> Result<(), String> {
+    if !url.starts_with("https://")
+        || url.len() > 2048
+        || url
+            .chars()
+            .any(|ch| ch.is_whitespace() || ch == '"' || ch == '\'')
+    {
+        return Err("Only https links can be opened.".to_string());
+    }
+    #[cfg(windows)]
+    {
+        open_external_url(&url)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = url;
+        Err("Opening links is only supported on Windows.".to_string())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -598,7 +661,8 @@ fn main() {
             read_logs,
             open_classic,
             open_downloads,
-            set_theme
+            set_theme,
+            open_external
         ])
         .run(tauri::generate_context!())
         .expect("error while running the GenP-Auto UI");

@@ -119,7 +119,7 @@ follow-up) and are not in `beta` / `origin/beta` yet:
   `docs/UI_REDESIGN_PLAN.md` on the `clara-redesign` branch; no Rust engine code
   exists.
 - **Redesigned UI:** `clara/` on `clara-redesign` (Tauri 2 + thin Rust bridge) uses
-  these CLI modes. Home/Install/Options/Popup fixes/Log, scan/patch/install
+  these CLI modes. Home/Install/Options/Pop-up fixes/Help/Log, scan/patch/install
   bridge, live manifest, options writing, engine logs, Win11 Fluent styling
   with Mica-inspired surfaces and screenshots are in that branch; see
   `clara/README.md` and `docs/UI_REDESIGN_PLAN.md`. Write operations still need
@@ -140,16 +140,22 @@ follow-up) and are not in `beta` / `origin/beta` yet:
   overall progress bar, a success panel and a failure panel. Failure offers
   Try again (rerun the same install) and Open full window (classic Downloads
   tab); success offers Back to Home and Install another.
-- **Popup fixes:** each card opens an in-app detail panel (Hosts, WinTrust,
-  Proxy, Firewall, AGS) with the fix explanation and the final action. The
-  action still opens the matching classic tab; native engine actions are not
-  ported.
+- **Pop-up fixes:** the Settings tab was renamed from "Popup fixes" to
+  "Pop-up fixes" (sidebar, page heading and detail panels). Each card opens an
+  in-app detail panel (Hosts, WinTrust, Proxy, Firewall, AGS) with the fix
+  explanation and the final action. The action still opens the matching classic
+  tab; native engine actions are not ported.
+- **Help screen:** a new Support → Help destination has a quick start, common
+  answers, and buttons for the Wiki & guides, Source / issues and Stoat
+  updates. The links open in the default browser through the new
+  `open_external` Tauri command (HTTPS only).
 - **Verification:** `node --check clara/ui/app.js`; `cargo build` (debug)
   succeeded; the browser preview at 1080x760 was checked in light and dark for
-  Home, Options, Install (form, running, done, failed) and Popup fixes, plus
-  the popup detail panel, theme click + persistence, System-mode emulation,
-  and the absence of the removed engine elements. Runtime visual check in the
-  Tauri window was not completed because the operator's desktop was in use.
+  Home, Options, Install (form, running, done, failed), Pop-up fixes and Help,
+  plus the pop-up detail panel, theme click + persistence, System-mode
+  emulation, and the absence of the removed engine elements. Runtime visual
+  check in the Tauri window was not completed because the operator's desktop
+  was in use.
 - The UI follow-up is committed locally on `clara-redesign`; it has not been
   pushed.
 
@@ -340,7 +346,7 @@ removed because it timed out.
    assessed.
 7. **Free-space failure branch.** Implemented and source-reviewed; not exercised
    by filling a real disk.
-8. **UI branch native popup fixes and elevation.** The five Popup fixes pages
+8. **UI branch native pop-up fixes and elevation.** The five Pop-up fixes pages
    now have in-app explanation panels, but their action still opens the classic
    matching tab. Native Tauri actions need headless engine commands
    (hosts/wintrust/proxy/firewall/AGS) plus an elevated engine or sidecar; the

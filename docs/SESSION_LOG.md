@@ -538,3 +538,15 @@ that context.
   Install form/progress/done/failed, Popup fixes, popup detail, theme click and
   persistence, System-mode emulation, and the absent engine elements. Native
   popup-fix actions and a Tauri-window runtime theme check remain open.
+
+## 13. Pop-up fixes tab rename and Help screen (2026-12-15)
+
+- Renamed the Settings tab and screen from "Popup fixes" to "Pop-up fixes"
+  (sidebar, heading, aria-label, detail panel and back link).
+- Added a Support → Help destination: quick-start steps, common-answer cards
+  (install failures, engine detection, statuses, theme, requirements), and
+  buttons for the Wiki & guides, Source / issues and Stoat updates. The links
+  use the new `open_external` Tauri command (HTTPS only, default browser), and
+  the demo backend logs link opens instead.
+- Verification: `node --check clara/ui/app.js`; `cargo build` (debug);
+  headless-Chrome light/dark preview of the Help screen and the renamed tab.

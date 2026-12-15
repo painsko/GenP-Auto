@@ -51,7 +51,7 @@ const OPTION_KEYS = [
   "DeleteSourcesAfterInstall",
 ];
 const RING_CIRCUMFERENCE = 2 * Math.PI * 21;
-const SCREENS = ["home", "install", "options", "popups", "log"];
+const SCREENS = ["home", "install", "options", "popups", "help", "log"];
 const THEME_KEY = "genp-auto-theme";
 const THEME_CHOICES = ["system", "light", "dark"];
 const systemDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -386,6 +386,10 @@ async function demoInvoke(cmd, args = {}) {
   }
   if (cmd === "read_logs") {
     return { text: demoLogs.join("\n") };
+  }
+  if (cmd === "open_external") {
+    demoLog(`Open link: ${args.url || ""}`);
+    return true;
   }
   if (cmd === "open_classic" || cmd === "open_downloads") return true;
   throw new Error(`Unknown command: ${cmd}`);
@@ -775,6 +779,10 @@ function renderBrand() {
   }
   const version = state.boot.config_version ? `v${state.boot.config_version}` : "GenP-Auto";
   brandVersion.textContent = version;
+  const helpVersion = $("helpVersion");
+  if (helpVersion) {
+    helpVersion.textContent = state.boot.config_version ? `GenP-Auto v${state.boot.config_version} · ` : "GenP-Auto · ";
+  }
 }
 
 function heroAction(label, action, primary = false) {
@@ -1339,6 +1347,15 @@ function bindEvents() {
   $("logClassicBtn").addEventListener("click", () => openClassic("log"));
   $("installRetryBtn").addEventListener("click", () => startInstall());
   $("installClassicBtn").addEventListener("click", () => openClassic("downloads"));
+  document.querySelectorAll("[data-external-url]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      try {
+        await invoke("open_external", { url: button.dataset.externalUrl });
+      } catch (error) {
+        toast(`Could not open the link: ${error}`, true);
+      }
+    });
+  });
 }
 
 async function boot() {

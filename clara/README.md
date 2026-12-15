@@ -52,10 +52,14 @@ The engine CLI needs the modes from main commit `c493b46` or newer:
   immediately to the engine's `config.ini`. The Appearance group switches the
   UI between System, Light and Dark; that preference is stored in the app's
   local settings, not in `config.ini`.
-- **Popup fixes:** Hosts, WinTrust, Proxy, Firewall and AGS cards, each with an
+- **Pop-up fixes:** Hosts, WinTrust, Proxy, Firewall and AGS cards, each with an
   in-app detail panel that explains the fix. The final action still opens the
   full GenP-Auto window on the matching tab while dedicated engine actions are
   ported.
+- **Help:** a Support screen with a quick start, short answers for install
+  failures, engine detection, statuses and requirements, plus buttons for the
+  Wiki & guides, Source / issues and Stoat updates. The links open in the
+  default browser through the `open_external` Tauri command.
 - **Log:** reads the headless engine log files (`<out>.log`) and shows the
   last scan/patch/install activity.
 - **Look:** Windows 11 Fluent light and dark looks with Mica-inspired tinted
@@ -75,7 +79,7 @@ The engine CLI needs the modes from main commit `c493b46` or newer:
 - The AutoIt scan takes roughly 30–40 seconds on a full machine. The UI shows
   progress and cached results; the future Rust engine port will remove the
   delay.
-- Popup-fix tools currently open the classic tab; they are visible and usable,
+- Pop-up-fix tools currently open the classic tab; they are visible and usable,
   but not yet reimplemented as native Tauri actions. The detail panel is an
   in-app explanation, not a replacement for the engine tool yet.
 
@@ -83,7 +87,7 @@ The engine CLI needs the modes from main commit `c493b46` or newer:
 
 | Path | Purpose |
 |---|---|
-| `ui/index.html` | Home / Install / Options / Popup fixes / Log |
+| `ui/index.html` | Home / Install / Options / Pop-up fixes / Help / Log |
 | `ui/styles.css` | Windows 11 Fluent surfaces and motion |
 | `ui/app.js` | state, polling, demo backend for browser previews |
 | `src-tauri/src/main.rs` | Tauri commands, engine bridge, options/log helpers |

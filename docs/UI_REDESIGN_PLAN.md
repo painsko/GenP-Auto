@@ -45,15 +45,16 @@ frontend; the old working name is not part of the product surface.
 
 ## Information architecture
 
-Five destinations in a slim left rail:
+Six destinations in a slim left rail:
 
 | Destination | Purpose |
 |---|---|
 | **Home** | Current state of installed apps; the one next action. |
 | **Install** | Download, install, migrate and patch an Adobe app. |
 | **Options** | Scan, patch and app toggles written directly to `config.ini`. |
-| **Popup fixes** | Hosts, WinTrust, Proxy, Firewall and AGS tools. |
+| **Pop-up fixes** | Hosts, WinTrust, Proxy, Firewall and AGS tools. |
 | **Log** | Headless engine log for the last scan, patch or install. |
+| **Help** | Quick start, common answers and links to the full guides. |
 
 The old tabs (Main, Downloads, Options, WinTrust, Hosts, Proxy, Firewall, AGS,
 Log) are not copied 1:1. Main/Downloads fold into Home + Install; the options
@@ -162,16 +163,24 @@ Scanning, patching and app switches as Fluent toggle rows. Changes save
 immediately to the engine's `config.ini`; scan-related toggles trigger a new
 check. An "Open full options" action reaches the classic options page.
 
-## Screen 4: Popup fixes
+## Screen 4: Pop-up fixes
 
 Cards for **Hosts**, **WinTrust**, **Proxy**, **Firewall** and **AGS**. Each
-card states the fix in one line and opens the full GenP-Auto
-window on the matching tab while the dedicated engine actions are ported.
+card states the fix in one line and opens an in-app detail panel; the panel's
+final action opens the full GenP-Auto window on the matching tab while the
+dedicated engine actions are ported.
 
 ## Screen 5: Log
 
 Reads `<scan>.log` and `<install-status>.log` written by the headless engine,
 shows them in a monospace viewer and offers Refresh / Open full log.
+
+## Screen 6: Help
+
+A quick-start walkthrough, short answers for common problems (install
+failures, engine detection, status labels, requirements), and buttons for the
+Wiki & guides, Source / issues and Stoat updates. The links open in the default
+browser through the Tauri host, never inside the app window.
 
 The bottom of the navigation pane keeps a single **Open full window** action
 for the classic tool.
@@ -283,7 +292,7 @@ action needed/failure; the JSON is authoritative.
 ## Delivery phases
 
 1. **This branch, first slice**
-   - Tauri 2 shell with Home / Install / Options / Popup fixes / Log.
+   - Tauri 2 shell with Home / Install / Options / Pop-up fixes / Help / Log.
    - Rust bridge for scan/patch/install and manifest list.
    - Headless `-clara-*` engine CLI (implemented on `main`).
    - Scan/patch UI and install progress UI.
@@ -306,9 +315,12 @@ action needed/failure; the JSON is authoritative.
   panels. Failure offers Try again (rerun the same install) and Open full
   window (classic Downloads tab); success offers Back to Home and Install
   another.
-- **Popup fix detail:** each Popup fixes card opens an in-app detail panel
+- **Pop-up fix detail:** each Pop-up fixes card opens an in-app detail panel
   explaining the fix in plain language. The action still opens the classic
   matching tab until the engine actions are ported.
+- **Help destination:** a Support / Help screen with a quick start, common
+  answers, and external guide/issue links opened through the `open_external`
+  Tauri command.
 - **Quieter chrome:** the persistent Engine ready/missing footer indicator and
   the engine path/cache line on Options were removed. Home still shows the
   Engine not found state and its fix instructions when the engine is missing.
