@@ -94,7 +94,8 @@ Func _CliHelperMode()
 	Local $sMode = StringLower($CmdLine[1])
 	Return $sMode = "-manifestparse" Or $sMode = "-manifestfetch" Or $sMode = "-migrationfixture" _
 			Or $sMode = "-dlplanbytes" Or $sMode = "-dlfindws" Or $sMode = "-updatecheck" _
-			Or $sMode = "-clara-scan" Or $sMode = "-clara-patch" Or $sMode = "-clara-install"
+			Or $sMode = "-clara-scan" Or $sMode = "-clara-patch" Or $sMode = "-clara-install" _
+			Or $sMode = "-clara-popup"
 EndFunc
 
 Func _CliRunHelper()
@@ -122,6 +123,8 @@ Func _CliRunHelper()
 			If $CmdLine[0] >= 2 Then Exit(_ClaraCliPatch($CmdLine[2]))
 		Case "-clara-install"
 			If $CmdLine[0] >= 5 Then Exit(_ClaraCliInstall($CmdLine[2], $CmdLine[3], $CmdLine[4], $CmdLine[5]))
+		Case "-clara-popup"
+			If $CmdLine[0] >= 3 Then Exit(_ClaraPopupCliRun($CmdLine[2], $CmdLine[3]))
 	EndSwitch
 	Exit 2
 EndFunc
@@ -3121,4 +3124,350 @@ Func _IsVersionNewer($sCandidate, $sCurrent)
 		If $aCand[$i] < $aCur[$i] Then Return False
 	Next
 	Return False
+EndFunc
+
+; ---------------------------------------------------------------------------
+; Pop-up fix actions for the redesigned UI
+;   -clara-popup status <out.json>
+;   -clara-popup <action> <out.json>
+; Action modes create the classic window hidden so the existing pop-up fix
+; functions can run without showing a window.
+; ---------------------------------------------------------------------------
+
+Func _ClaraPopupActionKnown($sAction)
+	Switch $sAction
+		Case "hosts-update", "hosts-clean", "hosts-restore", _
+				"wintrust-on", "wintrust-off", _
+				"proxy-setup", "proxy-start", "proxy-stop", "proxy-remove", _
+				"firewall-create", "firewall-enable", "firewall-disable", "firewall-remove", _
+				"ags-remove", "ags-dummy", "ags-restore"
+			Return True
+	EndSwitch
+	Return False
+EndFunc
+
+Func _ClaraPopupActionNeedsAdmin($sAction)
+	Return $sAction <> "status"
+EndFunc
+
+Func _ClaraPopupWriteResult($sOutFile, $sAction, $bOk, $sMessage, $sDetail, $sStatusJson = "")
+	Local $sJson = '{"done":true,"ok":' & ($bOk ? "true" : "false") & _
+			',"action":"' & _ClaraJsonEscape($sAction) & '"' & _
+			',"message":"' & _ClaraJsonEscape($sMessage) & '"' & _
+			',"detail":"' & _ClaraJsonEscape($sDetail) & '"'
+	If $sStatusJson <> "" Then $sJson &= ',"status":' & $sStatusJson
+	$sJson &= '}'
+	Local $h = FileOpen($sOutFile, $FO_OVERWRITE + $FO_BINARY)
+	If $h = -1 Then Return False
+	FileWrite($h, StringToBinary($sJson, 4))
+	FileClose($h)
+	Return True
+EndFunc
+
+Func _ClaraJsonBool($bValue)
+	If $bValue Then Return "true"
+	Return "false"
+EndFunc
+
+Func _ClaraHostsPath()
+	Return @WindowsDir & "\System32\drivers\etc\hosts"
+EndFunc
+
+Func _ClaraHostsBlockCount()
+	Local $sPath = _ClaraHostsPath()
+	If Not FileExists($sPath) Then Return 0
+	Local $sText = FileRead($sPath)
+	If @error Then Return 0
+	Local $sStart = "# START - Adobe Blocklist"
+	Local $sEnd = "# END - Adobe Blocklist"
+	Local $iStart = StringInStr($sText, $sStart)
+	Local $iEnd = StringInStr($sText, $sEnd)
+	If $iStart = 0 Or $iEnd = 0 Or $iEnd <= $iStart Then Return 0
+	Local $sBlock = StringMid($sText, $iStart + StringLen($sStart), $iEnd - $iStart - StringLen($sStart))
+	Local $aLines = StringSplit(StringReplace($sBlock, @CR, ""), @LF, 2)
+	Local $iCount = 0
+	For $sLine In $aLines
+		$sLine = StringStripWS($sLine, 3)
+		If $sLine = "" Or StringLeft($sLine, 1) = "#" Then ContinueLoop
+		If StringInStr($sLine, "0.0.0.0") > 0 Then $iCount += 1
+	Next
+	Return $iCount
+EndFunc
+
+Func _ClaraWinTrustEnabled()
+	Local $iIFEO = RegRead($g_sWT_IFEO, "DevOverrideEnable")
+	Local $bIFEO = Not @error
+	Local $iSxS = RegRead($g_sWT_SxS, "DevOverrideEnable")
+	Local $bSxS = Not @error
+	Local $iWT64 = RegRead($g_sWT_WT64, "EnableCertPaddingCheck")
+	Local $bWT64 = Not @error
+	Local $iWT32 = RegRead($g_sWT_WT32, "EnableCertPaddingCheck")
+	Local $bWT32 = Not @error
+	Return ($bIFEO And $bSxS And $bWT64 And $bWT32 _
+			And $iIFEO = 1 And $iSxS = 1 And $iWT64 = 0 And $iWT32 = 0)
+EndFunc
+
+Func _ClaraAgsStatus()
+	Local $iServices = 0
+	Local $aServices = ["AGMService", "AGSService"]
+	For $sService In $aServices
+		If RunWait("sc query " & $sService, "", @SW_HIDE) = 0 Then $iServices += 1
+	Next
+	Local $sFolder = EnvGet("ProgramFiles(x86)") & "\Common Files\Adobe\AdobeGCClient"
+	Local $sNotepad = @WindowsDir & "\System32\notepad.exe"
+	Local $iNotepadSize = 0
+	If FileExists($sNotepad) Then $iNotepadSize = FileGetSize($sNotepad)
+	Local $iFiles = 0
+	Local $bDummy = False
+	Local $aAgsFiles = ["AdobeGCClient.exe", "AGMService.exe", "AGSService.exe"]
+	For $sFile In $aAgsFiles
+		Local $sPath = $sFolder & "\" & $sFile
+		If FileExists($sPath) Then
+			$iFiles += 1
+			If $iNotepadSize > 0 And FileGetSize($sPath) = $iNotepadSize Then $bDummy = True
+		EndIf
+		If FileExists($sPath & ".bak") Then $bDummy = True
+	Next
+	Local $aResult[4]
+	$aResult[0] = $iServices
+	$aResult[1] = $iFiles
+	$aResult[2] = $bDummy
+	$aResult[3] = ($iServices > 0 Or $iFiles > 0)
+	Return $aResult
+EndFunc
+
+Func _ClaraFirewallRuleCounts()
+	Local $aResult[2] = [-1, -1]
+	Local $sCmd = 'powershell.exe -NoProfile -Command "$r = @(Get-NetFirewallRule -Direction Outbound -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like ''Adobe-Block*'' }); Write-Output (''RULES='' + $r.Count); Write-Output (''ENABLED='' + @($r | Where-Object { $_.Enabled -eq ''True'' }).Count)"'
+	Local $iPID = Run($sCmd, "", @SW_HIDE, $STDOUT_CHILD + $STDERR_CHILD)
+	If $iPID = 0 Then Return $aResult
+	Local $iWait = ProcessWaitClose($iPID, 10000)
+	If $iWait = 0 Then ProcessClose($iPID)
+	Local $sOut = StdoutRead($iPID)
+	Local $aRules = StringRegExp($sOut, "RULES=(\d+)", 1)
+	If IsArray($aRules) Then $aResult[0] = Number($aRules[0])
+	Local $aEnabled = StringRegExp($sOut, "ENABLED=(\d+)", 1)
+	If IsArray($aEnabled) Then $aResult[1] = Number($aEnabled[0])
+	Return $aResult
+EndFunc
+
+Func _ClaraPopupStatusJson()
+	Local $iHostsCount = _ClaraHostsBlockCount()
+	Local $sHosts = '{"active":' & _ClaraJsonBool($iHostsCount > 0) & _
+			',"entries":' & $iHostsCount & _
+			',"backup":' & _ClaraJsonBool(FileExists(_ClaraHostsPath() & ".bak")) & '}'
+	Local $bWtEnabled = _ClaraWinTrustEnabled()
+	Local $aUntrusted = FindUntrustedEXEs()
+	Local $aTrusted = FindTrustEXEs()
+	Local $iUntrusted = IsArray($aUntrusted) ? UBound($aUntrusted) : 0
+	Local $iTrusted = IsArray($aTrusted) ? UBound($aTrusted) : 0
+	Local $sWintrust = '{"enabled":' & _ClaraJsonBool($bWtEnabled) & _
+			',"trusted":' & $iTrusted & ',"untrusted":' & $iUntrusted & '}'
+	Local $bInstalled = _IsMitmproxyInstalled()
+	Local $bRunning = _IsMitmproxyRunning()
+	Local $bWindowsProxy = _IsWindowsProxyOn()
+	Local $bCertTrusted = _IsMitmproxyCertTrusted()
+	Local $sProxy = '{"installed":' & _ClaraJsonBool($bInstalled) & _
+			',"running":' & _ClaraJsonBool($bRunning) & _
+			',"windowsProxy":' & _ClaraJsonBool($bWindowsProxy) & _
+			',"certTrusted":' & _ClaraJsonBool($bCertTrusted) & '}'
+	Local $aFirewall = _ClaraFirewallRuleCounts()
+	Local $sFirewall = '{"rules":' & $aFirewall[0] & ',"enabled":' & $aFirewall[1] & '}'
+	Local $aAgs = _ClaraAgsStatus()
+	Local $sAgs = '{"services":' & $aAgs[0] & ',"files":' & $aAgs[1] & _
+			',"dummy":' & _ClaraJsonBool($aAgs[2]) & _
+			',"present":' & _ClaraJsonBool($aAgs[3]) & '}'
+	Return '{"hosts":' & $sHosts & ',"wintrust":' & $sWintrust & _
+			',"proxy":' & $sProxy & ',"firewall":' & $sFirewall & _
+			',"ags":' & $sAgs & '}'
+EndFunc
+
+Func _ClaraPopupLogTail()
+	If $g_sClaraLogFile = "" Or Not FileExists($g_sClaraLogFile) Then Return ""
+	Local $sText = FileRead($g_sClaraLogFile)
+	If @error Then Return ""
+	If StringLen($sText) > 3000 Then $sText = StringRight($sText, 3000)
+	Return $sText
+EndFunc
+
+Func _ClaraProxySetupError($iErr)
+	Switch $iErr
+		Case 1
+			Return "Administrator rights required to set up mitmproxy."
+		Case 2
+			Return "Could not deploy mitmdump.exe."
+		Case 3
+			Return "Could not deploy the rewrite script."
+		Case 4
+			Return "mitmdump did not generate its certificate in time."
+		Case 5
+			Return "The mitmproxy certificate could not be trusted."
+		Case Else
+			Return "mitmproxy setup failed."
+	EndSwitch
+EndFunc
+
+Func _ClaraProxyStartError($iErr)
+	Switch $iErr
+		Case 1
+			Return "mitmproxy is not installed. Set it up first."
+		Case 2, 3
+			Return "mitmdump did not start cleanly."
+		Case 4
+			Return "No free proxy port (8080-8089) is available."
+		Case Else
+			Return "The proxy could not be started."
+	EndSwitch
+EndFunc
+
+Func _ClaraPopupCliRun($sAction, $sOutFile)
+	Local $sAct = StringLower(StringStripWS($sAction, 3))
+	$g_bClaraHeadless = True
+	$g_sClaraLogFile = $sOutFile & ".log"
+	$g_sClaraLogLast = ""
+	$g_sClaraStatusFile = ""
+	FileDelete($g_sClaraLogFile)
+	If $sAct = "status" Then
+		_ClaraPopupWriteResult($sOutFile, $sAct, True, "Status loaded.", "", _ClaraPopupStatusJson())
+		Return 0
+	EndIf
+	If Not _ClaraPopupActionKnown($sAct) Then
+		_ClaraPopupWriteResult($sOutFile, $sAct, False, "Unknown pop-up action.", "", "")
+		Return 2
+	EndIf
+	If _ClaraPopupActionNeedsAdmin($sAct) And Not IsAdmin() Then
+		_ClaraPopupWriteResult($sOutFile, $sAct, False, _
+				"Administrator rights required. Restart GenP-Auto as administrator or approve the elevation prompt.", "", "")
+		Return 2
+	EndIf
+
+	MainGui()
+
+	Local $bOk = False, $sMessage = "", $sDetail = ""
+	Switch $sAct
+		Case "hosts-update"
+			UpdateHostsFile()
+			Local $iHostsAfter = _ClaraHostsBlockCount()
+			$bOk = ($iHostsAfter > 0)
+			$sMessage = $bOk ? "Hosts blocklist updated (" & $iHostsAfter & " entries)." : "The hosts file was not updated. Check the network connection."
+		Case "hosts-clean"
+			Local $iHostsBeforeClean = _ClaraHostsBlockCount()
+			If $iHostsBeforeClean = 0 Then
+				$bOk = True
+				$sMessage = "The hosts file has no Adobe blocklist."
+			Else
+				RemoveHostsEntries()
+				$bOk = (_ClaraHostsBlockCount() = 0)
+				$sMessage = $bOk ? "Adobe blocklist removed from the hosts file." : "Could not remove the Adobe blocklist from the hosts file."
+			EndIf
+		Case "hosts-restore"
+			Local $sHostsBackup = _ClaraHostsPath() & ".bak"
+			If Not FileExists($sHostsBackup) Then
+				$sMessage = "No hosts backup was found."
+			Else
+				RestoreHosts()
+				$bOk = Not FileExists($sHostsBackup)
+				$sMessage = $bOk ? "Hosts file restored from the backup." : "Could not restore the hosts file from the backup."
+			EndIf
+		Case "wintrust-on"
+			AddDevOverride()
+			TrustEXEs()
+			$bOk = _ClaraWinTrustEnabled()
+			Local $aTrustedAfter = FindTrustEXEs()
+			Local $aUntrustedAfter = FindUntrustedEXEs()
+			Local $iTrustedAfter = IsArray($aTrustedAfter) ? UBound($aTrustedAfter) : 0
+			Local $iUntrustedAfter = IsArray($aUntrustedAfter) ? UBound($aUntrustedAfter) : 0
+			$sMessage = $bOk ? "WinTrust enabled. Trusted apps: " & $iTrustedAfter & "; not trusted: " & $iUntrustedAfter & "." : "WinTrust could not be enabled."
+		Case "wintrust-off"
+			UntrustEXEs()
+			RemoveDevOverride()
+			$bOk = Not _ClaraWinTrustEnabled()
+			$sMessage = $bOk ? "WinTrust disabled and trusted app files removed." : "WinTrust could not be disabled completely."
+		Case "proxy-setup"
+			Local $bSetup = _SetupMitmproxy()
+			Local $iSetupErr = @error
+			$bOk = $bSetup
+			$sMessage = $bOk ? "mitmproxy installed and its certificate trusted." : _ClaraProxySetupError($iSetupErr)
+		Case "proxy-start"
+			If Not _IsMitmproxyInstalled() Then
+				$sMessage = "mitmproxy is not set up yet."
+			Else
+				Local $bStart = _StartMitmproxy()
+				Local $iStartErr = @error
+				If $bStart Then _EnableWindowsProxy()
+				$bOk = ($bStart And _IsMitmproxyRunning() And _IsWindowsProxyOn())
+				$sMessage = $bOk ? "Proxy started and the Windows proxy is enabled." : _ClaraProxyStartError($iStartErr)
+			EndIf
+		Case "proxy-stop"
+			_DisableWindowsProxy()
+			_StopMitmproxy()
+			$bOk = (Not _IsMitmproxyRunning()) And (Not _IsWindowsProxyOn())
+			$sMessage = $bOk ? "Proxy stopped and the Windows proxy is disabled." : "The proxy could not be stopped completely."
+		Case "proxy-remove"
+			_RemoveMitmproxy()
+			$bOk = Not _IsMitmproxyInstalled()
+			$sMessage = $bOk ? "mitmproxy and its certificate were removed." : "mitmproxy could not be removed completely."
+		Case "firewall-create"
+			CreateFirewallRules()
+			Local $aFirewallAfter = _ClaraFirewallRuleCounts()
+			$bOk = ($aFirewallAfter[0] > 0)
+			$sMessage = $bOk ? "Adobe block rules are in place (" & $aFirewallAfter[0] & " rules)." : "No firewall rules could be created. Check the engine log."
+		Case "firewall-enable"
+			EnableAllFWRules()
+			Local $aFirewallEnable = _ClaraFirewallRuleCounts()
+			$bOk = ($aFirewallEnable[0] > 0 And $aFirewallEnable[1] = $aFirewallEnable[0])
+			If $aFirewallEnable[0] <= 0 Then
+				$sMessage = "No Adobe block rules were found."
+			ElseIf $bOk Then
+				$sMessage = "All " & $aFirewallEnable[0] & " Adobe block rules are enabled."
+			Else
+				$sMessage = "Enabled " & $aFirewallEnable[1] & " of " & $aFirewallEnable[0] & " Adobe block rules."
+			EndIf
+		Case "firewall-disable"
+			DisableAllFWRules()
+			Local $aFirewallDisable = _ClaraFirewallRuleCounts()
+			$bOk = ($aFirewallDisable[0] > 0 And $aFirewallDisable[1] = 0)
+			If $aFirewallDisable[0] <= 0 Then
+				$sMessage = "No Adobe block rules were found."
+			ElseIf $bOk Then
+				$sMessage = "All " & $aFirewallDisable[0] & " Adobe block rules are disabled."
+			Else
+				$sMessage = $aFirewallDisable[1] & " of " & $aFirewallDisable[0] & " Adobe block rules are still enabled."
+			EndIf
+		Case "firewall-remove"
+			RemoveFirewallRules()
+			Local $aFirewallRemove = _ClaraFirewallRuleCounts()
+			$bOk = ($aFirewallRemove[0] = 0)
+			$sMessage = $bOk ? "All Adobe block rules were removed." : $aFirewallRemove[0] & " Adobe block rules are still present."
+		Case "ags-remove"
+			Local $aAgsBefore = _ClaraAgsStatus()
+			RemoveAGS()
+			Local $aAgsAfter = _ClaraAgsStatus()
+			$bOk = (Not $aAgsAfter[0] And Not $aAgsAfter[1])
+			If $bOk And ($aAgsBefore[0] + $aAgsBefore[1]) = 0 Then
+				$sMessage = "No Adobe Genuine Service components were found."
+			ElseIf $bOk Then
+				$sMessage = "Adobe Genuine Service components removed."
+			Else
+				$sMessage = "Removed part of the Adobe Genuine Service; some components remain."
+			EndIf
+		Case "ags-dummy"
+			InstallAGSDummy()
+			Local $aAgsDummy = _ClaraAgsStatus()
+			$bOk = $aAgsDummy[2]
+			$sMessage = $bOk ? "AGS dummy mode installed. Some Adobe apps may need a restart." : "AGS dummy mode could not be installed."
+		Case "ags-restore"
+			Local $aAgsRestoreBefore = _ClaraAgsStatus()
+			If Not $aAgsRestoreBefore[2] Then
+				$sMessage = "AGS dummy mode is not active."
+			Else
+				RestoreAGSDummy()
+				Local $aAgsRestoreAfter = _ClaraAgsStatus()
+				$bOk = (Not $aAgsRestoreAfter[2])
+				$sMessage = $bOk ? "AGS files restored." : "AGS files could not be restored completely."
+			EndIf
+	EndSwitch
+	If Not $bOk Then $sDetail = _ClaraPopupLogTail()
+	_ClaraPopupWriteResult($sOutFile, $sAct, $bOk, $sMessage, $sDetail, "")
+	Return $bOk ? 0 : 2
 EndFunc

@@ -2222,7 +2222,7 @@ Func MainGui()
 
 	MemoWrite(@CRLF & "Path" & @CRLF & "---" & @CRLF & $MyDefPath & @CRLF & "---" & @CRLF & "Waiting for user action.")
 
-	GUISetState(@SW_SHOW)
+	If Not $g_bClaraHeadless Then GUISetState(@SW_SHOW)
 	Global $g_aOptCtrls[16] = [ _
 			$idFindACC, $idOnlyAFolders, $idShowBetaApps, $idEnableGood1, _
 			$idShowLaunchBar, $idEnableNGLFirewall, $idOlderVerDl, $idResetOnSave, $idClearLicCaches, $idTriggerCaptureLaunch, _
@@ -3348,6 +3348,7 @@ Func _InitializeFontLayoutEngine()
 EndFunc
 
 Func _PrecacheDisplayAssets()
+	If _CliHelperMode() Then Return
 	Local $iW = 560, $iH = 320
 	Local $hSplash = GUICreate("GenP-Auto", $iW, $iH, -1, -1, BitOR($WS_POPUP, $WS_BORDER), $WS_EX_TOPMOST)
 	GUISetBkColor($g_cUiHeader, $hSplash)
@@ -7319,6 +7320,10 @@ Func _TargetFolderReady($sPath)
 EndFunc
 
 Func _RequireAdmin($sAction)
+	If $g_bClaraHeadless Then
+		LogWrite(1, "Action requires administrator rights: " & $sAction)
+		Return False
+	EndIf
 	If IsAdmin() Then Return True
 	LogWrite(1, "Action requires administrator rights: " & $sAction)
 	MemoWrite(@CRLF & "Administrator rights required to " & $sAction & " - action cancelled.")
@@ -11486,6 +11491,11 @@ Func CreateFirewallRules()
 	MemoWrite("Starting firewall rule creation process...")
 	LogWrite(1, "Starting firewall rule creation process.")
 	If CheckThirdPartyFirewall() Then
+		If $g_bClaraHeadless Then
+			LogWrite(1, "Third-party firewall detected" & ($g_sThirdPartyFirewall <> "" ? " (" & $g_sThirdPartyFirewall & ")" : "") & "; cannot create rules automatically.")
+			ToggleLog(1)
+			Return
+		EndIf
 		MemoWrite("Third-party firewall detected - app list opened in Notepad.")
 		Local $foundApps = FindApps()
 		If UBound($foundApps) = 0 Then
@@ -11709,6 +11719,8 @@ Func ShowAppSelectionGUI($foundFiles)
 		ToggleLog(1)
 		Return -1
 	EndIf
+
+	If $g_bClaraHeadless Then Return $foundFiles
 
 	Local $aMainPos = WinGetPos($MyhGUI)
 	Local $iPopupX = $aMainPos[0] + ($aMainPos[2] - 500) / 2
@@ -13107,6 +13119,9 @@ Func TrustSelectionGUI($foundFiles, $operation)
 		ToggleLog(1)
 		Return ""
 	EndIf
+
+	If $g_bClaraHeadless Then Return $foundFiles
+
 	Local $aMainPos = WinGetPos($MyhGUI)
 	Local $iPopupX = $aMainPos[0] + ($aMainPos[2] - 500) / 2
 	Local $iPopupY = $aMainPos[1] + ($aMainPos[3] - 400) / 2
