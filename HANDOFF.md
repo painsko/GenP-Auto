@@ -224,6 +224,8 @@ binaries in this worktree):
   (FileVersion/ProductVersion 4.2.2.8, x64, admin manifest, valid
   self-hash).
 - GitHub release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8
+  (id `RE_kwDOWTnaNs4c15oT`; installer asset id `887166503`, target commit
+  `bd8aeb6`).
 
 Checks on the v4.2.2.8 `main` tree:
 

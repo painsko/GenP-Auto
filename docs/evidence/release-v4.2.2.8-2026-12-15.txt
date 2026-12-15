@@ -1,0 +1,54 @@
+GenP-Auto v4.2.2.8 release record
+=================================
+
+Date: 2026-12-15
+Tag: v4.2.2.8
+Target branch: main
+Release URL: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8
+Release state: PUBLISHED (2026-12-15) under painsko/GenP-Auto
+Release id: RE_kwDOWTnaNs4c15oT
+Release asset id: 887166503 (GenP-Auto-Setup-v4.2.2.8.exe)
+Release target: commit bd8aeb6cdb6a7a9f1dc13956fdf76d9a60429fbc (v4.2.2.8)
+Release notes: docs/RELEASE_NOTES_v4.2.2.8.md
+Release title: GenP-Auto v4.2.2.8
+Latest: yes
+
+What changed
+------------
+- Maintenance release; no intended functional change from v4.2.2.7.
+- AutoIt engine split into 15 include modules under
+  work/GenP-v4.2.2-UI/includes/; GenP-adobeApps.au3 removed.
+- Tauri UI source renamed clara/ -> ui/ (web assets ui/web/), frontend split
+  into ES modules, Rust bridge split into modules. Internal engine CLI flags
+  changed from -clara-* to -ui-*.
+- Repository cleanup: removed tracked root config.ini/patch_states.ini
+  leftovers, generated log, duplicate extracted binaries under analysis/autoit/
+  and one-off research/debug/capture scripts; canonical resources stay in
+  work/GenP-v4.2.2-UI/resources/.
+- Version bumped to 4.2.2.8; Tauri UI config version 4.2.2+8 (numeric Windows
+  FileVersion 4.2.2.8); Cargo package stays 4.2.2.
+
+Artifacts
+---------
+- GenP-Auto-Setup-v4.2.2.8.exe: 75,573,443 bytes, SHA-256
+  43FEED07C1CAD48EE0CCE49C289328AD1982A393D957FAF0F4F4886259B4DADD
+- GenP-Auto/GenP-Auto.exe (new UI, inside installer): 9,444,864 bytes,
+  SHA-256 F5BE129DB9694AAFB4F31BAE5702DE42E48DA15E0DDA02124F709384D537C4B5,
+  FileVersion string 4.2.2+8 / numeric 4.2.2.8
+- GenP-Auto/GenP-Auto-engine.exe (engine/classic window, inside installer):
+  72,210,000 bytes, SHA-256
+  8E2920BF3062969E3B15955AAE40BBE7CE2A8AB6D2B1CC054BE3863A278A7B4F,
+  FileVersion/ProductVersion 4.2.2.8, self-hash trailer valid
+
+Verification
+------------
+- run_fast_checks.ps1 -BuildTestExe -BuildSourceExe: 11 passed, 0 failed,
+  0 skipped (47.4 s); source/config 4.2.2.8; Au3Check exit 0; verify_cc6111 PASS;
+  verify_matrix exit 0; check_doc_links OK (22 files); manifest/migration tests
+  FAILURES: 0.
+- build_release.ps1 produced engine, UI and installer; Inno Setup 7.1.1
+  compile succeeded. Node --check for all ui/web/**/*.js modules and the Tauri
+  cargo release build passed.
+- Not rerun for this maintenance release: silent install/uninstall, fresh
+  multi-GB Adobe download/install/patch E2E, interactive elevated UI clicks
+  against live Adobe files (same limits as v4.2.2.7).
