@@ -199,6 +199,8 @@ new-account updates):
   `2E03AB1057E2C8BC4601F3437C57C4B9ED2973EBDBF302A29DFA72F21FDC900D`
   (FileVersion/ProductVersion 4.2.2.7, x64, admin manifest, valid
   self-hash).
+- GitHub release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.7
+  (id `483809545`; installer asset id `886902942`, target commit `35dfe54`).
 
 Checks on the v4.2.2.7 `main` tree:
 

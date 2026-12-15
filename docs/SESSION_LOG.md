@@ -827,3 +827,16 @@ that context.
   `B57FD60E1274ED26A61144000477EF16707C1B39EC29293DEA513B84719EA236`.
   Update preview screenshot: `work/screenshots/update-detected-preview.png`.
   Version remains 4.2.2.7.
+- **v4.2.2.7 published (2026-12-15):** moved repository, links, update
+  endpoint and installer credits to the new `painsko` account, removed the
+  Stoat updates link, rebuilt engine/UI/installer, committed and tagged
+  `v4.2.2.7` (commit `35dfe54`). Final artifacts: installer `75,572,352` bytes
+  SHA-256 `277AE2EA9824110B683A62D25FF1F875F38958D5E9205E0DEA253ED8CBA59CF4`;
+  UI `9,420,800` bytes SHA-256
+  `B506362ED4D6DCB15E8C2C78902E0F0BBEB7A2070E91BBE1750D2F5FEA722391`; engine
+  `72,213,072` bytes SHA-256
+  `2E03AB1057E2C8BC4601F3437C57C4B9ED2973EBDBF302A29DFA72F21FDC900D`.
+  Published GitHub release id `483809545`, asset id `886902942`; the uploaded
+  installer digest matches. The release body starts with the requested
+  "Well Well Well..." line. Fast checks 10/0/0; final headless UI check had no
+  JS exceptions; no fresh elevated live action or final silent install test.

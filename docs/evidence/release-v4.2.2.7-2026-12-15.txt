@@ -7,6 +7,9 @@ Target branch: main
 Release URL: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.7
 Release state: PUBLISHED (2026-12-15) under painsko/GenP-Auto after the
 per-user installer fix; an earlier build was withdrawn (historical record below)
+Release id: 483809545
+Release asset id: 886902942 (GenP-Auto-Setup-v4.2.2.7.exe)
+Release target: commit 35dfe54f331672fc2eb421b3453ea6f48cdf39d2 (v4.2.2.7)
 Release notes: docs/RELEASE_NOTES_v4.2.2.7.md
 
 What changed
@@ -219,3 +222,6 @@ Final public build (2026-12-15)
   exceptions; Inno Setup 7.1.1 compile succeeded. Not run for this final
   rebuild: fresh elevated live system actions, installer silent install/
   uninstall, live newer-release detection.
+- Publication: GitHub release 483809545 created on 2026-12-15; uploaded asset
+  886902942 matches the local installer (75,572,352 bytes; SHA-256
+  277AE2EA9824110B683A62D25FF1F875F38958D5E9205E0DEA253ED8CBA59CF4).
