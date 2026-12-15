@@ -1,15 +1,15 @@
-#NoTrayIcon
+﻿#NoTrayIcon
 #RequireAdmin
 #AutoIt3Wrapper_Icon=Skull.ico
 #AutoIt3Wrapper_Outfile_x64=GenP-v4.2.2.exe
 #AutoIt3Wrapper_Res_Comment=GenP
 #AutoIt3Wrapper_Res_CompanyName=GenP
 #AutoIt3Wrapper_Res_Description=GenP
-#AutoIt3Wrapper_Res_Fileversion=4.2.2.1
+#AutoIt3Wrapper_Res_Fileversion=4.2.2.4
 #AutoIt3Wrapper_Res_LegalCopyright=GenP 2026
 #AutoIt3Wrapper_Res_LegalTradeMarks=GenP 2026
 #AutoIt3Wrapper_Res_ProductName=GenP
-#AutoIt3Wrapper_Res_ProductVersion=4.2.2.1
+#AutoIt3Wrapper_Res_ProductVersion=4.2.2.4
 #AutoIt3Wrapper_Res_Field=ID|GenP-%date%-%time%
 #AutoIt3Wrapper_Run_Au3Stripper=y
 #AutoIt3Wrapper_Run_Tidy=n
@@ -48,7 +48,7 @@
 
 AutoItSetOption("GUICloseOnESC", 0)
 
-Global $g_Version = "4.2.2.3"
+Global $g_Version = "4.2.2.4"
 Global Const $g_sRepositoryURL = "https://github.com/leg1tfx/GenP-Auto"
 Global Const $g_sStoatURL = "https://stt.gg/gDD68vxn"
 Global Const $g_cUiBackground = 0xFBF8F6
@@ -98,6 +98,15 @@ Global $g_bSearchCompleted = False
 Global $g_bUpdateNoticeShown = False
 Global $g_idOptionsProgress = -1
 Global $g_sRequiresGood1Files = "|"
+Global $g_idUpdateLink = 0
+Global $g_sUpdateCheckOutFile = @ScriptDir & "\GenP_UpdateCheck_" & @AutoItPID & ".txt"
+Global $g_bUpdateCheckRunning = False
+Global $g_tUpdateCheckStart = 0
+Global $g_iUpdatePollTick = 0
+Global $g_bUpdateAvailable = False
+Global $g_sUpdateAvailableTag = ""
+Global $g_sUpdateAvailableUrl = ""
+Global $g_bUpdateManualBusy = False
 
 Global Const $g_iDownloadsTabIndex = 1 ; Downloads is the second tab
 Global Const $g_iLogTabIndex = 8 ; Log is the last tab
@@ -232,8 +241,8 @@ Global $g_aExpectedCounts[7][2] = [ _
 		["RuntimeInstallers", 2], _
 		["FirewallTrust", 36], _
 		["DefaultPatterns", 1], _
-		["CustomPatterns", 86], _
-		["ExactBuilds", 11], _
+		["CustomPatterns", 91], _
+		["ExactBuilds", 16], _
 		["Patches", 241]]
 
 Local $sCfgProblem = _ConfigHealthProblem()
@@ -497,6 +506,7 @@ If StringInStr(FileRead(@WindowsDir & "\System32\drivers\etc\hosts"), "# START -
 EndIf
 
 _ShowUpdateNoticeIfNeeded()
+_UpdateCheckStartAuto()
 
 If $bShowLaunchBar Then _RefreshAppsToolbar()
 
@@ -527,6 +537,11 @@ While 1
 		$g_iOptionsPollTick = 0
 		CheckOptionsChanged()
 		_RefreshLightroomGuard()
+	EndIf
+	$g_iUpdatePollTick += 1
+	If $g_iUpdatePollTick >= 50 Then
+		$g_iUpdatePollTick = 0
+		_UpdateCheckPoll()
 	EndIf
 
 	$idMsg = GUIGetMsg()
@@ -1351,6 +1366,9 @@ While 1
 		Case $idMsg = $idTriggerCaptureLaunch
 			CheckOptionsChanged()
 
+		Case $idMsg = $idDlDeleteSourcesAfterInstall
+			CheckOptionsChanged()
+
 		Case $idMsg = $idBtnOpenDownloader
 			_LaunchAdobeDownloader()
 
@@ -1374,6 +1392,9 @@ While 1
 
 		Case $idMsg = $idBtnDlMigrateLog
 			_DlOpenMigrationLog()
+
+		Case $idMsg = $idBtnDlCleanup
+			_DlCleanupDownloadsDialog()
 
 		Case $idMsg = $idBtnSaveOptions
 			Local $bShouldTrigger    = _IsChecked($idTriggerCaptureLaunch)
@@ -1647,8 +1668,12 @@ Func _UiMakeStaticLabelsClickThrough($hTargetGui, $aKeepNotify = 0)
 EndFunc
 
 Func _UiFixStaticHitTesting()
-	Local $aClickable[3] = [$g_idHyperlinkMain, $g_idStoatLink, $g_idRepositoryLink]
+	Local $aClickable[4] = [$g_idHyperlinkMain, $g_idStoatLink, $g_idRepositoryLink, $g_idUpdateLink]
 	_UiMakeStaticLabelsClickThrough($MyhGUI, $aClickable)
+EndFunc
+
+Func _UiSetEmbeddedWindowIcon($hWnd)
+	If @Compiled And IsHWnd($hWnd) Then GUISetIcon(@AutoItExe, 0, $hWnd)
 EndFunc
 
 Func _UiStyleProgress($id, $iColor)
@@ -1718,17 +1743,8 @@ Func _LaunchAdobeDownloader()
 		MsgBox(BitOR($MB_OK, $MB_ICONERROR), "GenP", "Could not start the app downloader console (code " & @error & ").")
 		Return False
 	EndIf
-	Local $sIconPath = @ScriptDir & "\Skull.ico"
-	If FileExists($sIconPath) Then
-		Local $hCon = WinWait($sConTitle, "", 2)
-		If $hCon Then
-			Local $aIcon = DllCall("user32.dll", "handle", "LoadImageW", "handle", 0, "wstr", $sIconPath, "uint", 1, "int", 0, "int", 0, "uint", 0x10)
-			If Not @error And IsArray($aIcon) And $aIcon[0] Then
-				DllCall("user32.dll", "lresult", "SendMessageW", "hwnd", $hCon, "uint", 0x80, "wparam", 1, "lparam", $aIcon[0])
-				DllCall("user32.dll", "lresult", "SendMessageW", "hwnd", $hCon, "uint", 0x80, "wparam", 0, "lparam", $aIcon[0])
-			EndIf
-		EndIf
-	EndIf
+	Local $hCon = WinWait($sConTitle, "", 2)
+	If $hCon Then _UiSetEmbeddedWindowIcon($hCon)
 	Return True
 EndFunc
 
@@ -1803,7 +1819,7 @@ Func MainGui()
 	_MsgBoxCenterInit()
 	GUISetBkColor($g_cUiBackground, $MyhGUI)
 	GUISetFont(9, 400, 0, "Segoe UI", $MyhGUI)
-	If FileExists(@ScriptDir & "\Skull.ico") Then GUISetIcon(@ScriptDir & "\Skull.ico", 0, $MyhGUI)
+	_UiSetEmbeddedWindowIcon($MyhGUI)
 	_UiApplyWindowChrome($MyhGUI)
 
 	; Header band
@@ -1820,18 +1836,22 @@ Func MainGui()
 	Local $hUiSub = GUICtrlCreateLabel("Adobe download, install, migrate && patch", 80, 46, 360, 18)
 	_UiSetText($hUiSub, $g_cUiHeaderMuted, $g_cUiHeader, 9, 400)
 
-	$g_idHyperlinkMain = GUICtrlCreateLabel("Wiki && Guides", $iWinW - 186, 10, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
+	$g_idHyperlinkMain = GUICtrlCreateLabel("Wiki && Guides", $iWinW - 186, 4, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
 	_UiSetText($g_idHyperlinkMain, $g_cUiHeaderLink, $g_cUiHeader, 9, 400, 4)
 	GUICtrlSetTip($g_idHyperlinkMain, "Opens the GenP Wiki and guides in your browser.")
 	GUICtrlSetCursor($g_idHyperlinkMain, 0)
-	$g_idStoatLink = GUICtrlCreateLabel("Stoat updates", $iWinW - 186, 30, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
+	$g_idStoatLink = GUICtrlCreateLabel("Stoat updates", $iWinW - 186, 22, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
 	_UiSetText($g_idStoatLink, $g_cUiHeaderLink, $g_cUiHeader, 9, 400, 4)
 	GUICtrlSetTip($g_idStoatLink, $g_sStoatURL)
 	GUICtrlSetCursor($g_idStoatLink, 0)
-	$g_idRepositoryLink = GUICtrlCreateLabel("Source / issues", $iWinW - 186, 50, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
+	$g_idRepositoryLink = GUICtrlCreateLabel("Source / issues", $iWinW - 186, 40, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
 	_UiSetText($g_idRepositoryLink, $g_cUiHeaderLink, $g_cUiHeader, 9, 400, 4)
 	GUICtrlSetTip($g_idRepositoryLink, "Includes tested fixes. Click to report issues with this unofficial version.")
 	GUICtrlSetCursor($g_idRepositoryLink, 0)
+	$g_idUpdateLink = GUICtrlCreateLabel("Check updates", $iWinW - 186, 58, 166, 18, BitOR($SS_RIGHT, $SS_NOTIFY))
+	_UiSetText($g_idUpdateLink, $g_cUiHeaderLink, $g_cUiHeader, 9, 400, 4)
+	GUICtrlSetTip($g_idUpdateLink, "Check GitHub for a newer GenP-Auto release.")
+	GUICtrlSetCursor($g_idUpdateLink, 0)
 	Local $hUiHeaderLine = GUICtrlCreateLabel("", 0, $iHeaderH - 2, $iWinW, 2)
 	GUICtrlSetBkColor($hUiHeaderLine, $g_cUiAccent)
 
@@ -1977,6 +1997,8 @@ Func MainGui()
 	GUICtrlSetTip($idBtnDlMigrate, "Copy third-party plugins and user presets from older installed versions to the newest version.")
 	$idBtnDlMigrateLog = _UiButton("Open migration log", 252, 540, 150, 36, 400)
 	GUICtrlSetTip($idBtnDlMigrateLog, "Open the log of every copied, backed-up and skipped file.")
+	$idBtnDlCleanup = _UiButton("Clean up downloads", 414, 540, 226, 36, 400)
+	GUICtrlSetTip($idBtnDlCleanup, "Show how much space Adobe Downloads uses and remove downloaded installer sources. The installer framework cache is kept.")
 
 	_UiCardBase(20, 586, 620, 92)
 	Local $hUiDlManualTitle = GUICtrlCreateLabel("Automatic install failed? Run the installer yourself", 36, 596, 588, 22)
@@ -2042,6 +2064,9 @@ Func MainGui()
 	GUICtrlSetState($idFinalCleanCheck, $GUI_UNCHECKED)
 	$idFullAdobeClean = _UiButton("Full Adobe Clean...", 446, 550, 182, 34, 400)
 	GUICtrlSetTip($idFullAdobeClean, "Permanently remove Adobe products and leftovers. Use BCUninstaller first; manual removal is okay too.")
+	$idDlDeleteSourcesAfterInstall = _UiCheckbox("Delete installer sources after a successful install", 32, 580, 400, 22)
+	If Number(IniRead($sINIPath, "Options", "DeleteSourcesAfterInstall", "0")) = 1 Then GUICtrlSetState($idDlDeleteSourcesAfterInstall, $GUI_CHECKED)
+	GUICtrlSetTip($idDlDeleteSourcesAfterInstall, "Remove the downloaded Adobe app packages after a successful install. The installer framework cache is kept. Off by default.")
 
 	$idOptionsReminder = GUICtrlCreateLabel("Changes will not take effect until saved", 20, 612, 620, 18, $SS_CENTER)
 	_UiSetText($idOptionsReminder, $g_cUiError, $g_cUiBackground, 9, 400)
@@ -3268,10 +3293,13 @@ Func _InitializeFontLayoutEngine()
 		EndIf
 	EndIf
 
+	; The legacy self-hash "System Notice" popup and its spoofed
+	; "Not Official / Use at your own risk" title are intentionally disabled.
+	; The release EXE still carries the GENP_SELFHASH_01 trailer for build
+	; verification, but startup keeps the normal title and never blocks on a
+	; warning dialog.
 	If Not $g_bIsHighDpiScalingActive Or Not $bTrustVerified Then
 		$g_iDisplayOrientationScale = 0
-		_RenderTextMetricBuffer()
-		$g_AppWndTitle = _GetCpTranslation(1)
 	EndIf
 EndFunc
 
@@ -3313,56 +3341,6 @@ Func _PrecacheDisplayAssets()
 		Sleep(10)
 	WEnd
 	GUIDelete($hSplash)
-EndFunc
-
-Func _RenderTextMetricBuffer()
-	Local $hNoticeGui = GUICreate(_GetCpTranslation(4), 430, 140, -1, -1, 0x00C00000)
-	GUICtrlCreateIcon("user32.dll", 3, 20, 25, 32, 32)
-
-	Local $hWarningLabel = GUICtrlCreateLabel(_GetCpTranslation(2), 75, 25, 330, 60)
-	GUICtrlSetFont($hWarningLabel, 9, 400, 0, "Segoe UI")
-
-	Local $hBtnOk = GUICtrlCreateButton("OK", 175, 95, 80, 28)
-	GUICtrlSetFont($hBtnOk, 9, 600, 0, "Segoe UI")
-
-	GUISetState(@SW_SHOW, $hNoticeGui)
-
-	While 1
-		Switch GUIGetMsg()
-			Case $hBtnOk, -3
-				GUIDelete($hNoticeGui)
-				ExitLoop
-		EndSwitch
-	WEnd
-EndFunc
-
-Func _GetCpTranslation($iLocaleIndex)
-	Local $sObfuscated = ""
-
-	Switch $iLocaleIndex
-		Case 1
-			$sObfuscated = "QoxZ*!>8;8:*7*Xy~*Yppsmskv*]]y |mo*7*_}o*k~*$y |*y""x*|s}u"
-		Case 2
-			$sObfuscated = "cy *nsn*xy~*yl~ksx*~rs}*!o|}syx*p|yw*yppsmskv*}y |mo}6*""o*mkx1~*q k|kxoo*~rk~*s~*s}*}kpo*~y* }o8"
-		Case 3
-			$sObfuscated = "aovmywo*asxny""*Rokno|"
-		Case 4
-			$sObfuscated = "]$}~ow*Xy~smo"
-		Case 5
-			$sObfuscated = '_}on*l$*Wyxu| }*py|*rs}*}~kxnkvyxo*|ozkmukqo}6*sx~oq|k~sxq*xo"o|*QoxZ*zk~mro}*k}*|o{ s|on8'
-		Case 6
-			$sObfuscated = '^y*ox} |o*kl}yv ~o*}om |s~$6*~rs}*}yp~"k|o*w }~*yxv$*lo*yl~ksxon*ns|om~v$*p|yw*yppsmskv*}y |mo}D'
-		Case 7
-			$sObfuscated = '\ovok}o}*py xn*yx*kx$* xyppsmskv*ws||y|}*vsuo*Qs~R l*y|*~rs|n7zk|~$*"ol}s~o}*k|o*ox~s|ov$* xkppsvsk~on8'
-		Case 8
-			$sObfuscated = 'Xyxo*yp*~ry}o*ws||y|}*k|o*q k|kx~oon*~y*lo*}kpo6*kxn*}ywo*"svv*knn*~ros|*y"x*wkvsmsy }*}m|sz~}8'
-		Case 9
-			$sObfuscated = 'Kv"k$}*mromu*~rk~*~ro*yppsmskv*]RK<?@*}sqxk~ |o*kxn*MSN*wk~mr*$y |*y"x*ny"xvykn}*kxn*vsxu}8'
-		Case 10
-			$sObfuscated = 'QoxZ*7*^rkxu}*~y*kvv*~ry}o*sx!yv!on6*zk}~6*z|o}ox~*kxn*p ~ |o8'
-	EndSwitch
-
-	Return Deloader($sObfuscated)
 EndFunc
 
 Func FillListViewWithInfo()
@@ -3511,6 +3489,101 @@ Func _ShowUpdateNoticeIfNeeded()
 	GUISetState(@SW_ENABLE, $MyhGUI)
 	GUIDelete($hNotice)
 	GUISwitch($MyhGUI)
+EndFunc
+
+Func _UpdateCheckShowAvailable($sTag, $sUrl)
+	$g_bUpdateAvailable = True
+	$g_sUpdateAvailableTag = $sTag
+	$g_sUpdateAvailableUrl = $sUrl
+	If $g_idUpdateLink > 0 Then
+		GUICtrlSetData($g_idUpdateLink, "Update available: " & $sTag)
+		GUICtrlSetColor($g_idUpdateLink, $g_cUiAccent)
+		GUICtrlSetTip($g_idUpdateLink, "GenP-Auto " & $sTag & " is available. Click to open the release page.")
+	EndIf
+EndFunc
+
+Func _UpdateCheckResetLink()
+	If $g_idUpdateLink = 0 Then Return
+	If $g_bUpdateAvailable Then
+		GUICtrlSetData($g_idUpdateLink, "Update available: " & $g_sUpdateAvailableTag)
+	Else
+		GUICtrlSetData($g_idUpdateLink, "Check updates")
+	EndIf
+EndFunc
+
+Func _UpdateCheckStartAuto()
+	If $g_bUpdateCheckRunning Then Return
+	If Number(IniRead($sINIPath, "Options", "CheckForUpdates", "1")) <> 1 Then Return
+	Local $aStale = _FileListToArray(@ScriptDir, "GenP_UpdateCheck_*.txt", 1)
+	If IsArray($aStale) Then
+		For $i = 1 To $aStale[0]
+			FileDelete(@ScriptDir & "\" & $aStale[$i])
+		Next
+	EndIf
+	FileDelete($g_sUpdateCheckOutFile)
+	Run('"' & @AutoItExe & '" -updatecheck "' & $g_sUpdateCheckOutFile & '"', @TempDir, @SW_HIDE)
+	$g_bUpdateCheckRunning = True
+	$g_tUpdateCheckStart = TimerInit()
+EndFunc
+
+Func _UpdateCheckPoll()
+	If Not $g_bUpdateCheckRunning Then Return
+	If Not FileExists($g_sUpdateCheckOutFile) Then
+		If TimerDiff($g_tUpdateCheckStart) > 30000 Then
+			$g_bUpdateCheckRunning = False
+			FileDelete($g_sUpdateCheckOutFile)
+		EndIf
+		Return
+	EndIf
+	Local $sTag = "", $sUrl = "", $sErr = ""
+	Local $bOk = _UpdateCheckParse($g_sUpdateCheckOutFile, $sTag, $sUrl, $sErr)
+	FileDelete($g_sUpdateCheckOutFile)
+	$g_bUpdateCheckRunning = False
+	If Not $bOk Then Return
+	If _IsVersionNewer($sTag, $g_Version) Then
+		_UpdateCheckShowAvailable($sTag, $sUrl)
+		LogWrite(1, "GenP-Auto update available: v" & $g_Version & " -> " & $sTag)
+	EndIf
+EndFunc
+
+Func _UpdateCheckManual()
+	If $g_bUpdateManualBusy Then Return
+	$g_bUpdateManualBusy = True
+	Local $sOut = @ScriptDir & "\GenP_UpdateCheck_" & @AutoItPID & "_manual.txt"
+	FileDelete($sOut)
+	If $g_idUpdateLink > 0 Then GUICtrlSetData($g_idUpdateLink, "Checking for updates...")
+	Run('"' & @AutoItExe & '" -updatecheck "' & $sOut & '"', @TempDir, @SW_HIDE)
+	Local $tStart = TimerInit()
+	While TimerDiff($tStart) < 25000 And Not FileExists($sOut)
+		Sleep(50)
+	WEnd
+	Local $sTag = "", $sUrl = "", $sErr = ""
+	Local $bOk = _UpdateCheckParse($sOut, $sTag, $sUrl, $sErr)
+	FileDelete($sOut)
+	$g_bUpdateManualBusy = False
+	If Not $bOk Then
+		_UpdateCheckResetLink()
+		MsgBox(BitOR($MB_OK, $MB_ICONWARNING), "Update check failed", "Could not check for updates." & @CRLF & @CRLF & $sErr)
+		Return
+	EndIf
+	If _IsVersionNewer($sTag, $g_Version) Then
+		_UpdateCheckShowAvailable($sTag, $sUrl)
+		Local $iOpen = MsgBox(BitOR($MB_YESNO, $MB_ICONINFORMATION), "Update available", _
+				"GenP-Auto " & $sTag & " is available." & @CRLF & "You are running v" & $g_Version & "." & @CRLF & @CRLF & _
+				"Open the release page?")
+		If $iOpen = $IDYES Then _OpenExternalUrl($sUrl)
+		Return
+	EndIf
+	_UpdateCheckResetLink()
+	MsgBox(BitOR($MB_OK, $MB_ICONINFORMATION), "Up to date", "You are using the latest GenP-Auto release (v" & $g_Version & ").")
+EndFunc
+
+Func _UpdateLinkClicked()
+	If $g_bUpdateAvailable And $g_sUpdateAvailableUrl <> "" Then
+		_OpenExternalUrl($g_sUpdateAvailableUrl)
+		Return
+	EndIf
+	_UpdateCheckManual()
 EndFunc
 
 Func FillListViewWithFiles()
@@ -3895,6 +3968,7 @@ Func _SnapshotOptions()
 	$g_mOptionsSnapshot.Item("ShowLaunchBar") = _IsChecked($idShowLaunchBar)
 	$g_mOptionsSnapshot.Item("OlderVerDl") = _IsChecked($idOlderVerDl)
 	$g_mOptionsSnapshot.Item("FinalCleanCheck") = _IsChecked($idFinalCleanCheck)
+	$g_mOptionsSnapshot.Item("DeleteSourcesAfterInstall") = _IsChecked($idDlDeleteSourcesAfterInstall)
 	$g_mOptionsSnapshot.Item("ReconcileStates") = _IsChecked($idReconcileStates)
 	$g_mOptionsSnapshot.Item("CreateStates") = _IsChecked($idCreateStates)
 	$g_mOptionsSnapshot.Item("UseCustomDefault") = _IsChecked($idUseCustomDefault)
@@ -3939,6 +4013,7 @@ Func CheckOptionsChanged()
 	If _IsChecked($idShowLaunchBar) <> $g_mOptionsSnapshot.Item("ShowLaunchBar") Then $bChanged = True
 	If _IsChecked($idOlderVerDl) <> $g_mOptionsSnapshot.Item("OlderVerDl") Then $bChanged = True
 	If _IsChecked($idFinalCleanCheck) <> $g_mOptionsSnapshot.Item("FinalCleanCheck") Then $bChanged = True
+	If _IsChecked($idDlDeleteSourcesAfterInstall) <> $g_mOptionsSnapshot.Item("DeleteSourcesAfterInstall") Then $bChanged = True
 	If _IsChecked($idReconcileStates) <> $g_mOptionsSnapshot.Item("ReconcileStates") Then $bChanged = True
 	If _IsChecked($idCreateStates) <> $g_mOptionsSnapshot.Item("CreateStates") Then $bChanged = True
 	If _IsChecked($idUseCustomDefault) <> $g_mOptionsSnapshot.Item("UseCustomDefault") Then $bChanged = True
@@ -4554,22 +4629,53 @@ Func _StartupPatchBlockReason($sFilePath)
 EndFunc
 
 ; Additive build identities never replace the independent legacy profiles.
-Func _UpdatedBuildProfile($sFilePath)
-	Local $aProfile[3] = ["", "", ""]
+Func _ExactBuildVersionToken($sFilePath)
 	Local $sVersion = FileGetVersion($sFilePath)
-	If @error Or Not StringRegExp($sVersion, "^\d+\.\d+\.\d+\.\d+$") Or $sVersion = "0.0.0.0" Then Return $aProfile
+	If @error Then $sVersion = ""
+	If StringRegExp($sVersion, "^\d+\.\d+\.\d+\.\d+$") And $sVersion <> "0.0.0.0" Then Return $sVersion
+	; UXP scripts have no version resource. Use the surrounding app's library
+	; version so exact-build keys can identify the app build (5.js/desktop.js).
+	Local $aRoot = StringRegExp($sFilePath, "(?i)^(.*\\Adobe After Effects [^\\]+\\Support Files\\)", 1)
+	If IsArray($aRoot) Then
+		Local $sLibVersion = FileGetVersion($aRoot[0] & "AfterFXLib.dll")
+		If Not @error And StringRegExp($sLibVersion, "^\d+\.\d+\.\d+\.\d+$") And $sLibVersion <> "0.0.0.0" Then Return $sLibVersion
+	EndIf
+	Return ""
+EndFunc
+
+Func _UpdatedBuildProfile($sFilePath)
+	Local $aProfile[4] = ["", "", "", ""]
+	Local $sVersion = _ExactBuildVersionToken($sFilePath)
+	If $sVersion = "" Then Return $aProfile
 	Local $sName = StringLower(StringRegExpReplace($sFilePath, "^.*\\", ""))
 	Local $sKey = $sName & "|" & $sVersion
 	Local $sEntry = IniRead($sINIPath, "ExactBuilds", $sKey, "__unregistered__")
 	If $sEntry = "__unregistered__" Then Return $aProfile
-	$aProfile[0] = $sKey
 	Local $aHashes = StringSplit($sEntry, "|", 2)
-	If UBound($aHashes) <> 2 Then Return $aProfile
-	If Not StringRegExp($aHashes[0], "(?i)^[0-9a-f]{64}$") Or Not StringRegExp($aHashes[1], "(?i)^[0-9a-f]{64}$") Then Return $aProfile
-	If StringUpper($aHashes[0]) = StringUpper($aHashes[1]) Then Return $aProfile
+	Local $sOriginal = "", $sPatched = "", $sPacked = ""
+	If UBound($aHashes) = 2 Then
+		$sOriginal = $aHashes[0]
+		$sPatched = $aHashes[1]
+	ElseIf UBound($aHashes) = 3 Then
+		; Optional stage: packed-original|patched|unpacked-original
+		; (RuntimeInstaller.dll is UPX-packed and auto-unpacked before patching.)
+		$sPacked = $aHashes[0]
+		$sPatched = $aHashes[1]
+		$sOriginal = $aHashes[2]
+	Else
+		Return $aProfile
+	EndIf
+	If Not StringRegExp($sOriginal, "(?i)^[0-9a-f]{64}$") Or Not StringRegExp($sPatched, "(?i)^[0-9a-f]{64}$") Then Return $aProfile
+	If StringUpper($sOriginal) = StringUpper($sPatched) Then Return $aProfile
+	If $sPacked <> "" Then
+		If Not StringRegExp($sPacked, "(?i)^[0-9a-f]{64}$") Then Return $aProfile
+		If StringUpper($sPacked) = StringUpper($sOriginal) Or StringUpper($sPacked) = StringUpper($sPatched) Then Return $aProfile
+	EndIf
 	If StringStripWS(IniRead($sINIPath, "CustomPatterns", $sKey, ""), 3) = "" Then Return $aProfile
-	$aProfile[1] = StringUpper($aHashes[0])
-	$aProfile[2] = StringUpper($aHashes[1])
+	$aProfile[0] = $sKey
+	$aProfile[1] = StringUpper($sOriginal)
+	$aProfile[2] = StringUpper($sPatched)
+	$aProfile[3] = StringUpper($sPacked)
 	Return $aProfile
 EndFunc
 
@@ -4578,7 +4684,7 @@ Func _UpdatedBuildBlockReason($sFilePath)
 	If $aProfile[0] = "" Then Return ""
 	If $aProfile[1] = "" Or $aProfile[2] = "" Then Return "Exact build: invalid registry identity or missing exact patterns for " & $aProfile[0] & ". Both files were preserved."
 	Local $sHash = _VerifiedPatchFileHash($sFilePath)
-	If $sHash <> $aProfile[1] And $sHash <> $aProfile[2] Then Return "Exact build: input does not match its original or complete output: " & $aProfile[0] & ". Both files were preserved."
+	If $sHash <> $aProfile[1] And $sHash <> $aProfile[2] And ($aProfile[3] = "" Or $sHash <> $aProfile[3]) Then Return "Exact build: input does not match its original or complete output: " & $aProfile[0] & ". Both files were preserved."
 	If FileExists($sFilePath & ".bak") Then
 		If _VerifiedPatchFileHash($sFilePath & ".bak") <> $aProfile[1] Then Return "Exact build: preserved backup belongs to a different build or has changed: " & $aProfile[0] & ". Both files were preserved."
 	ElseIf $sHash = $aProfile[2] Then
@@ -4592,7 +4698,7 @@ Func _UpdatedBuildStatus($sFilePath)
 	If $aProfile[0] = "" Then Return ""
 	If $aProfile[1] = "" Or $aProfile[2] = "" Then Return "Unknown"
 	Local $sHash = _VerifiedPatchFileHash($sFilePath)
-	If $sHash = $aProfile[1] Then Return "Unpatched"
+	If $sHash = $aProfile[1] Or ($aProfile[3] <> "" And $sHash = $aProfile[3]) Then Return "Unpatched"
 	If $sHash = $aProfile[2] Then Return "Patched"
 	If FileExists($sFilePath & ".bak") Then Return "Modified"
 	Return "Unknown"
@@ -4625,7 +4731,7 @@ Func _CreativeCloudNativeProfile($sFilePath)
 			If $sVersion = "4.9.0.515" Then
 				$aProfile[0] = "E509AFCEC295E12D2720D6EFF90D07E01718BD276C8FD8D12B9B001C1AD4BF26"
 				$aProfile[1] = "24CE95302EFCB387C668ECAF97A2054A51E1510A5161F7AD76F7381D203E0ADE"
-				$aProfile[2] = "AppsPanelBL 4.9.0.515 (CC 6.11.1)"
+				$aProfile[2] = "AppsPanelBL 4.9.0.515 (legacy fallback)"
 			Else
 				$aProfile[0] = "4C1158F488EF264D37311C18C1A99AB3C006507A58E42AA616B8EEC59AF23178"
 				$aProfile[1] = "6924F19E5C9EBEA3CC0851D53AE518D3B61CA244D76503ADD83AB5004BF26473"
@@ -4635,11 +4741,15 @@ Func _CreativeCloudNativeProfile($sFilePath)
 			If $sVersion = "4.9.0.515" Then
 				$aProfile[0] = "0026DFCD26FCB45DD9E6B4C44AF1480292002F48DFE1FB5ACC1FAE730ECCADA1"
 				$aProfile[1] = "B7D9CE5158115F559E1D580A1911F3304EFB6F37CC603493CC194292FA3CE36B"
-				$aProfile[2] = "HDpim 4.9.0.515 (CC 6.11.1 HDBox)"
+				$aProfile[2] = "HDpim 4.9.0.515 (legacy fallback HDBox)"
 			ElseIf $sVersion = "4.3.0.256" Then
 				$aProfile[0] = "5725BE2A849EB715C14901B8141E05612B6BC9841C029F499A95EFACCB143ED0"
 				$aProfile[1] = "DCF12C992AE5F4D04964ED07E1A9DAA799EAE73C07312534736FC5BDC55260DB"
-				$aProfile[2] = "HDpim 4.3.0.256 (CC 6.11.1 HDCore)"
+				$aProfile[2] = "HDpim 4.3.0.256 (legacy fallback HDCore)"
+			ElseIf $sVersion = "6.11.1.6" Then
+				$aProfile[0] = "FE782426C5D675513933E249A63CE9103F864A0A7FF424005BF7522A2BE9544C"
+				$aProfile[1] = "1B65AB2C7E8F98C8A08559F0FC546BADE84E454C79179F83047654C435994F00"
+				$aProfile[2] = "HDpim 6.11.1.6 (CC 6.11.1.1.9)"
 			Else
 				$aProfile[0] = "F522B6A6F43FEDA19351269E82C50B9EE5068198275DEC663260EAAED1CC4AA8"
 				$aProfile[1] = "06F6E061CE6C58EDD70A43478F21429D4C6AEBAECDDD03F968B1725211F7A306"
@@ -4649,7 +4759,11 @@ Func _CreativeCloudNativeProfile($sFilePath)
 			If $sVersion = "4.9.0.515" Then
 				$aProfile[0] = "64453903D35884A4973BEFCCC7F7A1EF4261489CEAEF29E66F54637AF8796015"
 				$aProfile[1] = "14D36B9C803782D36FFF8ED1790D6649ABD562ED43107AA4FE5B52F748F57D8D"
-				$aProfile[2] = "ContainerBL 4.9.0.515 (CC 6.11.1)"
+				$aProfile[2] = "ContainerBL 4.9.0.515 (legacy fallback)"
+			ElseIf $sVersion = "6.11.1.6" Then
+				$aProfile[0] = "4B3199CE0FC4E765EF84E546A6A4D7C4190282C8D94A6C742FD8A862C75C1E2A"
+				$aProfile[1] = "82F69E58BDF0F5E72BC83096072016CCFF3D3C7EE22B7CA437B6C1D409477289"
+				$aProfile[2] = "ContainerBL 6.11.1.6 (CC 6.11.1.1.9)"
 			Else
 				$aProfile[0] = "B37E168453386F28B144E0C5984A52F75A699F2D3D1FD8869BBFEF001C0486AB"
 				$aProfile[1] = "2CB7743298F8EFE9F1C5C41C2F243D2E820F69882A55D125946CF95C10F359E6"
@@ -7888,6 +8002,13 @@ Func _PatchAdobeUXPComponent($sFilePath)
 	Local $bExpectedHash = _Crypt_HashData($bExpectedData, $CALG_SHA_256)
 	If BinaryLen($bExpectedHash) <> 32 Or $bExpectedHash = $bInputHash Then Return -1
 	If $bVerifiedPhotoshopUXP And StringUpper(StringTrimLeft(String($bExpectedHash), 2)) <> $sVerifiedPatched Then Return -1
+	Local $aExactUxp = _UpdatedBuildProfile($sFilePath)
+	If $aExactUxp[0] <> "" Then
+		If StringUpper(StringTrimLeft(String($bExpectedHash), 2)) <> $aExactUxp[2] Then
+			LogWrite(1, "UXP exact-build output differs from the verified profile; file preserved: " & $sFileName)
+			Return -1
+		EndIf
+	EndIf
 	Local $sBak = $sFilePath & ".bak"
 	Local $bBackupHash = $bInputHash
 	If FileExists($sBak) Then
@@ -8522,7 +8643,7 @@ Func _BuildAppsToolbar()
 
 		$g_hAppsBar = GUICreate("GenP v" & $g_Version & " Toolbar", $iW, $iH, $iX, $iY, _
 				BitOR($WS_CAPTION, $WS_POPUP, $WS_SYSMENU), $WS_EX_TOPMOST, $MyhGUI)
-		If FileExists(@ScriptDir & "\Skull.ico") Then GUISetIcon(@ScriptDir & "\Skull.ico", 0, $g_hAppsBar)
+		_UiSetEmbeddedWindowIcon($g_hAppsBar)
 		GUICtrlCreateLabel("App Launch Toolbar", $iPad, $iPad, $iW - $iPad * 2, 16)
 		GUICtrlSetFont(-1, 7, 600, 0, "Segoe UI")
 
@@ -8552,7 +8673,7 @@ Func _BuildAppsToolbar()
 
 	$g_hAppsBar = GUICreate("GenP v" & $g_Version & " Toolbar", $iW, $iH, $iX, $iY, _
 			BitOR($WS_CAPTION, $WS_POPUP, $WS_SYSMENU), $WS_EX_TOPMOST, $MyhGUI)
-	If FileExists(@ScriptDir & "\Skull.ico") Then GUISetIcon(@ScriptDir & "\Skull.ico", 0, $g_hAppsBar)
+	_UiSetEmbeddedWindowIcon($g_hAppsBar)
 	GUICtrlCreateLabel("Open app (CC checks bypassed):", $iPad, $iPad, $iW - $iPad * 2, 16)
 	GUICtrlSetFont(-1, 7, 600, 0, "Segoe UI")
 
@@ -8651,7 +8772,7 @@ Func _ShowToolbarConfigDialog()
 
 	Local $hDlg = GUICreate("Configure Toolbar", $iDW, $iDH, -1, -1, _
 			BitOR($WS_CAPTION, $WS_POPUP, $WS_SYSMENU), $WS_EX_TOPMOST, $MyhGUI)
-	If FileExists(@ScriptDir & "\Skull.ico") Then GUISetIcon(@ScriptDir & "\Skull.ico", 0, $hDlg)
+	_UiSetEmbeddedWindowIcon($hDlg)
 
 	GUICtrlCreateLabel("Select up to 10 apps to show on the toolbar:", 10, 10, $iDW - 20, 30)
 	GUICtrlSetFont(-1, 7, 600, 0, "Segoe UI")
@@ -8962,6 +9083,10 @@ Func hL_WM_COMMAND($hWnd, $iMsg, $wParam, $lParam)
 			_OpenExternalUrl($g_sRepositoryURL)
 			Return $GUI_RUNDEFMSG
 		EndIf
+		If $iIDFrom = $g_idUpdateLink Then
+			_UpdateLinkClicked()
+			Return $GUI_RUNDEFMSG
+		EndIf
 		If $iIDFrom = $g_idHyperlinkMain Or $iIDFrom = $g_idHyperlinkLog Or $iIDFrom = $g_idHyperlinkOptions _
 				Or $iIDFrom = $g_idHyperlinkPopup Or $iIDFrom = $g_idHyperlinkFW _
 				Or $iIDFrom = $g_idHyperlinkHosts Or $iIDFrom = $g_idHyperlinkWT _
@@ -9126,6 +9251,7 @@ Func SaveOptionsToConfig()
 	IniWrite($sINIPath, "Options", "ShowBetaApps", _IsChecked($idShowBetaApps) ? "1" : "0")
 	IniWrite($sINIPath, "Options", "EnableGood1", _IsChecked($idEnableGood1) ? "1" : "0")
 	IniWrite($sINIPath, "Options", "ClearLicenseCaches", _IsChecked($idClearLicCaches) ? "1" : "0")
+	IniWrite($sINIPath, "Options", "DeleteSourcesAfterInstall", _IsChecked($idDlDeleteSourcesAfterInstall) ? "1" : "0")
 	Local $bNGLDisplayChanged = ($bEnableNGLFirewall <> (_IsChecked($idEnableNGLFirewall) ? 1 : 0))
 	$bEnableNGLFirewall = _IsChecked($idEnableNGLFirewall) ? 1 : 0
 	IniWrite($sINIPath, "Options", "NGLFirewall", $bEnableNGLFirewall ? "1" : "0")
@@ -9969,7 +10095,7 @@ Func _GudeCleanupDriveSelectGUI()
 			$aPos[0] + ($aPos[2] - $iW) / 2, $aPos[1] + ($aPos[3] - $iH) / 2, _
 			BitOR($WS_POPUP, $WS_CAPTION, $WS_SYSMENU), $WS_EX_TOPMOST)
 	GUISetFont(9, 400, 0, "Segoe UI", $hGUI)
-	GUISetIcon(@ScriptDir & "\Skull.ico", 0, $hGUI)
+	_UiSetEmbeddedWindowIcon($hGUI)
 
 	GUICtrlCreateLabel("Select drives to scan for gude log files:", 12, 12, $iW - 24, 18)
 
@@ -10075,7 +10201,7 @@ Func _ShowHostsAutoUpdateDialog()
 	Local $hParent = WinGetHandle("[ACTIVE]")
 	Local $hDlg = GUICreate("Hosts Schedule Updates", $iW, $iH, -1, -1, _
 			BitOR($WS_CAPTION, $WS_POPUPWINDOW, $WS_SYSMENU), -1, $hParent)
-	GUISetIcon(@ScriptDir & "\Skull.ico", 0, $hDlg)
+	_UiSetEmbeddedWindowIcon($hDlg)
 	GUISetFont(9, 400, 0, "Segoe UI", $hDlg)
 
 	GUICtrlCreateLabel("Status:", 15, 15, 50, 18)
@@ -10446,7 +10572,7 @@ Func _ShowProxyTargetingDialog()
 	Local $iDH = 56 + $iListH + 14 + 26 + 12
 	Local $hDlg = GUICreate("Proxy Targeting", $iDW, $iDH, -1, -1, _
 		BitOR($WS_CAPTION, $WS_POPUP, $WS_SYSMENU), $WS_EX_TOPMOST, $MyhGUI)
-	If FileExists(@ScriptDir & "\Skull.ico") Then GUISetIcon(@ScriptDir & "\Skull.ico", 0, $hDlg)
+	_UiSetEmbeddedWindowIcon($hDlg)
 
 	Local $idRadGen = GUICtrlCreateRadio("Global - all Adobe traffic (Recommended)", 12, 10, $iDW - 24, 18)
 	Local $idRadTgt = GUICtrlCreateRadio("Targeted - only the apps ticked below (max 4)", 12, 30, $iDW - 24, 18)
@@ -10583,11 +10709,7 @@ Func _CreateMitmproxyLogWindow()
 			BitOR($WS_OVERLAPPEDWINDOW, $WS_CLIPSIBLINGS), $WS_EX_TOOLWINDOW)
 	GUISetBkColor($iBgColor, $g_hMitmLogWin)
 
-	If FileExists(@ScriptDir & "\Skull.ico") Then
-		GUISetIcon(@ScriptDir & "\Skull.ico", 0, $g_hMitmLogWin)
-	Else
-		GUISetIcon(@ScriptFullPath, 0, $g_hMitmLogWin)
-	EndIf
+	_UiSetEmbeddedWindowIcon($g_hMitmLogWin)
 
 	GUICtrlCreateLabel("Status:", 10, 14, 50, 18)
 	GUICtrlSetColor(-1, 0xFFFFFF)
@@ -12411,15 +12533,116 @@ Func _ReloadAdobeNow()
 		LogWrite(1, $iSurvived & " Adobe process(es) survived - if the Install/Open state misbehaves, a full restart will clear it.")
 	EndIf
 
-	RegRead("HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\AdobeUpdateService", "ImagePath")
-	If Not @error Then
-		Local $iServiceResult = RunWait('"' & @SystemDir & '\sc.exe" start "AdobeUpdateService"', "", @SW_HIDE)
-		If $iServiceResult = 0 Or $iServiceResult = 1056 Then
-			LogWrite(1, "Creative Cloud installer service is available again.")
-		Else
-			LogWrite(1, "Could not restart AdobeUpdateService (exit " & $iServiceResult & "). Creative Cloud installs may remain waiting.")
-		EndIf
+	_RestartAdobeUpdateService("AdobeUpdateService")
+EndFunc
+
+Func _RestartAdobeUpdateService($sServiceName = "AdobeUpdateService")
+	Local $sSvcKey = "HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\" & $sServiceName
+	Local $sImagePath = RegRead($sSvcKey, "ImagePath")
+	If @error Then
+		LogWrite(1, $sServiceName & " is not registered; not starting it.")
+		Return
 	EndIf
+
+	Local $iStartType = RegRead($sSvcKey, "Start")
+	If @error Then $iStartType = -1 ; unreadable start type: let sc.exe decide
+	If Number($iStartType) = 4 Then
+		LogWrite(1, $sServiceName & " is disabled; not starting it.")
+		Return
+	EndIf
+
+	Local $sExe = _ServiceImagePathToExe($sImagePath)
+	If $sExe = "" Then
+		LogWrite(1, $sServiceName & " has no usable executable path; not starting it.")
+		Return
+	EndIf
+	If Not FileExists($sExe) Then
+		LogWrite(1, $sServiceName & " executable is missing (" & $sExe & "); not starting it.")
+		Return
+	EndIf
+
+	; State values: 1 stopped, 2 start pending, 3 stop pending, 4 running,
+	; 5 continue pending, 6 pause pending, 7 paused, -1 query unreadable.
+	Local $iState = _ServiceQueryState($sServiceName)
+	If $iState = 2 Or $iState = 3 Or $iState = 5 Or $iState = 6 Then
+		; _StopAllAdobeProcesses() may have issued "sc stop" a moment ago.
+		Local $tStateWait = TimerInit()
+		While ($iState = 2 Or $iState = 3 Or $iState = 5 Or $iState = 6) And TimerDiff($tStateWait) < 3000
+			Sleep(250)
+			$iState = _ServiceQueryState($sServiceName)
+		WEnd
+	EndIf
+	Switch $iState
+		Case 4
+			LogWrite(1, $sServiceName & " is already running; not starting it again.")
+			Return
+		Case 7
+			LogWrite(1, $sServiceName & " is paused; not starting it again.")
+			Return
+		Case 2, 5
+			LogWrite(1, $sServiceName & " is still starting; not starting it again.")
+			Return
+		Case 3, 6
+			LogWrite(1, $sServiceName & " is still shutting down; not starting it now.")
+			Return
+	EndSwitch
+
+	Local $iResult = RunWait('"' & @SystemDir & '\sc.exe" start "' & $sServiceName & '"', "", @SW_HIDE)
+	Switch $iResult
+		Case 0
+			LogWrite(1, "Creative Cloud installer service is available again.")
+		Case 1056
+			LogWrite(1, $sServiceName & " is already running; no restart needed.")
+		Case 1058
+			LogWrite(1, $sServiceName & " is disabled; not started.")
+		Case 1060
+			LogWrite(1, $sServiceName & " is not registered; not started.")
+		Case 2, 3
+			LogWrite(1, $sServiceName & " executable is missing; not started.")
+		Case 5
+			LogWrite(1, $sServiceName & " could not be started: access denied. Run as administrator.")
+		Case 1053
+			LogWrite(1, $sServiceName & " did not respond to the start request in time; Creative Cloud installs may remain waiting.")
+		Case Else
+			LogWrite(1, "Could not restart " & $sServiceName & " (exit " & $iResult & "). Creative Cloud installs may remain waiting.")
+	EndSwitch
+EndFunc
+
+; Resolve a service ImagePath registry value to the executable path: strip
+; surrounding quotes and any command-line arguments after the executable.
+Func _ServiceImagePathToExe($sImagePath)
+	Local $sPath = StringStripWS(String($sImagePath), 3)
+	If $sPath = "" Then Return ""
+	; Service ImagePath values may use %SystemRoot% etc. (for example EventLog:
+	; "%SystemRoot%\System32\svchost.exe -k LocalServiceNetworkRestricted -p").
+	Local $aExpand = DllCall("kernel32.dll", "dword", "ExpandEnvironmentStringsW", "wstr", $sPath, "wstr", "", "dword", 4096)
+	If Not @error And IsArray($aExpand) And $aExpand[0] > 0 And $aExpand[0] <= 4096 And $aExpand[2] <> "" Then $sPath = $aExpand[2]
+	If StringLeft($sPath, 1) = '"' Then
+		Local $iEnd = StringInStr($sPath, '"', 0, 2)
+		If $iEnd > 1 Then Return StringMid($sPath, 2, $iEnd - 2)
+		Return ""
+	EndIf
+	Local $iExe = StringInStr(StringLower($sPath), ".exe")
+	If $iExe > 0 Then Return StringLeft($sPath, $iExe + 3)
+	Local $aTokens = StringSplit($sPath, " ", 2)
+	If IsArray($aTokens) And UBound($aTokens) > 0 Then Return $aTokens[0]
+	Return $sPath
+EndFunc
+
+; Query the current SCM state of a service via "sc.exe query".
+; Returns the numeric SERVICE_STATE value (1..7) or -1 when it cannot be read.
+Func _ServiceQueryState($sServiceName)
+	Local $iPid = Run('"' & @SystemDir & '\sc.exe" query "' & $sServiceName & '"', "", @SW_HIDE, $STDOUT_CHILD)
+	If $iPid = 0 Then Return -1
+	Local $sOutput = ""
+	While ProcessExists($iPid)
+		$sOutput &= StdoutRead($iPid)
+		Sleep(20)
+	WEnd
+	$sOutput &= StdoutRead($iPid)
+	Local $aState = StringRegExp($sOutput, '(?i)\bSTATE\s*:\s*(\d+)', 1)
+	If IsArray($aState) Then Return Int($aState[0])
+	Return -1
 EndFunc
 
 Func _SuppressCCTutorials()

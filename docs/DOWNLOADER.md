@@ -61,7 +61,7 @@ The network/product-manifest details are in `COMPATIBILITY.md`.
    - sets environment variable `GENP_DOWNLOADS_DIR = @ScriptDir & "\Adobe Downloads"`;
    - opens `cmd.exe /k "title Adobe Older Versions Downloader & color 0F & mode con cols=100 & .\main.exe"`
      visible on screen;
-   - tries to set the console icon to `Skull.ico` if present;
+   - sets the console icon from the icon embedded in `GenP-Auto.exe`;
    - logs to the GenP log.
 3. `_OpenAdobeDownloadsFolder()` opens the `Adobe Downloads` folder next to the
    EXE (creates it if needed).
@@ -516,3 +516,58 @@ the Downloads index is `$g_iDownloadsTabIndex`.
   versions from the saved Adobe manifest (`analysis/parse_manifest_versions.py`).
 - `docs/BUILD.md` - test build harness and required env redirection.
 - `docs/WORKSPACE_MAP.md` - resource/asset locations.
+
+## v4.2.2.4: free-space check, cleanup and installer-set mirrors
+
+### Pre-download free-space check
+
+`_DlStartFlow` now checks free space after the download plan is known and
+before the OVD starts:
+
+- needed bytes = planned download size minus the size of an existing workspace
+  for the same SAP/version (`_DlFindWorkspace`), plus a 300 MB reserve for the
+  installer set and metadata;
+- available bytes = `DriveSpaceFree($sStage) * 1048576`;
+- if available < needed, the task log records both sizes, the Downloads status
+  says `Not enough free disk space.`, and the task dialog explains what to
+  free/clean. The OVD is not started.
+
+A failed check is non-destructive. Downloads that fit show the same two sizes
+in the task log.
+
+### Cleanup helpers
+
+- `_DlWorkspaceFolders()` lists direct `Install_*` child folders of
+  `Adobe Downloads`.
+- `_DlIsRemovableWorkspace()` only accepts a direct child whose name starts
+  with `Install_` and which is a directory, so the `_installer` framework cache
+  and unrelated files can never be removed.
+- `_DlCleanupAllWorkspaces()` removes those folders and reports removed count,
+  freed bytes and failures.
+- `_DlCleanupDownloadsDialog()` is the Downloads-tab **Clean up downloads**
+  action: it shows total `Adobe Downloads` size and installer-source size, asks
+  for confirmation, then logs/updates the status and last-result labels.
+- `[Options] DeleteSourcesAfterInstall=1` (off by default, Options checkbox
+  **Delete installer sources after a successful install**) makes a successful
+  `Download && install` remove its just-installed workspace after migration
+  and auto-patch preparation, and add the freed size to the success summary.
+  The `_installer` cache is kept.
+
+### Installer-set fallback URLs
+
+The installer framework is still verified by the pinned SHA-256
+(`6490ca587adb40bff3589305fa21f6607ab624cf2feefecd6644f99e3ebf1be2`) after
+download. In v4.2.2.4 the URL list in `GenP-adobeApps.au3` is:
+
+1. the GitHub asset on the v4.2.2.1 release (verified 186,799,723 bytes,
+   matching SHA-256, `Set-up.exe` hash matches);
+2. a pinned commit of TheMythologist's GenP LFS mirror:
+   `media.githubusercontent.com/media/TheMythologist/GenP/9c3a5c1bac86865c546e5b341b86235ec963b926/.../installer.zip`
+   (byte-identical to the primary archive).
+
+The old IPFS gateway (`http://140.238.101.171:8080/...`) timed out and was
+removed so it cannot stall the fallback loop. The PowerShell download helper
+now uses `Invoke-WebRequest -TimeoutSec 600`. Test evidence is in
+`work/fallback-service/` and `docs/VERIFICATION.md` (section 14). The framework
+asset should be moved onto a long-lived/current release when the next release
+is published; the v4.2.2.1 asset must stay available until then.

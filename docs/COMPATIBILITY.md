@@ -1,13 +1,23 @@
 # Creative Cloud compatibility research
 
-Last updated: 2026-12-14.
+Last updated: 2026-12-15.
+
+> **Correction (v4.2.2.4):** The package that earlier sections call
+> "CC 6.11.1" (`analysis/_downloads/ACCCx4_9_0_515.zip`, component versions
+> 4.9.0.515 / 4.3.0.256) is actually a **2019 Creative Cloud 4.9.0.515 build**,
+> not CC 6.11.1. The KCCC manifest URL served that legacy asset. The labels
+> below are kept for history; treat "6.11.1 fallback" in those sections as the
+> legacy 4.9.0.515/4.3.0.256 fallback. The real public CC 6.11.1.1.9 package
+> and the new exact profiles are documented in
+> [Real Creative Cloud 6.11.1.1.9 support](#real-creative-cloud-611119-support-v423).
 
 ## Short version
 
 | CC build | Status in this workspace |
 |---|---|
 | Creative Cloud Desktop 6.11.0.478.6 / 6.11.0.479 (components 6.11.0.x) | v4.2.2 signature set verified against the official package; applicable patterns match `AppsPanelBL.dll`, `ContainerBL.dll`, `HDPIM.dll`. This is what the final build ships. |
-| Creative Cloud Desktop 6.11.1 (components 4.9.0.515, HDCore HDPIM 4.3.0.256) | **Supported by this build.** Version-specific fallback uses the generic `Acc2`/`Acc3` sites from official GenP v4.2.1, with SHA-256 profiles for all four 6.11.1 binaries. Pattern/hash verification passed; no live CC 6.11.1 shell test was possible. |
+| Legacy package previously called 6.11.1 (components 4.9.0.515, HDCore HDPIM 4.3.0.256) | Kept as a **legacy fallback** with the generic `Acc2`/`Acc3` sites and SHA-256 profiles for its binaries. It is not a CC 6.11.1 build. |
+| Creative Cloud Desktop **6.11.1.1.9** (2026-12-08 package) | **Supported by v4.2.2.4.** AppsPanelBL 6.11.0.479 uses the 6.11.0 profile; ContainerBL 6.11.1.6 and HDPIM 6.11.1.6 have new exact profiles. See the section below for hashes and live-test status. |
 
 The user's root `patch_states.ini` previously reported
 `Creative Cloud=v6.11.0.479` with four CC files patched
@@ -272,14 +282,105 @@ the patched binaries live.
 Do not silently overwrite root `config.ini` or `patch_states.ini`; the operator's
 current CC 6.11.0.479 setup and original 4.2.1 EXE must remain usable.
 
+## After Effects 27.0.1.10 support-file profiles (v4.2.2.4)
+
+Earlier builds patched `AfterFXLib.dll` (27.0.1.10) via the ExactBuilds entry
+and intentionally left five support files unchanged because they were reported
+as an unverified newer build. v4.2.2.4 adds verified exact-build profiles for all
+five:
+
+| File | Original SHA-256 | Patched SHA-256 | Notes |
+|---|---|---|---|
+| `dvaappsupport.dll` | `8B51632D9A026F9F155B9C1BE6C25DA7414122AA57585CAC71BE4C65A86AE0B3` | `97F0EE95FF3EE9399AC33641D19700709C72366C3D80BAE310875C76295C4F2B` | 1 hit (TeamProjectEnabler2) |
+| `SweetPeaSupport.dll` | `14F1B347CCF4E92D994BE583B489C29291372B9B3D97AC4949F7CD27E513D0EB` | `4E2BE4B4AECD53E972BF7F81E9306711752BD9E38C73A4DECABC61ECFDC79DD9` | 10 writes across HevcMpegEnabler3/4/5 |
+| `RuntimeInstaller.dll` (packed) | `9E6711DE32FCFDBEBBD529C5D8A2C38E9656314079526611AD7FEF41A70D8FDC` | - | UPX-packed input; auto-unpacked before patching |
+| `RuntimeInstaller.dll` (unpacked) | `F08516087A4DFABF291D185A27DDF20455E9E04BCE61C0EEE8BE6AECF71A69F8` | `28768D11C0BA1C3C3823230EDD99A75093648EDA162A6BAC8F60E3081D132565` | HevcMpegEnabler3 hits twice; other listed patterns 0 hits |
+| `5.js` (UXP `com.adobe.ccx.start`) | `16CB952ACDA85C45CD42530AAD19CB4D5448297B759496D8746EA5AE23DDBC98` | `B02E0EF5E27FB5CC53F1F5093F4B78DECD213429CDCE1540ED5EDB2ABFE6D7FB` | Built-in UXP string/regex handler; no version resource |
+| `desktop.js` (UXP `com.adobe.ccx.start`) | `E12CB33CA74086EFA94D5F5C870DD7AF2F51209FAD85E4600EE1E8A200DBE503` | `3026F93152DBAD571300E3CE36EAAD440B65919F55178ABA88EECEAF506EEA99` | Built-in UXP string/regex handler; no version resource |
+
+Source support added with the profiles:
+
+- `_UpdatedBuildProfile()` returns four fields (`key`, unpacked original,
+  patched output, packed pre-unpack original). ExactBuilds entries may carry
+  either two hashes (`original|patched`) or three
+  (`packed-original|patched|unpacked-original`, used for `RuntimeInstaller.dll`).
+- `_ExactBuildVersionToken()` derives `27.0.1.10` for non-versioned
+  `5.js`/`desktop.js` from the sibling `AfterFXLib.dll`, so their keys are
+  `5.js|27.0.1.10` and `desktop.js|27.0.1.10`.
+- `_UpdatedBuildBlockReason()`/`_UpdatedBuildStatus()` accept the packed
+  pre-unpack hash as an unpatched state and still require the unpacked
+  original as `.bak`.
+- `_PatchAdobeUXPComponent()` now rejects UXP output whose SHA-256 differs
+  from the exact-build patched hash before writing.
+- The JS CustomPatterns values use the `@uxp` sentinel. It only satisfies the
+  non-empty-pattern gate; the UXP handler performs the transform from its
+  built-in rules. `analysis/verify_source_config.py` skips `@...` names.
+
+Verification (copies only; C:\Program Files was never modified):
+
+- `work/profile-research/verify_ae2701_profiles.py`: 121/121 checks passed;
+  independent replication of the AutoIt discovery/writer semantics and the
+  UXP transform sequence.
+- Integrated AutoIt harness against the modified production source:
+  28/28 assertions passed. It confirmed all five profiles are recognized by
+  `_UpdatedBuildProfile`, the startup block is empty for all five, the host
+  files resolve as `Unpatched`, the DLLs and UXP scripts patch to the derived
+  hashes with the originals in `.bak`, RuntimeInstaller is accepted packed,
+  auto-unpacked and patched with the unpacked original in `.bak`, and a
+  tampered UXP input/output is rejected.
+- Evidence: `work/profile-research/outputs/` and
+  `work/profile-research/ae2701-support-profiles.md`.
+
+## Real Creative Cloud 6.11.1.1.9 support (v4.2.2.4)
+
+The real package was downloaded from Adobe's StandaloneBuilds/ESD path on
+2026-12-15:
+
+```
+https://ccmdls.adobe.com/AdobeProducts/StandaloneBuilds/ACCC/ESD/6.11.1/1.9/win64/ACCCx6_11_1_1_9.zip
+```
+
+HTTP 200, 325,938,146 bytes, SHA-256
+`48AB4F7B906FB5367E78055BAADFAFEBAD3F39E20894E57227F9FAC3895D164F`,
+entries dated 2026-12-08, `ApplicationInfo.xml` version `6.11.1.1.9`. Its
+components are not all `6.11.1.x`: AppsPanelBL and the 32-bit Creative Cloud
+executable are `6.11.0.479`, while ContainerBL, HDPIM, Adobe Desktop Service
+and Adobe Update Helper are `6.11.1.6` (Creative Cloud x64 is `6.11.1.8`).
+
+v4.2.2.3 only had profiles for the legacy 4.9.0.515/4.3.0.256 package, so a
+real 6.11.1.1.9 scan mapped ContainerBL/HDPIM 6.11.1.6 to the 6.11.0 profiles
+and blocked them by SHA-256. v4.2.2.4 adds:
+
+| File | Version | Original SHA-256 | Patched SHA-256 | Pattern list / hits |
+|---|---|---|---|---|
+| `AppsPanelBL.dll` | 6.11.0.479 | `4C1158F488EF264D37311C18C1A99AB3C006507A58E42AA616B8EEC59AF23178` | `6924F19E5C9EBEA3CC0851D53AE518D3B61CA244D76503ADD83AB5004BF26473` | existing 6.11.0 profile, 10 hits |
+| `ContainerBL.dll` | 6.11.1.6 | `4B3199CE0FC4E765EF84E546A6A4D7C4190282C8D94A6C742FD8A862C75C1E2A` | `82F69E58BDF0F5E72BC83096072016CCFF3D3C7EE22B7CA437B6C1D409477289` | generic `containerbl.dll` list, 2 hits |
+| `HDPIM.dll` | 6.11.1.6 | `FE782426C5D675513933E249A63CE9103F864A0A7FF424005BF7522A2BE9544C` | `1B65AB2C7E8F98C8A08559F0FC546BADE84E454C79179F83047654C435994F00` | generic `hdpim.dll` list, 3 hits |
+
+The 6.11.1.6 profiles are in `_CreativeCloudNativeProfile()`; the existing
+generic pattern lists already produce the verified output (the extra patterns
+have zero hits). `analysis/verify_cc6111.py` checks the source hashes and,
+when `work/cc6111-live/esd6111-binaries/` is present, recomputes the
+original/patched hashes from the real binaries: **PASS**. The 4.9.0.515 /
+4.3.0.256 legacy fallback remains available and is now labelled as legacy.
+
+Adobe Desktop Service 6.11.1.6 is not in the v4.2.2 target set; it is not
+profiled here. The live 6.11.1.1.9 install/patch/launch test is **BLOCKED**:
+Adobe's installer requires an Adobe sign-in and no credential-free/offline
+silent path was found, so no live 6.11.1.1.9 shell was installed. Binary-level
+profile/pattern verification passed; details and evidence are in
+`docs/VERIFICATION.md` section 14 and
+`docs/evidence/v4.2.2.4-cc6111-live.md`.
+
 ## Open risks
 
 - Adobe may change the CC component layout again; version detection/signature
   coverage will need maintenance.
-- 6.11.1 support is verified by pattern matches, SHA-256 profiles and the
-  official compatibility list, but was not exercised in a live 6.11.1
-  Creative Cloud shell. The hash guard blocks unknown or future builds safely.
+- The real 6.11.1.1.9 package is verified by pattern matches and SHA-256
+  profiles, but a live install/patch/launch could not be completed because
+  Adobe's installer requires a sign-in. The legacy 4.9.0.515 fallback is
+  binary-verified only. The hash guard blocks unknown or future builds safely.
 - The 2027 app profiles are from the 4.2.2 update set; no live 2027 app patch
   test was performed in this session.
-- No full end-to-end test of patched CC or apps was possible without an installed
-  Creative Cloud environment.
+- No full end-to-end test of patched CC was possible without an installed
+  Creative Cloud environment; AE was tested end to end.

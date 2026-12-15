@@ -1,0 +1,16 @@
+
+==================== SUMMARY ====================
+[PASS] Python (0,0s) - 3.15 at C:\Program Files\Python315\python.exe
+[PASS] Au3Check (0,5s) - exit 0, no warnings or errors
+[PASS] verify_source_config.py (0,1s) - RESULT: PASS (source 4.2.2.4, config "4.2.2.4")
+[PASS] check_doc_links.py (0,1s) - checked files: 16, missing links: []
+[PASS] verify_cc6111.py (1,7s) - RESULT: PASS
+[PASS] verify_matrix.py (0,5s) - report-only: 119 output lines, 55 'no match' markers, 0 MISSING patterns
+[PASS] Build: GenP-clitest.exe (47,8s) - compiled in 31,9s, 72.190.032 bytes after self-hash trailer (forced rebuild)
+[PASS] test_manifest_parse.py (4,2s) - FAILURES: 0
+[PASS] test_migration_fixture.py (4,4s) - FAILURES: 0
+[PASS] test_migration_extra.py (13,1s) - FAILURES: 0
+[PASS] Build: source EXE (9,8s) - compiled in 9,8s, 72.190.544 bytes; PE x64; requireAdministrator; self-hash OK; version 4.2.2.4
+
+RESULT: PASS (11 passed, 0 failed, 0 skipped, 87.7s)
+Logs: F:\Projekte\Apps\AfterEffectsTry\work\ci-automation\logs

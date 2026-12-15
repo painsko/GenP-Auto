@@ -14,7 +14,7 @@ VERSION = version_match.group(1)
 OUT = os.path.join(ROOT, f"GenP-Auto-v{VERSION}.zip")
 # Everything a basic user needs: the tool, its runtime files and a short
 # user-facing README. Dev docs, checksums and screenshots stay in the repository.
-RUNTIME_FILES = ("GenP-Auto.exe", "config.ini", "Skull.ico", "README.md")
+RUNTIME_FILES = ("GenP-Auto.exe", "config.ini", "README.md")
 
 entries = []
 for rel in RUNTIME_FILES:

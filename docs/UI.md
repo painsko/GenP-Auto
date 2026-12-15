@@ -1,7 +1,8 @@
 # UI redesign notes
 
 The UI work is in `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3`; the release folder
-`GenP-Auto/` contains only the built EXE, `config.ini` and `Skull.ico`.
+`GenP-Auto/` contains the built EXE, `config.ini` and `README.md` (the icon is
+embedded in the EXE).
 The screenshots are kept in `work/screenshots/`.
 The downloader, installer and migration code lives in
 `work/GenP-v4.2.2-UI/GenP-adobeApps.au3`, included by the main source.
@@ -10,7 +11,7 @@ The downloader, installer and migration code lives in
 
 - Window enlarged from 595x610/685 to **660x720** client area.
 - Dark slate header band with monogram tile `G`, title, version, subtitle and
-  three header links (Wiki, Stoat, Source/issues).
+  four header links (Wiki, Stoat, Source/issues, Check updates).
 - Windows 11 DWM rounded corners and dark title bar requested through
   `DwmSetWindowAttribute` (attributes 33 and 20/19), failure-tolerant on
   older Windows.
@@ -238,8 +239,8 @@ runtime immediately made the dropdown open, confirming the cause.
 Fix: `_UiFixStaticHitTesting()` is called at the end of `MainGui()` after all
 controls exist. It uses `_UiMakeStaticLabelsClickThrough()` to enumerate every
 `Static` child of `$MyhGUI`, clear `SS_NOTIFY`, and then restore `SS_NOTIFY`
-only on the three deliberate header links (`$g_idHyperlinkMain`,
-`$g_idStoatLink`, `$g_idRepositoryLink`). The helper uses `$MyhGUI` itself, not
+only on the four deliberate header links (`$g_idHyperlinkMain`,
+`$g_idStoatLink`, `$g_idRepositoryLink`, `$g_idUpdateLink`). The helper uses `$MyhGUI` itself, not
 `GUICtrlGetHandle($MyhGUI)` (that returns 0 for a GUI handle, which was an
 intermediate dead end). The three card/header backgrounds, descriptions,
 headings and status labels are now click-through, so controls inside cards
@@ -247,7 +248,7 @@ headings and status labels are now click-through, so controls inside cards
 intended links keep click notification.
 
 Verification: `python analysis\test_ui_clickthrough.py` launches the
-full-resource no-admin test build, checks that only the three header links
+full-resource no-admin test build, checks that only the four header links
 retain `SS_NOTIFY`, opens the App dropdown with a real mouse click, changes
 After Effects to Media Encoder and waits for the version dropdown to fill from
 the manifest (`27.0.1`). Output is in
@@ -255,7 +256,7 @@ the manifest (`27.0.1`). Output is in
 
 ## UI polish (2026-12-14 follow-up)
 
-- The three header links now use the underline font style so they read as
+- The header links now use the underline font style so they read as
   clickable links; the Wiki link also has a tooltip (the other two already had
   one).
 - The one-time "Before You Update" notice was rebuilt as a 520x450 branded
@@ -332,6 +333,34 @@ launch still requires a normal user-run release test.
   (index 1) in addition to Main and Log.
 - `analysis/make_clitest.py` and the UI/e2e helper scripts select Downloads
   with index 1.
+
+## v4.2.2.4 additions
+
+- **Update check:** the header has a fourth link, **Check updates**
+  (`$g_idUpdateLink`, y=58; the other three links moved up to y=4/22/40 to fit).
+  At startup GenP-Auto runs a hidden self-helper (`-updatecheck`) that queries
+  GitHub's latest release and writes a small result file next to the EXE. The
+  main loop polls without blocking; when a newer tag exists, the link changes
+  to `Update available: <tag>` and clicking it opens the release page. Clicking
+  **Check updates** while no update is known runs the check synchronously and
+  reports "Up to date", "Update available" or the error. `[Options]
+  CheckForUpdates=1` enables the startup check (default).
+- **Downloads cleanup:** the Downloads tab has a **Clean up downloads** button
+  (414,540,226,36) between the migration controls. It reports the size of
+  `Adobe Downloads`, counts downloaded app installer sets and, after
+  confirmation, removes only direct `Install_*` folders under that directory.
+  The `_installer` framework cache and any other files are kept. The Options
+  tab has a new checkbox, **Delete installer sources after a successful
+  install** (32,580,400,22), stored as `[Options] DeleteSourcesAfterInstall=0`.
+  When enabled, a successful Download && install removes the just-installed
+  workspace and reports the freed space.
+- **Free-space check:** `_DlStartFlow` checks free space before starting the
+  OVD download. It subtracts an existing partial workspace of the same app and
+  version, adds a 300 MB reserve for the installer set/metadata, and stops
+  with a clear task message if the drive is too full. Available/needed sizes
+  are written to the task log.
+- The header-link regression now expects four `SS_NOTIFY` labels; the test
+  (`analysis/test_ui_clickthrough.py`) was updated accordingly.
 
 ## Ideas / not done
 

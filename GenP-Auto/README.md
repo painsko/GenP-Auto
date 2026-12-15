@@ -1,19 +1,18 @@
-# GenP-Auto v4.2.2.3
+# GenP-Auto v4.2.2.4
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
 plugins and presets, then patch the new app**.
 
-> This release for the v4.2.2 line completes the silent install chain for real
-> Adobe packages and patches the new app fully automatically.
-> After the embedded downloader finishes, GenP-Auto fetches the missing
-> `Application.json` files and packages and stages Adobe's `Set-up.exe`,
-> `packages` and `resources`. The completion dialog closes itself after a
-> successful install and the automatic patch starts without a tab switch;
-> when it finishes, GenP-Auto returns to the Downloads tab (now the second
-> tab). Existing v4.2.2.1 downloads are completed in place. Close all Adobe
-> apps first; if the automatic install still fails, **Run installer manually**
-> starts the completed `Set-up.exe`.
+> This release continues the v4.2.2 automated chain: after the embedded
+> downloader finishes, GenP-Auto fetches the missing `Application.json` files
+> and packages and stages Adobe's `Set-up.exe`, `packages` and `resources`.
+> The completion dialog closes itself after a successful install and the
+> automatic patch starts without a tab switch; when it finishes, GenP-Auto
+> returns to the Downloads tab. v4.2.2.4 adds an in-app update check against
+> GitHub releases, Adobe Downloads cleanup with a pre-download free-space
+> check, and verified exact-build profiles for the remaining After Effects
+> 27.0.1 support files.
 
 > **For educational and research purposes only.**
 > This is an unofficial community project and is not affiliated with Adobe.
@@ -23,7 +22,10 @@ plugins and presets, then patch the new app**.
 
 - `GenP-Auto.exe` - start this file as administrator.
 - `config.ini` - patch configuration. Keep it next to the EXE.
-- `Skull.ico` - window and tray icon. Keep it next to the EXE.
+- `README.md` - this quick start, notes and credits.
+
+The window/tray icon is embedded in `GenP-Auto.exe`; no separate icon file is
+needed.
 
 Extract all files into one writable folder (for example
 `C:\Tools\GenP-Auto`). Do not run the EXE directly from inside the ZIP.
@@ -72,11 +74,18 @@ Use these buttons when needed:
 - **Migrate plugins && presets** - copy plugins/presets from older installed
   versions without downloading or patching.
 - **Open migration log** - show what was copied, backed up or skipped.
+- **Clean up downloads** - show the disk space used by `Adobe Downloads` and
+  remove downloaded installer sources. The installer framework cache is kept.
+- **Check updates** (header) - check GitHub for a newer GenP-Auto release; a
+  newer release is also shown there automatically after the startup check.
 
 ## Notes
 
 - Downloads are stored in `Adobe Downloads` next to the EXE. A cancelled
   download continues with completed packages on the next run.
+- The **Options** tab has **Delete installer sources after a successful
+  install** (off by default). Before any download, GenP-Auto checks free disk
+  space for the planned packages plus a reserve.
 - After the downloader finishes, GenP-Auto completes the installer folder with
   the missing `Application.json` files and packages and with Adobe's
   `Set-up.exe` + `packages` + `resources`. The installer-set download is about
@@ -85,22 +94,34 @@ Use these buttons when needed:
   download is still complete. Close all Adobe apps (including older After
   Effects versions that are rendering), then use **Run installer manually**;
   do not download the multi-GB set again.
-- Keep `GenP-Auto.exe`, `config.ini` and `Skull.ico` together. Do not copy an old
+- Keep `GenP-Auto.exe` and `config.ini` together. Do not copy an old
   `patch_states.ini` from another GenP version into this folder; let GenP-Auto
   create a fresh baseline.
 - The EXE is unsigned. Windows SmartScreen may warn you; choose **More info** ->
   **Run anyway** only if you downloaded the file from the official repository.
+- The legacy startup "System Notice" self-hash popup and the spoofed
+  "Not Official" window title are removed; GenP-Auto starts directly with its
+  normal title.
 - Creative Cloud Desktop 6.11.0 and 6.11.1 are supported. The v4.2.2 update set
-  also includes the 2027 app profiles.
+  also includes the 2027 app profiles. v4.2.2.4 adds exact profiles for the real
+  CC 6.11.1.1.9 package (ContainerBL/HDPIM 6.11.1.6), verified against the
+  official binaries; a live CC 6.11.1.1.9 install could not be tested in the
+  sandbox because Adobe's installer requires a sign-in. The old 4.9.0.515
+  fallback is kept as a legacy profile.
+- The startup update check contacts GitHub's public releases API. Set
+  `CheckForUpdates=0` under `[Options]` in `config.ini` to disable it; the
+  **Check updates** link still works for a manual check.
 - Migration rules cover After Effects, Photoshop, Premiere Pro, Media Encoder,
   Audition, Illustrator and InDesign. Lightroom Classic uses shared user
   folders and needs no per-version migration.
 - The full automated download -> install -> automatic patch chain was verified
   with After Effects 27.0.1 in a clean Windows Sandbox on 2026-12-15, and on a
   normal Windows desktop on the same day (download, silent install, migration,
-  automatic patch, then a working After Effects 27.0.1 start). Some support
-  files with unverified exact builds are intentionally left unchanged. Test
-  the full flow on your own machine before relying on it for other apps.
+  automatic patch, then a working After Effects 27.0.1 start). The five After
+  Effects 27.0.1.10 support files (`dvaappsupport.dll`, `RuntimeInstaller.dll`,
+  `SweetPeaSupport.dll`, UXP `5.js` and `desktop.js`) now have verified
+  exact-build profiles. Test the full flow on your own machine before relying
+  on it for other apps.
 - Some Adobe updates may need new patch profiles. Unsupported builds stay
   unpatched and show the normal Search/Patch status.
 

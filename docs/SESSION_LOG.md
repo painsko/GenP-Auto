@@ -448,3 +448,78 @@ that context.
   - published as GitHub stable release `v4.2.2.3` (release ID 482975648) with
     the ZIP and EXE assets; the release was promoted from pre-release without
     changing the version number.
+
+## 11. v4.2.2.4 follow-up (2026-12-15, session goal + parallel teammates)
+
+- Operator selected the v4.2.2.3 follow-up items: (1) real E2E of the
+  automatic patch path, (2) verified profiles for the five AE 27.0.1 support
+  files, (5) live CC 6.11.1 fallback, (6) installer-set fallback URLs, (8)
+  AdobeUpdateService exit 2, plus Adobe Downloads cleanup, verification
+  automation, a real update check and profile expansion. The session goal was
+  created (goal-deb6677d-...) and five teammates worked in parallel:
+  e2e-verifier, profile-researcher, cc-tester, endpoint-service-tester,
+  ci-automator.
+- **v4.2.2.4 code** (source + both configs, `ConfigVer="4.2.2.4"`):
+  - real in-app update check (header **Check updates**, hidden `-updatecheck`
+    helper, GitHub `/releases/latest`, version comparison, async startup poll,
+    manual dialog, `[Options] CheckForUpdates=1`); update results are written
+    atomically next to the EXE;
+  - Downloads cleanup (`Clean up downloads` dialog, only `Install_*` folders,
+    `_installer` kept), Options `DeleteSourcesAfterInstall=0` checkbox and
+    automatic cleanup after a successful install, pre-OVD free-space check
+    (existing workspace credited, +300 MB reserve);
+  - AE 27.0.1.10 exact profiles for dvaappsupport, SweetPeaSupport,
+    RuntimeInstaller (3-field packed-original support), UXP 5.js/desktop.js
+    (token from AfterFXLib.dll, `@uxp` sentinel, exact UXP output check);
+    counts 84/2/36/1/91/16/241;
+  - real CC 6.11.1.1.9 profiles for ContainerBL/HDPIM 6.11.1.6 (the old
+    4.9.0.515 package was a 2019 build mislabeled as 6.11.1; legacy profile
+    retained); `verify_cc6111.py` extended;
+  - `_RestartAdobeUpdateService` with executable/start-type/state checks
+    (missing binary now informational, not exit-2 warning);
+  - installer-set URLs: dead IPFS removed, LFS mirror pinned to commit
+    `9c3a5c1...`, PowerShell timeout 600 s;
+  - `.github/workflows/verify.yml` + `analysis/run_fast_checks.ps1`; tests
+    now repo-relative; runner redirects child temp to
+    `work/ci-automation/tmp/env`.
+- **E2E v4.2.2.3** (clean Windows Sandbox, 13:32:53–13:57:29): PASS. Dialog
+  closed by itself (955 ms, no Close click), patch was running 1.69 s after
+  auto-close, Downloads tab stayed selected (12/12 timeline rows), AfterFXLib
+  patched with `.bak` original, status `1 patched, 5 unpatched or unknown`.
+  Full log in `work/e2e-results/SUMMARY-v4223.md`.
+- **AE support profiles**: Python verifier 143/143 + 138/138; integrated
+  AutoIt production harness 28/28; all five recognized, startup block empty,
+  host files Unpatched, patched copies match, RuntimeInstaller
+  packed→unpacked→patched, tampered UXP rejected. Host files unchanged.
+- **CC discovery**: the package previously called "CC 6.11.1"
+  (`ACCCx4_9_0_515.zip`) is a 2019 4.9.0.515 build. The real CC 6.11.1.1.9
+  package was downloaded from Adobe's StandaloneBuilds/ESD path; its
+  ContainerBL/HDPIM are 6.11.1.6. v4.2.2.4 adds their exact profiles; live
+  install/launch is **blocked** at Adobe's installer sign-in (no
+  credential-free/offline path; hybrid-installer attempts exited 1; the 2019
+  package sat on a blank UI). Binary-level profile verification passes; a
+  two-phase harness for a CC-installed host is in `work/cc6111-live/live2/`.
+- **Fallback/service**: GitHub asset and pinned LFS mirror both verified by
+  size and SHA-256; IPFS gateway timed out and was removed. AdobeUpdateService
+  root cause: registered binary missing (SCM Event 7000/error 2); 19 harness
+  checks pass.
+- **Checks on final tree**: `run_fast_checks.ps1 -RebuildTestExe -BuildSourceExe`
+ 11 passed / 0 failed / 0 skipped (87.7 s); `test_ui_clickthrough.py` PASS
+  (four header links, real dropdown click, live manifest); update-check and
+  cleanup feature smoke tests PASS.
+- **System Notice popup (root cause and fix):** the popup and the
+  "GenP v4.1.0 - Not Official SSource..." title came from the app's own
+  `_RenderTextMetricBuffer()` / `_GetCpTranslation()` self-hash warning; the
+  strings are obfuscated in `GenP-v4.2.2.au3`. It appeared when the EXE's
+  `GENP_SELFHASH_01` trailer was missing/invalid. The CI runner built its
+  `GenP-clitest.exe` without the trailer, so test startups and CLI helpers
+  showed the modal popup and the UI test failed. Fix: removed the popup call
+  and title override from the source (the trailer is still verified
+  silently), and `run_fast_checks.ps1` now appends/validates the trailer on
+  the test EXE. A separate real issue is that AutoIt writes under `%TEMP%`
+  fail in this harness; the runner redirects TEMP/TMP/LOCALAPPDATA/APPDATA to
+  `work/ci-automation/tmp/env`.
+- **Artifacts**: `GenP-Auto/GenP-Auto.exe` 72,190,544 bytes, SHA-256
+  `6E602010...1E35E`; ZIP `GenP-Auto-v4.2.2.4.zip` (see
+  `docs/evidence/release-v4.2.2.4-2026-12-15.txt`). Pushed as `origin/beta`;
+  not tagged or released.

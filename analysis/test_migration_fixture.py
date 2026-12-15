@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 
-ROOT = r"F:\Projekte\Apps\AfterEffectsTry"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXE = os.path.join(ROOT, "work", "GenP-clitest", "GenP-clitest.exe")
 FIXTURE = os.path.join(ROOT, "work", "mig-fixture")
 DRY_FIXTURE = os.path.join(ROOT, "work", "mig-fixture-dry")

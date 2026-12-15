@@ -24,6 +24,7 @@ Global $idDlAppCombo = -1, $idDlVersionCombo = -1, $idDlLangCombo = -1
 Global $idDlStatus = -1, $idDlLastResult = -1
 Global $idBtnDlInstall = -1, $idBtnDlDownload = -1, $idBtnDlRefresh = -1, $idBtnDlManual = -1
 Global $idBtnDlMigrate = -1, $idBtnDlMigrateLog = -1
+Global $idBtnDlCleanup = -1, $idDlDeleteSourcesAfterInstall = -1
 Global $g_bDlManifestLoaded = False
 Global $g_mDlVersions = 0, $g_mDlNames = 0
 Global $g_sDlDownloadsDir = @ScriptDir & "\Adobe Downloads"
@@ -32,12 +33,13 @@ Global $g_sOVD_AUTO_EXE = $g_sOVD_AUTO_DIR & "\main.exe"
 Global $g_sDlInstallerCacheDir = $g_sDlDownloadsDir & "\_installer"
 Global Const $g_sDlInstallerHash = "6490ca587adb40bff3589305fa21f6607ab624cf2feefecd6644f99e3ebf1be2"
 Global Const $g_sDlSetupHash = "3d20655679c8829a6baad001851905927ef1b826e3eea594b7be3f8331211e39"
-Global Const $g_sDlInstallerUrls = "https://github.com/leg1tfx/GenP-Auto/releases/download/v4.2.2.1/installer-set.zip|https://media.githubusercontent.com/media/TheMythologist/GenP/main/v4.2.1-hotfix/GenP/resources/mitmproxy/installer.zip|http://140.238.101.171:8080/ipfs/Qmats5TrRsNusURHj1MmogCVZPUkbe6uHAvqjjGJXM3hUq?filename=installer.zip&download=true"
+Global Const $g_sDlInstallerUrls = "https://github.com/leg1tfx/GenP-Auto/releases/download/v4.2.2.1/installer-set.zip|https://media.githubusercontent.com/media/TheMythologist/GenP/9c3a5c1bac86865c546e5b341b86235ec963b926/v4.2.1-hotfix/GenP/resources/mitmproxy/installer.zip"
 Global $g_iDlTaskDlg = 0, $g_idDlTaskTitle = 0, $g_idDlTaskStep = 0
 Global $g_idDlTaskLog = 0, $g_idDlTaskBar = 0, $g_idDlTaskCancel = 0
 Global $g_sDlTaskLogText = ""
 Global $g_bComError = False
 Global $g_mMigratePlannedDest = 0
+Global Const $g_sUpdateCheckApiUrl = "https://api.github.com/repos/leg1tfx/GenP-Auto/releases/latest"
 
 Func _DlComError()
 	$g_bComError = True
@@ -47,7 +49,7 @@ Func _CliHelperMode()
 	If $CmdLine[0] < 1 Then Return False
 	Local $sMode = StringLower($CmdLine[1])
 	Return $sMode = "-manifestparse" Or $sMode = "-manifestfetch" Or $sMode = "-migrationfixture" _
-			Or $sMode = "-dlplanbytes" Or $sMode = "-dlfindws"
+			Or $sMode = "-dlplanbytes" Or $sMode = "-dlfindws" Or $sMode = "-updatecheck"
 EndFunc
 
 Func _CliRunHelper()
@@ -63,6 +65,12 @@ Func _CliRunHelper()
 			If $CmdLine[0] >= 4 Then Exit(_DlPlanBytesCli($CmdLine[2], $CmdLine[3], $CmdLine[4]))
 		Case "-dlfindws"
 			If $CmdLine[0] >= 5 Then Exit(_DlFindWorkspaceCli($CmdLine[2], $CmdLine[3], $CmdLine[4], $CmdLine[5]))
+		Case "-updatecheck"
+			If $CmdLine[0] >= 2 Then
+				Local $sUpdateUrl = ""
+				If $CmdLine[0] >= 3 Then $sUpdateUrl = $CmdLine[3]
+				Exit(_UpdateCheckFetchCli($CmdLine[2], $sUpdateUrl))
+			EndIf
 	EndSwitch
 	Exit 2
 EndFunc
@@ -1087,7 +1095,7 @@ Func _DlWriteInstallerDownloadScript($sUrl, $sOutFile)
 			"try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }" & @CRLF & _
 			"$uri = '" & StringReplace($sUrl, "'", "''") & "'" & @CRLF & _
 			"$out = '" & StringReplace($sOutFile, "'", "''") & "'" & @CRLF & _
-			"Invoke-WebRequest -Uri $uri -OutFile $out -UseBasicParsing" & @CRLF & _
+			"Invoke-WebRequest -Uri $uri -OutFile $out -UseBasicParsing -TimeoutSec 600" & @CRLF & _
 			"if (-not (Test-Path -LiteralPath $out)) { throw 'The download did not create a file.' }" & @CRLF & _
 			"if ((Get-Item -LiteralPath $out).Length -le 0) { throw 'The downloaded file is empty.' }" & @CRLF
 	Local $h = FileOpen($sScript, BitOR($FO_OVERWRITE, $FO_UTF8))
@@ -1496,6 +1504,23 @@ Func _DlStartFlow($bInstall)
 	Else
 		_DlTaskAppendLog("Download size could not be determined; progress will be approximate." & @CRLF)
 	EndIf
+	If $iPlanTotal > 0 Then
+		Local $sExistingWs = _DlFindWorkspace($sSap, $sVersion, $sStage)
+		Local $iExistingBytes = 0
+		If $sExistingWs <> "" Then $iExistingBytes = Number(DirGetSize($sExistingWs))
+		If $iExistingBytes < 0 Then $iExistingBytes = 0
+		Local $iNeedBytes = $iPlanTotal - $iExistingBytes
+		If $iNeedBytes < 0 Then $iNeedBytes = 0
+		$iNeedBytes += 314572800 ; reserve roughly 300 MB for the installer set and metadata
+		Local $iFreeBytes = Number(DriveSpaceFree($sStage)) * 1048576
+		If $iFreeBytes < $iNeedBytes Then
+			_DlTaskAppendLog("Free disk space check failed: " & _DlFormatBytes($iFreeBytes) & " available, about " & _DlFormatBytes($iNeedBytes) & " needed." & @CRLF)
+			_DlSetStatus("Not enough free disk space.")
+			_DlTaskFinish("Not enough disk space", "The download needs about " & _DlFormatBytes($iNeedBytes) & " free space on " & $sStage & ", but only " & _DlFormatBytes($iFreeBytes) & " is available." & @CRLF & @CRLF & "Free up disk space or clean up old installer sources, then try again.")
+			Return
+		EndIf
+		_DlTaskAppendLog("Free disk space: " & _DlFormatBytes($iFreeBytes) & " available, about " & _DlFormatBytes($iNeedBytes) & " needed." & @CRLF)
+	EndIf
 	If $g_idDlTaskBar > 0 Then GUICtrlSetData($g_idDlTaskBar, 0)
 	Local $sLog = $g_sOVD_AUTO_DIR & "\ovd.log"
 	Local $sExit = $g_sOVD_AUTO_DIR & "\ovd.exit"
@@ -1594,10 +1619,21 @@ Func _DlStartFlow($bInstall)
 		_DlTaskSetStep("Preparing automatic patch...")
 		$bPatchQueued = _DlPrepareAutoPatch($sNewRoot)
 	EndIf
+	Local $sCleanupMsg = ""
+	If _DlCleanupEnabled() And $sWorkspace <> "" Then
+		Local $iWorkspaceSize = Number(DirGetSize($sWorkspace))
+		If _DlRemoveWorkspace($sWorkspace) Then
+			$sCleanupMsg = "Downloaded installer sources were removed (freed " & _DlFormatBytes($iWorkspaceSize) & ")."
+			_DlTaskAppendLog(@CRLF & $sCleanupMsg & @CRLF)
+		Else
+			_DlTaskAppendLog(@CRLF & "The downloaded installer sources could not be removed: " & $sWorkspace & @CRLF)
+		EndIf
+	EndIf
 	Local $sFinal = "Installed Adobe " & $sAppName & " " & $sVersion
 	If $sNewRoot <> "" Then $sFinal &= " into " & $sNewRoot
 	$sFinal &= "."
 	If $sMigMsg <> "" Then $sFinal &= " " & $sMigMsg
+	If $sCleanupMsg <> "" Then $sFinal &= " " & $sCleanupMsg
 	If $bPatchQueued Then
 		$sFinal &= " The new installation is being patched automatically."
 	ElseIf $sNewRoot = "" Then
@@ -2398,4 +2434,221 @@ Func _MigrationFixtureCli($sRoot, $sReport)
 	If Not $bOk Then Return 2
 	If $aRes[5] > 0 Then Return 2
 	Return 0
+EndFunc
+
+; ---------------------------------------------------------------------------
+; Adobe Downloads cleanup and free-space helpers
+; ---------------------------------------------------------------------------
+
+Func _DlCleanupEnabled()
+	Return Number(IniRead(@ScriptDir & "\config.ini", "Options", "DeleteSourcesAfterInstall", "0")) = 1
+EndFunc
+
+Func _DlWorkspaceFolders()
+	Local $aResult[0]
+	If Not FileExists($g_sDlDownloadsDir) Then Return $aResult
+	Local $aDirs = _FileListToArray($g_sDlDownloadsDir, "Install_*", 2)
+	If @error Or Not IsArray($aDirs) Or $aDirs[0] < 1 Then Return $aResult
+	Local $aResult[$aDirs[0]]
+	For $i = 1 To $aDirs[0]
+		$aResult[$i - 1] = $g_sDlDownloadsDir & "\" & $aDirs[$i]
+	Next
+	Return $aResult
+EndFunc
+
+Func _DlIsRemovableWorkspace($sDir)
+	Local $sBase = StringRegExpReplace($g_sDlDownloadsDir, "\\+$", "")
+	Local $sTarget = StringRegExpReplace($sDir, "\\+$", "")
+	If StringLower(StringLeft($sTarget, StringLen($sBase) + 1)) <> StringLower($sBase & "\") Then Return False
+	Local $sRel = StringMid($sTarget, StringLen($sBase) + 2)
+	If $sRel = "" Or StringInStr($sRel, "\") > 0 Then Return False
+	If Not StringRegExp($sRel, "(?i)^Install_") Then Return False
+	If Not FileExists($sTarget) Then Return False
+	Local $sAttrib = FileGetAttrib($sTarget)
+	If @error Or StringInStr($sAttrib, "D") = 0 Then Return False
+	Return True
+EndFunc
+
+Func _DlRemoveWorkspace($sDir)
+	If Not _DlIsRemovableWorkspace($sDir) Then Return False
+	Return DirRemove($sDir, 1)
+EndFunc
+
+Func _DlWorkspacesSizeBytes()
+	Local $aWorkspaces = _DlWorkspaceFolders()
+	Local $iTotal = 0
+	For $i = 0 To UBound($aWorkspaces) - 1
+		Local $iSize = Number(DirGetSize($aWorkspaces[$i]))
+		If $iSize > 0 Then $iTotal += $iSize
+	Next
+	Return $iTotal
+EndFunc
+
+Func _DlCleanupAllWorkspaces()
+	Local $aWorkspaces = _DlWorkspaceFolders()
+	Local $iRemoved = 0, $iFreed = 0, $iFailed = 0
+	For $i = 0 To UBound($aWorkspaces) - 1
+		Local $iSize = Number(DirGetSize($aWorkspaces[$i]))
+		If $iSize < 0 Then $iSize = 0
+		If _DlRemoveWorkspace($aWorkspaces[$i]) Then
+			$iRemoved += 1
+			$iFreed += $iSize
+		Else
+			$iFailed += 1
+		EndIf
+	Next
+	Local $aResult[3] = [$iRemoved, $iFreed, $iFailed]
+	Return $aResult
+EndFunc
+
+Func _DlCleanupDownloadsDialog()
+	Local $iTotalBytes = 0
+	If FileExists($g_sDlDownloadsDir) Then
+		$iTotalBytes = Number(DirGetSize($g_sDlDownloadsDir))
+		If $iTotalBytes < 0 Then $iTotalBytes = 0
+	EndIf
+	Local $aWorkspaces = _DlWorkspaceFolders()
+	If UBound($aWorkspaces) = 0 Then
+		MsgBox(BitOR($MB_OK, $MB_ICONINFORMATION), "Clean up Adobe Downloads", _
+				"No downloaded app installer sources were found in:" & @CRLF & $g_sDlDownloadsDir & @CRLF & @CRLF & _
+				"The folder currently uses " & _DlFormatBytes($iTotalBytes) & ".")
+		Return
+	EndIf
+	Local $iSourcesBytes = _DlWorkspacesSizeBytes()
+	Local $sMsg = "Adobe Downloads uses " & _DlFormatBytes($iTotalBytes) & " on disk." & @CRLF & @CRLF & _
+			UBound($aWorkspaces) & " downloaded app installer set(s) use " & _DlFormatBytes($iSourcesBytes) & "." & @CRLF & _
+			"Remove these installer sources? The Adobe installer framework cache and other files stay." & @CRLF & @CRLF & _
+			"You will need to download an app again before reinstalling it."
+	If MsgBox(BitOR($MB_YESNO, $MB_ICONQUESTION), "Clean up Adobe Downloads", $sMsg) <> $IDYES Then Return
+	Local $aResult = _DlCleanupAllWorkspaces()
+	Local $sSummary = "Removed " & $aResult[0] & " installer set(s); freed " & _DlFormatBytes($aResult[1]) & "."
+	If $aResult[2] > 0 Then $sSummary &= " " & $aResult[2] & " could not be removed (in use or locked)."
+	_DlSetStatus($sSummary)
+	_DlLog("Adobe Downloads cleanup: " & $sSummary)
+	MemoWrite(@CRLF & "Adobe Downloads cleanup: " & $sSummary & @CRLF)
+	MsgBox(BitOR($MB_OK, $MB_ICONINFORMATION), "Clean up Adobe Downloads", $sSummary)
+EndFunc
+
+; ---------------------------------------------------------------------------
+; In-app update check (GitHub releases)
+; ---------------------------------------------------------------------------
+
+Func _UpdateCheckHttpGet($sUrl, ByRef $sErr)
+	$sErr = ""
+	Local $oHttp = ObjCreate("WinHttp.WinHttpRequest.5.1")
+	If Not IsObj($oHttp) Then
+		$sErr = "WinHTTP is not available on this system."
+		Return ""
+	EndIf
+	$g_bComError = False
+	Local $oErr = ObjEvent("AutoIt.Error", "_DlComError")
+	$oHttp.SetTimeouts(5000, 5000, 8000, 15000)
+	$oHttp.Open("GET", $sUrl, False)
+	$oHttp.SetRequestHeader("User-Agent", "GenP-Auto/" & $g_Version)
+	$oHttp.SetRequestHeader("Accept", "application/vnd.github+json")
+	$oHttp.SetRequestHeader("Accept-Encoding", "identity")
+	$oHttp.Send()
+	If $g_bComError Then
+		$sErr = "Could not connect to GitHub."
+		Return ""
+	EndIf
+	If $oHttp.Status <> 200 Then
+		$sErr = "GitHub returned HTTP " & $oHttp.Status & "."
+		Return ""
+	EndIf
+	Return $oHttp.ResponseText
+EndFunc
+
+Func _UpdateCheckFetchCli($sOutFile, $sUrl = "")
+	If $sUrl = "" Then $sUrl = $g_sUpdateCheckApiUrl
+	Local $sErr = ""
+	Local $sText = _UpdateCheckHttpGet($sUrl, $sErr)
+	Local $sTag = "", $sReleaseUrl = ""
+	If $sText <> "" Then
+		Local $aTag = StringRegExp($sText, '"tag_name"\s*:\s*"([^"]+)"', 1)
+		Local $aUrl = StringRegExp($sText, '"html_url"\s*:\s*"([^"]+)"', 1)
+		If IsArray($aTag) And IsArray($aUrl) Then
+			$sTag = StringStripWS($aTag[0], 3)
+			$sReleaseUrl = StringStripWS($aUrl[0], 3)
+		EndIf
+		If $sTag = "" Or $sReleaseUrl = "" Then $sErr = "GitHub response did not contain a release tag and URL."
+	EndIf
+	If $sErr = "" And ($sTag = "" Or $sReleaseUrl = "") Then $sErr = "Update check failed."
+	Local $sPart = $sOutFile & ".part"
+	FileDelete($sPart)
+	Local $h = FileOpen($sPart, $FO_OVERWRITE)
+	If $h = -1 Then Return 2
+	If $sTag <> "" And $sReleaseUrl <> "" Then
+		FileWrite($h, "status=ok" & @CRLF & "tag=" & $sTag & @CRLF & "url=" & $sReleaseUrl & @CRLF)
+		FileClose($h)
+		If Not FileMove($sPart, $sOutFile, 1) Then
+			FileDelete($sPart)
+			Return 2
+		EndIf
+		Return 0
+	EndIf
+	FileWrite($h, "status=error" & @CRLF & "error=" & StringReplace(StringReplace($sErr, @CR, " "), @LF, " ") & @CRLF)
+	FileClose($h)
+	If Not FileMove($sPart, $sOutFile, 1) Then
+		FileDelete($sPart)
+		Return 2
+	EndIf
+	Return 1
+EndFunc
+
+Func _UpdateCheckParse($sFile, ByRef $sTag, ByRef $sUrl, ByRef $sErr)
+	$sTag = ""
+	$sUrl = ""
+	$sErr = ""
+	If Not FileExists($sFile) Then
+		$sErr = "No update check result was written."
+		Return False
+	EndIf
+	Local $sText = FileRead($sFile)
+	If StringInStr($sText, "status=ok") = 0 Then
+		Local $aErr = StringRegExp($sText, "(?m)^error=(.*)$", 1)
+		If IsArray($aErr) Then $sErr = StringStripWS($aErr[0], 3)
+		If $sErr = "" Then $sErr = "Update check failed."
+		Return False
+	EndIf
+	Local $aTag = StringRegExp($sText, "(?m)^tag=(.*)$", 1)
+	Local $aUrl = StringRegExp($sText, "(?m)^url=(.*)$", 1)
+	If Not IsArray($aTag) Or Not IsArray($aUrl) Then
+		$sErr = "The update check result was incomplete."
+		Return False
+	EndIf
+	$sTag = StringStripWS($aTag[0], 3)
+	$sUrl = StringStripWS($aUrl[0], 3)
+	If $sTag = "" Or $sUrl = "" Then
+		$sErr = "The update check result was incomplete."
+		Return False
+	EndIf
+	Return True
+EndFunc
+
+Func _VersionParts($sVersion)
+	Local $aResult[4] = [0, 0, 0, 0]
+	Local $s = StringRegExpReplace(StringStripWS(String($sVersion), 3), "(?i)^v", "")
+	$s = StringRegExpReplace($s, "[-+].*$", "")
+	If $s = "" Then Return $aResult
+	Local $aParts = StringSplit($s, ".")
+	If @error Or Not IsArray($aParts) Then Return $aResult
+	For $i = 1 To UBound($aParts) - 1
+		If $i > 4 Then ExitLoop
+		If Not StringRegExp($aParts[$i], "^\d+$") Then Return $aResult
+		$aResult[$i - 1] = Number($aParts[$i])
+	Next
+	Return $aResult
+EndFunc
+
+Func _IsVersionNewer($sCandidate, $sCurrent)
+	Local $aCand = _VersionParts($sCandidate)
+	Local $aCur = _VersionParts($sCurrent)
+	If ($aCand[0] + $aCand[1] + $aCand[2] + $aCand[3]) = 0 Then Return False
+	If ($aCur[0] + $aCur[1] + $aCur[2] + $aCur[3]) = 0 Then Return False
+	For $i = 0 To 3
+		If $aCand[$i] > $aCur[$i] Then Return True
+		If $aCand[$i] < $aCur[$i] Then Return False
+	Next
+	Return False
 EndFunc

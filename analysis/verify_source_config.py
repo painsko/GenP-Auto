@@ -33,6 +33,11 @@ custom = dict(cp.items("CustomPatterns"))
 missing = []
 for fname, val in custom.items():
     for name in [x.strip().strip('"') for x in val.split(",") if x.strip().strip('"')]:
+        # "@..." entries mark files handled by a built-in content-aware
+        # handler (for example @uxp for UXP scripts); they deliberately have
+        # no [Patches] byte pattern.
+        if name.startswith("@"):
+            continue
         if name not in patches:
             missing.append((fname, name))
 print("custom-pattern references missing from [Patches]:", missing)

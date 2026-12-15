@@ -3,7 +3,7 @@ import os
 import subprocess
 import sys
 
-ROOT = r"F:\Projekte\Apps\AfterEffectsTry"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXE = os.path.join(ROOT, "work", "GenP-clitest", "GenP-clitest.exe")
 MANIFEST = os.path.join(ROOT, "analysis", "_downloads", "manifest_v6.xml")
 OUT = os.path.join(ROOT, "work", "GenP-clitest", "manifest-parse-test.tsv")

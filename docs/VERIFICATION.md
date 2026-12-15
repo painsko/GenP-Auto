@@ -641,6 +641,197 @@ in v4.2.2.2.
   failure-path button, live Creative Cloud 6.11.1 shell, installer-set fallback
   URLs and code signing.
 
+## 14. v4.2.2.4 (2026-12-15): update check, Downloads cleanup, AE/CC profiles, CI
+
+### Scope added in this tree
+
+- Real update check: `Check updates` header link, async startup check through
+  the hidden `-updatecheck` self-helper (GitHub `/releases/latest`), version
+  comparison, update-available link/colour, manual check dialog and
+  `[Options] CheckForUpdates=1`.
+- Adobe Downloads cleanup: **Clean up downloads** dialog (used-space report;
+  removes only direct `Install_*` folders under `Adobe Downloads`; keeps the
+  `_installer` cache), Options **Delete installer sources after a successful
+  install** (`DeleteSourcesAfterInstall=0` default, applied after a successful
+  install), and a pre-OVD free-space check in `_DlStartFlow` (plan minus
+  existing workspace + 300 MB reserve).
+- AE 27.0.1.10 profiles for the five support files that v4.2.2.3 left
+  unpatched: `dvaappsupport.dll`, `SweetPeaSupport.dll`, `RuntimeInstaller.dll`
+  (packed/unpacked 3-field ExactBuilds), UXP `5.js` / `desktop.js` (derived
+  `27.0.1.10` token, `@uxp` sentinel, exact output check). See
+  [COMPATIBILITY.md](COMPATIBILITY.md).
+- Real CC 6.11.1.1.9 support: exact profiles for ContainerBL/HDPIM 6.11.1.6
+  (AppsPanelBL 6.11.0.479 already covered), with the 2019 4.9.0.515 package
+  documented as the legacy fallback. See [COMPATIBILITY.md](COMPATIBILITY.md).
+- `_ReloadAdobeNow` now calls `_RestartAdobeUpdateService()`; it checks the
+  registered executable (quotes, arguments, `%SystemRoot%`), start type and
+  SCM state before trying `sc start`, so a removed AdobeUpdateService binary
+  logs an informational message instead of a warning with `exit 2`.
+- Installer-set URL list: dead IPFS gateway removed; LFS mirror pinned to
+  `9c3a5c1bac86865c546e5b341b86235ec963b926`; PowerShell download has
+  `-TimeoutSec 600`. Archive SHA-256 verification remains.
+- CI automation: `.github/workflows/verify.yml` + `analysis/run_fast_checks.ps1`.
+  The runner redirects child `TEMP`/`TMP`/`LOCALAPPDATA`/`APPDATA` into
+  `work/ci-automation/tmp/env` and runs tests repo-relative.
+- Removed the legacy self-hash "System Notice" popup and the spoofed
+  "Not Official / Use at your own risk" title override from
+  `_InitializeFontLayoutEngine` (the obfuscated strings lived in
+  `_GetCpTranslation`). The `GENP_SELFHASH_01` trailer is still verified
+  silently and validated by build tooling; the test-EXE build now also
+  appends/validates the trailer.
+- Version bumped to 4.2.2.4 in `g_Version`, both configs (`ConfigVer`) and build/
+  test fallbacks. Source/config expected counts are
+  84/2/36/1/91/16/241.
+
+### Local checks on the final tree
+
+- `powershell -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1 -RebuildTestExe -BuildSourceExe`:
+**PASS (11 passed, 0 failed, 0 skipped, 87.7 s)**:
+  - `Au3Check -q`: exit 0, no warnings/errors;
+  - `verify_source_config.py`: PASS, source and config `4.2.2.4`, counts
+    84/2/36/1/91/16/241 and no missing custom-pattern references;
+  - `check_doc_links.py`: 16 files, no missing links;
+  - `verify_cc6111.py`: PASS (legacy 4.9.0.515/4.3.0.256 checks, 6.11.0
+    regression, and real 6.11.1.1.9 hashes/pattern hits from the extracted
+    binaries);
+  - `verify_matrix.py`: exit 0, 0 MISSING patterns (report-only; 55 expected
+    cross-version "no match" markers);
+  - `test_manifest_parse.py`: FAILURES 0; `test_migration_fixture.py`:
+    FAILURES 0; `test_migration_extra.py`: FAILURES 0;
+  - test EXE build: `work/GenP-clitest/GenP-clitest.exe`, 72,190,032 bytes
+    after the appended/validated `GENP_SELFHASH_01` trailer (no admin, no
+    metadata); source EXE build validation: 72,190,544 bytes,
+    PE x64 (`0x8664`), `requireAdministrator`, no `asInvoker`, valid
+    `GENP_SELFHASH_01` trailer, FileVersion/ProductVersion 4.2.2.4.
+- `python analysis\test_ui_clickthrough.py`: **PASS** on the final no-admin
+  test build: only the four header links retain `SS_NOTIFY` (`Wiki && Guides`,
+  `Stoat updates`, `Source / issues`, `Check updates`); a real mouse click
+  opened the app dropdown; the selection changed `After Effects` →
+  `Media Encoder`; the version combo filled from the live Adobe manifest
+  (`27.0.1`).
+- Feature smoke tests (ad-hoc scripts under `work/`, clitest build):
+  - `-updatecheck <file>` live CLI helper: exit 0, result
+    `status=ok`, `tag=v4.2.2.3`, `url=https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3`;
+  - **Check updates** link: the “Up to date” dialog reported
+    `You are using the latest GenP-Auto release (v4.2.2.4).`;
+  - auto positive path: a test build stamped `4.2.2.2` changed its header link
+    to `Update available: v4.2.2.3` from the live GitHub check;
+  - cleanup: a 3 MB fake `Install_AEFT_99.0.1_en_US` workspace produced the
+    used-space confirmation, was removed, `_installer` was kept, and the
+    result dialog reported `Removed 1 installer set(s); freed 3 MB.`.
+- AE 27.0.1.10 profiles:
+  - independent Python verifier: 143/143 checks against `config-blocks.ini` /
+    read-only host, 138/138 against the live integrated config;
+  - integrated AutoIt production-function harness: 28/28 assertions
+    (all five profiles recognized, startup block empty, host files `Unpatched`,
+    DLL/UXP output hashes and `.bak` originals correct, RuntimeInstaller
+    packed→unpacked→patched, tampered UXP input/output rejected);
+  - host files were re-hashed unchanged.
+- Installer-set URLs (`work/fallback-service/SUMMARY.md`): primary GitHub
+  asset 186,799,723 bytes / SHA-256 `6490ca…f1be2` and `Set-up.exe`
+  `3d2065…11e39` match; pinned LFS mirror is byte-identical (200/206);
+  IPFS gateway timed out on every attempt and was removed. AdobeUpdateService
+  root cause confirmed (service `Start=2`, binary missing; SCM Event 7000 with
+  error 2); parser/state fix passed 19 harness checks.
+- v4.2.2.2/v4.2.2.3 auto-patch chain: the previous real desktop run of
+  v4.2.2.2 verified download → install → migration → patch → working AE
+  27.0.1. See section 13 for the base run.
+
+### v4.2.2.3 clean-sandbox E2E (automatic patch without a Close click)
+
+The exact v4.2.2.3 release EXE (72,180,816 bytes, SHA-256
+`DE7EBFC1A4F00521CF30E12A93E118B4D75D114DE0A8FE6BF5B49B8246BB524C`) was
+run in Windows Sandbox on 2026-12-15, 13:32:53–13:57:29 (driver/verify logs
+under `work/e2e-results/v4223-*`):
+
+- Fresh 4.66 GB OVD download, Application.json/package completion and
+  installer-set staging succeeded.
+- Adobe installer installed After Effects 27.0.1 (`AfterFX.exe` 27.0.1).
+- The completion dialog offered **Close** at +1,286,236 ms; the driver did
+  **not** click it. The dialog closed by itself 955 ms later
+  (`closeClicked=False`).
+- The automatic patch was already running 1.69 s after auto-close
+  (`Patching the new installation automatically...`); the Downloads tab was
+  selected before/during/after (12/12 patch-phase timeline rows at index 1).
+- Final status: `Automatic patch finished: 1 file(s) patched, 5 still
+  unpatched or unknown. See the Log tab for details.` The one patched file was
+  `AfterFXLib.dll` (live SHA-256 `69EA112AEA084E8E928CCCBBC63BB8D8CF125973D5206C7C77B93AC0796DEDEE`,
+  `.bak` `478E84256763C15E1EA836E52CEE285121C9BF8F681EF8A49C3901DDF7296BA5`);
+  the five still-unpatched/unknown files are exactly the AE support files for
+  which v4.2.2.4 adds verified profiles.
+- Corrected verifier: `CORE RESULT: PASS`; best-effort AE launch showed
+  `AfterFX.exe` running/responding after 60 s (`RUNNING_AFTER_60S`). The
+  second-pass launch screenshot showed an Adobe "Crash Repair Options" dialog
+  (the first launch had been force-stopped), so a clean interactive AE start
+  was not demonstrated in the sandbox. The normal-desktop v4.2.2.2 run remains
+  the clean interactive-start evidence.
+- Evidence summary: `work/e2e-results/SUMMARY-v4223.md` (written at task
+  close) and the raw v4223 logs/screenshots.
+
+Limits of this run: it used the v4.2.2.3 build, so it did not exercise the
+v4.2.2.4 update-check/cleanup UI or the five new AE profiles in a fresh install.
+Those are covered by the integrated production-function harness and the
+v4.2.2.4 feature smoke tests above; a fresh multi-GB v4.2.2.4 E2E remains open.
+
+### Creative Cloud 6.11.1 live test
+
+**Verdict: live install/launch BLOCKED; binary-level profiles verified.**
+The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
+4.9.0.515 package previously mislabeled as 6.11.1.
+
+- The stock 6.11.1.1.9 `Set-up.exe` 2.14.0.82 with `--silent` opened the
+  Adobe **"Anmelden"** sign-in screen ("Creative Cloud installieren",
+  Copyright 2026 Adobe) and wrote zero installed files for 3+ minutes.
+- Hybrid attempts using Adobe's older installer engine (6.5.0.348) with the
+  official 6.11.1.1.9 packages + `Config.xml`, `--silent=1`, exited 1 after
+  about 10 s and installed nothing. The 2019 package with `--silent=1` sat on
+  a blank "Creative Cloud-Installationsprogramm" UI for 10m22s and installed
+  nothing.
+- No credential-free/offline silent install path exists in this environment;
+  no live 6.11.1.1.9 shell was installed. Therefore neither the expected
+  v4.2.2.3 block of ContainerBL/HDPIM 6.11.1.6 nor the v4.2.2.4 live
+  patch/launch was exercised. A two-phase harness for a host/VM where
+  CC 6.11.1.1.9 is already installed is ready under
+  `work/cc6111-live/live2/`.
+- Binary-level verification is complete: on the official 6.11.1.1.9 binaries
+  AppsPanelBL 6.11.0.479 = 10 hits → `6924F1…`, ContainerBL 6.11.1.6 = 2 hits
+  → `82F69E58…`, HDPIM 6.11.1.6 = 3 hits → `1B65AB2C…`. The v4.2.2.4 profiles
+  match these and `analysis/verify_cc6111.py` returns PASS.
+- Evidence: `docs/evidence/v4.2.2.4-cc6111-live.md`
+  (`work/cc6111-live/SUMMARY.md`), `results-live2/sign-in-blocker.png`,
+  `results-live2/monitor.log`, `results-live2/install-wait.log`,
+  `results/verify_cc6111-2026-12-15.txt`.
+
+### Build and packaging
+
+- `GenP-Auto/GenP-Auto.exe`: 72,190,544 bytes, SHA-256
+  `6E6020106FAA898D70DE2F67981E11E36746BC20C253132E34DD56D95CE1E35E`;
+  PE x64, `requireAdministrator`, valid self-hash, FileVersion/ProductVersion
+  4.2.2.4.
+- `GenP-Auto-v4.2.2.4.zip`: 71,609,297 bytes, SHA-256
+  `49087E310425B3E558C6305EE376E7A2775351A75FB7603EBE38AF65E41B4D87`;
+  3 entries (`GenP-Auto.exe`, `config.ini`, `README.md`),
+  `testzip() = None`.
+- The `beta` branch was pushed to `origin/beta`; no tag or GitHub release was
+  created in this session.
+
+### Not verified / limits for v4.2.2.4
+
+- No fresh multi-GB download/install E2E from the v4.2.2.4 build (the automatic
+  chain was verified with v4.2.2.3 above; the v4.2.2.4 deltas are covered by
+  production-function/profile harnesses and feature smoke tests).
+- The insufficient-free-space branch was reviewed statically but not exercised
+  by filling a real disk.
+- Other Adobe apps (Photoshop, Premiere, etc.) are fixture-tested only.
+- The elevated manual-installer fallback and the task-dialog failure-path
+  button remain unclicked in the final flow.
+- Code signing is still absent.
+- The update check's real "newer release available" path was exercised with a
+  test build as described; a genuinely newer published release does not exist
+  yet.
+- GitHub-hosted CI has not run yet; the local runner and workflow validation
+  are covered above.
+
 ## Reproduce the checks (minimal)
 
 ```powershell

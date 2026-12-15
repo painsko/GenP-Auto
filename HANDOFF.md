@@ -1,42 +1,118 @@
-# Handoff - GenP-Auto v4.2.2.3 (AfterEffectsTry)
+# Handoff - GenP-Auto v4.2.2.4 (AfterEffectsTry)
 
 Date: 2026-12-15
 Workspace: `F:\Projekte\Apps\AfterEffectsTry`
 Repository: https://github.com/leg1tfx/GenP-Auto
-Stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3
-Previous stable: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2
-Previous beta: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.2
-Older beta (still hosts `installer-set.zip`):
-https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.1
+Published stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3
+Beta branch `beta` (pushed to `origin/beta`): v4.2.2.4 (not yet published)
 
 Maintainer / credits: Pyno (leg1tfx)
 
 ## Current state at a glance
 
-The current stable release is **v4.2.2.3**. It keeps the v4.2.2.2
-download/install-chain repair and adds a fully automatic patch after install
-(no Close click, no manual tab switch; returns to Downloads) and moves the
-Downloads tab to second position:
+The `beta` branch builds **v4.2.2.4** (unpublished beta). It has not been
+tagged or released; the last published stable release remains
+v4.2.2.3 (release ID `482975648`; evidence:
+`docs/evidence/release-v4.2.2.3-2026-12-15.txt`).
 
-- `GenP-Auto/GenP-Auto.exe`: 72,180,816 bytes, SHA-256
-  `DE7EBFC1A4F00521CF30E12A93E118B4D75D114DE0A8FE6BF5B49B8246BB524C`
-  (file/product version 4.2.2.3, x64, admin manifest, valid self-hash).
-- `GenP-Auto-v4.2.2.3.zip`: 71,693,132 bytes, SHA-256
-  `8E49B67836DF9C18B57AAEB7AC7922CDDF13E2033D938A2A4C349044099BC6C4`,
-  4 entries (`GenP-Auto.exe`, `config.ini`, `Skull.ico`, `README.md`),
-  `testzip() = None`. The packaged config uses the base default
-  `HideUpdateNotice=0`.
-- Both assets are on the v4.2.2.3 GitHub release (stable). The previous v4.2.2
-  stable release and the previous betas remain published.
-- Release ID `482975648`; evidence:
-  `docs/evidence/release-v4.2.2.3-2026-12-15.txt`.
-- The installer framework (`installer-set.zip`) is still the asset on the
-  v4.2.2.1 release:
-  `https://github.com/leg1tfx/GenP-Auto/releases/download/v4.2.2.1/installer-set.zip`,
-  SHA-256
-  `6490CA587ADB40BFF3589305FA21F6607AB624CF2FEEFECD6644F99E3EBF1BE2`
-  (186,799,723 bytes). The app has two fallback URLs, but the IPFS fallback was
-  not exercised in the final test.
+v4.2.2.4 adds:
+
+- a real in-app update check (GitHub releases; header **Check updates** link,
+  async startup check via the hidden `-updatecheck` CLI helper, config
+  `[Options] CheckForUpdates=1`), see `work/ci-automation/SUMMARY.md` for CI
+  and `docs/UI.md` for the UI details;
+- Adobe Downloads cleanup: **Clean up downloads** on the Downloads tab reports
+  used space and removes only `Install_*` sources, keeps the `_installer`
+  cache; `[Options] DeleteSourcesAfterInstall=1` makes a successful
+  install remove its own workspace; `_DlStartFlow` checks free disk space
+  before the OVD starts;
+- verified ExactBuilds profiles for the five After Effects 27.0.1.10 support
+  files (`dvaappsupport.dll`, `SweetPeaSupport.dll`, `RuntimeInstaller.dll`
+  packed+unpacked, UXP `5.js` / `desktop.js`); this required the 3-field
+  packed-original ExactBuilds form, the `_ExactBuildVersionToken()` fallback
+  for non-versioned UXP files and an exact UXP output check. Evidence:
+  `work/profile-research/ae2701-support-profiles.md` and
+  `work/profile-research/outputs/`;
+- **real Creative Cloud 6.11.1.1.9 support**: the package previously called
+  "CC 6.11.1" was actually the 2019 4.9.0.515 build; v4.2.2.4 adds exact
+  profiles for the real package's ContainerBL/HDPIM 6.11.1.6 and keeps the
+  4.9.0.515 fallback as legacy. Binary-level verification passed; the live
+  install/launch is blocked at Adobe's installer sign-in. Evidence:
+  `work/cc6111-live/SUMMARY.md`, `analysis/verify_cc6111.py`,
+  `docs/COMPATIBILITY.md`;
+- robust AdobeUpdateService handling: checks registered executable, start type
+  and SCM state before attempting a start; the old exit 2 came from a missing
+  executable;
+- installer-set mirror hardening: dead IPFS URL removed, third-party mirror
+  pinned to commit `9c3a5c1bac86865c546e5b341b86235ec963b926`, download
+  timeout 600 s; primary URL (v4.2.2.1 asset) and mirror both verified by
+  size/SHA-256 (`work/fallback-service/SUMMARY.md`);
+- CI automation: `.github/workflows/verify.yml` + `analysis/run_fast_checks.ps1`;
+  the three fixture tests now resolve the repo root instead of a hardcoded
+  `F:\...` path; `work/ci-automation/SUMMARY.md` has validation details.
+- removed the legacy self-hash "System Notice" popup and the spoofed
+  "Not Official / Use at your own risk" title from startup; the test-EXE build
+  now appends/verifies the `GENP_SELFHASH_01` trailer like the release build.
+
+Local v4.2.2.4 artifacts:
+
+- `GenP-Auto/GenP-Auto.exe`: 72,190,544 bytes, SHA-256
+  `6E6020106FAA898D70DE2F67981E11E36746BC20C253132E34DD56D95CE1E35E`
+  (file/product version 4.2.2.4, x64, admin manifest, valid self-hash);
+- `GenP-Auto-v4.2.2.4.zip`: 71,609,297 bytes, SHA-256
+  `49087E310425B3E558C6305EE376E7A2775351A75FB7603EBE38AF65E41B4D87`
+  (3 entries: `GenP-Auto.exe`, `config.ini`, `README.md`;
+  `testzip() = None`).
+
+The five selected follow-up items were assigned to teammates; their evidence
+is under:
+
+- `work/e2e-results/` (v4.2.2.3 automatic-patch E2E, task-1);
+- `work/profile-research/` (AE support profiles, task-2);
+- `work/cc6111-live/` (live Creative Cloud 6.11.1 fallback, task-3);
+- `work/fallback-service/` (installer-set URLs + service diagnosis, task-4);
+- `work/ci-automation/` (CI automation, task-5).
+
+Durable copies of the teammate summaries are kept as
+`docs/evidence/v4.2.2.4-e2e-v4223-summary.md`,
+`docs/evidence/v4.2.2.4-ae2701-support-profiles.md`,
+`docs/evidence/v4.2.2.4-fallback-service.md`,
+`docs/evidence/v4.2.2.4-ci-automation.md` and
+`docs/evidence/v4.2.2.4-cc6111-live.md`.
+
+The installer framework (`installer-set.zip`) is still the asset on the
+v4.2.2.1 release:
+`https://github.com/leg1tfx/GenP-Auto/releases/download/v4.2.2.1/installer-set.zip`,
+SHA-256
+`6490CA587ADB40BFF3589305FA21F6607AB624CF2FEEFECD6644F99E3EBF1BE2`
+(186,799,723 bytes). Both remaining URLs are verified; the IPFS URL was
+removed because it timed out.
+
+### Done in v4.2.2.4 (local candidate)
+
+- **Update-check and cleanup features implemented** in `GenP-v4.2.2.au3` and
+  `GenP-adobeApps.au3` (source and release config `ConfigVer="4.2.2.4"`).
+  New config keys: `CheckForUpdates=1`, `DeleteSourcesAfterInstall=0`.
+- **AE support profiles integrated**: ExactBuilds 11→16, CustomPatterns
+  86→91, Patches stays 241; source expected-count block updated to
+  84/2/36/1/91/16/241. `verify_source_config.py` now skips `@...` sentinel
+  names used by the UXP exact profiles.
+- **AdobeUpdateService code** now uses `_RestartAdobeUpdateService()`,
+  `_ServiceImagePathToExe()` (quotes, arguments, `%SystemRoot%` expansion) and
+  `_ServiceQueryState()`; only real problems log a warning.
+- **Installer-set URLs**: IPFS removed; media mirror pinned to commit; the
+  PowerShell download helper has `-TimeoutSec 600`.
+- **Verification automation**: workflow + local runner added; CI provisions
+  AutoIt 3.3.16.1 from the pinned archive (SHA-256
+  `8B7098C44275D0203C23F2CE56C0E913C0D6B6D2264BC537E8A9F0A9F07BADC9`).
+- **Tests/UI**: `test_ui_clickthrough.py` expects four header links; manifest
+  and migration tests use a repo-relative ROOT. Local checks on the final
+  tree: Au3Check exit 0; verify_source_config PASS (91/16 counts);
+  verify_cc6111 PASS; verify_matrix exit 0; docs links clean; manifest and
+  migration tests `FAILURES: 0`; UI clickthrough PASS; update-check, cleanup
+  and profile harness checks passed (details in VERIFICATION.md section 14).
+- **E2E and CC live results**: see VERIFICATION.md section 14 and
+  `work/e2e-results/SUMMARY-v4223.md` / `work/cc6111-live/SUMMARY.md`.
 
 ### Done in v4.2.2.3 (stable)
 
@@ -138,27 +214,46 @@ Downloads tab to second position:
 
 ## What remains (not verified / possible next work)
 
-1. **After Effects support-file patch profiles.** `dvaappsupport.dll`,
-   `RuntimeInstaller.dll`, `SweetPeaSupport.dll` and the two UXP JS files were
-   logged as unverified newer builds. Add verified profiles only from real
-   builds; do not blindly enable them.
-2. **Other apps with a real install.** The manifest-driven completion is
+1. **Promote/publish v4.2.2.4.** Merge the `beta` branch (or tag it), create
+   the GitHub release with
+   `GenP-Auto-v4.2.2.4.zip` + `GenP-Auto.exe`, move the `installer-set.zip`
+   asset to a long-lived/current release, and update the README download
+   links. The `beta` branch is pushed; the release itself was not created.
+2. **Creative Cloud 6.11.1.1.9 live install/launch is blocked.** Adobe's
+   installer requires a sign-in and no credential-free/offline silent path was
+   found. The real 6.11.1.1.9 profiles are implemented and binary-verified;
+   no live 6.11.1 shell was installed. A two-phase harness for a host/VM with
+   CC 6.11.1.1.9 already installed is under `work/cc6111-live/live2/`. The
+   legacy 4.9.0.515 fallback is binary-verified only. See VERIFICATION.md
+   section 14 and `docs/evidence/v4.2.2.4-cc6111-live.md`.
+3. **Fresh v4.2.2.4 E2E.** The automatic Close/patch flow was verified end to end
+   with v4.2.2.3 (now PASS in VERIFICATION.md section 14); a fresh multi-GB
+   install with the v4.2.2.4 build itself (which would also exercise the five new
+   AE profiles and the new UI) was not run. The v4.2.2.3 run patched only
+   AfterFXLib.dll and left five support files unpatched, exactly the gap v4.2.2.4
+   closes; the production-function harness covers the new profiles.
+4. **Other apps with a real install.** The manifest-driven completion is
    app-agnostic, but only After Effects 27.0.1 was installed end to end.
-3. **Manual fallback in a real elevated run.** The button and the shared
+5. **Manual fallback in a real elevated run.** The button and the shared
    preparation call are implemented but the button was not clicked in the final
    elevated run; the task-dialog failure-path button also remains untested.
-4. **Live Creative Cloud shell tests.** The CC 6.11.1 fallback is verified at
-   the binary/pattern level; a live installed shell test remains open.
-5. **Installer-set fallback paths.** The primary GitHub asset URL is verified;
-   the media.githubusercontent/IPFS fallbacks were not tested in the final run.
 6. **Code signing.** The release is unsigned; SmartScreen behavior is not
    assessed.
-7. **Fresh E2E from the stable build.** A fresh multi-GB download/install E2E
-   from the 4.2.2.3 build itself was not run.
+7. **Free-space failure branch.** Implemented and source-reviewed; not exercised
+   by filling a real disk.
 
 ## Versioning
 
-- Current version: `4.2.2.3` (stable). Previous stable: `4.2.2`.
+- Current `beta` branch version: `4.2.2.4` (unpublished beta).
+  Last published stable: `4.2.2.3`.
+- Before publishing v4.2.2.4: commit the changes, tag `v4.2.2.4`, upload
+  `GenP-Auto-v4.2.2.4.zip` and `GenP-Auto/GenP-Auto.exe`, move the
+  `installer-set.zip` asset to the new/long-lived release (or keep v4.2.2.1
+  alive), and update the README download links.
+- The AE 27.0.1.10 profiles added 5 ExactBuilds (11→16) and 5 CustomPatterns
+  (86→91) entries. If profiles change again, update `$g_aExpectedCounts` in
+  the source and keep `verify_source_config.py` in sync; `@...` CustomPatterns
+  names are handler sentinels and have no `[Patches]` entry.
 - A future release must update `g_Version` in the source, config `ConfigVer`
   in both the source and release folder, the release README, the new release
   notes, `HANDOFF.md`, docs and checksums.
@@ -171,6 +266,22 @@ Downloads tab to second position:
 
 Build and host:
 
+- **Self-hash "System Notice" popup (fixed in v4.2.2.4).** The legacy warning
+  ("You did not obtain this version from official sources..." / title
+  "GenP v4.1.0 - Not Official SSource - Use at your own risk") was shown when
+  the EXE's `GENP_SELFHASH_01` trailer was missing or invalid. Test EXEs built
+  without the trailer triggered it at startup and blocked UI automation and
+  CLI helpers. The v4.2.2.4 source no longer calls that dialog or changes the
+  title (the trailer is still verified silently); `run_fast_checks.ps1` now
+  appends and validates the trailer on the test EXE just like
+  `build_compile.ps1` does for the release EXE. Do not reintroduce the popup
+  or the spoofed title.
+- **Tests/temp in this harness:** AutoIt `FileOpen` under `%TEMP%` can return
+  -1; keep test builds and temp work under `work/`. The runner redirects child
+  `TEMP`/`TMP`/`LOCALAPPDATA`/`APPDATA` into `work/ci-automation/tmp/env`;
+  test scripts use `work/clitest-env`.
+- **Windows Sandbox allows only one active sandbox at a time** on this host.
+  Coordinate E2E and CC tests sequentially; the guest should shut itself down.
 - Shell is Windows PowerShell 5.1; execution policy may block scripts. Use
   `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ...`.
 - Python `urllib`/`requests` works for network access. The host's
@@ -263,6 +374,12 @@ Repository / data:
 From `F:\Projekte\Apps\AfterEffectsTry`:
 
 ```powershell
+# full fast verification (CI-equivalent; redirects child temp into the workspace)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1
+# optional: rebuild test/source EXE and run the interactive UI test
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1 `
+  -BuildTestExe -BuildSourceExe -IncludeUiTest
+
 # syntax check
 Set-Location work\GenP-v4.2.2-UI
 & ..\..\tools\autoit\install\Au3Check.exe -q GenP-v4.2.2.au3
@@ -296,28 +413,37 @@ python analysis\test_migration_extra.py
 After rebuilding final files: copy the EXE to `GenP-Auto/`, update
 `GenP-Auto/README.md`, rebuild the ZIP with
 `python analysis\package_release.py`, refresh the hashes in the docs/release
-notes, and rebuild the installer-set asset only if its bytes change. The final
-v4.2.2.3 build checks and hashes are recorded in `docs/BUILD.md` and
-`docs/VERIFICATION.md`.
+notes, and rebuild the installer-set asset only if its bytes change. The
+v4.2.2.4 build checks and hashes are recorded in `docs/VERIFICATION.md` section
+14; the published v4.2.2.3 history stays in `docs/BUILD.md` and earlier
+verification sections.
 
 The GitHub release can be created with the Python `urllib` script pattern used
 for v4.2.2.2: auth token from `git credential fill` (account `leg1tfx`), POST
-to `/repos/leg1tfx/GenP-Auto/releases`, then upload `GenP-Auto-v4.2.2.3.zip` and
+to `/repos/leg1tfx/GenP-Auto/releases`, then upload `GenP-Auto-v4.2.2.4.zip` and
 `GenP-Auto.exe` as assets. `gh` was not logged in in this environment; the
-credential token worked.
+credential token worked. The `beta` branch was pushed; v4.2.2.4 was NOT
+tagged or published in this session.
 
 ## Documentation map
 
 - `README.md` - user/visitor entry point.
 - `GenP-Auto/README.md` - quick start shipped in the release ZIP.
-- `docs/RELEASE_NOTES_v4.2.2.3.md` - current local release notes / GitHub body.
+- `docs/RELEASE_NOTES_v4.2.2.4.md` - current v4.2.2.4 release notes (unpublished
+  local candidate) / future GitHub body.
+- `docs/RELEASE_NOTES_v4.2.2.3.md` - previous published v4.2.2.3 release notes.
 - `docs/BUILD.md` - toolchain, build procedure, traps, release build status.
 - `docs/UI.md` - downloads tab, layout, click-through/browser fixes, preview
   workflow.
 - `docs/DOWNLOADER.md` - OVD mechanics, application-data/installer completion,
   migration rules.
 - `docs/COMPATIBILITY.md` - CC 6.11.0/6.11.1 pattern evidence.
-- `docs/VERIFICATION.md` - full evidence, tests, limits, section 13 for v4.2.2.3.
+- `docs/VERIFICATION.md` - full evidence, tests, limits; section 13 for
+  v4.2.2.3, section 14 for v4.2.2.4.
 - `docs/SESSION_LOG.md` - chronological work log.
 - `docs/WORKSPACE_MAP.md` - file/directory inventory.
-- `docs/evidence/` - generated evidence (including both v4.2.2.2 files).
+- `docs/evidence/` - generated evidence (v4.2.2.2, v4.2.2.3, v4.2.2.4).
+- `.github/workflows/verify.yml` and `analysis/run_fast_checks.ps1` - CI/local
+  verification automation.
+- `work/*/SUMMARY.md` - this session's teammate reports (E2E, profiles, CC
+  live, fallback URLs/service, CI).

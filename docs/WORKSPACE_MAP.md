@@ -38,16 +38,17 @@ results are in `work/e2e-results/` (untracked); committed evidence is in
 
 `GenP-Auto/` (runtime files + short user README):
 
-- `GenP-Auto.exe` - 72,180,816 bytes, x64, admin manifest, self-hash trailer.
-- `config.ini` - 4.2.2.3 config (56,726 bytes) with 86 custom patterns and 241 patches.
-- `Skull.ico`
+- `GenP-Auto.exe` - 72,191,056 bytes, v4.2.2.4, x64, admin manifest, self-hash
+  trailer; the Skull icon is embedded in this file.
+- `config.ini` - 4.2.2.4 config (57,949 bytes) with 91 custom patterns,
+  16 exact builds and 241 patches.
 - `README.md` - quick start, notes and credits for end users.
 
 Developer documentation, checksums and screenshots are not part of the release;
 they stay in the repository (`docs/`, `work/screenshots/`).
 
 Hash of the release EXE:
-`de7ebfc1a4f00521cf30e12a93e118b4d75d114de0a8fe6bf5b49b8246bb524c`.
+`b260f967a3955551515b18f34da06a1aebf77861b15bdf5a89f24b5f34ff9b27`.
 
 ## work/
 

@@ -1,0 +1,51 @@
+GenP-Auto v4.2.2.4 beta branch - 2026-12-15
+(pushed to origin/beta; not tagged or released)
+
+Release folder: GenP-Auto/
+- GenP-Auto.exe: 72,190,544 bytes
+  SHA-256 6E6020106FAA898D70DE2F67981E11E36746BC20C253132E34DD56D95CE1E35E
+  PE machine 0x8664 (x64); requireAdministrator; asInvoker absent;
+  GENP_SELFHASH_01 trailer valid; FileVersion/ProductVersion 4.2.2.4
+- config.ini: SHA-256 2577C9E6C8410C3BFF495EA9B0B74549C25AB1263DD5A395CE7199D8E36096F2
+  57,949 bytes; ConfigVer="4.2.2.4"; identical to work/GenP-v4.2.2-UI/config.ini
+- README.md: 7,303 bytes (SHA-256 84785E50F865DBA38D8FC429A6E71357EE4E9C8359D4521EDA017F2EDFAB814F)
+
+Archive: GenP-Auto-v4.2.2.4.zip
+- 71,609,297 bytes
+- SHA-256 49087E310425B3E558C6305EE376E7A2775351A75FB7603EBE38AF65E41B4D87
+- 3 entries: GenP-Auto.exe, README.md, config.ini
+- zipfile.testzip() = None
+
+Build command:
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_compile.ps1 `
+  -SourceDir F:\Projekte\Apps\AfterEffectsTry\work\GenP-v4.2.2-UI `
+  -SourceFile GenP-v4.2.2.au3 -OutFile GenP-Auto.exe -WithMetadata
+copy work\GenP-v4.2.2-UI\GenP-Auto.exe GenP-Auto\GenP-Auto.exe
+python analysis\package_release.py
+
+Fast verification (work/ci-automation/logs/summary.txt):
+RESULT: PASS (11 passed, 0 failed, 0 skipped, 87.7s)
+- Au3Check exit 0
+- verify_source_config PASS (source/config 4.2.2.4; counts 84/2/36/1/91/16/241)
+- check_doc_links checked 16 files, missing []
+- verify_cc6111 PASS (legacy + real CC 6.11.1.1.9 binaries)
+- verify_matrix exit 0 (0 MISSING patterns)
+- test_manifest_parse / test_migration_fixture / test_migration_extra: FAILURES 0
+- source EXE build validation: 72,190,544 bytes, PE x64, requireAdministrator,
+  self-hash OK, version 4.2.2.4
+
+Other evidence:
+- v4.2.2.3 clean-sandbox automatic-patch E2E: PASS
+  docs/evidence/v4.2.2.4-e2e-v4223-summary.md
+- AE 27.0.1.10 support profiles: docs/evidence/v4.2.2.4-ae2701-support-profiles.md
+- Installer-set URLs + AdobeUpdateService: docs/evidence/v4.2.2.4-fallback-service.md
+- CI automation: docs/evidence/v4.2.2.4-ci-automation.md
+- Creative Cloud 6.11.1 live test: docs/evidence/v4.2.2.4-cc6111-live.md
+  (live install blocked at Adobe sign-in; binaries verified)
+- Full write-up: docs/VERIFICATION.md section 14
+
+v4.2.2.4 also removes the legacy self-hash "System Notice" popup and the
+"GenP v4.1.0 - Not Official SSource - Use at your own risk" title override
+from _InitializeFontLayoutEngine. The GENP_SELFHASH_01 trailer remains valid
+in this EXE and is still checked silently; removing the trailer from a test
+EXE now leaves the normal title and shows no popup (verified).

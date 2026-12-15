@@ -1,0 +1,84 @@
+name: Fast verification
+
+# Run the fast verification suite on every push and pull request.
+# The same checks can be reproduced locally with:
+#   powershell -NoProfile -ExecutionPolicy Bypass -File .\analysis\run_fast_checks.ps1
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fast-verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Fast checks (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # AutoIt is not installed on windows-latest and tools/ is git-ignored, so
+      # provision the pinned 3.3.16.1 archive (same version as the local tools/
+      # install). Verified layout: install/Au3Check.exe, install/Aut2Exe/Aut2exe_x64.exe,
+      # install/Include/. The archive lives outside the repo; the runner locates
+      # the tools through AU3CHECK and AUTOIT_DIR.
+      - name: Provision AutoIt 3.3.16.1
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://www.autoitscript.com/autoit3/files/archive/autoit/autoit-v3.3.16.1.zip'
+          $expectedSha256 = '8B7098C44275D0203C23F2CE56C0E913C0D6B6D2264BC537E8A9F0A9F07BADC9'
+          $archive = Join-Path $env:RUNNER_TEMP 'autoit-v3.3.16.1.zip'
+          $root = Join-Path $env:RUNNER_TEMP 'autoit-3.3.16.1'
+
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          $actualSha256 = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+          if ($actualSha256 -ne $expectedSha256) {
+            throw "AutoIt archive SHA-256 mismatch: expected $expectedSha256, got $actualSha256"
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $root -Force
+
+          $install = Join-Path $root 'install'
+          $au3check = Join-Path $install 'Au3Check.exe'
+          $aut2exe = Join-Path $install 'Aut2Exe\Aut2exe_x64.exe'
+          if (-not (Test-Path -LiteralPath $au3check -PathType Leaf)) { throw "Au3Check.exe not found at $au3check" }
+          if (-not (Test-Path -LiteralPath $aut2exe -PathType Leaf)) { throw "Aut2exe_x64.exe not found at $aut2exe" }
+
+          "AU3CHECK=$au3check" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "AUTOIT_DIR=$install" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          Write-Host "Au3Check: $au3check"
+          Write-Host "Aut2Exe : $aut2exe"
+          Write-Host "Include : $(Test-Path -LiteralPath (Join-Path $install 'Include') -PathType Container)"
+
+      # The runner is repo-relative (no local absolute paths). -BuildTestExe rebuilds the
+      # no-admin CLI test build from the current source so the manifest/migration
+      # fixture tests run on a clean checkout; -BuildSourceExe compiles the release
+      # source EXE and validates PE x64 + admin manifest + metadata + self-hash.
+      - name: Run fast checks and EXE builds
+        shell: pwsh
+        run: |
+          & ./analysis/run_fast_checks.ps1 -BuildTestExe -BuildSourceExe
+          exit $LASTEXITCODE
+
+      - name: Upload check logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fast-check-logs
+          path: work/ci-automation/logs
+          if-no-files-found: ignore
+          retention-days: 7

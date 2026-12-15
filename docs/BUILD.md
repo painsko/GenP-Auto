@@ -143,13 +143,14 @@ count mismatch by itself, so run the verifier manually.
 ## Release packaging checklist
 
 1. Copy the built `GenP-Auto.exe` from `work/GenP-v4.2.2-UI/` to `GenP-Auto/`.
-2. Keep `config.ini`, `Skull.ico` and the user-facing `README.md` in
-   `GenP-Auto/`. The release folder holds only the three runtime files and the
+2. Keep `config.ini` and the user-facing `README.md` in
+   `GenP-Auto/`. The release folder holds the runtime files and the
    short README; developer docs, checksums and screenshots stay in the
-   repository (`docs/`, `work/screenshots/`).
+   repository (`docs/`, `work/screenshots/`). The `Skull.ico` source file is
+   embedded into the EXE at compile time and is no longer shipped separately.
 3. Rebuild the versioned ZIP (`GenP-Auto-v<g_Version>.zip`; currently
-   `GenP-Auto-v4.2.2.3.zip`) with `python analysis\package_release.py`
-   (packages `GenP-Auto.exe`, `config.ini`, `Skull.ico`, `README.md`; validates
+   `GenP-Auto-v4.2.2.4.zip`) with `python analysis\package_release.py`
+   (packages `GenP-Auto.exe`, `config.ini`, `README.md`; validates
    with `testzip()`). The script names the ZIP from `g_Version`.
 4. Confirm the original root files (`config.ini`, `patch_states.ini`) were not
    modified.
@@ -345,3 +346,19 @@ Current release: `GenP-Auto/GenP-Auto.exe` (v4.2.2.3)
   `test_ui_clickthrough.py` against the rebuilt test EXE. No fresh multi-GB
   E2E was run from this build; the full AE 27.0.1 chain was verified on a
   normal desktop with v4.2.2.2 (see `VERIFICATION.md` section 13).
+
+### v4.2.2.4 beta branch (not published)
+
+- `GenP-Auto/GenP-Auto.exe`: 72,190,544 bytes, SHA-256
+  `6E6020106FAA898D70DE2F67981E11E36746BC20C253132E34DD56D95CE1E35E`;
+  PE x64, `requireAdministrator`, valid `GENP_SELFHASH_01` trailer,
+  FileVersion/ProductVersion 4.2.2.4.
+- `GenP-Auto-v4.2.2.4.zip`: 71,609,297 bytes, SHA-256
+  `49087E310425B3E558C6305EE376E7A2775351A75FB7603EBE38AF65E41B4D87`;
+  3 entries, `testzip() = None`.
+- Built with the same command as above on 2026-12-15 (source and config
+  `4.2.2.4`) and packaged with `python analysis\package_release.py`.
+- `analysis\run_fast_checks.ps1 -RebuildTestExe -BuildSourceExe` passed 11/11
+  checks on the final tree; `test_ui_clickthrough.py` passed on the rebuilt
+  no-admin test build. See `docs/VERIFICATION.md` section 14 for the profile,
+  E2E, CC, URL and service evidence.

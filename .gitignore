@@ -30,6 +30,8 @@ work/ccinspect/
 work/ovd-inspect-tmp/
 work/mig-report.txt
 work/mig-report-dry.txt
+work/ci-automation/logs/
+work/ci-automation/tmp/
 
 # Downloaded Adobe installer sets (multi-GB, reproducible; recreated by the OVD)
 Adobe Downloads/

@@ -1,10 +1,15 @@
-"""Verify Creative Cloud 6.11.1 (component 4.9.0.515) support in release source/config.
+"""Verify Creative Cloud source/config support.
 
 Checks:
-  * config pattern mapping for the 4.9.0.515 / 4.3.0.256 fallback keys
-  * expected generic pattern hit counts on the pristine 6.11.1 package binaries
+  * legacy 4.9.0.515 / 4.3.0.256 package pattern mapping (the "6.11.1
+    fallback" that was actually built from the legacy KCCC package)
+  * expected generic pattern hit counts on the legacy package binaries
   * patched SHA-256 equals the profile hash hardcoded in the AutoIt source
   * 6.11.0 profile hashes and specific patterns remain intact
+  * real CC 6.11.1.1.9 profiles (ContainerBL/HDPIM 6.11.1.6, AppsPanelBL
+    6.11.0.479) are present in the source, and - when the extracted 6.11.1.1.9
+    binaries are available under work/cc6111-live/esd6111-binaries - the
+    generic pattern lists produce the expected original/patched hashes
 """
 import configparser
 import hashlib
@@ -29,6 +34,27 @@ CC6110 = {
     "packages_ADC_ADS_ADS__ContainerBL.dll": [("Acc3Container", 1), ("AccAppsPanelValidation611", 1)],
     "packages_ADC_HDBox_HDBox__HDPIM.dll": [("Acc3HDPIM", 1), ("PimCore1", 1), ("PimOSRange611", 1)],
 }
+REAL6111 = {
+    "packages_ADC_AppsPanel_AppsPanel__AppsPanelBL.dll": (
+        "appspanelbl.dll",
+        "4C1158F488EF264D37311C18C1A99AB3C006507A58E42AA616B8EEC59AF23178",
+        "6924F19E5C9EBEA3CC0851D53AE518D3B61CA244D76503ADD83AB5004BF26473",
+        10,
+    ),
+    "packages_ADC_ADS_ADS__ContainerBL.dll": (
+        "containerbl.dll",
+        "4B3199CE0FC4E765EF84E546A6A4D7C4190282C8D94A6C742FD8A862C75C1E2A",
+        "82F69E58BDF0F5E72BC83096072016CCFF3D3C7EE22B7CA437B6C1D409477289",
+        2,
+    ),
+    "packages_ADC_HDBox_HDBox__HDPIM.dll": (
+        "hdpim.dll",
+        "FE782426C5D675513933E249A63CE9103F864A0A7FF424005BF7522A2BE9544C",
+        "1B65AB2C7E8F98C8A08559F0FC546BADE84E454C79179F83047654C435994F00",
+        3,
+    ),
+}
+REAL6111_DIR = os.path.join(ROOT, "work", "cc6111-live", "esd6111-binaries")
 
 cp = configparser.ConfigParser(interpolation=None)
 cp.optionxform = str
@@ -64,7 +90,7 @@ def apply_patterns(data, names):
     return bytes(out), hits_total
 
 
-print("== CC 6.11.1 fallback ==")
+print("== legacy 4.9.0.515 / 4.3.0.256 fallback package ==")
 for fname, (key, pat, exp_hits) in CC6111.items():
     check(key in custom, f"CustomPatterns has key {key}")
     check(custom.get(key) == f'"{pat}"', f"{key} -> {pat}")
@@ -100,6 +126,20 @@ print("== source dispatch ==")
 check("Func _CC6111PatternKey($sFilePath)" in src, "_CC6111PatternKey helper present")
 check(src.count("_CC6111PatternKey(") >= 3, "helper is referenced from both pattern-selection paths")
 check('"appspanelbl.dll|4.9.0.515"' in src and '"hdpim.dll|" & $sVersion' in src, "version keys resolved in source")
+
+print("== real CC 6.11.1.1.9 (ContainerBL/HDPIM 6.11.1.6) ==")
+for fname, (key, orig_exp, patched_exp, exp_hits) in REAL6111.items():
+    check(orig_exp in src and patched_exp in src, f"{fname}: original and patched hashes present in source")
+    if os.path.isfile(os.path.join(REAL6111_DIR, fname)):
+        data = open(os.path.join(REAL6111_DIR, fname), "rb").read()
+        names = [x.strip().strip('"') for x in custom[key].split(",") if x.strip().strip('"')]
+        out, hits = apply_patterns(data, names)
+        check(hits == exp_hits, f"{fname}: {key} patterns hit={hits} (expected {exp_hits})")
+        check(hashlib.sha256(data).hexdigest().upper() == orig_exp, f"{fname}: original hash matches 6.11.1.1.9 binary")
+        check(hashlib.sha256(out).hexdigest().upper() == patched_exp, f"{fname}: patched hash matches profile")
+    else:
+        print(f"INFO {fname}: extracted 6.11.1.1.9 binary not present (source hashes checked only)")
+check('ElseIf $sVersion = "6.11.1.6" Then' in src, "6.11.1.6 profile branch present in source")
 
 print("RESULT:", "PASS" if not fail else "FAIL")
 sys.exit(0 if not fail else 2)
