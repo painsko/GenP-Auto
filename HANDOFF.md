@@ -110,8 +110,9 @@ follow-up) and are not in `beta` / `origin/beta` yet:
   actions return an `ok:false` result when the engine is not elevated; the
   Tauri bridge starts them with `ShellExecuteW` (`runas`) and polls the result
   file. `_PrecacheDisplayAssets` now skips the classic splash for all CLI
-  helper modes, `_RequireAdmin` stays silent in headless mode, and the
-  headless selection GUIs select all found apps/files.
+  helper modes and for `-nosplash` (used by the redesign's `open_classic`
+  command), `_RequireAdmin` stays silent in headless mode, and the headless
+  selection GUIs select all found apps/files.
 - **Portable build/test tooling:** `analysis/build_compile.ps1` derives repo
   root and tool paths from `$PSScriptRoot`; `run_fast_checks.ps1` accepts the
   repo-relative `ROOT = ... __file__` test scripts instead of demanding the old
