@@ -1062,6 +1062,9 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   valid `GENP_SELFHASH_01` trailer, FileVersion/ProductVersion 4.2.2.7.
 - The ZIP is not a release asset for v4.2.2.7; the installer is the single
   release download. Evidence: `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
+- `main` (`8563f5f`) and tag `v4.2.2.7` are pushed to `origin`; the GitHub
+  release `v4.2.2.7` (release ID `483587821`) is the latest stable release
+  with the installer asset (asset ID `886199951`).
 
 ### Not verified / limits for v4.2.2.7
 

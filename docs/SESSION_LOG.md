@@ -702,3 +702,7 @@ that context.
 - Artifacts: installer `GenP-Auto-Setup-v4.2.2.7.exe` 75,536,705 bytes SHA-256
   `11899257...080BF8`; UI 9,337,856 bytes SHA-256 `5980CB7C...8C1267`;
   engine 72,206,928 bytes SHA-256 `344EEAF1...926DB`.
+- Pushed `main` (`43cfca5..8563f5f`) and tag `v4.2.2.7`; published GitHub
+  release `https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.7`
+  (release ID `483587821`) as the latest stable release with the installer
+  (asset ID `886199951`).

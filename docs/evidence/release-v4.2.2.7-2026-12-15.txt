@@ -101,7 +101,15 @@ Not verified
 
 GitHub release state
 --------------------
-- Release ID: PENDING
-- Assets: PENDING
+- Release ID: 483587821
+- Release URL: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.7
+- State: published, draft=false, prerelease=false, latest=true
+- Latest endpoint: v4.2.2.7
+- Assets:
+  - GenP-Auto-Setup-v4.2.2.7.exe: asset id 886199951, 75,536,705 bytes,
+    digest sha256:118992573f5420af8cd97fc042d211d5b1e893e8a555264f5e04ce5fbd080bf8
+    label: Windows installer: GenP-Auto.exe + GenP-Auto-engine.exe +
+    config.ini + docs (AGB, Credits, README)
 - installer-set.zip remains on the v4.2.2.1 release (id 482416758, asset id
   882247644).
+- Push: main 43cfca5..8563f5f and tag v4.2.2.7 pushed to origin.

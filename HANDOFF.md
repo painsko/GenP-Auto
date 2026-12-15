@@ -10,7 +10,7 @@ Maintainer / credits: Pyno (leg1tfx)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | release commit for `v4.2.2.7` | `origin/main` | v4.2.2.7: Windows installer (AGB + Credits pages, README in docs folder); new Tauri 2 UI default |
+| `main` (this worktree) | `8563f5f`, tag `v4.2.2.7` | `origin/main` | v4.2.2.7: Windows installer (AGB + Credits pages, README in docs folder); new Tauri 2 UI default |
 
 - `main` now contains the full history/content of both other branches; the
   duplicated engine cherry-picks (`main` vs `clara-redesign`) had identical
@@ -21,8 +21,9 @@ Maintainer / credits: Pyno (leg1tfx)
   switched to `main`, and the local `beta` and `clara-redesign` branches were
   deleted (both were merged into `main`). `origin/beta` still exists at
   `1a00949` (stale, not pushed); only `main` is local.
-- `v4.2.2.7` is tagged and published as the latest stable release; release
-  details are in `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
+- `v4.2.2.7` is tagged and published as the latest stable release (release ID
+  `483587821`; installer asset ID `886199951`); release details are in
+  `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
 - `installer-set.zip` stays on the v4.2.2.1 release (the embedded primary URL
   in `GenP-adobeApps.au3` points there); it was not moved.
 
