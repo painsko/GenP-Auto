@@ -1,16 +1,19 @@
-# GenP-Auto v4.2.2.2 (beta hotfix)
+# GenP-Auto v4.2.2.3 (beta)
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
 plugins and presets, then patch the new app**.
 
-> **Beta hotfix:** this pre-release for the v4.2.2 line repairs the silent
-> install chain for real Adobe packages. After the embedded downloader
-> finishes, GenP-Auto fetches the missing `Application.json` files and packages
-> and stages Adobe's `Set-up.exe`, `packages` and `resources`. Existing
-> v4.2.2.1 downloads are completed in place. Close all Adobe apps first; if the
-> automatic install still fails, **Run installer manually** starts the
-> completed `Set-up.exe`.
+> **Beta:** this pre-release for the v4.2.2 line completes the silent install
+> chain for real Adobe packages and patches the new app fully automatically.
+> After the embedded downloader finishes, GenP-Auto fetches the missing
+> `Application.json` files and packages and stages Adobe's `Set-up.exe`,
+> `packages` and `resources`. The completion dialog closes itself after a
+> successful install and the automatic patch starts without a tab switch;
+> when it finishes, GenP-Auto returns to the Downloads tab (now the second
+> tab). Existing v4.2.2.1 downloads are completed in place. Close all Adobe
+> apps first; if the automatic install still fails, **Run installer manually**
+> starts the completed `Set-up.exe`.
 
 > **For educational and research purposes only.**
 > This is an unofficial community project and is not affiliated with Adobe.
@@ -52,8 +55,9 @@ Extract all files into one writable folder (for example
    installer data, installs the app silently into `C:\Program Files\Adobe`,
    copies plugins and user presets/scripts from older versions, then patches
    the newly installed app automatically.
-5. Close the task dialog when it is done. GenP-Auto starts the queued patch and
-   shows the result in the activity log.
+5. No extra step is needed. After a successful install GenP-Auto closes the
+   task dialog itself, starts the queued patch, and returns to the Downloads
+   tab with the patch result. The full log remains on the **Log** tab.
 
 Use these buttons when needed:
 
@@ -92,11 +96,11 @@ Use these buttons when needed:
   Audition, Illustrator and InDesign. Lightroom Classic uses shared user
   folders and needs no per-version migration.
 - The full automated download -> install -> automatic patch chain was verified
-  with After Effects 27.0.1 in a clean Windows Sandbox on 2026-12-15. Some
-  support files with unverified exact builds are intentionally left unchanged;
-  the optional sandbox launch check after patching showed an Adobe DynamicLink
-  startup error dialog. Test After Effects startup and the full flow on your
-  own machine before relying on it for other apps.
+  with After Effects 27.0.1 in a clean Windows Sandbox on 2026-12-15, and on a
+  normal Windows desktop on the same day (download, silent install, migration,
+  automatic patch, then a working After Effects 27.0.1 start). Some support
+  files with unverified exact builds are intentionally left unchanged. Test
+  the full flow on your own machine before relying on it for other apps.
 - Some Adobe updates may need new patch profiles. Unsupported builds stay
   unpatched and show the normal Search/Patch status.
 

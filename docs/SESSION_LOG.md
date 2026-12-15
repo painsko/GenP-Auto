@@ -407,3 +407,41 @@ that context.
     `406AE923D6E4AACC5B52DAB889A61AA8D2A09A78EC28B4BDCA3344C30D643A3F`;
   - tag and pre-release `v4.2.2.2` with the ZIP and EXE assets; the installer
     framework asset remains on the v4.2.2.1 release.
+
+## 10. Fully automatic patch and Downloads tab second (v4.2.2.3, 2026-12-15)
+
+- The operator's normal-desktop run of v4.2.2.2 finished the full After
+  Effects 27.0.1 chain: 4.66 GiB OVD download, application-data/package and
+  installer-set completion, silent install, migration (3091 files, 0 errors),
+  automatic patch of `AfterFXLib.dll`, and a working After Effects 27.0.1
+  start. The earlier sandbox DynamicLink dialog did not reproduce on the
+  normal desktop. The log showed `Could not restart AdobeUpdateService (exit
+  2)`; the patch and AE were unaffected.
+- The operator wanted the patch to run directly after install without any
+  Close click or manual tab switch, and the Downloads tab as the second tab.
+- Changes:
+  - `_DlTaskFinish()` gained an optional auto-close path (~900 ms) used when
+    an install finished with a queued patch; the main loop then starts the
+    automatic patch immediately.
+  - The auto-patch run keeps the Downloads tab, writes progress and the final
+    patched/unpatched summary to the Downloads status and last-result lines,
+    and returns to Downloads when done. Manual patch runs still end on the Log
+    tab.
+  - `WM_NOTIFY` tab locking during patch/restore now allows Main, Downloads
+    and Log.
+  - Downloads moved to tab index 1: Main, Downloads, Options, WinTrust, Hosts,
+    Proxy, Firewall, AGS, Log. Added `$g_iDownloadsTabIndex = 1`.
+  - Updated `analysis/make_clitest.py`, the UI/e2e helper scripts and the
+    click-through version fallback for the new tab index.
+  - Version bumped to `4.2.2.3` in source, both configs and build fallbacks;
+    the packaged config uses the base default `HideUpdateNotice=0`.
+- Checks: `Au3Check` exit 0; `verify_source_config` PASS (84/2/36/1/86/11/241);
+  `verify_cc6111` PASS; `verify_matrix` exit 0; manifest and migration fixture
+  tests 0 failures; `test_ui_clickthrough.py` PASS on a rebuilt no-admin test
+  EXE (Downloads at index 1, live manifest version list filled).
+- Artifacts:
+  - `GenP-Auto/GenP-Auto.exe`: 72,180,816 bytes, SHA-256
+    `DE7EBFC1A4F00521CF30E12A93E118B4D75D114DE0A8FE6BF5B49B8246BB524C`;
+  - `GenP-Auto-v4.2.2.3.zip`: 71,693,146 bytes, SHA-256
+    `C82E7329A834767C217C9D877E026FFA62B1A3783ED9B85CD7C11569EB94B1D1`;
+  - no fresh multi-GB E2E was run from the 4.2.2.3 build itself.

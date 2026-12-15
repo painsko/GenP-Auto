@@ -14,11 +14,13 @@ Get the latest release from the
 [Releases page](https://github.com/leg1tfx/GenP-Auto/releases).
 
 The current pre-release is the
-[v4.2.2.2 beta hotfix](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.2),
-which completes the automatic install chain for real Adobe app packages. After
-the app packages are downloaded, GenP-Auto fetches the missing
-`Application.json` files and packages and stages Adobe's `Set-up.exe` +
-`packages` + `resources`. Existing v4.2.2.1 downloads are completed in place.
+[v4.2.2.3 beta](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3),
+which completes the automatic install chain for real Adobe app packages and
+patches the new app without any extra click or tab switch. After the app
+packages are downloaded, GenP-Auto fetches the missing `Application.json`
+files and packages and stages Adobe's `Set-up.exe` + `packages` +
+`resources`. Existing v4.2.2.1 downloads are completed in place. The Downloads
+tab is now the second tab.
 
 The release contains the tool plus a short usage README:
 
@@ -39,8 +41,9 @@ administrator. No installer is required.
      Illustrator, InDesign, Audition, ...), the version and the language;
    - press **Download && install**. GenP-Auto downloads the app packages and
      completes missing installer data, installs the app silently, migrates
-     plugins and user presets/scripts from older versions, and queues the new
-     app files for patching. If the silent
+     plugins and user presets/scripts from older versions, then patches the new
+     app automatically; the completion dialog closes itself and the tool
+     returns to the Downloads tab. If the silent
      installation fails, close all Adobe apps and use **Run installer
      manually** on the Downloads tab; the installer set is already complete.
 3. **Download only** keeps the installer set in `Adobe Downloads` next to the
@@ -67,8 +70,8 @@ reuses completed packages on the next run.
   shared user folders and needs no per-version migration.
 - Support for Creative Cloud Desktop 6.11.0 and a version-specific 6.11.1
   fallback, plus the 2027 app profiles from the v4.2.2 update set.
-- Redesigned UI with a Downloads tab, clearer Options cards, progress display
-  and a monospace log with Copy and Diagnostics.
+- Redesigned UI with the Downloads tab in second position, clearer Options
+  cards, progress display and a monospace log with Copy and Diagnostics.
 - External links open in your normal desktop browser, not from the elevated
   process.
 
@@ -88,13 +91,14 @@ reuses completed packages on the next run.
   packages, and Adobe's `Set-up.exe` + `packages` + `resources` before
   installing.
 - The complete automated chain was verified on 2026-12-15 in a clean Windows
-  Sandbox with After Effects 27.0.1: real 4.66 GiB OVD download, missing
-  `Application.json`/package/installer-set completion, silent install and
-  automatic patch. `AfterFXLib.dll` matches the expected patched hash and its
-  `.bak` matches the original. Five support files with unverified exact builds
-  were intentionally left unchanged. The best-effort post-patch launch check
-  started `AfterFX.exe` but showed an Adobe DynamicLink startup error dialog;
-  clean interactive startup should be tested on your own machine.
+  Sandbox and on a normal Windows desktop with After Effects 27.0.1: real
+  4.66 GiB OVD download, missing `Application.json`/package/installer-set
+  completion, silent install, migration and automatic patch. `AfterFXLib.dll`
+  matches the expected patched hash and its `.bak` matches the original; After
+  Effects 27.0.1 started successfully after the patch on the normal desktop.
+  Five support files with unverified exact builds were intentionally left
+  unchanged. The earlier best-effort sandbox launch check showed an Adobe
+  DynamicLink startup error dialog.
 - Migration rules for Premiere Pro, Media Encoder, Audition, Illustrator and
   InDesign were tested with synthetic fixtures; check your installed layout if
   something looks missing. After Effects and Photoshop were checked against

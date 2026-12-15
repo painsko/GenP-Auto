@@ -553,6 +553,93 @@ Release:
   live Creative Cloud 6.11.1 shell, the manual fallback button in a real
   elevated run, and the installer-set IPFS path.
 
+## 13. v4.2.2.3 beta (2026-12-15): automatic patch without a manual step
+
+### Real desktop run (v4.2.2.2) that closes the AE startup question
+
+The operator ran the v4.2.2.2 release on a normal Windows desktop on
+2026-12-15 (download started 10:18, task finished 10:27) with After Effects
+27.0.1:
+
+- OVD exit 0, `ovd.log` contained `DOWNLOAD COMPLETE`; plan size
+  `4,999,745,016` bytes;
+- 7 `Application.json` files and the 5 missing CCXP packages completed;
+  installer set staged from the v4.2.2.1 `installer-set.zip` asset;
+- silent install exit 0; `C:\Program Files\Adobe\Adobe After Effects 2027`
+  contained AE 27.0.1;
+- migration from AE 26.3.0.87 copied 3091 files, 0 errors, 9 built-ins skipped
+  (`migration_log.txt` in the run folder);
+- closing the task dialog started the automatic patch. The activity log shows
+  `File patched by GenP 4.2.2.2 + config 4.2.2.2` for `AfterFXLib.dll`,
+  `Verify complete: 1 Patched, 2 Unpatched, 0 Modified, 3 Unknown`, the light
+  license-cache clear (3 cleared, 2 preserved), and the Adobe reload step
+  (0 Adobe processes needed a graceful close). The five support files stayed
+  unchanged as unverified builds;
+- the operator confirmed that **After Effects 27.0.1 starts and works** after
+  the patch. This supersedes the earlier sandbox-only DynamicLink launch
+  dialog; a clean interactive start is now confirmed on a normal desktop.
+- One non-fatal message in the reload step: `Could not restart
+  AdobeUpdateService (exit 2). Creative Cloud installs may remain waiting.`
+  The patch and AE itself were unaffected; this remains a cosmetic/CC-background
+  caveat.
+
+Before the dialog was closed, the patch had not started yet:
+`AfterFXLib.dll` still had the original hash
+`478E84256763C15E1EA836E52CEE285121C9BF8F681EF8A49C3901DDF7296BA5`, no
+`.bak` existed, and `patch_states.ini` contained only `[WinTrust_Local]`.
+This is expected: the automatic patch is queued behind the completion dialog
+in v4.2.2.2.
+
+### Changes in v4.2.2.3
+
+- `GenP-Auto` now closes the successful-install completion dialog itself
+  (`_DlTaskFinish(..., $bAutoClose = True)`) after about 900 ms and starts the
+  queued automatic patch immediately, with no manual tab switch.
+- The auto-patch run stays on the Downloads tab, reports progress and the final
+  patched/unpatched counts in the Downloads status and last-result lines, and
+  returns to the Downloads tab when the patch is done. Manual patch runs keep
+  the previous behavior of showing the Log tab.
+- Downloads is now tab 1 (Main, Downloads, Options, WinTrust, Hosts, Proxy,
+  Firewall, AGS, Log). New constants `$g_iDownloadsTabIndex` and
+  `$g_iLogTabIndex` are used; during patch/restore the Downloads tab is
+  allowed by the `WM_NOTIFY` tab lock.
+- Version source/config/build fallbacks and the UI/e2e helper scripts select or
+  report `4.2.2.3` / Downloads index 1.
+
+### Checks for the v4.2.2.3 build
+
+- `Au3Check -q GenP-v4.2.2.au3`: exit 0.
+- `python analysis\verify_source_config.py`: PASS, source `g_Version` and
+  config `ConfigVer` `4.2.2.3`, same counts as before.
+- `python analysis\verify_cc6111.py`: PASS.
+- `python analysis\verify_matrix.py`: exit 0.
+- `python analysis\test_manifest_parse.py`: 0 failures.
+- `python analysis\test_migration_fixture.py`: 0 failures.
+- `python analysis\test_migration_extra.py`: 0 failures.
+- `python analysis\test_ui_clickthrough.py` on a rebuilt no-admin test EXE:
+  PASS — only the three header links retain `SS_NOTIFY`, the real mouse click
+  opened the app dropdown, the app combo changed `After Effects` -> `Media
+  Encoder`, and the version combo filled from the live manifest (`27.0.1`).
+  The test selects Downloads via index 1 after the tab move.
+
+### Build and packaging
+
+- `GenP-Auto/GenP-Auto.exe`: 72,180,816 bytes, SHA-256
+  `DE7EBFC1A4F00521CF30E12A93E118B4D75D114DE0A8FE6BF5B49B8246BB524C`;
+  PE machine 0x8664, `requireAdministrator`, `GENP_SELFHASH_01` trailer valid;
+  FileVersion/ProductVersion `4.2.2.3`.
+- `GenP-Auto-v4.2.2.3.zip`: 71,693,146 bytes, SHA-256
+  `C82E7329A834767C217C9D877E026FFA62B1A3783ED9B85CD7C11569EB94B1D1`;
+  4 entries, `testzip() = None`. The packaged config has the base default
+  `HideUpdateNotice=0`.
+- Published as the `v4.2.2.3` GitHub pre-release with the release ZIP and EXE
+  assets.
+- Not verified from the v4.2.2.3 build: a fresh multi-GB download/install E2E
+  (the code changes are flow/UI and are covered by the checks above plus the
+  v4.2.2.2 desktop run), the elevated manual-fallback button, the task-dialog
+  failure-path button, live Creative Cloud 6.11.1 shell, installer-set fallback
+  URLs and code signing.
+
 ## Reproduce the checks (minimal)
 
 ```powershell
@@ -567,7 +654,7 @@ python analysis\test_ui_clickthrough.py
 python -c "import hashlib,struct;b=open(r'GenP-Auto/GenP-Auto.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
 ```
 
-Expected final line: `72179792 0x8664 True True`. The manifest and migration
+Expected final line: `72180816 0x8664 True True`. The manifest and migration
 tests need the ignored test build at `work/GenP-clitest/`; rebuild it with
 `python analysis\make_clitest.py` and `analysis\build_compile.ps1`. The
 click-through test also needs a visible interactive desktop where the test

@@ -521,7 +521,7 @@ Func _DlTaskClose()
 	WinActivate($MyhGUI)
 EndFunc
 
-Func _DlTaskFinish($sStep, $sSummary, $sManualSetup = "", $sManualDir = "")
+Func _DlTaskFinish($sStep, $sSummary, $sManualSetup = "", $sManualDir = "", $bAutoClose = False)
 	_DlTaskSetStep($sStep)
 	If $g_idDlTaskBar > 0 Then GUICtrlSetData($g_idDlTaskBar, 100)
 	If $sSummary <> "" Then _DlTaskAppendLog(@CRLF & $sSummary & @CRLF)
@@ -536,6 +536,8 @@ Func _DlTaskFinish($sStep, $sSummary, $sManualSetup = "", $sManualDir = "")
 		GUICtrlSetTip($idManual, "Close all Adobe apps first. This starts Adobe's Set-up.exe in its normal installer window.")
 	EndIf
 	Local $bRunManual = False
+	Local $tAutoClose = 0
+	If $bAutoClose Then $tAutoClose = TimerInit()
 	While 1
 		Local $iMsg = GUIGetMsg()
 		If $iMsg = $GUI_EVENT_CLOSE Or $iMsg = $g_idDlTaskCancel Then ExitLoop
@@ -543,6 +545,7 @@ Func _DlTaskFinish($sStep, $sSummary, $sManualSetup = "", $sManualDir = "")
 			$bRunManual = True
 			ExitLoop
 		EndIf
+		If $bAutoClose And TimerDiff($tAutoClose) > 900 Then ExitLoop
 		Sleep(30)
 	WEnd
 	_DlTaskClose()
@@ -1596,7 +1599,7 @@ Func _DlStartFlow($bInstall)
 	$sFinal &= "."
 	If $sMigMsg <> "" Then $sFinal &= " " & $sMigMsg
 	If $bPatchQueued Then
-		$sFinal &= " The new installation will be patched automatically on the Main tab."
+		$sFinal &= " The new installation is being patched automatically."
 	ElseIf $sNewRoot = "" Then
 		$sFinal &= " The install folder was not detected; run Search and Patch on the Main tab."
 	Else
@@ -1604,7 +1607,12 @@ Func _DlStartFlow($bInstall)
 	EndIf
 	_DlSetStatus($sFinal)
 	_DlLog("Installed " & $sAppName & " " & $sVersion)
-	_DlTaskFinish("Finished", $sFinal)
+	If $bPatchQueued Then
+		_DlTaskSetStep("Finished - starting the automatic patch...")
+		_DlTaskFinish("Finished", $sFinal, "", "", True)
+	Else
+		_DlTaskFinish("Finished", $sFinal)
+	EndIf
 EndFunc
 
 Func _DlRunManualInstaller()
@@ -2263,7 +2271,7 @@ Func _DlPrepareAutoPatch($sNewRoot)
 		$ListViewSelectFlag = 1
 		$g_bAutoPatchPending = True
 		_DlTaskAppendLog("Automatic patch: " & $iQueued & " file(s) queued from " & $iCount & " listed." & @CRLF)
-		_DlSetStatus("Patch queued: " & $iQueued & " file(s). It starts automatically after this dialog closes.")
+		_DlSetStatus("Patch queued: " & $iQueued & " file(s). The automatic patch starts now.")
 		Return True
 	EndIf
 	_DlTaskAppendLog("Automatic patch: no unpatched files were found." & @CRLF)

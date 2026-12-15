@@ -20,8 +20,10 @@ The downloader, installer and migration code lives in
 - Compact splash (`560x320`, popup, dark) shown for ~1.5 s (was ~5 s).
 - Tab strip at y=80 with fixed tab-item width **72 px**; this was reduced from
   74 px so all nine tabs fit after adding Downloads.
-- Tab order: Main(0), Options(1), WinTrust(2), Hosts(3), Proxy(4), Firewall(5),
-  AGS(6), **Downloads(7)**, Log(8). `$g_iLogTabIndex` was changed from 7 to 8.
+- Tab order (v4.2.2.3): Main(0), **Downloads(1)**, Options(2), WinTrust(3),
+  Hosts(4), Proxy(5), Firewall(6), AGS(7), Log(8). The constants are
+  `$g_iDownloadsTabIndex = 1` and `$g_iLogTabIndex = 8`; during patch/restore
+  the Main, Downloads and Log tabs stay reachable, other tabs remain locked.
 
 ## Source changes
 
@@ -316,6 +318,21 @@ launch still requires a normal user-run release test.
   the non-admin test copy. Final EXE checks (PE x64, manifest, self-hash,
   embedded files) are in `VERIFICATION.md`.
 
+## Fully automatic patch after install (v4.2.2.3)
+
+- `_DlTaskFinish()` has an optional `$bAutoClose` parameter. A successful
+  install with a queued patch calls it with `True`; the completion dialog
+  closes itself after about 900 ms instead of waiting for **Close**.
+- The queued automatic patch starts through the normal main-loop
+  `$g_bAutoPatchPending` path. While it runs, the Downloads status line shows
+  progress; on completion the result is written to the Downloads status and
+  last-result lines, and the UI returns to the Downloads tab instead of the Log
+  tab. Error/abort paths update the same status line.
+- `WM_NOTIFY` tab locking during patch/restore now allows the Downloads tab
+  (index 1) in addition to Main and Log.
+- `analysis/make_clitest.py` and the UI/e2e helper scripts select Downloads
+  with index 1.
+
 ## Ideas / not done
 
 - The tool tabs have a lot of vertical whitespace; a future UI pass could add
@@ -327,6 +344,6 @@ launch still requires a normal user-run release test.
 - A clean interactive After Effects startup after patching was not verified: the
   optional sandbox launch check started `AfterFX.exe` but showed a DynamicLink
   startup error dialog. See `VERIFICATION.md`.
-- The inner `GenP-Auto v4.2.2.2` list info screen still uses the old centered list-view
+- The inner `GenP-Auto list` info screen still uses the old centered list-view
   text; it is functional but not part of the header redesign.
 - The UI preview covered all nine tabs; this was done with the preview harness.

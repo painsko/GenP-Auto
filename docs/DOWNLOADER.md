@@ -1,10 +1,12 @@
 # App downloader ("Older Versions Downloader") - how it works now and what is planned
 
 Status (2026-12-15): the old manual console is still available, and the
-GenP-Auto v4.2.2.2 build also has the automated human-friendly flow: manifest
+GenP-Auto v4.2.2.3 build also has the automated human-friendly flow: manifest
 app/version/language selection, hidden OVD download with an expected-size
 progress bar, silent install into `C:\Program Files\Adobe`, plugin/preset
-migration and automatic patching of the new install. The real After Effects
+migration and automatic patching of the new install. Since v4.2.2.3 the
+completion dialog closes itself after a successful install and the automatic
+patch runs without a tab switch, then returns to the Downloads tab. The real After Effects
 27.0.1 download (~4.66 GiB) completed and was followed by the silent install
 and automatic patch; the missing installer data from the embedded OVD is
 completed by GenP-Auto (see "Automated flow (implemented 2026-12-14,
@@ -499,7 +501,8 @@ In `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3`:
 - log helpers: `MemoWrite`, `LogWrite`
 
 If adding a tab, remember `$g_iLogTabIndex` currently equals 8 (Log is the last
-tab, Downloads is 7). Inserting tabs before Log requires updating that constant.
+tab, Downloads is 1). Inserting tabs before Log requires updating that constant;
+the Downloads index is `$g_iDownloadsTabIndex`.
 
 ## Useful references
 

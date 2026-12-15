@@ -3,7 +3,7 @@
 Last checked: 2026-12-15.
 
 Approximate sizes are volatile. At this snapshot the final release ZIP is
-71,691,903 bytes; research/test downloads under `analysis/` and `work/` are
+71,693,146 bytes; research/test downloads under `analysis/` and `work/` are
 untracked.
 
 ## Root
@@ -27,7 +27,7 @@ A local git repository now exists (`.git`, branch `main`). The baseline commit
 fallback, automated downloads/installs and migration. Reproducible downloads,
 extracted packages, compiler tools and test builds are git-ignored.
 The final release binaries (`GenP-Auto/GenP-Auto.exe`, root
-`GenP-Auto-v4.2.2.2.zip`) and build outputs are untracked/git-ignored; the
+`GenP-Auto-v4.2.2.3.zip`) and build outputs are untracked/git-ignored; the
 release binaries are published as GitHub Release assets. `GenP-Auto/` keeps
 the three runtime files plus the short user README. Older release ZIPs
 (`v4.2.2`, `v4.2.2.1`) may also be present locally. The latest raw sandbox E2E
@@ -38,8 +38,8 @@ results are in `work/e2e-results/` (untracked); committed evidence is in
 
 `GenP-Auto/` (runtime files + short user README):
 
-- `GenP-Auto.exe` - 72,179,792 bytes, x64, admin manifest, self-hash trailer.
-- `config.ini` - 4.2.2.2 config (56,726 bytes) with 86 custom patterns and 241 patches.
+- `GenP-Auto.exe` - 72,180,816 bytes, x64, admin manifest, self-hash trailer.
+- `config.ini` - 4.2.2.3 config (56,726 bytes) with 86 custom patterns and 241 patches.
 - `Skull.ico`
 - `README.md` - quick start, notes and credits for end users.
 
@@ -47,13 +47,13 @@ Developer documentation, checksums and screenshots are not part of the release;
 they stay in the repository (`docs/`, `work/screenshots/`).
 
 Hash of the release EXE:
-`e14a2638ef59be322c9916666bb67742967a579a43600de88f8d6989f76b8522`.
+`de7ebfc1a4f00521cf30e12a93e118b4d75d114de0a8fe6bf5b49b8246bb524c`.
 
 ## work/
 
 ### `work/GenP-v4.2.2-UI/` - keep
 
-- `GenP-v4.2.2.au3` - modified source (~13,010 lines). This is what the release
+- `GenP-v4.2.2.au3` - modified source (~13,048 lines). This is what the release
   was built from, together with the included `GenP-adobeApps.au3`.
 - `GenP-adobeApps.au3` - included source for the manifest parser, OVD
   automation, expected-size download plan, progress/cancel, installer runner,

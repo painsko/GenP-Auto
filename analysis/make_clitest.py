@@ -26,7 +26,7 @@ src += '''
 Func _PreviewSelectDownloadsTab()
 	AdlibUnRegister("_PreviewSelectDownloadsTab")
 	Local $hTabCtl = GUICtrlGetHandle($hTab)
-	_GUICtrlTab_ClickTab($hTabCtl, 7)
+	_GUICtrlTab_ClickTab($hTabCtl, 1)
 EndFunc
 '''
 open(os.path.join(OUT, "GenP-clitest.au3"), "w", encoding="utf-8-sig", newline="").write(src)

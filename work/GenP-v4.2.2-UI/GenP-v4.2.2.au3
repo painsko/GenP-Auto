@@ -48,7 +48,7 @@
 
 AutoItSetOption("GUICloseOnESC", 0)
 
-Global $g_Version = "4.2.2.2"
+Global $g_Version = "4.2.2.3"
 Global Const $g_sRepositoryURL = "https://github.com/leg1tfx/GenP-Auto"
 Global Const $g_sStoatURL = "https://stt.gg/gDD68vxn"
 Global Const $g_cUiBackground = 0xFBF8F6
@@ -99,7 +99,8 @@ Global $g_bUpdateNoticeShown = False
 Global $g_idOptionsProgress = -1
 Global $g_sRequiresGood1Files = "|"
 
-Global Const $g_iLogTabIndex = 8 ; Log is the last tab; Downloads is tab 7
+Global Const $g_iDownloadsTabIndex = 1 ; Downloads is the second tab
+Global Const $g_iLogTabIndex = 8 ; Log is the last tab
 
 Global $g_idStatusTitle = -1, $g_idStatusDetail = -1
 Global $g_sCurrentSearchPath = ""
@@ -754,10 +755,14 @@ While 1
 			_RefreshSearch()
 
 		Case $idMsg = $idBtnCure
+			Local $bAutoPatchThisRun = $g_bAutoPatchRun
+			$g_bAutoPatchRun = False
+			Local $iAutoPatched = 0, $iAutoLeft = 0, $sAutoStatus = ""
 			Local $sCureTgtWhy = _TargetFolderReady($MyDefPath)
 			If $sCureTgtWhy <> "" Then
 				MsgBox(BitOR($MB_OK, $MB_ICONERROR), "Cannot Patch - Target Folder", $sCureTgtWhy)
 				LogWrite(1, "Patch aborted - target folder not ready: " & $MyDefPath)
+				If $bAutoPatchThisRun Then _DlSetStatus("Automatic patch aborted: the target folder is not ready.")
 				ContinueLoop
 			EndIf
 			Local $sCureCfgWhy = _ConfigHealthProblem()
@@ -770,12 +775,14 @@ While 1
 				If $iCureGo <> $IDYES Then
 					MemoWrite(@CRLF & "Patch cancelled: config.ini failed verification." & @CRLF)
 					LogWrite(1, "Patch aborted by config gate: " & StringReplace($sCureCfgWhy, @CRLF, " "))
+					If $bAutoPatchThisRun Then _DlSetStatus("Automatic patch cancelled at the config check. Use Patch on the Main tab after saving options.")
 					ContinueLoop
 				EndIf
 				LogWrite(1, "Patch proceeding despite config gate (user confirmed).")
 			EndIf
 			If _PromptStopAdobeProcessesForOp("patched") = 0 Then
 				LogWrite(1, "Patch aborted by user at Adobe-process prompt.")
+				If $bAutoPatchThisRun Then _DlSetStatus("Automatic patch cancelled. Use Patch on the Main tab when you are ready.")
 				ContinueLoop
 			EndIf
 			Local $bPSE2026 = False, $bPRE2026 = False, $bORG2026 = False
@@ -796,7 +803,7 @@ While 1
 					_ArrayAdd($aPreItems, $i)
 				EndIf
 			Next
-			If $g_bAutoPatchRun Then
+			If $bAutoPatchThisRun Then
 				LogWrite(1, "Auto-patch (create-states): Elements 2026 'patch together' prompt skipped." & @CRLF & "All installed items already queued and ready to patch.")
 			ElseIf ($bPSE2026 Or $bPRE2026 Or $bORG2026) And Not ($bPSE2026 And $bPRE2026 And $bORG2026) Then
 				Local $bHasPSE = False, $bHasPRE = False, $bHasORG = False
@@ -851,9 +858,8 @@ While 1
 				EndIf
 			EndIf
 
-			$g_bAutoPatchRun = False
-
 			ToggleLog(0)
+			If $bAutoPatchThisRun Then _DlSetStatus("Patching the new installation automatically...")
 			$g_bIsPatching = True
 			$g_bBetaPatchedThisRun = False
 			$g_bLightroomCloudThisRun = False
@@ -942,6 +948,7 @@ While 1
 					_GUICtrlListView_SetItemText($idListview, $i, "Verifying...", 2)
 
 					$iDone += 1
+					If $bAutoPatchThisRun Then _DlSetStatus("Patching the new installation automatically (" & $iDone & "/" & $iTotalChecked & " files)...")
 					If $iTotalChecked > 0 Then ProgressWrite(Round($iDone / $iTotalChecked * 100))
 
 					Sleep(50)
@@ -959,6 +966,17 @@ While 1
 			_FlushStateQueue()
 			_VerifyListedFiles(True)
 			_RefreshAppsToolbar()
+
+			If $bAutoPatchThisRun Then
+				For $iAuto = 0 To _GUICtrlListView_GetItemCount($idListview) - 1
+					$sAutoStatus = _GUICtrlListView_GetItemText($idListview, $iAuto, 2)
+					If $sAutoStatus = "Patched" Then
+						$iAutoPatched += 1
+					ElseIf $sAutoStatus = "Unpatched" Or $sAutoStatus = "Unknown" Or $sAutoStatus = "Modified" Then
+						$iAutoLeft += 1
+					EndIf
+				Next
+			EndIf
 
 			If $idClearLicCaches <> 0 And _IsChecked($idClearLicCaches) Then _ClearLicenseCachesLight()
 
@@ -1046,11 +1064,21 @@ While 1
 			EndIf
 
 			ToggleLog(1)
-			GUICtrlSetState($hLogTab, $GUI_SHOW)
-			_GUICtrlTab_SetCurFocus($hTab, $g_iLogTabIndex)
-			MemoWrite(@CRLF & "Patch run finished. Review the file results before continuing.")
-
-			_FinalisePatchRun()
+			If $bAutoPatchThisRun Then
+				MemoWrite(@CRLF & "Patch run finished. Review the file results before continuing.")
+				_FinalisePatchRun()
+				Local $sAutoMsg = "Automatic patch finished: " & $iAutoPatched & " file(s) patched"
+				If $iAutoLeft > 0 Then $sAutoMsg &= ", " & $iAutoLeft & " still unpatched or unknown"
+				$sAutoMsg &= ". See the Log tab for details."
+				_DlSetStatus($sAutoMsg)
+				_DlLog($sAutoMsg)
+				_GUICtrlTab_SetCurFocus($hTab, $g_iDownloadsTabIndex)
+			Else
+				GUICtrlSetState($hLogTab, $GUI_SHOW)
+				_GUICtrlTab_SetCurFocus($hTab, $g_iLogTabIndex)
+				MemoWrite(@CRLF & "Patch run finished. Review the file results before continuing.")
+				_FinalisePatchRun()
+			EndIf
 
 		Case $idMsg = $idBtnModified
 			$fInterrupt = 0
@@ -1897,6 +1925,67 @@ Func MainGui()
 
 	$idBtnDeselectAll = GUICtrlCreateDummy()
 	GUICtrlCreateTabItem("")
+	Local $hDownloadsTab = GUICtrlCreateTabItem("Downloads")
+	_UiCardBase(20, 118, 620, 160)
+	_UiCardTitle("Download and install Adobe apps", 36, 130, 588)
+	Local $hUiDlDesc = GUICtrlCreateLabel("Choose an app, version and language. GenP-Auto downloads, installs, migrates and patches automatically. If installation fails, use 'Run installer manually' below.", 36, 154, 588, 34)
+	_UiSetText($hUiDlDesc, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	Local $hUiDlAppLbl = GUICtrlCreateLabel("App", 36, 200, 34, 18)
+	_UiSetText($hUiDlAppLbl, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	$idDlAppCombo = GUICtrlCreateCombo("", 76, 194, 180, 260, $CBS_DROPDOWNLIST)
+	GUICtrlSetFont($idDlAppCombo, 9, 400, 0, "Segoe UI")
+	GUICtrlSetData($idDlAppCombo, _ArrayToString($g_aDlAppNames, "|"), $g_aDlAppNames[0])
+	GUICtrlSetTip($idDlAppCombo, "Choose the Adobe app to download.")
+	Local $hUiDlVerLbl = GUICtrlCreateLabel("Version", 268, 200, 50, 18)
+	_UiSetText($hUiDlVerLbl, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	$idDlVersionCombo = GUICtrlCreateCombo("", 322, 194, 130, 260, $CBS_DROPDOWNLIST)
+	GUICtrlSetFont($idDlVersionCombo, 9, 400, 0, "Segoe UI")
+	GUICtrlSetData($idDlVersionCombo, "Latest available", "Latest available")
+	GUICtrlSetTip($idDlVersionCombo, "Choose the version to download. The list comes from Adobe's live product manifest.")
+	Local $hUiDlLangLbl = GUICtrlCreateLabel("Language", 464, 200, 60, 18)
+	_UiSetText($hUiDlLangLbl, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	Local $iDefLang = _DlFindIndex($g_aDlLangCodes, _DlDefaultLanguageCode())
+	If $iDefLang < 0 Then $iDefLang = 0
+	$idDlLangCombo = GUICtrlCreateCombo("", 528, 194, 108, 240, $CBS_DROPDOWNLIST)
+	GUICtrlSetFont($idDlLangCombo, 9, 400, 0, "Segoe UI")
+	GUICtrlSetData($idDlLangCombo, _ArrayToString($g_aDlLangNames, "|"), $g_aDlLangNames[$iDefLang])
+	GUICtrlSetTip($idDlLangCombo, "Choose the installer language. Builds without it fall back to English (US).")
+	$idDlStatus = GUICtrlCreateLabel("Select an app. Versions load from Adobe's live product manifest when needed.", 36, 226, 588, 40)
+	_UiSetText($idDlStatus, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+
+	$idBtnDlInstall = _UiButton("Download && install", 20, 290, 160, 36, 700)
+	GUICtrlSetTip($idBtnDlInstall, "Download the chosen app, install it into C:\Program Files\Adobe, migrate plugins and presets, then patch it automatically.")
+	$idBtnDlDownload = _UiButton("Download only", 192, 290, 120, 36, 500)
+	GUICtrlSetTip($idBtnDlDownload, "Download the installer set without running the Adobe installer.")
+	$idBtnDlRefresh = _UiButton("Refresh list", 324, 290, 100, 36, 400)
+	GUICtrlSetTip($idBtnDlRefresh, "Reload apps and versions from Adobe's live manifest.")
+	$idBtnOpenDownloadsFolder = _UiButton("Open folder", 436, 290, 96, 36, 400)
+	GUICtrlSetTip($idBtnOpenDownloadsFolder, "Open the Adobe Downloads folder next to GenP-Auto.")
+	$idBtnOpenDownloader = _UiButton("Console", 544, 290, 96, 36, 400)
+	GUICtrlSetTip($idBtnOpenDownloader, "Advanced: open the interactive downloader console.")
+
+	_UiCardBase(20, 342, 620, 184)
+	_UiCardTitle("Plugins, presets and migration", 36, 354, 588)
+	Local $hUiDlHelp1 = GUICtrlCreateLabel("Apps install into C:\Program Files\Adobe using Adobe's own installer." & @CRLF & "Plugins, presets and scripts are migrated; the new app is patched automatically.", 36, 378, 588, 38)
+	_UiSetText($hUiDlHelp1, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	Local $hUiDlHelp2 = GUICtrlCreateLabel("Migration covers After Effects, Photoshop, Premiere Pro, Media Encoder, Audition, Illustrator and InDesign." & @CRLF & "No duplicates: files are matched by path. Existing files stay unless the incoming file is newer." & @CRLF & "Replaced files are backed up first.", 36, 420, 588, 50)
+	_UiSetText($hUiDlHelp2, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	$idDlLastResult = GUICtrlCreateLabel("No download or migration has been run in this session.", 36, 472, 588, 44)
+	_UiSetText($idDlLastResult, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+
+	$idBtnDlMigrate = _UiButton("Migrate plugins && presets", 20, 540, 220, 36, 500)
+	GUICtrlSetTip($idBtnDlMigrate, "Copy third-party plugins and user presets from older installed versions to the newest version.")
+	$idBtnDlMigrateLog = _UiButton("Open migration log", 252, 540, 150, 36, 400)
+	GUICtrlSetTip($idBtnDlMigrateLog, "Open the log of every copied, backed-up and skipped file.")
+
+	_UiCardBase(20, 586, 620, 92)
+	Local $hUiDlManualTitle = GUICtrlCreateLabel("Automatic install failed? Run the installer yourself", 36, 596, 588, 22)
+	_UiSetText($hUiDlManualTitle, $g_cUiLink, $g_cUiCard, 10, 700)
+	Local $hUiDlManualInfo = GUICtrlCreateLabel("Close all Adobe apps first, then open the installer folder and run Set-up.exe as administrator. After installation, use Search and Patch on the Main tab.", 36, 620, 400, 50)
+	_UiSetText($hUiDlManualInfo, $g_cUiTextMuted, $g_cUiCard, 9, 400)
+	$idBtnDlManual = _UiButton("Run installer manually", 452, 620, 152, 34, 600)
+	GUICtrlSetTip($idBtnDlManual, "Start Adobe's Set-up.exe from the newest downloaded installer set in its normal window. Close all Adobe apps first.")
+	GUICtrlCreateTabItem("")
 
 	$hOptionsTab = GUICtrlCreateTabItem("Options")
 	_UiCardBase(20, 118, 620, 82)
@@ -2038,67 +2127,6 @@ Func MainGui()
 	$idBtnAGSInfo = GUICtrlCreateDummy()
 	GUICtrlCreateTabItem("")
 
-	Local $hDownloadsTab = GUICtrlCreateTabItem("Downloads")
-	_UiCardBase(20, 118, 620, 160)
-	_UiCardTitle("Download and install Adobe apps", 36, 130, 588)
-	Local $hUiDlDesc = GUICtrlCreateLabel("Choose an app, version and language. GenP-Auto downloads, installs, migrates and patches automatically. If installation fails, use 'Run installer manually' below.", 36, 154, 588, 34)
-	_UiSetText($hUiDlDesc, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-	Local $hUiDlAppLbl = GUICtrlCreateLabel("App", 36, 200, 34, 18)
-	_UiSetText($hUiDlAppLbl, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-	$idDlAppCombo = GUICtrlCreateCombo("", 76, 194, 180, 260, $CBS_DROPDOWNLIST)
-	GUICtrlSetFont($idDlAppCombo, 9, 400, 0, "Segoe UI")
-	GUICtrlSetData($idDlAppCombo, _ArrayToString($g_aDlAppNames, "|"), $g_aDlAppNames[0])
-	GUICtrlSetTip($idDlAppCombo, "Choose the Adobe app to download.")
-	Local $hUiDlVerLbl = GUICtrlCreateLabel("Version", 268, 200, 50, 18)
-	_UiSetText($hUiDlVerLbl, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-	$idDlVersionCombo = GUICtrlCreateCombo("", 322, 194, 130, 260, $CBS_DROPDOWNLIST)
-	GUICtrlSetFont($idDlVersionCombo, 9, 400, 0, "Segoe UI")
-	GUICtrlSetData($idDlVersionCombo, "Latest available", "Latest available")
-	GUICtrlSetTip($idDlVersionCombo, "Choose the version to download. The list comes from Adobe's live product manifest.")
-	Local $hUiDlLangLbl = GUICtrlCreateLabel("Language", 464, 200, 60, 18)
-	_UiSetText($hUiDlLangLbl, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-	Local $iDefLang = _DlFindIndex($g_aDlLangCodes, _DlDefaultLanguageCode())
-	If $iDefLang < 0 Then $iDefLang = 0
-	$idDlLangCombo = GUICtrlCreateCombo("", 528, 194, 108, 240, $CBS_DROPDOWNLIST)
-	GUICtrlSetFont($idDlLangCombo, 9, 400, 0, "Segoe UI")
-	GUICtrlSetData($idDlLangCombo, _ArrayToString($g_aDlLangNames, "|"), $g_aDlLangNames[$iDefLang])
-	GUICtrlSetTip($idDlLangCombo, "Choose the installer language. Builds without it fall back to English (US).")
-	$idDlStatus = GUICtrlCreateLabel("Select an app. Versions load from Adobe's live product manifest when needed.", 36, 226, 588, 40)
-	_UiSetText($idDlStatus, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-
-	$idBtnDlInstall = _UiButton("Download && install", 20, 290, 160, 36, 700)
-	GUICtrlSetTip($idBtnDlInstall, "Download the chosen app, install it into C:\Program Files\Adobe, migrate plugins and presets, then patch it automatically.")
-	$idBtnDlDownload = _UiButton("Download only", 192, 290, 120, 36, 500)
-	GUICtrlSetTip($idBtnDlDownload, "Download the installer set without running the Adobe installer.")
-	$idBtnDlRefresh = _UiButton("Refresh list", 324, 290, 100, 36, 400)
-	GUICtrlSetTip($idBtnDlRefresh, "Reload apps and versions from Adobe's live manifest.")
-	$idBtnOpenDownloadsFolder = _UiButton("Open folder", 436, 290, 96, 36, 400)
-	GUICtrlSetTip($idBtnOpenDownloadsFolder, "Open the Adobe Downloads folder next to GenP-Auto.")
-	$idBtnOpenDownloader = _UiButton("Console", 544, 290, 96, 36, 400)
-	GUICtrlSetTip($idBtnOpenDownloader, "Advanced: open the interactive downloader console.")
-
-	_UiCardBase(20, 342, 620, 184)
-	_UiCardTitle("Plugins, presets and migration", 36, 354, 588)
-	Local $hUiDlHelp1 = GUICtrlCreateLabel("Apps install into C:\Program Files\Adobe using Adobe's own installer." & @CRLF & "Plugins, presets and scripts are migrated; the new app is patched automatically.", 36, 378, 588, 38)
-	_UiSetText($hUiDlHelp1, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-	Local $hUiDlHelp2 = GUICtrlCreateLabel("Migration covers After Effects, Photoshop, Premiere Pro, Media Encoder, Audition, Illustrator and InDesign." & @CRLF & "No duplicates: files are matched by path. Existing files stay unless the incoming file is newer." & @CRLF & "Replaced files are backed up first.", 36, 420, 588, 50)
-	_UiSetText($hUiDlHelp2, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-	$idDlLastResult = GUICtrlCreateLabel("No download or migration has been run in this session.", 36, 472, 588, 44)
-	_UiSetText($idDlLastResult, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-
-	$idBtnDlMigrate = _UiButton("Migrate plugins && presets", 20, 540, 220, 36, 500)
-	GUICtrlSetTip($idBtnDlMigrate, "Copy third-party plugins and user presets from older installed versions to the newest version.")
-	$idBtnDlMigrateLog = _UiButton("Open migration log", 252, 540, 150, 36, 400)
-	GUICtrlSetTip($idBtnDlMigrateLog, "Open the log of every copied, backed-up and skipped file.")
-
-	_UiCardBase(20, 586, 620, 92)
-	Local $hUiDlManualTitle = GUICtrlCreateLabel("Automatic install failed? Run the installer yourself", 36, 596, 588, 22)
-	_UiSetText($hUiDlManualTitle, $g_cUiLink, $g_cUiCard, 10, 700)
-	Local $hUiDlManualInfo = GUICtrlCreateLabel("Close all Adobe apps first, then open the installer folder and run Set-up.exe as administrator. After installation, use Search and Patch on the Main tab.", 36, 620, 400, 50)
-	_UiSetText($hUiDlManualInfo, $g_cUiTextMuted, $g_cUiCard, 9, 400)
-	$idBtnDlManual = _UiButton("Run installer manually", 452, 620, 152, 34, 600)
-	GUICtrlSetTip($idBtnDlManual, "Start Adobe's Set-up.exe from the newest downloaded installer set in its normal window. Close all Adobe apps first.")
-	GUICtrlCreateTabItem("")
 
 	$hLogTab = GUICtrlCreateTabItem("Log")
 	Local $hUiLogTitle = GUICtrlCreateLabel("Activity log", 20, 118, 420, 22)
@@ -8875,12 +8903,12 @@ Func WM_NOTIFY($hWnd, $iMsg, $wParam, $lParam)
 	If $g_bIsPatching And $hWndFrom = GUICtrlGetHandle($hTab) Then
 		If $iCode = -402 Then
 			Local $iTarget = _GUICtrlTab_GetCurFocus($hTab)
-			If $iTarget <> 0 And $iTarget <> $g_iLogTabIndex Then
+			If $iTarget <> 0 And $iTarget <> $g_iLogTabIndex And $iTarget <> $g_iDownloadsTabIndex Then
 				Return 1
 			EndIf
 		ElseIf $iCode = -551 Then
 			Local $iNow = _GUICtrlTab_GetCurFocus($hTab)
-			If $iNow <> 0 And $iNow <> $g_iLogTabIndex Then
+			If $iNow <> 0 And $iNow <> $g_iLogTabIndex And $iNow <> $g_iDownloadsTabIndex Then
 				_GUICtrlTab_SetCurFocus($hTab, 0)
 				MemoWrite(@CRLF & "Tab switching is locked during patch/restore. Returning to Main.")
 			EndIf
