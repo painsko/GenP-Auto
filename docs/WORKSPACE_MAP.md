@@ -3,7 +3,7 @@
 Last checked: 2026-12-15.
 
 Approximate sizes are volatile. At this snapshot the published
-installer `GenP-Auto-Setup-v4.2.2.7.exe` is 75,572,352 bytes; research/test
+installer `GenP-Auto-Setup-v4.2.2.8.exe` is 75,573,443 bytes; research/test
 downloads under `analysis/` and `work/` are untracked. On 2026-12-15 large
 re-downloadable archives, duplicate Adobe installer trees, build caches and
 scratch screenshots were removed; the strict-check fixtures
@@ -41,7 +41,7 @@ The `GenP-Auto/` folder holds the installer inputs; `installer/GenP-Auto.iss`
 packages them and installs the README/AGB/Credits into `docs\` in the install
 folder. The final release binaries
 (`GenP-Auto/GenP-Auto.exe`, `GenP-Auto/GenP-Auto-engine.exe`,
-root `GenP-Auto-Setup-v4.2.2.7.exe`) and build outputs
+root `GenP-Auto-Setup-v4.2.2.8.exe`) and build outputs
 are untracked/git-ignored; the release binaries are published as GitHub
 Release assets. `GenP-Auto/` keeps the four runtime files (UI, engine,
 `config.ini`, short user README). Older release ZIPs are published on GitHub.
@@ -51,16 +51,14 @@ results are in `work/e2e-results/` (untracked); committed evidence is in
 
 ## Release folder
 
-`GenP-Auto/` (runtime files + short user README). The local folder was rebuilt
-on 2026-12-15 from the modularized working source; it is **not** the published
-release. The installer build was verified against it and the published
-`GenP-Auto-Setup-v4.2.2.7.exe` was restored afterwards.
+`GenP-Auto/` (runtime files + short user README). The local folder is the
+published v4.2.2.8 release build (rebuilt 2026-12-15).
 
-- `GenP-Auto.exe` - 9,444,864 bytes (local working build), v4.2.2.7, Tauri 2
+- `GenP-Auto.exe` - 9,444,864 bytes, v4.2.2.8, Tauri 2
   default UI, x64, `requireAdministrator`; the Skull icon is embedded.
-- `GenP-Auto-engine.exe` - 72,210,000 bytes (local working build), v4.2.2.7,
+- `GenP-Auto-engine.exe` - 72,210,000 bytes, v4.2.2.8,
   x64, admin manifest, self-hash trailer; the AutoIt engine and classic window.
-- `config.ini` - 4.2.2.7 config (57,949 bytes) with 91 custom patterns,
+- `config.ini` - 4.2.2.8 config (57,949 bytes) with 91 custom patterns,
   16 exact builds and 241 patches.
 - `README.md` - quick start, notes and credits for end users.
 
@@ -69,11 +67,12 @@ they stay in the repository (`docs/`, `work/screenshots/`).
 Current UI preview: `work/screenshots/update-detected-preview.png` (simulated
 newer release in the demo backend).
 
-Hashes of the local working builds:
-- UI: `01B708F8358FD53FD0EFB891CAE3210A89816412A602E1E5DCDDB45A32D6B756`
-- Engine: `C7509BF15E70079D374F652FE27203720296A2383A5F9C416A1FD2CB90759C7C`
+Hashes of the v4.2.2.8 release assets:
+- Installer: `43FEED07C1CAD48EE0CCE49C289328AD1982A393D957FAF0F4F4886259B4DADD`
+- UI: `F5BE129DB9694AAFB4F31BAE5702DE42E48DA15E0DDA02124F709384D537C4B5`
+- Engine: `8E2920BF3062969E3B15955AAE40BBE7CE2A8AB6D2B1CC054BE3863A278A7B4F`
 
-Published v4.2.2.7 release assets (GitHub):
+Previous v4.2.2.7 release assets (GitHub):
 - UI: `B506362ED4D6DCB15E8C2C78902E0F0BBEB7A2070E91BBE1750D2F5FEA722391`
 - Engine: `2E03AB1057E2C8BC4601F3437C57C4B9ED2973EBDBF302A29DFA72F21FDC900D`
 

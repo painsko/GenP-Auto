@@ -6,7 +6,7 @@ import { state } from "./state.js";
 
 
 export function currentVersion() {
-  return (state.boot && state.boot.config_version) || "4.2.2.7";
+  return (state.boot && state.boot.config_version) || "4.2.2.8";
 }
 
 export function versionParts(value) {

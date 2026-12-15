@@ -12,25 +12,27 @@ Entry point and handoff: [../HANDOFF.md](../HANDOFF.md).
 | [DOWNLOADER.md](DOWNLOADER.md) | The embedded Adobe app downloader, the new human-friendly automated download/install flow, migration rules and open limits. |
 | [VERIFICATION.md](VERIFICATION.md) | Commands, outputs, test evidence and known unverified areas. |
 | [SESSION_LOG.md](SESSION_LOG.md) | Chronological record of the work, discoveries and dead ends. |
-| [RELEASE_NOTES_v4.2.2.7.md](RELEASE_NOTES_v4.2.2.7.md) | Current published v4.2.2.7 release notes (Windows installer, UI and engine updates). |
+| [RELEASE_NOTES_v4.2.2.8.md](RELEASE_NOTES_v4.2.2.8.md) | Current published v4.2.2.8 release notes (maintenance: modularization, UI rename, repo cleanup). |
+| [RELEASE_NOTES_v4.2.2.7.md](RELEASE_NOTES_v4.2.2.7.md) | Previous published v4.2.2.7 release notes (Windows installer, UI and engine updates). |
 | [RELEASE_NOTES_v4.2.2.6.md](RELEASE_NOTES_v4.2.2.6.md) | Previous published v4.2.2.6 release notes (portable ZIP, new Tauri 2 UI default). |
 | [RELEASE_NOTES_v4.2.2.5.md](RELEASE_NOTES_v4.2.2.5.md) | Previous v4.2.2.5 release notes (published). |
 | [RELEASE_NOTES_v4.2.2.4.md](RELEASE_NOTES_v4.2.2.4.md) | Previous v4.2.2.4 release notes (never published). |
 | [RELEASE_NOTES_v4.2.2.3.md](RELEASE_NOTES_v4.2.2.3.md) | Previous v4.2.2.3 release notes (published). |
 | [evidence/](evidence/) | Generated check outputs (pattern matrix, source/config check, binary hashes, self-hash check, OVD help). |
 
-Current state (2026-12-15): `main` is the integration branch. An unreleased
-working-tree change split the AutoIt engine into `includes/*.au3`, split the
-Tauri frontend/Rust into modules and renamed the UI folder `clara/` -> `ui/`
-(CLI flags `-ui-*`); see [MODULARIZATION_PLAN.md](MODULARIZATION_PLAN.md). The current
-**published** stable release is **GenP-Auto v4.2.2.7** (Windows installer
-`GenP-Auto-Setup-v4.2.2.7.exe`, per-user installation to
-`%LOCALAPPDATA%\Programs\GenP-Auto`, no UAC needed for the installer). The
+Current state (2026-12-15): `main` is the integration branch. v4.2.2.8 split
+the AutoIt engine into `includes/*.au3`, split the Tauri frontend/Rust into
+modules and renamed the UI folder `clara/` -> `ui/` (CLI flags `-ui-*`); see
+[MODULARIZATION_PLAN.md](MODULARIZATION_PLAN.md). The current
+**published** stable release is **GenP-Auto v4.2.2.8** (Windows installer
+`GenP-Auto-Setup-v4.2.2.8.exe`, per-user installation to
+`%LOCALAPPDATA%\Programs\GenP-Auto`, no UAC needed for the installer). It is a
+maintenance release with no functional changes from v4.2.2.7. The
 installer bundles the new Tauri 2 UI (`GenP-Auto.exe`), the AutoIt engine/
 classic window (`GenP-Auto-engine.exe`), `config.ini` and the documentation
 (`docs\README.md`, `docs\AGB.txt`, `docs\CREDITS.txt`); the README is
 installed into `docs` and linked from the Start Menu, not placed next to the
-EXEs. The previous v4.2.2.6 portable ZIP remains available. The new UI is the
+EXEs. The previous v4.2.2.7 installer remains available. The new UI is the
 default window (Home, Install, Options, Pop-up fixes, Help, Log); Home has
 checkable app cards with Adobe app icons for **Patch selected** / **Patch all**;
 the new UI also runs the GitHub update check and shows an Update available
@@ -48,5 +50,5 @@ CC 6.11.1.1.9 profiles are binary-verified; live CC install/launch remains
 blocked at Adobe's installer sign-in. The v4.2.2.3 automatic-patch E2E passed.
 An in-place installer update keeps `config.ini` options and custom Adobe/
 WinTrust paths; the UI theme and separate state files are not overwritten.
-See VERIFICATION.md section 17 for v4.2.2.7 evidence, section 16 for v4.2.2.6,
-section 15 for v4.2.2.5 and section 14 for v4.2.2.4.
+See VERIFICATION.md section 18 for v4.2.2.8 evidence, section 17 for v4.2.2.7,
+section 16 for v4.2.2.6, section 15 for v4.2.2.5 and section 14 for v4.2.2.4.

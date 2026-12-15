@@ -15,10 +15,10 @@ Get the latest release from the
 [Releases page](https://github.com/painsko/GenP-Auto/releases).
 
 The current published stable release is
-[v4.2.2.7](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.7). It
+[v4.2.2.8](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8). It
 ships as a Windows installer:
 
-- `GenP-Auto-Setup-v4.2.2.7.exe` - the installer (UI, engine, configuration,
+- `GenP-Auto-Setup-v4.2.2.8.exe` - the installer (UI, engine, configuration,
   docs and AGB/Credits pages)
 
 The installer installs per-user to `%LOCALAPPDATA%\Programs\GenP-Auto`
@@ -26,8 +26,11 @@ The installer installs per-user to `%LOCALAPPDATA%\Programs\GenP-Auto`
 shows AGB and Credits pages, installs the README/AGB/Credits into `docs\`,
 creates Start Menu shortcuts and optionally a desktop shortcut, and registers
 an uninstaller. The app itself requests administrator rights when it starts.
-The previous v4.2.2.6 portable ZIP remains available. Release notes:
-[docs/RELEASE_NOTES_v4.2.2.7.md](docs/RELEASE_NOTES_v4.2.2.7.md).
+The previous v4.2.2.7 release remains available. Release notes:
+[docs/RELEASE_NOTES_v4.2.2.8.md](docs/RELEASE_NOTES_v4.2.2.8.md).
+
+v4.2.2.8 is a maintenance release: the engine and UI sources were modularized
+and the repository was cleaned up; functionality is unchanged from v4.2.2.7.
 
 The new UI (Home, Install, Options, Pop-up fixes, Help, Log) is the default
 window; the classic tabbed window stays available as **Open full window**.
@@ -38,7 +41,7 @@ with an opt-in delete-after-install mode, a pre-download free-space check, verif
 exact-build profiles for the remaining After Effects 27.0.1 support files,
 real Creative Cloud 6.11.1.1.9 profiles, safer AdobeUpdateService handling
 and a hardened installer-set mirror list. See
-[docs/RELEASE_NOTES_v4.2.2.7.md](docs/RELEASE_NOTES_v4.2.2.7.md).
+[docs/RELEASE_NOTES_v4.2.2.8.md](docs/RELEASE_NOTES_v4.2.2.8.md).
 
 The Skull icon is embedded in the EXEs and the installer; no separate icon
 file is needed. Microsoft Edge WebView2 Runtime is needed for the new window
@@ -53,7 +56,7 @@ as `patch_states.ini` or custom hosts lists are not removed.
 
 ## Screenshots
 
-The default Tauri 2 window (v4.2.2.7, captured from the built-in demo preview):
+The default Tauri 2 window (captured from the built-in demo preview):
 
 | Home | Install |
 |:---:|:---:|
@@ -77,7 +80,7 @@ its screenshots (`main.png`, `downloads.png`, `options.png`, ...) are in
 ## Quick start
 
 1. **Home:** start `GenP-Auto.exe` as administrator (or **GenP-Auto** from the
-   Start Menu after installing v4.2.2.7). Home scans your Adobe
+   Start Menu after installing v4.2.2.8). Home scans your Adobe
    apps automatically. Each card shows the Adobe app icon. Select an app with
    its circular checkmark, or click the card (selected cards are highlighted);
    **Select all** / **Clear selection** toggles every patchable app. Then use
@@ -160,7 +163,7 @@ cancelled download reuses completed packages on the next run.
   may warn.
 - The new UI (`GenP-Auto.exe`) and the engine (`GenP-Auto-engine.exe`) are
   separate files; keep them and `config.ini` together. The new UI starts the
-  engine elevated for scan, patch and install actions. The v4.2.2.7 installer
+  engine elevated for scan, patch and install actions. The v4.2.2.8 installer
   places README, AGB and Credits in the installation's `docs` folder and links
   them from the Start Menu; the older v4.2.2.6 ZIP kept README beside the EXEs.
 - The legacy startup "System Notice" self-hash popup/title override is removed
@@ -176,7 +179,7 @@ cancelled download reuses completed packages on the next run.
   completion, silent install, migration and automatic patch. `AfterFXLib.dll`
   matches the expected patched hash and its `.bak` matches the original; After
   Effects 27.0.1 started successfully after the patch on the normal desktop.
-  The v4.2.2.4-v4.2.2.7 builds include verified exact-build profiles for the
+  The v4.2.2.4-v4.2.2.8 builds include verified exact-build profiles for the
   five support files that earlier builds left unchanged (see
   docs/VERIFICATION.md sections 14-17).
 - The real CC 6.11.1.1.9 package was identified and its ContainerBL/HDPIM
@@ -195,7 +198,7 @@ cancelled download reuses completed packages on the next run.
 
 ## Terms and credits
 
-The v4.2.2.7 installer shows the terms and conditions (AGB) and a
+The v4.2.2.8 installer shows the terms and conditions (AGB) and a
 Credits page before installation, and installs them as `docs\AGB.txt` and
 `docs\CREDITS.txt`. The source texts are in the repository:
 

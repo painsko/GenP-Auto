@@ -1149,6 +1149,38 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   installer sign-in; other apps are fixture-tested only.
 - Installer and EXEs are unsigned; WebView2 Runtime is needed for the new UI.
 
+## 18. v4.2.2.8 (2026-12-15): modularization, UI rename, repo cleanup
+
+- Maintenance release; no intended functional change from v4.2.2.7.
+- AutoIt engine split into 15 include modules under
+  `work/GenP-v4.2.2-UI/includes/`; the entry file keeps directives, globals,
+  initialisation and the main loop. The 478 functions were preserved 1:1 and
+  `GenP-adobeApps.au3` was removed. Au3Check: 0 errors, 0 warnings.
+- UI folder renamed `clara/` -> `ui/`, web assets -> `ui/web/`, frontend split
+  into ES modules, Rust bridge split into modules; internal engine CLI flags
+  changed from `-clara-*` to `-ui-*`.
+- Repository cleanup: tracked root `config.ini`/`patch_states.ini` leftovers,
+  generated log, duplicate extracted binaries under `analysis/autoit/` and
+  one-off research/debug/capture scripts removed; canonical resources remain
+  in `work/GenP-v4.2.2-UI/resources/` and the test builders hardlink from them.
+- `run_fast_checks.ps1 -BuildTestExe -BuildSourceExe`: **11 passed, 0 failed,
+  0 skipped** (47.4 s); source/config 4.2.2.8; Au3Check exit 0; doc links OK
+  (22 files); verify_cc6111 PASS; verify_matrix exit 0; manifest/migration
+  tests `FAILURES: 0`.
+- `analysis/build_release.ps1`: engine 72,210,000 bytes (SHA-256
+  `8E2920BF3062969E3B15955AAE40BBE7CE2A8AB6D2B1CC054BE3863A278A7B4F`), UI
+  9,444,864 bytes (SHA-256
+  `F5BE129DB9694AAFB4F31BAE5702DE42E48DA15E0DDA02124F709384D537C4B5`),
+  installer 75,573,443 bytes (SHA-256
+  `43FEED07C1CAD48EE0CCE49C289328AD1982A393D957FAF0F4F4886259B4DADD`);
+  Inno Setup compile succeeded. Node syntax check for all `ui/web/**/*.js`
+  modules and the Tauri cargo release build passed.
+- Headless Chrome demo smoke test of the modular frontend: Home/Install/
+  Options/Log/Pop-up flows render without JS exceptions.
+- Not rerun for this maintenance release: silent install/uninstall, fresh
+  multi-GB Adobe download/install/patch E2E, interactive elevated UI clicks
+  against live Adobe files (same limits as v4.2.2.7).
+
 ## Reproduce the checks (minimal)
 
 ```powershell
@@ -1160,13 +1192,13 @@ python analysis\test_manifest_parse.py
 python analysis\test_migration_fixture.py
 python analysis\test_migration_extra.py
 python analysis\test_ui_clickthrough.py
-node --check clara\ui\app.js
-cargo build --release --manifest-path clara\src-tauri\Cargo.toml
+Get-ChildItem ui\web -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }
+cargo build --release --manifest-path ui\src-tauri\Cargo.toml
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_installer.ps1
 python -c "import hashlib,struct;b=open(r'GenP-Auto/GenP-Auto-engine.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
 ```
 
-Expected final line: `72206928 0x8664 True True`. The UI EXE
+Expected final line for the v4.2.2.8 build: `72210000 0x8664 True True`. The UI EXE
 (`GenP-Auto/GenP-Auto.exe`) is the Tauri 2 shell and also has
 `requireAdministrator`; the engine has the self-hash trailer. The manifest and migration
 tests need the ignored test build at `work/GenP-clitest/`; rebuild it with

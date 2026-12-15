@@ -1,10 +1,10 @@
-# GenP-Auto v4.2.2.7
+# GenP-Auto v4.2.2.8
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
 plugins and presets, then patch the new app**.
 
-> **v4.2.2.7:** GenP-Auto is installed with a Windows installer. The default
+> **v4.2.2.8:** GenP-Auto is installed with a Windows installer. The default
 > window is the redesigned **Tauri 2 UI** (Home, Install, Options, Pop-up
 > fixes, Help, Log). It uses the included AutoIt engine for all patching,
 > downloading, installation, migration and state. The classic tabbed window
@@ -35,7 +35,7 @@ them).
 The window/tray icon is embedded in the EXEs; no separate icon file is
 needed.
 
-Copy `GenP-Auto-Setup-v4.2.2.7.exe` to a normal writeable folder such as
+Copy `GenP-Auto-Setup-v4.2.2.8.exe` to a normal writeable folder such as
 Downloads and start it. The installer needs no administrator rights. Accept
 the terms and conditions,
 review the credits and follow the installer. It creates the Start Menu
@@ -149,7 +149,7 @@ as `patch_states.ini` or custom hosts lists are kept.
   "Not Official" window title are removed; GenP-Auto starts directly with its
   normal title.
 - Creative Cloud Desktop 6.11.0 and 6.11.1 are supported. The v4.2.2 update set
-  also includes the 2027 app profiles. v4.2.2.7 includes exact profiles for the
+  also includes the 2027 app profiles. v4.2.2.8 includes exact profiles for the
   real CC 6.11.1.1.9 package (ContainerBL/HDPIM 6.11.1.6), verified against
   the official binaries; a live CC 6.11.1.1.9 install could not be tested in
   the sandbox because Adobe's installer requires a sign-in. The old 4.9.0.515

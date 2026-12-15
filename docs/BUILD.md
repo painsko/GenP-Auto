@@ -375,6 +375,27 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
 
+Published release (v4.2.2.8, Windows installer, published 2026-12-15 under
+`painsko/GenP-Auto`; maintenance release — modularization, UI rename and repo
+cleanup, no functional changes from v4.2.2.7):
+- `GenP-Auto-Setup-v4.2.2.8.exe`: 75,573,443 bytes, SHA-256
+  `43FEED07C1CAD48EE0CCE49C289328AD1982A393D957FAF0F4F4886259B4DADD`;
+  FileVersion/ProductVersion 4.2.2.8.
+- `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,444,864 bytes,
+  SHA-256
+  `F5BE129DB9694AAFB4F31BAE5702DE42E48DA15E0DDA02124F709384D537C4B5`;
+  PE x64, `requireAdministrator`, FileVersion string `4.2.2+8` / numeric
+  4.2.2.8.
+- `GenP-Auto/GenP-Auto-engine.exe` (engine/classic window, inside installer):
+  72,210,000 bytes, SHA-256
+  `8E2920BF3062969E3B15955AAE40BBE7CE2A8AB6D2B1CC054BE3863A278A7B4F`;
+  PE x64, `requireAdministrator`, valid `GENP_SELFHASH_01` trailer,
+  FileVersion/ProductVersion 4.2.2.8.
+- Built with `analysis\build_release.ps1`; `run_fast_checks.ps1
+  -BuildTestExe -BuildSourceExe` 11 passed / 0 failed / 0 skipped (47.4 s).
+  No silent install/uninstall or fresh multi-GB E2E was repeated for this
+  maintenance release.
+
 Published release (v4.2.2.7, Windows installer, published 2026-12-15 under
 `painsko/GenP-Auto`; rebuilt 2026-12-15 with the loading/fix parity, Home
 icons/checkmark, update banner, settings merge, Stoat-link removal and

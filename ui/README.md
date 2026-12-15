@@ -65,9 +65,9 @@ The release UI embeds a `requireAdministrator` manifest
 (`src-tauri/manifest.xml`) so the engine it starts for scan/patch/install
 inherits elevation. For automated UI tests build with `GENP_UI_NO_ADMIN=1` to
 get the non-elevated test manifest (`manifest-nonadmin.xml`); the release build
-uses the administrator manifest. Tauri's semver version `4.2.2+7` maps the
-four-part release version 4.2.2.7 to the Windows numeric file version
-4.2.2.7 (the FileVersion string is `4.2.2+7`).
+uses the administrator manifest. Tauri's semver version `4.2.2+8` maps the
+four-part release version 4.2.2.8 to the Windows numeric file version
+4.2.2.8 (the FileVersion string is `4.2.2+8`).
 
 ## What is in this slice
 

@@ -3,14 +3,14 @@
 Date: 2026-12-15
 Workspace: `F:\Projekte\Apps\AfterEffectsTry` (only worktree, on `main`)
 Repository: https://github.com/painsko/GenP-Auto
-Published stable release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.7
+Published stable release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8
 Maintainer / credits: Pyno (painsko)
 
 ## Branch state (2026-12-15)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | v4.2.2.7 release commit, tagged and pushed | `origin/main` | v4.2.2.7 published as a Windows installer under `painsko/GenP-Auto`; previous release v4.2.2.6 |
+| `main` (this worktree) | v4.2.2.8 release commit, tagged and pushed | `origin/main` | v4.2.2.8 published as a Windows installer under `painsko/GenP-Auto`; previous release v4.2.2.7 |
 
 - `main` now contains the full history/content of both other branches; the
   duplicated engine cherry-picks (`main` vs the Tauri UI redesign branch) had identical
@@ -21,6 +21,9 @@ Maintainer / credits: Pyno (painsko)
   switched to `main`, and the local `beta` and Tauri UI redesign branches were
   deleted (both were merged into `main`). `origin/beta` still exists at
   `1a00949` (stale, not pushed); only `main` is local.
+- **v4.2.2.8 is published** (maintenance: modularization, UI rename, repo
+  cleanup; no functional changes). Details:
+  `docs/evidence/release-v4.2.2.8-2026-12-15.txt`.
 - **v4.2.2.7 is published** under the new `painsko/GenP-Auto` account. An
   earlier 2026-12-15 build was withdrawn after the installer reported
   "Zugriff verweigert" while creating its `%LOCALAPPDATA%\Temp` folder; the
@@ -30,7 +33,7 @@ Maintainer / credits: Pyno (painsko)
   embedded primary URL in `includes/download-install.au3` now uses `painsko`); it was not
   moved.
 
-## Modularization and UI rename (2026-12-15, unreleased)
+## Modularization and UI rename (2026-12-15)
 
 - The AutoIt engine was split from `GenP-v4.2.2.au3` + `GenP-adobeApps.au3`
   into 15 modules under `work/GenP-v4.2.2-UI/includes/`. The entry file keeps
@@ -80,8 +83,8 @@ Maintainer / credits: Pyno (painsko)
   creates the old portable ZIP). Non-admin test builds use
   `GENP_UI_NO_ADMIN=1` and `GENP_UI_CACHE_DIR` / `GENP_ENGINE` for
   workspace-local results.
-- Tauri semver mapping: `tauri.conf.json` version `4.2.2+7` gives Windows
-  numeric FileVersion 4.2.2.7 (string `4.2.2+7`); Cargo package version is
+- Tauri semver mapping: `tauri.conf.json` version `4.2.2+8` gives Windows
+  numeric FileVersion 4.2.2.8 (string `4.2.2+8`); Cargo package version is
   4.2.2. Use `4.2.2+N` for the next four-part release.
 - Installer (`installer/GenP-Auto.iss`, Inno Setup 7.1.1 at
   `tools\InnoSetup7\ISCC.exe`): installs `GenP-Auto.exe`,
@@ -204,6 +207,37 @@ owning patching, downloads, installers, migration and state. See
 
 ## Artifacts and verification
 
+Local v4.2.2.8 artifacts (published under `painsko/GenP-Auto`; untracked
+binaries in this worktree):
+
+- `GenP-Auto-Setup-v4.2.2.8.exe`: 75,573,443 bytes, SHA-256
+  `43FEED07C1CAD48EE0CCE49C289328AD1982A393D957FAF0F4F4886259B4DADD`
+  (FileVersion/ProductVersion 4.2.2.8; installer asset).
+- `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,444,864 bytes,
+  SHA-256
+  `F5BE129DB9694AAFB4F31BAE5702DE42E48DA15E0DDA02124F709384D537C4B5`
+  (x64, `requireAdministrator`, FileVersion string `4.2.2+8` / numeric
+  4.2.2.8).
+- `GenP-Auto/GenP-Auto-engine.exe` (engine/classic window, inside installer):
+  72,210,000 bytes, SHA-256
+  `8E2920BF3062969E3B15955AAE40BBE7CE2A8AB6D2B1CC054BE3863A278A7B4F`
+  (FileVersion/ProductVersion 4.2.2.8, x64, admin manifest, valid
+  self-hash).
+- GitHub release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8
+
+Checks on the v4.2.2.8 `main` tree:
+
+- `run_fast_checks.ps1 -BuildTestExe -BuildSourceExe`: 11 passed / 0 failed /
+  0 skipped, 47.4 s.
+- `Au3Check` exit 0; `verify_source_config.py` PASS (source/config 4.2.2.8);
+  `check_doc_links.py` no missing links; `verify_cc6111.py` PASS;
+  `verify_matrix.py` exit 0; manifest/migration tests `FAILURES: 0`.
+- `build_release.ps1` produced engine, UI and installer; Inno Setup 7.1.1
+  compile succeeded. Node syntax check for all UI modules and the Tauri cargo
+  release build passed.
+- No fresh multi-GB E2E and no interactive elevated UI clicks were run for
+  this maintenance release.
+
 Local v4.2.2.7 artifacts (published under `painsko/GenP-Auto`; untracked
 binaries in this worktree; rebuilt 2026-12-15 after the loading/fix parity,
 Home icons/checkmark, update banner, settings-merge, Stoat-link removal and
@@ -316,8 +350,8 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 
 ## Versioning notes
 
-- Current release: `4.2.2.7` (Windows installer, published 2026-12-15 under
-  `painsko/GenP-Auto`). Previous published stable: `4.2.2.6`; `4.2.2.4` was
+- Current release: `4.2.2.8` (Windows installer, published 2026-12-15 under
+  `painsko/GenP-Auto`). Previous published stable: `4.2.2.7`; `4.2.2.4` was
   never published.
 - Version bumps must update `g_Version` in the source, `[Info] ConfigVer` in
   both source and release config, the wrapper `#AutoIt3Wrapper_Res_*Version`
@@ -456,7 +490,8 @@ docs/release notes. The GitHub release can be created with
 
 - `README.md` - user/visitor entry point; `GenP-Auto/README.md` - quick start
   installed as `docs\README.md` by the installer.
-- `docs/RELEASE_NOTES_v4.2.2.7.md` - current published release notes;
+- `docs/RELEASE_NOTES_v4.2.2.8.md` - current published release notes;
+  `docs/RELEASE_NOTES_v4.2.2.7.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.6.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.5.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.4.md` - unpublished candidate notes;
@@ -474,6 +509,7 @@ docs/release notes. The GitHub release can be created with
 - `docs/SESSION_LOG.md` - chronological work log.
 - `docs/WORKSPACE_MAP.md` - file/directory inventory.
 - `docs/evidence/` - generated evidence;
+  `docs/evidence/release-v4.2.2.8-2026-12-15.txt` - v4.2.2.8 release record;
   `docs/evidence/release-v4.2.2.7-2026-12-15.txt` - v4.2.2.7 release record.
 - `.github/workflows/verify.yml`, `analysis/run_fast_checks.ps1` - CI/local
   verification.
