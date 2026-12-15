@@ -28,6 +28,8 @@ Downloads tab to second position:
   `HideUpdateNotice=0`.
 - Both assets are on the v4.2.2.3 GitHub pre-release. The stable v4.2.2
   release and the previous betas remain published.
+- Release ID `482975648`; evidence:
+  `docs/evidence/release-v4.2.2.3-2026-12-15.txt`.
 - The installer framework (`installer-set.zip`) is still the asset on the
   v4.2.2.1 release:
   `https://github.com/leg1tfx/GenP-Auto/releases/download/v4.2.2.1/installer-set.zip`,

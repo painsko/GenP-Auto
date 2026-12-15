@@ -445,3 +445,5 @@ that context.
   - `GenP-Auto-v4.2.2.3.zip`: 71,693,146 bytes, SHA-256
     `C82E7329A834767C217C9D877E026FFA62B1A3783ED9B85CD7C11569EB94B1D1`;
   - no fresh multi-GB E2E was run from the 4.2.2.3 build itself.
+  - published as GitHub pre-release `v4.2.2.3` (release ID 482975648) with the
+    ZIP and EXE assets; GitHub digests match the local files.

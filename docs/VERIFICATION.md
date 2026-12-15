@@ -633,7 +633,8 @@ in v4.2.2.2.
   4 entries, `testzip() = None`. The packaged config has the base default
   `HideUpdateNotice=0`.
 - Published as the `v4.2.2.3` GitHub pre-release with the release ZIP and EXE
-  assets.
+  assets (release ID `482975648`, verified digests matching the local files;
+  evidence `docs/evidence/release-v4.2.2.3-2026-12-15.txt`).
 - Not verified from the v4.2.2.3 build: a fresh multi-GB download/install E2E
   (the code changes are flow/UI and are covered by the checks above plus the
   v4.2.2.2 desktop run), the elevated manual-fallback button, the task-dialog

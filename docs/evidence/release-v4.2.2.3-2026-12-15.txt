@@ -1,0 +1,43 @@
+GenP-Auto v4.2.2.3 beta release evidence (2026-12-15)
+======================================================
+
+Release
+-------
+GitHub pre-release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3
+Release ID: 482975648
+draft=False, prerelease=True
+Tag/commit target: main at 86c69a4 ("Release v4.2.2.3 beta: fully automatic patch and Downloads as second tab")
+
+Assets (local files and GitHub digests)
+---------------------------------------
+GenP-Auto-v4.2.2.3.zip
+  size   71,693,146 bytes
+  SHA-256 c82e7329a834767c217c9d877e026ffa62b1a3783ed9b85cd7c11569eb94b1d1
+  4 entries (GenP-Auto.exe, config.ini, Skull.ico, README.md), testzip() = None
+  GitHub digest: sha256:c82e7329a834767c217c9d877e026ffa62b1a3783ed9b85cd7c11569eb94b1d1
+
+GenP-Auto.exe
+  size   72,180,816 bytes
+  SHA-256 de7ebfc1a4f00521cf30e12a93e118b4d75d114de0a8fe6bf5b49b8246bb524c
+  PE machine 0x8664, requireAdministrator manifest, GENP_SELFHASH_01 trailer valid
+  FileVersion/ProductVersion 4.2.2.3
+  GitHub digest: sha256:de7ebfc1a4f00521cf30e12a93e118b4d75d114de0a8fe6bf5b49b8246bb524c
+
+Checks before release
+---------------------
+Au3Check -q GenP-v4.2.2.au3                         exit 0
+python analysis/verify_source_config.py             PASS (84/2/36/1/86/11/241)
+python analysis/verify_cc6111.py                    PASS
+python analysis/verify_matrix.py                    exit 0
+python analysis/test_manifest_parse.py              FAILURES: 0
+python analysis/test_migration_fixture.py           FAILURES: 0
+python analysis/test_migration_extra.py             FAILURES: 0
+python analysis/test_ui_clickthrough.py             RESULT: PASS (Downloads tab at index 1)
+
+Notes
+-----
+- No fresh multi-GB download/install E2E was run from the 4.2.2.3 build itself.
+  The full After Effects 27.0.1 chain (including a working AE start) was run on
+  a normal desktop with v4.2.2.2. The 4.2.2.3 changes are the automatic-patch
+  hand-off and the Downloads tab position.
+- The installer framework asset remains on the v4.2.2.1 release.
