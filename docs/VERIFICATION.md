@@ -978,8 +978,12 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   4 entries (`GenP-Auto-engine.exe`, `GenP-Auto.exe`, `README.md`,
   `config.ini`), `testzip() = None`.
 - Built with `analysis/build_release.ps1` from the workspace tree and
-  packaged with `python analysis/package_release.py`. Git tag / GitHub release
-  details are recorded in `docs/evidence/release-v4.2.2.6-2026-12-15.txt`.
+  packaged with `python analysis/package_release.py`. `main` (`a75c75f`) and
+  tag `v4.2.2.6` are pushed to `origin`; the GitHub release `v4.2.2.6`
+  (release ID `483563939`) is the latest stable release with the ZIP asset
+  (asset ID `886126187`). The ZIP is the only release asset because the new
+  UI and engine must stay together. Evidence:
+  `docs/evidence/release-v4.2.2.6-2026-12-15.txt`.
 
 ### Not verified / limits for v4.2.2.6
 

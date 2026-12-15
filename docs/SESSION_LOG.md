@@ -669,3 +669,8 @@ that context.
 - Limits: no fresh multi-GB E2E; only launch/engine discovery/headless scan
   were exercised through the new UI on the elevated release build. CC live
   install remains blocked at Adobe's sign-in.
+- Pushed `main` (`e6f6243..a75c75f`) and tag `v4.2.2.6`; published GitHub
+  release `https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.6`
+  (release ID `483563939`) as the latest stable release with the complete ZIP
+  (asset ID `886126187`; the ZIP is the only asset because UI + engine must
+  stay together).
