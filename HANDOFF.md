@@ -12,6 +12,9 @@ engine bridge from commit `c292a7b`. `beta` and `origin/beta` are still at
 `1a00949`; the redesign lives on `clara-redesign` (worktree
 `F:\Projekte\Apps\AfterEffectsTry-clara`).
 
+Operator decision (2026-12-15): do not publish v4.2.2.4 yet; continue the
+redesign work on the `clara-redesign` branch.
+
 Maintainer / credits: Pyno (leg1tfx)
 
 ## Current state at a glance
@@ -121,6 +124,34 @@ follow-up) and are not in `beta` / `origin/beta` yet:
   with Mica-inspired surfaces and screenshots are in that branch; see
   `clara/README.md` and `docs/UI_REDESIGN_PLAN.md`. Write operations still need
   an elevated app/engine; bundling the engine as a sidecar is a phase-2 item.
+
+### UI branch follow-up (2026-12-15, later pass)
+
+- **Theme switcher:** Options now has an Appearance group with System / Light /
+  Dark. The preference is stored in the app's local storage, applied before the
+  first paint, follows Windows in System mode, and updates the Tauri window
+  title bar through the new `set_theme` command in
+  `clara/src-tauri/src/main.rs`. The CSS has a complete dark token set.
+- **Removed engine chrome:** the persistent sidebar "Engine ready/missing"
+  indicator and the `Engine: <path> · Cache: <dir>` line on Options are gone.
+  Home still renders the Engine not found state with fix instructions.
+- **Install wizard:** the Install screen has a Choose app → Install → Done
+  rail, numbered Download/Installer data/Install/Migrate/Patch sub-steps, an
+  overall progress bar, a success panel and a failure panel. Failure offers
+  Try again (rerun the same install) and Open full window (classic Downloads
+  tab); success offers Back to Home and Install another.
+- **Popup fixes:** each card opens an in-app detail panel (Hosts, WinTrust,
+  Proxy, Firewall, AGS) with the fix explanation and the final action. The
+  action still opens the matching classic tab; native engine actions are not
+  ported.
+- **Verification:** `node --check clara/ui/app.js`; `cargo build` (debug)
+  succeeded; the browser preview at 1080x760 was checked in light and dark for
+  Home, Options, Install (form, running, done, failed) and Popup fixes, plus
+  the popup detail panel, theme click + persistence, System-mode emulation,
+  and the absence of the removed engine elements. Runtime visual check in the
+  Tauri window was not completed because the operator's desktop was in use.
+- The UI follow-up is committed locally on `clara-redesign`; it has not been
+  pushed.
 
 Local v4.2.2.4 artifacts:
 
@@ -309,6 +340,11 @@ removed because it timed out.
    assessed.
 7. **Free-space failure branch.** Implemented and source-reviewed; not exercised
    by filling a real disk.
+8. **UI branch native popup fixes and elevation.** The five Popup fixes pages
+   now have in-app explanation panels, but their action still opens the classic
+   matching tab. Native Tauri actions need headless engine commands
+   (hosts/wintrust/proxy/firewall/AGS) plus an elevated engine or sidecar; the
+   Rust engine port remains future work.
 
 ## Versioning
 

@@ -523,3 +523,18 @@ that context.
   `6E602010...1E35E`; ZIP `GenP-Auto-v4.2.2.4.zip` (see
   `docs/evidence/release-v4.2.2.4-2026-12-15.txt`). Pushed as `origin/beta`;
   not tagged or released.
+
+## 12. UI branch follow-up (2026-12-15)
+
+- Operator confirmed the redesign work targets the `clara-redesign` worktree
+  and declined v4.2.2.4 publication for now.
+- Clara UI changes: Options Appearance theme switcher (System/Light/Dark,
+  stored app-side, applied before first paint, Tauri `set_theme` command),
+  engine status/meta chrome removed, Install wizard rail with numbered
+  sub-steps, overall progress bar and failure recovery, in-app Popup fixes
+  detail panels, and the redesigned toast notification.
+- Verification: `node --check clara/ui/app.js`; `cargo build` (debug) succeeded;
+  headless-Chrome preview matrix at 1080x760 covered light/dark Home, Options,
+  Install form/progress/done/failed, Popup fixes, popup detail, theme click and
+  persistence, System-mode emulation, and the absent engine elements. Native
+  popup-fix actions and a Tauri-window runtime theme check remain open.

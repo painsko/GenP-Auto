@@ -205,8 +205,9 @@ for the classic tool.
 - Native title bar, native select controls, visible Windows focus ring;
   page/card entry transitions, animated status ring, throttled count-up
   metrics, active-step pulse, shimmer skeletons and reduced-motion support.
-- Light Fluent baseline first. A dark Fluent pass can follow without
-  changing any layout or flow.
+- Light and dark Fluent themes share one layout and flow. Options → Appearance
+  switches System / Light / Dark; the choice is persisted app-side and applied
+  before the first paint so the shell does not flash.
 
 ## Technical architecture
 
@@ -296,6 +297,21 @@ action needed/failure; the JSON is authoritative.
    - Port the patch core app by app with golden SHA-256 tests against the
      current AutoIt results.
    - Retire the AutoIt engine only after parity.
+
+### Follow-up design pass (2026-12-15)
+
+- **Install wizard:** the Install screen has a three-step rail (Choose app →
+  Install → Done), numbered sub-steps (Download, Installer data, Install,
+  Migrate, Patch), an overall progress bar, and distinct success and failure
+  panels. Failure offers Try again (rerun the same install) and Open full
+  window (classic Downloads tab); success offers Back to Home and Install
+  another.
+- **Popup fix detail:** each Popup fixes card opens an in-app detail panel
+  explaining the fix in plain language. The action still opens the classic
+  matching tab until the engine actions are ported.
+- **Quieter chrome:** the persistent Engine ready/missing footer indicator and
+  the engine path/cache line on Options were removed. Home still shows the
+  Engine not found state and its fix instructions when the engine is missing.
 
 ## Acceptance criteria for the first Tauri slice
 

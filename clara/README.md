@@ -43,17 +43,25 @@ The engine CLI needs the modes from main commit `c493b46` or newer:
   paints immediately on the next start and refreshes in the background.
 - **Install:** live Adobe app list, version/language selection, and a step
   tracker for Download → Installer data → Install → Migrate → Patch → Done,
-  driven by the headless install status JSON.
+  driven by the headless install status JSON. The flow is a small wizard:
+  Choose app → Install → Done, with an overall progress bar, numbered
+  sub-steps, a clear success/failure state, Try again and Open full window
+  actions on failure.
 - **Options:** Windows-style toggle rows for the supported `config.ini`
   options (scan, patch, update/pop-up cleanup settings). Changes save
-  immediately to the engine's `config.ini`.
-- **Popup fixes:** Hosts, WinTrust, Proxy, Firewall and AGS cards. Each opens
-  the full GenP-Auto window on the matching tab while dedicated engine actions
-  are ported.
+  immediately to the engine's `config.ini`. The Appearance group switches the
+  UI between System, Light and Dark; that preference is stored in the app's
+  local settings, not in `config.ini`.
+- **Popup fixes:** Hosts, WinTrust, Proxy, Firewall and AGS cards, each with an
+  in-app detail panel that explains the fix. The final action still opens the
+  full GenP-Auto window on the matching tab while dedicated engine actions are
+  ported.
 - **Log:** reads the headless engine log files (`<out>.log`) and shows the
   last scan/patch/install activity.
-- **Look:** Windows 11 Fluent light look with Mica-inspired tinted surfaces,
-  Fluent icons, status colours and entry/status animations.
+- **Look:** Windows 11 Fluent light and dark looks with Mica-inspired tinted
+  surfaces, Fluent icons, status colours and entry/status animations. The
+  selected theme is applied before the first paint and also updates the window
+  title bar.
 - **Open full window:** the classic GenP-Auto window remains available from
   the sidebar and from each advanced card.
 
@@ -68,7 +76,8 @@ The engine CLI needs the modes from main commit `c493b46` or newer:
   progress and cached results; the future Rust engine port will remove the
   delay.
 - Popup-fix tools currently open the classic tab; they are visible and usable,
-  but not yet reimplemented as native Tauri actions.
+  but not yet reimplemented as native Tauri actions. The detail panel is an
+  in-app explanation, not a replacement for the engine tool yet.
 
 ## Structure
 

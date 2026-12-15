@@ -562,6 +562,18 @@ fn open_downloads(state: State<AppState>) -> Result<(), String> {
         .map_err(|error| format!("Could not open the downloads folder: {error}"))
 }
 
+#[tauri::command]
+fn set_theme(window: tauri::WebviewWindow, theme: String) -> Result<(), String> {
+    let value = match theme.as_str() {
+        "dark" => Some(tauri::Theme::Dark),
+        "light" => Some(tauri::Theme::Light),
+        _ => None,
+    };
+    window
+        .set_theme(value)
+        .map_err(|error| format!("Could not switch the window theme: {error}"))
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -585,7 +597,8 @@ fn main() {
             write_options,
             read_logs,
             open_classic,
-            open_downloads
+            open_downloads,
+            set_theme
         ])
         .run(tauri::generate_context!())
         .expect("error while running the GenP-Auto UI");

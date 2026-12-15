@@ -4,6 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GenP-Auto</title>
+  <script>
+    (function () {
+      var allowed = ["system", "light", "dark"];
+      var preference = "system";
+      try { preference = localStorage.getItem("genp-auto-theme") || "system"; } catch (error) {}
+      var query = new URLSearchParams(location.search).get("theme");
+      if (query && allowed.indexOf(query) >= 0) preference = query;
+      if (allowed.indexOf(preference) < 0) preference = "system";
+      var dark = preference === "dark" || (preference === "system" &&
+        window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.documentElement.dataset.themePreference = preference;
+      document.documentElement.style.colorScheme = dark ? "dark" : "light";
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -36,10 +51,6 @@
         <button class="classic-button" id="classicBtn">
           <span class="nav-icon" aria-hidden="true"></span>Open full window
         </button>
-        <div class="engine-status" id="engineStatus">
-          <span class="dot"></span>
-          <span id="engineStatusText">Starting…</span>
-        </div>
       </div>
     </aside>
 
@@ -112,6 +123,12 @@
           </div>
         </header>
 
+        <ol class="wizard-rail" id="installWizardRail" aria-label="Install steps">
+          <li data-wizard="choose"><span class="wizard-dot">1</span><span>Choose app</span></li>
+          <li data-wizard="install"><span class="wizard-dot">2</span><span>Install</span></li>
+          <li data-wizard="done"><span class="wizard-dot">3</span><span>Done</span></li>
+        </ol>
+
         <section class="card form-card" id="installFormCard">
           <div class="form-row">
             <label for="appSelect">App</label>
@@ -133,18 +150,27 @@
           <button class="ghost small" id="manifestRetryBtn" hidden>Retry app list</button>
         </section>
 
-        <section class="card progress-card" id="installProgressCard" hidden>
+        <section class="card progress-card wizard-card" id="installProgressCard" hidden>
           <div class="progress-head">
             <div>
-              <p class="eyebrow">Install</p>
+              <p class="eyebrow" id="installProgressEyebrow">Setup</p>
               <h2 id="installProgressTitle">Installing</h2>
             </div>
-            <span class="spinner" id="installSpinner" aria-hidden="true"></span>
+            <div class="wizard-status" id="installStatusIcon" data-state="running" aria-hidden="true">
+              <span class="spinner" id="installSpinner"></span>
+              <span class="status-glyph" id="installStatusGlyph" hidden></span>
+            </div>
           </div>
           <ol class="steps" id="installSteps"></ol>
+          <div class="wizard-progress" id="installProgressMeter" role="progressbar" aria-label="Install progress"
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="4">
+            <span id="installProgressFill"></span>
+          </div>
           <p class="progress-message" id="installMessage">Preparing…</p>
           <p class="progress-detail" id="installDetail"></p>
           <div class="progress-actions">
+            <button class="primary" id="installRetryBtn" hidden>Try again</button>
+            <button class="secondary" id="installClassicBtn" hidden>Open full window</button>
             <button class="primary" id="installHomeBtn" hidden>Back to Home</button>
             <button class="secondary" id="installAgainBtn" hidden>Install another</button>
           </div>
@@ -161,7 +187,28 @@
           <button class="ghost" id="optionsClassicBtn">Open full options</button>
         </header>
 
-        <div class="option-group card" style="--i:0">
+        <div class="option-group card appearance-group" style="--i:0">
+          <h3>Appearance</h3>
+          <div class="option-row appearance-row">
+            <span class="option-copy">
+              <strong>Theme</strong>
+              <small>Pick light or dark, or follow the Windows setting.</small>
+            </span>
+            <div class="theme-switcher" role="group" aria-label="Theme">
+              <button class="theme-option" type="button" data-theme-choice="system" aria-pressed="false">
+                <span class="theme-icon theme-system" aria-hidden="true"></span>System
+              </button>
+              <button class="theme-option" type="button" data-theme-choice="light" aria-pressed="false">
+                <span class="theme-icon theme-light" aria-hidden="true"></span>Light
+              </button>
+              <button class="theme-option" type="button" data-theme-choice="dark" aria-pressed="false">
+                <span class="theme-icon theme-dark" aria-hidden="true"></span>Dark
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="option-group card" style="--i:1">
           <h3>Scanning</h3>
           <label class="option-row">
             <span class="option-copy"><strong>Search shared Adobe files</strong><small>Include Common Files and Creative Cloud components.</small></span>
@@ -177,7 +224,7 @@
           </label>
         </div>
 
-        <div class="option-group card" style="--i:1">
+        <div class="option-group card" style="--i:2">
           <h3>Patching</h3>
           <label class="option-row">
             <span class="option-copy"><strong>Enable Good1 patch profile</strong><small>Apply the additional Good1 patch when a target offers it.</small></span>
@@ -193,7 +240,7 @@
           </label>
         </div>
 
-        <div class="option-group card" style="--i:2">
+        <div class="option-group card" style="--i:3">
           <h3>App</h3>
           <label class="option-row">
             <span class="option-copy"><strong>Show launch toolbar</strong><small>Keep the floating launch bar enabled.</small></span>
@@ -210,7 +257,6 @@
         </div>
 
         <p class="options-status" id="optionsStatus">Loading settings…</p>
-        <p class="info-text muted" id="engineMeta"></p>
       </section>
 
       <section class="screen" id="screen-popups" aria-label="Popup fixes">
@@ -222,40 +268,59 @@
           </div>
         </header>
 
-        <div class="tool-grid">
-          <article class="tool-card" style="--i:0">
-            <span class="tool-icon icon-hosts" aria-hidden="true"></span>
-            <h3>Hosts</h3>
-            <p>Block the domains that trigger pop-ups and update the Windows hosts list.</p>
-            <button class="secondary" data-classic-tab="hosts">Open Hosts tool</button>
-          </article>
-          <article class="tool-card" style="--i:1">
-            <span class="tool-icon icon-wintrust" aria-hidden="true"></span>
-            <h3>WinTrust</h3>
-            <p>Trust DLL redirection to reduce repeated Adobe security prompts.</p>
-            <button class="secondary" data-classic-tab="wintrust">Open WinTrust tool</button>
-          </article>
-          <article class="tool-card" style="--i:2">
-            <span class="tool-icon icon-proxy" aria-hidden="true"></span>
-            <h3>Proxy</h3>
-            <p>Intercept and neutralise Adobe heartbeat traffic with mitmproxy.</p>
-            <button class="secondary" data-classic-tab="proxy">Open Proxy tool</button>
-          </article>
-          <article class="tool-card" style="--i:3">
-            <span class="tool-icon icon-firewall" aria-hidden="true"></span>
-            <h3>Firewall</h3>
-            <p>Create outbound firewall rules for selected Adobe processes.</p>
-            <button class="secondary" data-classic-tab="firewall">Open Firewall tool</button>
-          </article>
-          <article class="tool-card" style="--i:4">
-            <span class="tool-icon icon-ags" aria-hidden="true"></span>
-            <h3>Adobe Genuine Service</h3>
-            <p>Remove or dummy the genuine-service components and their pop-ups.</p>
-            <button class="secondary" data-classic-tab="ags">Open AGS tool</button>
-          </article>
+        <div id="popupOverview">
+          <div class="tool-grid">
+            <article class="tool-card" style="--i:0">
+              <span class="tool-icon icon-hosts" aria-hidden="true"></span>
+              <h3>Hosts</h3>
+              <p>Block the domains that trigger pop-ups and update the Windows hosts list.</p>
+              <button class="secondary" data-popup-tool="hosts">View fix</button>
+            </article>
+            <article class="tool-card" style="--i:1">
+              <span class="tool-icon icon-wintrust" aria-hidden="true"></span>
+              <h3>WinTrust</h3>
+              <p>Trust DLL redirection to reduce repeated Adobe security prompts.</p>
+              <button class="secondary" data-popup-tool="wintrust">View fix</button>
+            </article>
+            <article class="tool-card" style="--i:2">
+              <span class="tool-icon icon-proxy" aria-hidden="true"></span>
+              <h3>Proxy</h3>
+              <p>Intercept and neutralise Adobe heartbeat traffic with mitmproxy.</p>
+              <button class="secondary" data-popup-tool="proxy">View fix</button>
+            </article>
+            <article class="tool-card" style="--i:3">
+              <span class="tool-icon icon-firewall" aria-hidden="true"></span>
+              <h3>Firewall</h3>
+              <p>Create outbound firewall rules for selected Adobe processes.</p>
+              <button class="secondary" data-popup-tool="firewall">View fix</button>
+            </article>
+            <article class="tool-card" style="--i:4">
+              <span class="tool-icon icon-ags" aria-hidden="true"></span>
+              <h3>Adobe Genuine Service</h3>
+              <p>Remove or dummy the genuine-service components and their pop-ups.</p>
+              <button class="secondary" data-popup-tool="ags">View fix</button>
+            </article>
+          </div>
+          <p class="form-note">Choose a fix to see what it does, then open the matching tool.</p>
         </div>
 
-        <p class="form-note">These tools open in the full GenP-Auto window on the matching tab.</p>
+        <div id="popupDetail" class="popup-detail" hidden>
+          <button class="ghost back-link" id="popupBackBtn">← All popup fixes</button>
+          <section class="card popup-detail-card">
+            <div class="popup-detail-head">
+              <span class="tool-icon" id="popupDetailIcon" aria-hidden="true"></span>
+              <div>
+                <p class="eyebrow">Popup fix</p>
+                <h2 id="popupDetailTitle"></h2>
+                <p class="popup-detail-lead" id="popupDetailLead"></p>
+              </div>
+            </div>
+            <div class="popup-detail-body" id="popupDetailBody"></div>
+            <div class="popup-detail-actions">
+              <button class="primary" id="popupDetailOpenBtn"></button>
+            </div>
+          </section>
+        </div>
       </section>
 
       <section class="screen" id="screen-log" aria-label="Log">
@@ -282,7 +347,10 @@
     </main>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-icon" aria-hidden="true"></span>
+    <span class="toast-text" id="toastText"></span>
+  </div>
   <script src="app.js"></script>
 </body>
 </html>

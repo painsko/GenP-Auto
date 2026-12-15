@@ -52,6 +52,77 @@ const OPTION_KEYS = [
 ];
 const RING_CIRCUMFERENCE = 2 * Math.PI * 21;
 const SCREENS = ["home", "install", "options", "popups", "log"];
+const THEME_KEY = "genp-auto-theme";
+const THEME_CHOICES = ["system", "light", "dark"];
+const systemDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+const POPUP_TOOLS = {
+  hosts: {
+    title: "Hosts",
+    icon: "icon-hosts",
+    lead: "Blocks the Adobe domains that trigger licence and service pop-ups.",
+    points: [
+      "Merges the current Adobe block list into the Windows hosts file.",
+      "Keeps existing entries and creates a backup before it writes.",
+      "Useful when an Adobe update resets or extends the block list.",
+    ],
+    note: "The hosts tool opens in the full GenP-Auto window so Windows can show the elevation prompt.",
+    action: "Open Hosts tool",
+    classicTab: "hosts",
+  },
+  wintrust: {
+    title: "WinTrust",
+    icon: "icon-wintrust",
+    lead: "Trusts redirected DLLs so Adobe stops repeating its security prompt.",
+    points: [
+      "Toggles the WinTrust registry entry GenP needs for DLL redirection.",
+      "Keeps one trust path so you can add or remove it again later.",
+      "Reduces repeated prompts after an Adobe update changes the target.",
+    ],
+    note: "The WinTrust tool opens in the full GenP-Auto window so Windows can show the elevation prompt.",
+    action: "Open WinTrust tool",
+    classicTab: "wintrust",
+  },
+  proxy: {
+    title: "Proxy",
+    icon: "icon-proxy",
+    lead: "Neutralises Adobe heartbeat traffic through a local mitmproxy.",
+    points: [
+      "Routes matching Adobe licence requests through the bundled proxy.",
+      "Answers the matching pop-up requests locally instead of online.",
+      "Shows the current proxy status and lets you switch it off again.",
+    ],
+    note: "The Proxy tool opens in the full GenP-Auto window and manages the proxy service there.",
+    action: "Open Proxy tool",
+    classicTab: "proxy",
+  },
+  firewall: {
+    title: "Firewall",
+    icon: "icon-firewall",
+    lead: "Creates outbound Windows Firewall rules for selected Adobe processes.",
+    points: [
+      "Adds or removes outbound rules for the Adobe executables you pick.",
+      "Lets you enable or disable individual rules again.",
+      "Removes every GenP-managed rule in one step when you need a clean slate.",
+    ],
+    note: "The Firewall tool opens in the full GenP-Auto window so Windows can show the elevation prompt.",
+    action: "Open Firewall tool",
+    classicTab: "firewall",
+  },
+  ags: {
+    title: "Adobe Genuine Service",
+    icon: "icon-ags",
+    lead: "Stops 'Genuine Service Alert' pop-ups by removing or dummying the service.",
+    points: [
+      "Removes the Adobe Genuine Service components that trigger the alert.",
+      "Alternatively dummies the service files to stop the background activity.",
+      "Restore AGS removes the dummies and brings the originals back.",
+    ],
+    note: "The AGS tool opens in the full GenP-Auto window so Windows can show the elevation prompt.",
+    action: "Open AGS tool",
+    classicTab: "ags",
+  },
+};
 
 const state = {
   boot: null,
@@ -62,6 +133,8 @@ const state = {
   patching: false,
   scanError: null,
   screen: "home",
+  theme: initialThemePreference(),
+  popupTool: null,
   manifest: null,
   manifestLoading: false,
   manifestError: null,
@@ -97,6 +170,43 @@ if (SCREENS.includes(requestedScreen)) {
 }
 const requestedAutoInstall =
   DEMO && new URLSearchParams(window.location.search).get("autostart") === "1";
+
+function initialThemePreference() {
+  const query = new URLSearchParams(window.location.search).get("theme");
+  if (THEME_CHOICES.includes(query)) return query;
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    if (THEME_CHOICES.includes(stored)) return stored;
+  } catch (error) {}
+  return "system";
+}
+
+function resolveTheme(preference) {
+  if (preference === "dark") return "dark";
+  if (preference === "light") return "light";
+  return systemDark && systemDark.matches ? "dark" : "light";
+}
+
+function applyTheme(preference, persist = false) {
+  const pref = THEME_CHOICES.includes(preference) ? preference : "system";
+  const resolved = resolveTheme(pref);
+  state.theme = pref;
+  const root = document.documentElement;
+  root.dataset.theme = resolved;
+  root.dataset.themePreference = pref;
+  root.style.colorScheme = resolved;
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_KEY, pref);
+    } catch (error) {}
+  }
+  document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+    button.setAttribute("aria-pressed", button.dataset.themeChoice === pref ? "true" : "false");
+  });
+  if (!DEMO) {
+    invoke("set_theme", { theme: pref }).catch(() => {});
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Demo backend: lets the UI be previewed in a plain browser.          */
@@ -374,7 +484,9 @@ function syncSelection() {
 
 function toast(message, isError = false) {
   const element = $("toast");
-  element.textContent = message;
+  const text = $("toastText");
+  if (text) text.textContent = message;
+  else element.textContent = message;
   element.classList.toggle("error", isError);
   element.classList.add("show");
   clearTimeout(toast.timer);
@@ -410,6 +522,7 @@ function clearNumber(element) {
 
 function setScreen(name) {
   state.screen = name;
+  if (name === "popups") closePopupTool();
   document.querySelectorAll(".screen").forEach((element) => {
     element.classList.toggle("active", element.id === `screen-${name}`);
   });
@@ -653,27 +766,15 @@ async function openClassic(tab = null) {
 /* Rendering                                                           */
 /* ------------------------------------------------------------------ */
 
-function renderEngine() {
-  const status = $("engineStatus");
-  const text = $("engineStatusText");
-  status.classList.toggle("ready", state.engineFound);
-  status.classList.toggle("missing", !state.engineFound);
-  text.textContent = state.engineFound ? "Engine ready" : "Engine missing";
-
+function renderBrand() {
   const brandVersion = $("brandVersion");
-  const meta = $("engineMeta");
+  if (!brandVersion) return;
   if (!state.boot) {
-    if (brandVersion) brandVersion.textContent = "Loading…";
-    if (meta) meta.textContent = "";
+    brandVersion.textContent = "Loading…";
     return;
   }
   const version = state.boot.config_version ? `v${state.boot.config_version}` : "GenP-Auto";
-  if (brandVersion) brandVersion.textContent = version;
-  if (meta) {
-    meta.textContent = state.engineFound
-      ? `Engine: ${state.boot.engine_path}  ·  Cache: ${state.boot.cache_dir}`
-      : "Engine not found. Put GenP-Auto.exe next to the app, in src-tauri/engine, or set GENP_ENGINE.";
-  }
+  brandVersion.textContent = version;
 }
 
 function heroAction(label, action, primary = false) {
@@ -973,6 +1074,18 @@ function renderInstallForm() {
   }
 }
 
+function renderInstallWizard(stage) {
+  const rail = $("installWizardRail");
+  if (!rail) return;
+  const items = [...rail.querySelectorAll("li")];
+  const doneCount = stage === "done" ? 3 : stage === "install" ? 1 : stage === "failed" ? 1 : 0;
+  items.forEach((item, index) => {
+    item.classList.toggle("done", index < doneCount);
+    item.classList.toggle("active", stage !== "failed" && stage !== "done" && index === doneCount);
+    item.classList.toggle("failed", stage === "failed" && index === 1);
+  });
+}
+
 function renderInstallProgress() {
   const status = state.install.status;
   const showProgress =
@@ -983,27 +1096,46 @@ function renderInstallProgress() {
   const card = $("installProgressCard");
   form.hidden = showProgress;
   card.hidden = !showProgress;
-  if (!showProgress) return;
+  if (!showProgress) {
+    renderInstallWizard("choose");
+    return;
+  }
 
   const done = Boolean(status && status.done);
   const ok = Boolean(status && status.ok);
+  renderInstallWizard(done ? (ok ? "done" : "failed") : "install");
+  card.dataset.state = done ? (ok ? "success" : "error") : "active";
+  const eyebrow = $("installProgressEyebrow");
   const title = $("installProgressTitle");
   const spinner = $("installSpinner");
+  const statusIcon = $("installStatusIcon");
+  const statusGlyph = $("installStatusGlyph");
   const message = $("installMessage");
   const detail = $("installDetail");
   const homeButton = $("installHomeBtn");
   const againButton = $("installAgainBtn");
+  const retryButton = $("installRetryBtn");
+  const classicButton = $("installClassicBtn");
 
   if (done) {
+    eyebrow.textContent = ok ? "Setup complete" : "Setup stopped";
     title.textContent = ok ? "Done" : "Not finished";
   } else {
+    eyebrow.textContent = "Setup";
     title.textContent = `Installing ${`${state.install.appName || "Adobe app"} ${state.install.version || ""}`.trim()}`;
   }
   spinner.hidden = done;
+  statusGlyph.hidden = !done;
+  statusGlyph.textContent = ok ? "✓" : "!";
+  statusGlyph.className = `status-glyph ${ok ? "success" : "error"}`;
+  statusIcon.dataset.state = done ? (ok ? "success" : "error") : "running";
   message.textContent = (status && status.message) || (state.install.starting ? "Starting…" : "Preparing…");
   detail.textContent = (status && status.detail) || "";
   homeButton.hidden = !done;
-  againButton.hidden = !done;
+  homeButton.className = ok ? "primary" : "ghost";
+  againButton.hidden = !(done && ok);
+  retryButton.hidden = !(done && !ok);
+  classicButton.hidden = !(done && !ok);
 
   const steps = $("installSteps");
   steps.innerHTML = "";
@@ -1031,6 +1163,16 @@ function renderInstallProgress() {
     step.textContent = STEP_NAMES[index];
     steps.appendChild(step);
   }
+
+  const progress = $("installProgressFill");
+  const meter = $("installProgressMeter");
+  const percent = done
+    ? 100
+    : activeIndex >= 0
+      ? Math.min(96, Math.round(((activeIndex + 0.5) / STEP_NAMES.length) * 100))
+      : 4;
+  progress.style.width = `${percent}%`;
+  meter.setAttribute("aria-valuenow", String(percent));
 }
 
 function renderInstall() {
@@ -1088,8 +1230,43 @@ function renderLogs() {
   }
 }
 
+function openPopupTool(key) {
+  const tool = POPUP_TOOLS[key];
+  if (!tool) return;
+  state.popupTool = key;
+  $("popupOverview").hidden = true;
+  $("popupDetail").hidden = false;
+  const icon = $("popupDetailIcon");
+  icon.className = `tool-icon ${tool.icon}`;
+  $("popupDetailTitle").textContent = tool.title;
+  $("popupDetailLead").textContent = tool.lead;
+  const body = $("popupDetailBody");
+  body.innerHTML = "";
+  const heading = document.createElement("h3");
+  heading.textContent = "What it does";
+  const list = document.createElement("ul");
+  list.className = "popup-points";
+  for (const point of tool.points) {
+    const item = document.createElement("li");
+    item.textContent = point;
+    list.appendChild(item);
+  }
+  const note = document.createElement("p");
+  note.className = "popup-note";
+  note.textContent = tool.note;
+  body.append(heading, list, note);
+  $("popupDetailOpenBtn").textContent = tool.action;
+  document.querySelector(".main").scrollTop = 0;
+}
+
+function closePopupTool() {
+  state.popupTool = null;
+  $("popupOverview").hidden = false;
+  $("popupDetail").hidden = true;
+}
+
 function render() {
-  renderEngine();
+  renderBrand();
   renderHero();
   renderStats();
   renderApps();
@@ -1146,16 +1323,33 @@ function bindEvents() {
       saveOptions(input.dataset.option);
     });
   });
-  $("optionsClassicBtn").addEventListener("click", () => openClassic("options"));
-  document.querySelectorAll("[data-classic-tab]").forEach((button) => {
-    button.addEventListener("click", () => openClassic(button.dataset.classicTab));
+  document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+    button.addEventListener("click", () => applyTheme(button.dataset.themeChoice, true));
   });
+  document.querySelectorAll("[data-popup-tool]").forEach((button) => {
+    button.addEventListener("click", () => openPopupTool(button.dataset.popupTool));
+  });
+  $("popupBackBtn").addEventListener("click", closePopupTool);
+  $("popupDetailOpenBtn").addEventListener("click", () => {
+    if (state.popupTool) openClassic(POPUP_TOOLS[state.popupTool].classicTab);
+  });
+  $("optionsClassicBtn").addEventListener("click", () => openClassic("options"));
   $("classicBtn").addEventListener("click", () => openClassic(null));
   $("logRefreshBtn").addEventListener("click", () => loadLogs());
   $("logClassicBtn").addEventListener("click", () => openClassic("log"));
+  $("installRetryBtn").addEventListener("click", () => startInstall());
+  $("installClassicBtn").addEventListener("click", () => openClassic("downloads"));
 }
 
 async function boot() {
+  applyTheme(state.theme, false);
+  if (systemDark) {
+    const onSystemThemeChange = () => {
+      if (state.theme === "system") applyTheme("system", false);
+    };
+    if (systemDark.addEventListener) systemDark.addEventListener("change", onSystemThemeChange);
+    else if (systemDark.addListener) systemDark.addListener(onSystemThemeChange);
+  }
   bindEvents();
   render();
   try {
