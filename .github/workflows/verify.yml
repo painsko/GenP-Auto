@@ -74,6 +74,11 @@ jobs:
           & ./analysis/run_fast_checks.ps1 -BuildTestExe -BuildSourceExe
           exit $LASTEXITCODE
 
+      - name: Check Tauri UI JavaScript syntax
+        shell: pwsh
+        run: |
+          node --check clara/ui/app.js
+
       - name: Upload check logs
         if: always()
         uses: actions/upload-artifact@v4

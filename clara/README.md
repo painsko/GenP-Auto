@@ -4,7 +4,8 @@ This is the new GenP-Auto frontend. The AutoIt engine stays responsible for
 all binary patching, downloads, installers, migration and state; the UI only
 renders state and drives the engine through the `-clara-*` CLI modes.
 The frontend was developed on `clara-redesign` and is merged into `main` for
-v4.2.2.5. It is built separately with Cargo and is not part of the release ZIP.
+v4.2.2.5. Since v4.2.2.6 it is the **default UI** and ships as `GenP-Auto.exe`
+next to the AutoIt engine `GenP-Auto-engine.exe` in the release ZIP.
 
 The product name is **GenP-Auto**. The old working name of this frontend is
 not shown in the app.
@@ -21,22 +22,42 @@ cargo run
 The Rust host finds the engine in this order:
 
 1. `GENP_ENGINE` environment variable (absolute path to the engine EXE),
-2. `GenP-Auto.exe` next to the UI executable or in `engine\`,
-3. `clara\src-tauri\engine\GenP-Auto.exe`,
-4. development fallbacks in this workspace (`GenP-Auto\GenP-Auto.exe` and the
-   `work\GenP-clitest` test build).
+2. `GenP-Auto-engine.exe` next to the UI executable,
+3. `engine\GenP-Auto-engine.exe` or `engine\GenP-Auto.exe` next to the UI,
+4. `GenP-Auto\GenP-Auto-engine.exe` in the repository root, then the resource
+   folder.
 
-For a stable run, copy `GenP-Auto.exe` and `config.ini` from the main checkout
-into `clara\src-tauri\engine\` (the folder is git-ignored) or set:
+In the release layout `GenP-Auto.exe` (this UI) and `GenP-Auto-engine.exe`
+(engine + classic window) sit next to `config.ini`. For development runs set:
 
 ```powershell
-$env:GENP_ENGINE = 'F:\Projekte\Apps\AfterEffectsTry\GenP-Auto\GenP-Auto.exe'
+$env:GENP_ENGINE = 'F:\Projekte\Apps\AfterEffectsTry\GenP-Auto\GenP-Auto-engine.exe'
 cargo run
 ```
 
 The engine CLI modes (`-clara-scan`, `-clara-patch`, `-clara-install`,
 `-clara-popup`, engine logs, `-tab <name>` for classic-window routing and
-`-nosplash`) are included in `main` since v4.2.2.5.
+`-nosplash`) are included in `main` since v4.2.2.5. Test builds can set
+`GENP_ENGINE` to the no-admin `work\GenP-clitest\GenP-clitest.exe` and
+`GENP_UI_CACHE_DIR` to a workspace folder so scan/install results stay in the
+workspace.
+
+## Build
+
+```powershell
+# release UI -> GenP-Auto\GenP-Auto.exe (requires Cargo/MSVC)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_ui.ps1
+# full release: engine + UI + versioned ZIP
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_release.ps1
+```
+
+The release UI embeds a `requireAdministrator` manifest
+(`src-tauri/manifest.xml`) so the engine it starts for scan/patch/install
+inherits elevation. For automated UI tests build with `GENP_UI_NO_ADMIN=1` to
+get the non-elevated test manifest (`manifest-nonadmin.xml`); the release build
+uses the administrator manifest. Tauri's semver version `4.2.2+6` maps the
+four-part release version 4.2.2.6 to the Windows numeric file version
+4.2.2.6 (the FileVersion string is `4.2.2+6`).
 
 ## What is in this slice
 
@@ -62,7 +83,7 @@ The engine CLI modes (`-clara-scan`, `-clara-patch`, `-clara-install`,
   through the engine's `-clara-popup` CLI. Advanced options (manual hosts
   editing and schedules, individual WinTrust apps and trust path, proxy
   targeting and log, per-app firewall selection) stay in the full tool.
-  Windows shows an elevation prompt when an action changes the system.
+  The elevated engine performs the system-changing actions.
 - **Help:** a Support screen with a quick start, short answers for install
   failures, engine detection, statuses and requirements, plus buttons for the
   GenP Wiki & guides (also in the Help header), Source / issues and Stoat
@@ -79,22 +100,24 @@ The engine CLI modes (`-clara-scan`, `-clara-patch`, `-clara-install`,
 - **Quiet engine calls:** scan, patch, install and pop-up helper launches run
   the engine hidden in CLI mode and no longer show the classic splash window.
   The classic window opened from the redesign is started with `-nosplash` too.
-- **Open full window:** the classic GenP-Auto window remains available from
-  the sidebar and from each advanced card.
+- **Open full window:** the classic GenP-Auto window
+  (`GenP-Auto-engine.exe`) remains available from the sidebar and from each
+  advanced card.
 
 ## Limits of this slice
 
-- Patch and install write into `Program Files\Adobe` and therefore need an
-  elevated engine. The current preview does not embed an administrator manifest
-  in the UI shell; run it as administrator (or approve the engine's UAC prompt)
-  for write operations. Bundling the engine as a sidecar and a single startup
-  elevation are the next redesign steps.
+- The UI requests administrator rights at startup (embedded manifest); its
+  engine child processes inherit elevation. If the engine file is missing, the
+  UI shows "Engine not found" and does not start patching.
 - The AutoIt scan takes roughly 30–40 seconds on a full machine. The UI shows
   progress and cached results; the future Rust engine port will remove the
   delay.
-- Pop-up fix actions require the engine to run with administrator rights; the
-  Tauri bridge starts them with a UAC prompt. Individual-app selection and
-  other advanced options still open the classic tab.
+- The classic window still holds the in-app update check and some advanced
+  downloader controls (Download only, Run installer manually, Console,
+  migration log, Clean up downloads); individual-app selection and other
+  advanced options open the classic tab.
+- The UI is distributed as two portable EXEs beside `config.ini`, not as an
+  MSI/NSIS installer; WebView2 Runtime must be present (normally preinstalled).
 
 ## Structure
 

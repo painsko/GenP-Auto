@@ -17,6 +17,16 @@ struct AppState {
     cache_dir: PathBuf,
 }
 
+fn is_current_exe(path: &Path) -> bool {
+    match (
+        fs::canonicalize(path),
+        std::env::current_exe().and_then(|current| fs::canonicalize(current)),
+    ) {
+        (Ok(candidate), Ok(current)) => candidate == current,
+        _ => false,
+    }
+}
+
 fn find_engine(app: &tauri::AppHandle) -> Option<PathBuf> {
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Ok(value) = std::env::var("GENP_ENGINE") {
@@ -24,33 +34,34 @@ fn find_engine(app: &tauri::AppHandle) -> Option<PathBuf> {
             candidates.push(PathBuf::from(value));
         }
     }
+    // Release layout: GenP-Auto.exe (this UI) and GenP-Auto-engine.exe (AutoIt
+    // engine + classic window) live in the same folder. The nested engine/
+    // folder remains supported for older bundles and development layouts.
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            candidates.push(dir.join("GenP-Auto.exe"));
+            candidates.push(dir.join("GenP-Auto-engine.exe"));
+            candidates.push(dir.join("engine").join("GenP-Auto-engine.exe"));
             candidates.push(dir.join("engine").join("GenP-Auto.exe"));
         }
     }
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    candidates.push(manifest_dir.join("engine").join("GenP-Auto-engine.exe"));
+    candidates.push(manifest_dir.join("engine").join("GenP-Auto.exe"));
     candidates.push(
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("engine")
-            .join("GenP-Auto.exe"),
-    );
-    candidates.push(
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        manifest_dir
             .join("..")
             .join("..")
             .join("GenP-Auto")
-            .join("GenP-Auto.exe"),
+            .join("GenP-Auto-engine.exe"),
     );
     if let Ok(resource_dir) = app.path().resource_dir() {
+        candidates.push(resource_dir.join("engine").join("GenP-Auto-engine.exe"));
+        candidates.push(resource_dir.join("GenP-Auto-engine.exe"));
         candidates.push(resource_dir.join("engine").join("GenP-Auto.exe"));
-        candidates.push(resource_dir.join("GenP-Auto.exe"));
     }
-    // Development fallbacks. Release builds use the bundled engine path above.
-    candidates.push(PathBuf::from(
-        r"F:\Projekte\Apps\AfterEffectsTry\work\GenP-clitest\GenP-clitest.exe",
-    ));
-    candidates.into_iter().find(|candidate| candidate.is_file())
+    candidates
+        .into_iter()
+        .find(|candidate| candidate.is_file() && !is_current_exe(candidate))
 }
 
 fn engine_command(engine: &Path) -> Command {
@@ -782,10 +793,17 @@ async fn popup_action(state: State<'_, AppState>, action: String) -> Result<Valu
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
-            let cache_dir = app
-                .path()
-                .app_cache_dir()
-                .unwrap_or_else(|_| std::env::temp_dir().join("genp-auto-ui"));
+            // GENP_UI_CACHE_DIR keeps automated UI tests (and portable runs)
+            // from writing scan/install/popup results to LocalAppData.
+            let cache_dir = std::env::var("GENP_UI_CACHE_DIR")
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+                .map(PathBuf::from)
+                .unwrap_or_else(|| {
+                    app.path()
+                        .app_cache_dir()
+                        .unwrap_or_else(|_| std::env::temp_dir().join("genp-auto-ui"))
+                });
             let _ = fs::create_dir_all(&cache_dir);
             let engine = find_engine(app.handle());
             app.manage(AppState { engine, cache_dir });

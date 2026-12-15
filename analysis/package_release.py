@@ -12,9 +12,10 @@ if not version_match:
     raise SystemExit("could not read g_Version from source")
 VERSION = version_match.group(1)
 OUT = os.path.join(ROOT, f"GenP-Auto-v{VERSION}.zip")
-# Everything a basic user needs: the tool, its runtime files and a short
-# user-facing README. Dev docs, checksums and screenshots stay in the repository.
-RUNTIME_FILES = ("GenP-Auto.exe", "config.ini", "README.md")
+# Everything a basic user needs: the new default UI, the AutoIt engine,
+# its runtime config and a short user-facing README. Dev docs, checksums and
+# screenshots stay in the repository.
+RUNTIME_FILES = ("GenP-Auto.exe", "GenP-Auto-engine.exe", "config.ini", "README.md")
 
 entries = []
 for rel in RUNTIME_FILES:

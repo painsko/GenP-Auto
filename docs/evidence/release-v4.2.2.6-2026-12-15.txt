@@ -1,0 +1,96 @@
+GenP-Auto v4.2.2.6 release record
+=================================
+
+Date: 2026-12-15
+Tag: v4.2.2.6
+Target branch: main
+Release URL: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.6
+Release state: published, latest stable (prerelease=false)
+Release notes: docs/RELEASE_NOTES_v4.2.2.6.md
+
+What changed
+------------
+- The Tauri 2 redesign is the default UI and ships as GenP-Auto.exe.
+- GenP-Auto-engine.exe is the AutoIt engine and the classic full window.
+- Release layout: GenP-Auto.exe, GenP-Auto-engine.exe, config.ini, README.md.
+- The UI embeds requireAdministrator (clara/src-tauri/manifest.xml); the
+  non-admin test manifest is selected only with GENP_UI_NO_ADMIN=1.
+- Version bumped from 4.2.2.5 to 4.2.2.6 so the classic window's update check
+  can notify existing users. Tauri semver version is 4.2.2+6: Windows numeric
+  FileVersion 4.2.2.6, FileVersion string "4.2.2+6"; Cargo package 4.2.2.
+
+Version
+-------
+- Engine g_Version: 4.2.2.6
+- Source/release config [Info] ConfigVer: 4.2.2.6
+- Engine FileVersion/ProductVersion: 4.2.2.6
+- UI numeric FileVersion/ProductVersion: 4.2.2.6 (string 4.2.2+6)
+- Config counts: targets 84 / runtime installers 2 / firewall 36 /
+  default patterns 1 / CustomPatterns 91 / ExactBuilds 16 / patches 241
+
+Release artifacts
+-----------------
+- GenP-Auto/GenP-Auto.exe (new Tauri 2 UI)
+  size: 9,337,856 bytes
+  SHA-256: C3476823F6D9A5A43F177FF066D5AF3B8A63B0CF457AA74A0A309642188EB634
+  PE machine: 0x8664 (x64)
+  manifest: requireAdministrator
+  FileVersion/ProductVersion: 4.2.2+6 (numeric 4.2.2.6)
+
+- GenP-Auto/GenP-Auto-engine.exe (AutoIt engine / classic window)
+  size: 72,206,928 bytes
+  SHA-256: 7DE59F22C1390AE7C777426F50158E43848507E8905747619599E72DFE795B29
+  PE machine: 0x8664 (x64)
+  manifest: requireAdministrator
+  GENP_SELFHASH_01 trailer: valid
+  FileVersion/ProductVersion: 4.2.2.6
+
+- GenP-Auto-v4.2.2.6.zip
+  size: 74,604,941 bytes
+  SHA-256: 3B48418AD7461E3764F12FBFE7E60B3F7E555663FAD8550DE4DC266C487CC97A
+  entries (4): GenP-Auto-engine.exe, GenP-Auto.exe, README.md, config.ini
+  testzip() = None
+  config.ini inside ZIP: ConfigVer="4.2.2.6" (UTF-8 without BOM)
+
+Verification
+------------
+- Au3Check: exit 0, no warnings/errors
+- verify_source_config.py: PASS (source and config 4.2.2.6, all counts OK)
+- check_doc_links.py: no missing links
+- run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe: PASS
+  11 passed, 0 failed, 0 skipped, 48.6 s
+  (verify_cc6111.py PASS; verify_matrix.py report-only, 119 lines, 0 missing
+  patterns; test_manifest_parse.py FAILURES: 0; test_migration_fixture.py
+  FAILURES: 0; test_migration_extra.py FAILURES: 0; source EXE valid version
+  4.2.2.6)
+- test_ui_clickthrough.py: PASS
+  (four SS_NOTIFY header links; real click opens app dropdown; selection
+  changes After Effects -> Premiere Pro; version combo fills from manifest)
+- node --check clara/ui/app.js: exit 0
+- cargo build --release (clara/src-tauri): succeeded
+- Elevated release UI smoke test (UAC approved):
+  window title GenP-Auto; engine found next to the UI as GenP-Auto-engine.exe;
+  headless -clara-scan completed; scan.json updated (27 files: 5 patched,
+  22 need patching); test stopped both processes.
+- Non-admin UI test build + no-admin work/GenP-clitest engine:
+  window opens, GENP_ENGINE discovery, headless scan and scan JSON received
+  (GENP_UI_CACHE_DIR inside the workspace; WebView2 user data folder inside
+  the workspace). No system-changing UI action was run.
+
+Not verified
+------------
+- No fresh multi-GB download/install/patch E2E with the v4.2.2.6 build; the
+  v4.2.2.3 automatic-patch E2E remains the last full run.
+- Patch, install, options, pop-up-fix and classic-window buttons were not
+  clicked on the final elevated build against live Adobe files.
+- Creative Cloud 6.11.1.1.9 live install/launch blocked at Adobe's sign-in.
+- Other Adobe apps are fixture-tested only.
+- The release EXEs are unsigned; the new UI needs WebView2 Runtime (normally
+  preinstalled). The in-app update check remains in the classic full window.
+
+GitHub release state
+--------------------
+- Release ID: PENDING
+- Assets: PENDING
+- installer-set.zip remains on the v4.2.2.1 release (id 482416758, asset id
+  882247644).

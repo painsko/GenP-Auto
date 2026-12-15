@@ -3,14 +3,14 @@
 Date: 2026-12-15
 Workspace: `F:\Projekte\Apps\AfterEffectsTry` (only worktree, on `main`)
 Repository: https://github.com/leg1tfx/GenP-Auto
-Published stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.5
+Published stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.6
 Maintainer / credits: Pyno (leg1tfx)
 
 ## Branch state (2026-12-15)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | `0b06500` (release commit `b78c044`, tag `v4.2.2.5`) | `origin/main` | v4.2.2.5: all branches merged; engine + Tauri 2 redesign in `clara/` |
+| `main` (this worktree) | release commit for `v4.2.2.6` | `origin/main` | v4.2.2.6: new Tauri 2 UI is the default window; engine and classic window in `GenP-Auto-engine.exe` |
 
 - `main` now contains the full history/content of both other branches; the
   duplicated engine cherry-picks (`main` vs `clara-redesign`) had identical
@@ -21,15 +21,34 @@ Maintainer / credits: Pyno (leg1tfx)
   switched to `main`, and the local `beta` and `clara-redesign` branches were
   deleted (both were merged into `main`). `origin/beta` still exists at
   `1a00949` (stale, not pushed); only `main` is local.
-- `v4.2.2.5` is tagged and published as the latest stable release (release ID
-  `483505487`, not a pre-release). Evidence:
-  `docs/evidence/release-v4.2.2.5-2026-12-15.txt`.
+- `v4.2.2.6` is tagged and published as the latest stable release; release
+  details are in `docs/evidence/release-v4.2.2.6-2026-12-15.txt`.
 - `installer-set.zip` stays on the v4.2.2.1 release (the embedded primary URL
   in `GenP-adobeApps.au3` points there); it was not moved.
 
 ## Current state
 
-### Engine (v4.2.2.5, all on `main`)
+### Default UI (v4.2.2.6)
+
+- `GenP-Auto.exe` is the Tauri 2 UI (Home, Install, Options, Pop-up fixes,
+  Help, Log), the default window since v4.2.2.6. It embeds
+  `requireAdministrator` (`clara/src-tauri/manifest.xml`) and starts the
+  engine hidden with the `-clara-*` CLI; it finds `GenP-Auto-engine.exe` next
+  to itself (or via `GENP_ENGINE` / `engine\` / repository fallbacks).
+- `GenP-Auto-engine.exe` is the AutoIt engine plus the classic tabbed window;
+  **Open full window** starts it with `-nosplash` / `-tab`. All patching,
+  downloads, installers, migration and state remain in this engine.
+- `config.ini` stays next to `GenP-Auto-engine.exe`; options writes from the
+  UI go to that file.
+- Build: `analysis/build_ui.ps1` (`cargo build --release`) copies the UI to
+  `GenP-Auto/GenP-Auto.exe`; `analysis/build_release.ps1` builds engine + UI
+  and packages the ZIP. Non-admin test builds use `GENP_UI_NO_ADMIN=1` and
+  `GENP_UI_CACHE_DIR` / `GENP_ENGINE` for workspace-local results.
+- Tauri semver mapping: `tauri.conf.json` version `4.2.2+6` gives Windows
+  numeric FileVersion 4.2.2.6 (string `4.2.2+6`); Cargo package version is
+  4.2.2. Use `4.2.2+N` for the next four-part release.
+
+### Engine (v4.2.2.6, all on `main`)
 
 Everything from the v4.2.2.4 candidate:
 
@@ -104,50 +123,60 @@ owning patching, downloads, installers, migration and state. See
   `-clara-popup`; advanced options still open the classic tool.
 - Help with Wiki/guides, Source/issues, Stoat updates, Credits, and
   HTTPS-only `open_external`.
-- Not part of the release ZIP; build separately with Cargo in
-  `clara\src-tauri`, with the engine EXE next to the UI or via `GENP_ENGINE`.
-- Verified in this session: `node --check clara/ui/app.js` exit 0,
-  `cargo check` exit 0. Earlier on the branch: `cargo build` (debug), headless
-  Chrome previews, engine status and non-admin rejection on the no-admin
-  clitest, hidden-window build, no-splash scan. Limits: no native Tauri window
-  runtime check, no embedded administrator manifest, real system-changing
-  pop-up actions from the redesign not run.
+- Shipped in the release ZIP as `GenP-Auto.exe` next to
+  `GenP-Auto-engine.exe`. Verified in this session with a non-admin test
+  build (launch, `GENP_ENGINE` discovery, headless scan) and the elevated
+  release build (UAC approved, release-layout engine discovery, headless
+  scan result). Earlier on the branch: `cargo build` (debug), headless Chrome
+  previews, engine status and non-admin rejection on the no-admin clitest.
+  Limits: patch/install/options/pop-up/classic buttons were not clicked on
+  the final elevated build; no real system-changing UI action was run.
 
 ## Artifacts and verification
 
-Local v4.2.2.5 artifacts (untracked release binaries, in this worktree):
+Local v4.2.2.6 artifacts (untracked release binaries, in this worktree):
 
-- `GenP-Auto/GenP-Auto.exe`: 72,207,440 bytes, SHA-256
-  `49D97118D8ABC495B8B308BB4A73A8EF356FE389C93F7573E5F4D70A7FBA9598`
-  (FileVersion/ProductVersion 4.2.2.5, x64, admin manifest, valid self-hash).
-- `GenP-Auto-v4.2.2.5.zip`: 71,626,509 bytes, SHA-256
-  `533B71235DE564C030AA74FE4C13F5204035C940A3B9A34D70E7CDD2AF31E0F8`
-  (3 entries: `GenP-Auto.exe`, `config.ini`, `README.md`; `testzip() = None`).
+- `GenP-Auto/GenP-Auto.exe` (new UI): 9,337,856 bytes, SHA-256
+  `C3476823F6D9A5A43F177FF066D5AF3B8A63B0CF457AA74A0A309642188EB634`
+  (x64, `requireAdministrator`, FileVersion string `4.2.2+6` / numeric
+  4.2.2.6).
+- `GenP-Auto/GenP-Auto-engine.exe` (engine/classic window): 72,206,928
+  bytes, SHA-256
+  `7DE59F22C1390AE7C777426F50158E43848507E8905747619599E72DFE795B29`
+  (FileVersion/ProductVersion 4.2.2.6, x64, admin manifest, valid
+  self-hash).
+- `GenP-Auto-v4.2.2.6.zip`: 74,604,941 bytes, SHA-256
+  `3B48418AD7461E3764F12FBFE7E60B3F7E555663FAD8550DE4DC266C487CC97A`
+  (4 entries: `GenP-Auto-engine.exe`, `GenP-Auto.exe`, `README.md`,
+  `config.ini`; `testzip() = None`).
 
-Checks on the v4.2.2.5 `main` tree:
+Checks on the v4.2.2.6 `main` tree:
 
-- `run_fast_checks.ps1 -Strict`: 9 passed / 0 failed / 0 skipped, 8 s
-  (ignored CC/reference/manifest fixtures were linked/copied from the beta
-  worktree into `analysis/`; they remain untracked).
-- `run_fast_checks.ps1 -RebuildTestExe -BuildSourceExe`: 8 passed / 0 failed /
-  3 skipped (without the ignored fixtures), 55.2 s.
+- `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`: 11 passed /
+  0 failed / 0 skipped, 48.6 s.
 - `test_ui_clickthrough.py` PASS; `Au3Check` exit 0; `verify_source_config.py`
-  PASS; `check_doc_links.py` no missing links; `verify_cc6111.py` PASS;
-  `verify_matrix.py` exit 0; manifest/migration tests `FAILURES: 0`.
-- `node --check clara/ui/app.js` exit 0; `cargo check` in `clara/src-tauri`
-  exit 0 (dev, 39.8 s).
+  PASS (source/config 4.2.2.6); `check_doc_links.py` no missing links;
+  `verify_cc6111.py` PASS; `verify_matrix.py` exit 0; manifest/migration
+  tests `FAILURES: 0`.
+- `node --check clara/ui/app.js` exit 0; `cargo build --release` (Tauri UI)
+  succeeds.
+- Elevated release UI smoke test (UAC approved): `GenP-Auto.exe` opens, finds
+  `GenP-Auto-engine.exe` next to it, runs `-clara-scan` and updates the scan
+  JSON (27 files: 5 patched, 22 need patching). Non-admin test UI + no-admin
+  test engine passed launch/discovery/scan with `GENP_UI_CACHE_DIR` in the
+  workspace. No system-changing action was run.
 
 E2E: the v4.2.2.3 automatic-patch chain passed in a clean Windows Sandbox
 (auto-close dialog, no tab switch, AfterFXLib patched, 1 patched / 5 unpatched)
 and on the normal desktop with After Effects 27.0.1. No fresh multi-GB E2E was
-run with the v4.2.2.5 build. Evidence and team research: `docs/evidence/`
+run with the v4.2.2.6 build. Evidence and team research: `docs/evidence/`
 (durable), `work/e2e-results/`, `work/profile-research/`, `work/cc6111-live/`,
 `work/fallback-service/`, `work/ci-automation/` (working, untracked), plus
-`docs/VERIFICATION.md` section 15.
+`docs/VERIFICATION.md` section 16.
 
 ## What remains (not verified / possible next work)
 
-1. **Fresh v4.2.2.5 E2E.** Run the full download -> install -> migrate -> patch
+1. **Fresh v4.2.2.6 E2E.** Run the full download -> install -> migrate -> patch
    chain with the merged build; the v4.2.2.3 run patched only `AfterFXLib.dll`
    and the v4.2.2.4 profiles cover the five support files left behind.
 2. **Manual fallback in a real elevated run.** The automatic continuation
@@ -163,27 +192,32 @@ run with the v4.2.2.5 build. Evidence and team research: `docs/evidence/`
    exercised by filling a real disk.
 6. **Other apps with a real install.** Only After Effects 27.0.1 was installed
    end to end; the manifest-driven completion is app-agnostic.
-7. **Tauri UI follow-ups.** Native Tauri window runtime check, real host
-   pop-up actions from the redesign, bundling the engine as a sidecar and a
-   single startup elevation (the shell has no admin manifest yet).
+7. **Tauri UI follow-ups.** Exercise patch, install, options, pop-up-fix and
+   classic-window buttons from the new UI on the elevated release build.
+   The UI already has the administrator manifest and the two-EXE release
+   layout; a full MSI/NSIS installer is optional future work.
 8. **Installer-set asset.** Still on the v4.2.2.1 release; the embedded primary
    URL is unchanged. Move it only if the old release is ever removed.
 
 ## Versioning notes
 
-- Current version: `4.2.2.5` (published stable). Previous published stable:
-  `4.2.2.3`; `4.2.2.4` was never published.
+- Current version: `4.2.2.6` (published stable, new UI default). Previous
+  published stable: `4.2.2.5`; `4.2.2.4` was never published.
 - Version bumps must update `g_Version` in the source, `[Info] ConfigVer` in
   both source and release config, the wrapper `#AutoIt3Wrapper_Res_*Version`
   lines, `$g_aExpectedCounts`, `verify_source_config.py`, the source
   `ConfigVer`, release README, release notes, docs and checksums.
   `build_compile.ps1` / `package_release.py` read the version from `g_Version`.
   `clara/ui/app.js` demo config and test fallbacks also carry the version.
+  For the Tauri UI set `clara/src-tauri/tauri.conf.json` to `4.2.2+N` (semver
+  build metadata maps to Windows numeric version 4.2.2.N) and the Cargo
+  package to `4.2.2`; `build_ui.ps1` copies the release binary.
 - The source tree and files keep the historical
   `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3` / `GenP-adobeApps.au3` names.
-- Publish checklist for the next release: commit, tag, push main + tag, create
-  GitHub release with ZIP + EXE, update README links, release notes, evidence
-  and HANDOFF.
+- Publish checklist for the next release: run `build_release.ps1`, update
+  README/release notes/evidence, commit, tag, push main + tag, create the
+  GitHub release with the ZIP (and EXEs if desired), update README links and
+  HANDOFF.
 
 ## Critical traps
 
@@ -205,6 +239,16 @@ Full lists: `docs/BUILD.md` (build/environment traps), `docs/DOWNLOADER.md`
   be copied to a local writable folder (a mapped read-only folder breaks it).
 - Headless/CLI modes must stay hidden: no UI, popup, splash or task dialog;
   classic window opened from the redesign uses `-nosplash`.
+- The release UI must keep the `requireAdministrator` manifest
+  (`clara/src-tauri/manifest.xml`), otherwise scan/patch/install cannot start
+  the elevated engine. Use `GENP_UI_NO_ADMIN=1` only for test builds. The UI
+  never picks itself as the engine; it looks for `GenP-Auto-engine.exe`.
+- In this DSH environment the Tauri window needs a workspace-local
+  `WEBVIEW2_USER_DATA_FOLDER` when the default WebView2 folder is locked, and
+  AutoIt child processes need `GENP_UI_CACHE_DIR` inside the workspace if
+  they would otherwise write to `%LOCALAPPDATA%`. Both are test-environment
+  workarounds, not release requirements. WebView2 Runtime is present on this
+  machine (159.0.4402.55).
 - `GUICtrlCreateLabel` adds `SS_NOTIFY` and creates a hit-test trap; keep
   `_UiFixStaticHitTesting()` and leave `SS_NOTIFY` only on the header links.
 - The repository has a single worktree
@@ -239,10 +283,16 @@ python analysis\verify_source_config.py
 python analysis\verify_cc6111.py
 python analysis\verify_matrix.py
 
-# rebuild the final release EXE
+# build engine + UI + ZIP (recommended)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_release.ps1
+
+# or rebuild just the engine EXE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_compile.ps1 `
   -SourceDir F:\Projekte\Apps\AfterEffectsTry\work\GenP-v4.2.2-UI `
   -SourceFile GenP-v4.2.2.au3 -OutFile GenP-Auto.exe -WithMetadata
+
+# or rebuild just the Tauri release UI -> GenP-Auto\GenP-Auto.exe
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_ui.ps1
 
 # no-admin, full-resource CLI/UI test build
 python analysis\make_clitest.py
@@ -255,14 +305,14 @@ python analysis\test_manifest_parse.py
 python analysis\test_migration_fixture.py
 python analysis\test_migration_extra.py
 
-# Clara Tauri UI syntax/build check (from the main worktree)
+# Tauri UI syntax/build check
 node --check clara\ui\app.js
-cargo check --manifest-path clara\src-tauri\Cargo.toml
+cargo build --release --manifest-path clara\src-tauri\Cargo.toml
 ```
 
-After rebuilding final files: copy the EXE to `GenP-Auto/`, update
-`GenP-Auto/README.md`, rebuild the ZIP with `python analysis\package_release.py`,
-and refresh hashes in docs/release notes. The GitHub release can be created
+After rebuilding final files: update `GenP-Auto/README.md`, rebuild the ZIP
+with `python analysis\package_release.py`, and refresh hashes in docs/release
+notes. The GitHub release can be created
 with the Python `urllib` pattern used for v4.2.2.2/v4.2.2.3 (token from
 `git credential fill`, account `leg1tfx`; `gh` was not logged in here).
 
@@ -270,7 +320,8 @@ with the Python `urllib` pattern used for v4.2.2.2/v4.2.2.3 (token from
 
 - `README.md` - user/visitor entry point; `GenP-Auto/README.md` - quick start
   shipped in the ZIP.
-- `docs/RELEASE_NOTES_v4.2.2.5.md` - current (published) release notes;
+- `docs/RELEASE_NOTES_v4.2.2.6.md` - current (published) release notes;
+  `docs/RELEASE_NOTES_v4.2.2.5.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.4.md` - unpublished candidate notes;
   `docs/RELEASE_NOTES_v4.2.2.3.md` - previous published notes.
 - `docs/BUILD.md` - toolchain, build procedure, traps, release build status.
@@ -281,10 +332,11 @@ with the Python `urllib` pattern used for v4.2.2.2/v4.2.2.3 (token from
   migration rules.
 - `docs/COMPATIBILITY.md` - Creative Cloud pattern evidence.
 - `docs/VERIFICATION.md` - full evidence, tests, limits (section 13 for
-  v4.2.2.3, section 14 for v4.2.2.4, section 15 for v4.2.2.5).
+  v4.2.2.3, section 14 for v4.2.2.4, section 15 for v4.2.2.5, section 16 for
+  v4.2.2.6).
 - `docs/SESSION_LOG.md` - chronological work log.
 - `docs/WORKSPACE_MAP.md` - file/directory inventory.
-- `docs/evidence/` - generated evidence; `docs/evidence/release-v4.2.2.5-2026-12-15.txt`
+- `docs/evidence/` - generated evidence; `docs/evidence/release-v4.2.2.6-2026-12-15.txt`
   - release record.
 - `.github/workflows/verify.yml`, `analysis/run_fast_checks.ps1` - CI/local
   verification.

@@ -1,8 +1,9 @@
 # GenP-Auto
 
-GenP-Auto is a Windows community build of GenP with a redesigned interface and
-one automated Adobe workflow: **download, install, migrate plugins and presets,
-then patch the new app**. Classic manual patching still works the same way.
+GenP-Auto is a Windows community build of GenP with a redesigned default
+interface and one automated Adobe workflow: **download, install, migrate
+plugins and presets, then patch the new app**. Classic manual patching still
+works the same way in the classic full window.
 
 > **For educational and research purposes only.**
 > This is an unofficial community project and is not affiliated with Adobe.
@@ -14,66 +15,60 @@ Get the latest release from the
 [Releases page](https://github.com/leg1tfx/GenP-Auto/releases).
 
 The current published stable release is
-[v4.2.2.5](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.5). It
-merges all development branches into `main`: the automatic install chain,
-full-scope automatic patching, the automatic continuation after a manual
-installer run, the headless engine interface for the redesigned UI, and the
-new Tauri 2 frontend source in `clara/` (built separately; not part of the
-release archive). It also includes the in-app update check against GitHub
-releases, Adobe Downloads cleanup with an opt-in delete-after-install mode and
-a pre-download free-space check, verified exact-build profiles for the
-remaining After Effects 27.0.1 support files, real Creative Cloud 6.11.1.1.9
-profiles, safer AdobeUpdateService handling and a hardened installer-set
-mirror list. See
-[docs/RELEASE_NOTES_v4.2.2.5.md](docs/RELEASE_NOTES_v4.2.2.5.md).
+[v4.2.2.6](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.6). It
+makes the **Tauri 2 UI the default window**: Home, Install, Options, Pop-up
+fixes, Help and Log. The AutoIt engine keeps all patching, downloading,
+installing and migration logic and stays available as the classic tabbed
+window (**Open full window**). The release includes the automatic install
+chain, full-scope automatic patching, the automatic continuation after a
+manual installer run, the in-app update check in the classic window, Adobe
+Downloads cleanup with an opt-in delete-after-install mode, a pre-download
+free-space check, verified exact-build profiles for the remaining After
+Effects 27.0.1 support files, real Creative Cloud 6.11.1.1.9 profiles, safer
+AdobeUpdateService handling and a hardened installer-set mirror list. See
+[docs/RELEASE_NOTES_v4.2.2.6.md](docs/RELEASE_NOTES_v4.2.2.6.md).
 
-The release contains the tool plus a short usage README:
+The release contains the new UI, the engine and the runtime files:
 
-- `GenP-Auto.exe`
-- `config.ini`
+- `GenP-Auto.exe` - the new default UI (start this as administrator)
+- `GenP-Auto-engine.exe` - the AutoIt engine and classic full window
+- `config.ini` - patch configuration (keep it next to the engine)
 - `README.md` - quick start, notes and credits
 
-The Skull icon is embedded in `GenP-Auto.exe`; no separate icon file is
-needed.
+The Skull icon is embedded in both EXEs; no separate icon file is needed.
 
 Extract all files into the same writable folder and start `GenP-Auto.exe` as
-administrator. No installer is required.
+administrator. No installer is required. Microsoft Edge WebView2 Runtime is
+needed for the new window (normally already installed with Windows/Edge).
 
 ## Quick start
 
-1. **Classic patching:** open the **Main** tab, press **Search**, select the
-   Adobe files you want and press **Patch**.
-2. **Automated workflow:** open the **Downloads** tab:
-   - choose the app (After Effects, Photoshop, Premiere Pro, Media Encoder,
-     Illustrator, InDesign, Audition, ...), the version and the language;
-   - press **Download && install**. GenP-Auto downloads the app packages and
-     completes missing installer data, installs the app silently, migrates
-     plugins and user presets/scripts from older versions, then patches every
-     unpatched Adobe file it can find automatically (the new app plus shared
-     Adobe components and other installed Adobe apps); the completion dialog closes itself and the tool
-     returns to the Downloads tab. If the silent
-     installation fails, close all Adobe apps and use **Run installer
-     manually** on the Downloads tab; the installer set is already complete.
-3. **Download only** keeps the installer set in `Adobe Downloads` next to the
-   EXE for a later manual install. **Refresh list** reloads the app versions
-   from Adobe's manifest. **Open folder** opens the download folder.
-   **Run installer manually** starts the newest downloaded `Set-up.exe` in its
-   normal window. When that installer closes, GenP-Auto migrates plugins and
-   presets and patches everything it can find automatically.
-4. **Migrate plugins && presets** runs the migration on its own for already
-   installed old/new versions. **Open migration log** shows what was copied,
-   backed up or skipped.
-5. **Clean up downloads** shows how much space `Adobe Downloads` uses and can
-   remove downloaded installer sources while keeping the installer framework
-   cache. **Delete installer sources after a successful install** in Options
-   makes this automatic after a successful install (off by default). Before a
-   download starts, GenP-Auto checks free disk space.
-6. **Check updates** in the header checks GitHub for a newer GenP-Auto release;
-   the startup check updates the link automatically when a newer version is
-   available.
+1. **Home:** start `GenP-Auto.exe` as administrator. Home scans your Adobe apps
+   automatically; use **Check again** and **Patch now**. A `.bak` backup is
+   created before a file is changed.
+2. **Install:** open **Install**, choose the app (After Effects, Photoshop,
+   Premiere Pro, Media Encoder, Illustrator, InDesign, Audition, ...), the
+   version and the language, and press **Install & patch**. The wizard shows
+   Download -> Installer data -> Install -> Migrate -> Patch -> Done and runs
+   the complete chain, including automatic patching of every unpatched Adobe
+   file it can find. On failure, **Try again** and **Open full window** are
+   offered.
+3. **Options:** switch the supported `config.ini` options directly; changes
+   save immediately. **Delete installer sources after a successful install**
+   is off by default. **Appearance** switches System/Light/Dark.
+4. **Pop-up fixes:** Hosts, WinTrust, Proxy, Firewall and AGS cards with live
+   state and the main actions. Advanced options open the classic full window.
+5. **Help / Log:** quick answers, Wiki/guides, Source/issues, Stoat updates
+   and Credits; the Log shows the latest scan, patch and install activity.
+6. **Open full window:** the classic tabbed window (Main, Downloads, Options,
+   WinTrust, Hosts, Proxy, Firewall, AGS, Log) with **Download only**,
+   **Refresh list**, **Open folder**, **Run installer manually**,
+   **Migrate plugins && presets**, **Open migration log**, **Clean up
+   downloads** and **Check updates**. When a manually started installer
+   closes, GenP-Auto migrates plugins/presets and patches automatically.
 
-Downloads are staged in `Adobe Downloads` next to the EXE. A cancelled download
-reuses completed packages on the next run.
+Downloads are staged in `Adobe Downloads` next to `GenP-Auto-engine.exe`. A
+cancelled download reuses completed packages on the next run.
 
 ## Features
 
@@ -84,7 +79,7 @@ reuses completed packages on the next run.
   apps, in the full Adobe scope (configured root, `Program Files\Adobe`,
   `Common Files\Adobe` and a custom install root).
 - Visible manual fallback when Adobe's silent installer fails: the failure
-  dialog and the Downloads tab explain how to run `Set-up.exe` yourself.
+  screen explains how to run `Set-up.exe` yourself via the classic window.
 - Plugin and preset migration for After Effects, Photoshop, Premiere Pro,
   Media Encoder, Audition, Illustrator and InDesign; Lightroom Classic uses
   shared user folders and needs no per-version migration. After Effects 27
@@ -98,27 +93,31 @@ reuses completed packages on the next run.
   and the UXP `5.js` / `desktop.js` scripts.
 - In-app update check, Adobe Downloads cleanup, pre-download free-space check
   and hardened installer-set mirrors with a download timeout.
-- Redesigned UI with the Downloads tab in second position, clearer Options
-  cards, progress display and a monospace log with Copy and Diagnostics.
-- Tauri 2 redesign source in `clara/` (Home, Install, Options, Pop-up fixes,
-  Help, Log) with theme switcher, install wizard and pop-up fix detail panels;
-  the AutoIt engine exposes the headless `-clara-*` CLI, engine logs, `-tab`
-  routing and `-nosplash` for it.
+- **New default Tauri 2 UI** (Home, Install, Options, Pop-up fixes, Help, Log)
+  with theme switcher, install wizard, pop-up fix detail panels and live
+  engine status. The AutoIt engine exposes the headless `-clara-*` CLI,
+  engine logs, `-tab` routing and `-nosplash` for it.
+- Classic tabbed window in `GenP-Auto-engine.exe` for advanced options and
+  the full downloader controls; it can be opened from the new UI.
 - External links open in your normal desktop browser, not from the elevated
   process.
 
 ## Requirements
 
 - Windows 10/11 (x64), starting `GenP-Auto.exe` as administrator.
+- Microsoft Edge WebView2 Runtime for the new default window (normally already
+  installed with Windows/Edge).
 - Internet access for Adobe downloads and the live version list.
-- Internet access for the startup update check (disable it with
-  `CheckForUpdates=0` under `[Options]` in `config.ini`).
-- A writable folder for the two runtime files and the `Adobe Downloads`
-  cache.
+- Internet access for the classic window's startup update check (disable it
+  with `CheckForUpdates=0` under `[Options]` in `config.ini`).
+- A writable folder for the runtime files and the `Adobe Downloads` cache.
 
 ## Notes and limits
 
 - The release is unsigned, so Windows SmartScreen may warn about the EXE.
+- The new UI (`GenP-Auto.exe`) and the engine (`GenP-Auto-engine.exe`) are
+  separate files; keep them, `config.ini` and `README.md` together. The new UI
+  starts the engine elevated for scan, patch and install actions.
 - The legacy startup "System Notice" self-hash popup/title override is removed
   (since v4.2.2.4); the normal GenP-Auto window title is always used.
 - The embedded OVD is the GenP v4.2.1 downloader. It reports
@@ -132,9 +131,9 @@ reuses completed packages on the next run.
   completion, silent install, migration and automatic patch. `AfterFXLib.dll`
   matches the expected patched hash and its `.bak` matches the original; After
   Effects 27.0.1 started successfully after the patch on the normal desktop.
-  The v4.2.2.4/v4.2.2.5 builds add verified exact-build profiles for the five
-  support files that earlier builds left unchanged (see docs/VERIFICATION.md
-  sections 14 and 15).
+  The v4.2.2.4-v4.2.2.6 builds include verified exact-build profiles for the
+  five support files that earlier builds left unchanged (see
+  docs/VERIFICATION.md sections 14-16).
 - The real CC 6.11.1.1.9 package was identified and its ContainerBL/HDPIM
   6.11.1.6 profiles were added and verified against the official binaries. A
   live CC 6.11.1.1.9 install could not be completed in the sandbox because
@@ -146,15 +145,15 @@ reuses completed packages on the next run.
   installed layouts.
 - Some Adobe changes may require updated patch profiles; unknown app builds
   remain unpatched and show the normal Search/Patch status.
-- `config.ini` must stay next to the EXE. Keep your `.bak` backups when
-  upgrading from older GenP versions.
+- `config.ini` must stay next to `GenP-Auto-engine.exe`. Keep your `.bak`
+  backups when upgrading from older GenP versions.
 
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
 | `work/GenP-v4.2.2-UI/` | Buildable AutoIt source and embedded resources. |
-| `clara/` | Tauri 2 frontend source, built separately with Cargo (not in the release ZIP). |
+| `clara/` | Tauri 2 frontend source; shipped as `GenP-Auto.exe` in the release ZIP. |
 | `work/screenshots/` | UI screenshots. |
 | `analysis/` | Research, verification scripts and test helpers. |
 | `docs/` | Build, compatibility, downloader, UI and verification notes. |

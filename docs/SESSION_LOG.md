@@ -638,3 +638,34 @@ that context.
   `clara/README.md` for the single-worktree layout, and removed the stale
   `AfterEffectsTry-main` development fallback paths from
   `clara/src-tauri/src/main.rs`.
+
+## 18. v4.2.2.6: Tauri 2 redesign becomes the default UI (2026-12-15)
+
+- Operator request: the basic/default UI is now the new Tauri 2 frontend, and
+  the release is adjusted accordingly. Version bumped from 4.2.2.5 to 4.2.2.6
+  so the classic window's update check can notify existing users.
+- Release layout: `GenP-Auto.exe` is the new UI; `GenP-Auto-engine.exe` is the
+  AutoIt engine and classic window; `config.ini` and `README.md` stay beside
+  them. `analysis/package_release.py` packages the four files.
+- Tauri UI: embedded `requireAdministrator` manifest
+  (`clara/src-tauri/manifest.xml`; non-admin test variant via
+  `GENP_UI_NO_ADMIN=1`), engine lookup updated for
+  `GenP-Auto-engine.exe` next to the UI (never selects itself),
+  `GENP_UI_CACHE_DIR` test/cache override, version `4.2.2+6` (numeric Windows
+  file version 4.2.2.6; Cargo package 4.2.2).
+- New build scripts: `analysis/build_ui.ps1` (Cargo `--release` UI build) and
+  `analysis/build_release.ps1` (engine + UI + ZIP; version read from the
+  engine source).
+- Verification: `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`
+  PASS 11/0/0 (48.6 s); `test_ui_clickthrough.py` PASS; `node --check
+  clara/ui/app.js` exit 0; `cargo build --release` succeeds. Elevated release
+  UI test with UAC approval: window opens, finds `GenP-Auto-engine.exe` next
+  to it, runs `-clara-scan` and receives scan JSON (27 files: 5 patched,
+  22 need patching). Non-admin test build + no-admin test engine passed the
+  same launch/discovery/scan path with `GENP_UI_CACHE_DIR` in the workspace.
+- Artifacts: UI 9,337,856 bytes SHA-256 `C3476823...EB634`; engine
+  72,206,928 bytes SHA-256 `7DE59F22...795B29`; ZIP 74,604,941 bytes SHA-256
+  `3B48418A...CC97A` (4 entries, `testzip() = None`).
+- Limits: no fresh multi-GB E2E; only launch/engine discovery/headless scan
+  were exercised through the new UI on the elevated release build. CC live
+  install remains blocked at Adobe's sign-in.

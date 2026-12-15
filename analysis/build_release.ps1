@@ -1,0 +1,33 @@
+param(
+    [switch]$SkipEngine,
+    [switch]$SkipUi,
+    [switch]$SkipPackage
+)
+$ErrorActionPreference = 'Stop'
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+$SourceDir = Join-Path $RepoRoot 'work\GenP-v4.2.2-UI'
+$ReleaseDir = Join-Path $RepoRoot 'GenP-Auto'
+$EngineOut = Join-Path $SourceDir 'GenP-Auto.exe'
+$ReleaseEngine = Join-Path $ReleaseDir 'GenP-Auto-engine.exe'
+
+if (-not $SkipEngine) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build_compile.ps1') `
+        -SourceDir $SourceDir -SourceFile 'GenP-v4.2.2.au3' -OutFile 'GenP-Auto.exe' -WithMetadata
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $EngineOut)) {
+        throw "Engine build failed (exit $LASTEXITCODE)."
+    }
+    New-Item -ItemType Directory -Force -Path $ReleaseDir | Out-Null
+    Copy-Item -LiteralPath $EngineOut -Destination $ReleaseEngine -Force
+    Write-Host "Engine EXE: $ReleaseEngine"
+}
+
+if (-not $SkipUi) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build_ui.ps1') `
+        -OutDir $ReleaseDir -OutFile 'GenP-Auto.exe'
+    if ($LASTEXITCODE -ne 0) { throw "UI build failed (exit $LASTEXITCODE)." }
+}
+
+if (-not $SkipPackage) {
+    & python (Join-Path $PSScriptRoot 'package_release.py')
+    if ($LASTEXITCODE -ne 0) { throw "Packaging failed (exit $LASTEXITCODE)." }
+}

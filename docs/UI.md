@@ -362,21 +362,25 @@ launch still requires a normal user-run release test.
 - The header-link regression now expects four `SS_NOTIFY` labels; the test
   (`analysis/test_ui_clickthrough.py`) was updated accordingly.
 
-## Tauri 2 redesign source (merged in v4.2.2.5)
+## Tauri 2 redesign (merged in v4.2.2.5, default UI since v4.2.2.6)
 
 - The `clara-redesign` branch was merged into `main`; its Windows 11 Fluent
   Tauri 2 frontend lives in `clara/` (`ui/` HTML/CSS/JS and the Rust bridge in
-  `src-tauri/`). It is built separately with Cargo and is not part of the
-  release ZIP; the classic window remains the shipped UI.
+  `src-tauri/`). Since v4.2.2.6 it is the default UI and ships in the release
+  ZIP as `GenP-Auto.exe`; the AutoIt engine/classic window ships beside it as
+  `GenP-Auto-engine.exe` and `config.ini` stays beside them.
 - Screens: Home, Install, Options, Pop-up fixes, Help, Log. The engine keeps
   owning patching, downloads, installers, migration and state; the frontend
   drives it through the hidden `-clara-scan`, `-clara-patch`,
   `-clara-install` and `-clara-popup` CLI modes, reads the engine log files
   and opens the classic window with `-nosplash` / `-tab`.
+- The UI embeds `requireAdministrator` (`clara/src-tauri/manifest.xml`) so
+  its engine children inherit elevation; the classic tabs remain available
+  via **Open full window** (including update check, Download only, Run
+  installer manually, Console and Clean up downloads).
 - See `clara/README.md` and `docs/UI_REDESIGN_PLAN.md` for the design, engine
-  lookup order, build instructions and the current limits (no embedded
-  administrator manifest yet, engine must be present next to the UI or via
-  `GENP_ENGINE`).
+  lookup order (`GenP-Auto-engine.exe` next to the UI or `GENP_ENGINE`),
+  build instructions and the current limits.
 
 ## Ideas / not done
 

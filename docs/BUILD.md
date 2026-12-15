@@ -19,6 +19,12 @@ This is the build knowledge that was expensive to rediscover. Use
   `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <script>`.
 - Python is 3.15.3. `autoit-ripper` is installed and useful for inspecting
   compiled EXEs.
+- Rust/Cargo (1.100.1 in this workspace) with the MSVC toolchain builds the
+  Tauri 2 UI; Microsoft Edge WebView2 Runtime runs it. The UI is built with
+  `cargo build --release` (no Tauri CLI/bundler is needed for the portable
+  EXE). Tauri semver constraint: the UI config version is `4.2.2+6`, which
+  maps the four-part release 4.2.2.6 to Windows numeric file version 4.2.2.6
+  (FileVersion string `4.2.2+6`).
 
 ## Source tree used for the final build
 
@@ -51,16 +57,31 @@ The clean v4.2.2 source can be re-extracted from
 `analysis/reference/genp-codefloe-11/genp/v4.2.2/`. The source in both places is
 identical for this build.
 
+The default UI source is `clara/` (`ui/` HTML/CSS/JS, `src-tauri/` Rust
+bridge, `src-tauri/manifest.xml` with `requireAdministrator`). Its release
+binary is copied to `GenP-Auto/GenP-Auto.exe`; the engine is
+`GenP-Auto/GenP-Auto-engine.exe`.
+
 ## Build command used for the final release
 
 Run from the workspace root `F:\Projekte\Apps\AfterEffectsTry`:
 
 ```powershell
+# engine + new UI + versioned ZIP (recommended)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_release.ps1
+
+# or individually: engine
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_compile.ps1 `
   -SourceDir F:\Projekte\Apps\AfterEffectsTry\work\GenP-v4.2.2-UI `
   -SourceFile GenP-v4.2.2.au3 `
   -OutFile GenP-Auto.exe `
   -WithMetadata
+
+# or individually: Tauri release UI -> GenP-Auto\GenP-Auto.exe
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_ui.ps1
+
+# package the four runtime files
+python analysis\package_release.py
 ```
 
 `build_compile.ps1` currently:
@@ -142,15 +163,20 @@ count mismatch by itself, so run the verifier manually.
 
 ## Release packaging checklist
 
-1. Copy the built `GenP-Auto.exe` from `work/GenP-v4.2.2-UI/` to `GenP-Auto/`.
+1. Build the engine with `build_compile.ps1 -WithMetadata` and copy the
+   result from `work/GenP-v4.2.2-UI/GenP-Auto.exe` to
+   `GenP-Auto/GenP-Auto-engine.exe`. Build the UI with
+   `analysis\build_ui.ps1` to `GenP-Auto/GenP-Auto.exe` (or run
+   `analysis\build_release.ps1` for all steps).
 2. Keep `config.ini` and the user-facing `README.md` in
    `GenP-Auto/`. The release folder holds the runtime files and the
    short README; developer docs, checksums and screenshots stay in the
    repository (`docs/`, `work/screenshots/`). The `Skull.ico` source file is
    embedded into the EXE at compile time and is no longer shipped separately.
 3. Rebuild the versioned ZIP (`GenP-Auto-v<g_Version>.zip`; currently
-   `GenP-Auto-v4.2.2.5.zip`) with `python analysis\package_release.py`
-   (packages `GenP-Auto.exe`, `config.ini`, `README.md`; validates
+   `GenP-Auto-v4.2.2.6.zip`) with `python analysis\package_release.py`
+   (packages `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`,
+   `README.md`; validates
    with `testzip()`). The script derives the repository root from its own
    location and names the ZIP from `g_Version`.
 4. Confirm the original root files (`config.ini`, `patch_states.ini`) were not
@@ -331,7 +357,29 @@ repeated extraction.
 
 ## Release build status
 
-Current release: `GenP-Auto/GenP-Auto.exe` (v4.2.2.5, published stable)
+Current release (v4.2.2.6, published stable; new Tauri 2 UI is the default):
+- `GenP-Auto/GenP-Auto.exe` (new UI): 9,337,856 bytes, SHA-256
+  `C3476823F6D9A5A43F177FF066D5AF3B8A63B0CF457AA74A0A309642188EB634`;
+  PE x64, `requireAdministrator`, FileVersion/ProductVersion string
+  `4.2.2+6` (numeric 4.2.2.6).
+- `GenP-Auto/GenP-Auto-engine.exe` (engine/classic window): 72,206,928 bytes,
+  SHA-256 `7DE59F22C1390AE7C777426F50158E43848507E8905747619599E72DFE795B29`;
+  PE x64, `requireAdministrator`, valid `GENP_SELFHASH_01` trailer,
+  FileVersion/ProductVersion 4.2.2.6.
+- `GenP-Auto-v4.2.2.6.zip`: 74,604,941 bytes, SHA-256
+  `3B48418AD7461E3764F12FBFE7E60B3F7E555663FAD8550DE4DC266C487CC97A`,
+  4 entries (`GenP-Auto-engine.exe`, `GenP-Auto.exe`, `README.md`,
+  `config.ini`), `testzip() = None`.
+- Built with `analysis\build_release.ps1`; `run_fast_checks.ps1 -Strict
+  -RebuildTestExe -BuildSourceExe` passed 11/11 (0 failed, 0 skipped);
+  `test_ui_clickthrough.py` PASS; `node --check clara/ui/app.js` exit 0;
+  `cargo build --release` for the UI succeeds; elevated release UI smoke test
+  (launch, engine discovery, headless scan) passed. No fresh multi-GB E2E was
+  run from this build; see `VERIFICATION.md` section 16.
+
+### v4.2.2.5 (previous published stable)
+
+`GenP-Auto/GenP-Auto.exe` (v4.2.2.5 engine; now `GenP-Auto-engine.exe`)
 - size 72,207,440 bytes
 - SHA-256 `49D97118D8ABC495B8B308BB4A73A8EF356FE389C93F7573E5F4D70A7FBA9598`
 - PE machine 0x8664 (x64)

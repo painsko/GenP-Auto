@@ -5,11 +5,11 @@
 #AutoIt3Wrapper_Res_Comment=GenP
 #AutoIt3Wrapper_Res_CompanyName=GenP
 #AutoIt3Wrapper_Res_Description=GenP
-#AutoIt3Wrapper_Res_Fileversion=4.2.2.5
+#AutoIt3Wrapper_Res_Fileversion=4.2.2.6
 #AutoIt3Wrapper_Res_LegalCopyright=GenP 2026
 #AutoIt3Wrapper_Res_LegalTradeMarks=GenP 2026
 #AutoIt3Wrapper_Res_ProductName=GenP
-#AutoIt3Wrapper_Res_ProductVersion=4.2.2.5
+#AutoIt3Wrapper_Res_ProductVersion=4.2.2.6
 #AutoIt3Wrapper_Res_Field=ID|GenP-%date%-%time%
 #AutoIt3Wrapper_Run_Au3Stripper=y
 #AutoIt3Wrapper_Run_Tidy=n
@@ -48,7 +48,7 @@
 
 AutoItSetOption("GUICloseOnESC", 0)
 
-Global $g_Version = "4.2.2.5"
+Global $g_Version = "4.2.2.6"
 Global $g_bClaraHeadless = False
 Global $g_sClaraStatusFile = ""
 Global $g_sClaraLogFile = ""

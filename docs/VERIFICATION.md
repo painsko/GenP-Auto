@@ -910,6 +910,91 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 - Code signing is absent; the update check contacts GitHub's public API unless
   `CheckForUpdates=0`; unsupported Adobe builds stay unpatched.
 
+## 16. v4.2.2.6 (2026-12-15): Tauri 2 redesign becomes the default UI
+
+### Changes
+
+- Release layout: `GenP-Auto.exe` is now the Tauri 2 UI (Home, Install,
+  Options, Pop-up fixes, Help, Log); `GenP-Auto-engine.exe` is the AutoIt
+  engine and classic full window. `config.ini` and `README.md` stay beside
+  them. `package_release.py` packages these four files.
+- The Tauri UI embeds a `requireAdministrator` manifest
+  (`clara/src-tauri/manifest.xml`) so the engine it starts for scan, patch,
+  install and pop-up actions inherits elevation. The non-admin manifest
+  (`manifest-nonadmin.xml`) is selected only with `GENP_UI_NO_ADMIN=1` for
+  automated tests.
+- Engine discovery was updated for the release layout
+  (`GenP-Auto-engine.exe` next to the UI, `engine\GenP-Auto-engine.exe`,
+  `engine\GenP-Auto.exe`, repository `GenP-Auto\GenP-Auto-engine.exe`, then
+  the resource folder; `GENP_ENGINE` overrides; the UI never selects itself).
+  `GENP_UI_CACHE_DIR` can point scan/install/popup results at a workspace
+  folder for tests.
+- Version bumped to 4.2.2.6 in the engine source/config, release config,
+  Clara demo and test/build fallbacks. Tauri requires a semver version, so
+  `clara/src-tauri/tauri.conf.json` uses `4.2.2+6`; its Windows numeric file
+  version is 4.2.2.6 (FileVersion string `4.2.2+6`), and the Cargo package is
+  4.2.2.
+- New build scripts: `analysis/build_ui.ps1` (Cargo release build to
+  `GenP-Auto\GenP-Auto.exe`) and `analysis/build_release.ps1` (engine + UI +
+  ZIP).
+
+### Verification
+
+- `Au3Check` exit 0; `verify_source_config.py` PASS (source and config
+  `4.2.2.6`, all expected counts OK); `check_doc_links.py` no missing links.
+- `analysis/run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`:
+  **PASS, 11 passed / 0 failed / 0 skipped, 48.6 s** (`verify_cc6111.py` PASS;
+  `verify_matrix.py` report-only, 119 lines, 0 missing patterns; manifest
+  parse and both migration tests `FAILURES: 0`; source EXE valid version
+  4.2.2.6).
+- `python analysis/test_ui_clickthrough.py`: PASS on the rebuilt no-admin
+  classic test build (four header links, real mouse click opens the app
+  dropdown, selection changes, version list fills from Adobe's manifest).
+- `node --check clara/ui/app.js` exit 0; `cargo build --release` for
+  `clara/src-tauri` succeeds (release UI 9,337,856 bytes).
+- **Elevated release UI smoke test:** started `GenP-Auto/GenP-Auto.exe` with
+  a UAC prompt (approved), window title `GenP-Auto`, the engine was found next
+  to the UI as `GenP-Auto-engine.exe`, the UI started a headless
+  `-clara-scan`, the engine finished and updated
+  `%LOCALAPPDATA%\com.leg1tfx.genpauto\scan.json` (27 files found: 5 patched,
+  22 need patching), and the test stopped both processes. The same launch +
+  engine discovery + scan path passed with the non-admin UI test build and
+  the no-admin `work/GenP-clitest` test engine (with `GENP_UI_CACHE_DIR`
+  inside the workspace because the harness blocks AutoIt writes to
+  `%LOCALAPPDATA%`). No system-changing action was run.
+
+### Build and packaging
+
+- `GenP-Auto/GenP-Auto.exe` (new UI): 9,337,856 bytes, SHA-256
+  `C3476823F6D9A5A43F177FF066D5AF3B8A63B0CF457AA74A0A309642188EB634`; PE x64,
+  `requireAdministrator`, FileVersion/ProductVersion string `4.2.2+6`
+  (numeric 4.2.2.6).
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,206,928 bytes, SHA-256
+  `7DE59F22C1390AE7C777426F50158E43848507E8905747619599E72DFE795B29`;
+  PE x64, `requireAdministrator`, valid `GENP_SELFHASH_01` trailer,
+  FileVersion/ProductVersion 4.2.2.6.
+- `GenP-Auto-v4.2.2.6.zip`: 74,604,941 bytes, SHA-256
+  `3B48418AD7461E3764F12FBFE7E60B3F7E555663FAD8550DE4DC266C487CC97A`;
+  4 entries (`GenP-Auto-engine.exe`, `GenP-Auto.exe`, `README.md`,
+  `config.ini`), `testzip() = None`.
+- Built with `analysis/build_release.ps1` from the workspace tree and
+  packaged with `python analysis/package_release.py`. Git tag / GitHub release
+  details are recorded in `docs/evidence/release-v4.2.2.6-2026-12-15.txt`.
+
+### Not verified / limits for v4.2.2.6
+
+- No fresh multi-GB download/install/patch E2E from the v4.2.2.6 build; the
+  v4.2.2.3 automatic-chain E2E remains the last full run.
+- The elevated UI test covered launch, engine discovery and headless scan.
+  Patch, install, options, pop-up-fix and classic-window buttons were not
+  clicked on the final elevated build against live Adobe files.
+- Creative Cloud 6.11.1.1.9 live install/launch remains blocked at Adobe's
+  installer sign-in; the profiles are binary-verified only.
+- Other Adobe apps (Photoshop, Premiere, etc.) are fixture-tested only.
+- The release EXEs are unsigned; the new UI needs Microsoft Edge WebView2
+  Runtime (normally preinstalled). The in-app update check remains in the
+  classic full window; the new window links to the Releases page from Help.
+
 ## Reproduce the checks (minimal)
 
 ```powershell
@@ -921,10 +1006,14 @@ python analysis\test_manifest_parse.py
 python analysis\test_migration_fixture.py
 python analysis\test_migration_extra.py
 python analysis\test_ui_clickthrough.py
-python -c "import hashlib,struct;b=open(r'GenP-Auto/GenP-Auto.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
+node --check clara\ui\app.js
+cargo build --release --manifest-path clara\src-tauri\Cargo.toml
+python -c "import hashlib,struct;b=open(r'GenP-Auto/GenP-Auto-engine.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
 ```
 
-Expected final line: `72207440 0x8664 True True`. The manifest and migration
+Expected final line: `72206928 0x8664 True True`. The UI EXE
+(`GenP-Auto/GenP-Auto.exe`) is the Tauri 2 shell and also has
+`requireAdministrator`; the engine has the self-hash trailer. The manifest and migration
 tests need the ignored test build at `work/GenP-clitest/`; rebuild it with
 `python analysis\make_clitest.py` and `analysis\build_compile.ps1`. The
 click-through test also needs a visible interactive desktop where the test

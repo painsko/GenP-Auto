@@ -306,7 +306,7 @@ async function demoInvoke(cmd, args = {}) {
       cached_scan: null,
       scan_mtime: null,
       system_language: "de_DE",
-      config_version: "4.2.2.5",
+      config_version: "4.2.2.6",
     };
   }
   if (cmd === "run_scan") {
@@ -905,7 +905,7 @@ function renderHero() {
       state: "error",
       icon: "×",
       title: "Engine not found",
-      detail: "Put GenP-Auto.exe next to the app or set the GENP_ENGINE environment variable.",
+      detail: "Put GenP-Auto-engine.exe next to the app or set the GENP_ENGINE environment variable.",
       actions: [],
     };
   } else if (state.patching) {
