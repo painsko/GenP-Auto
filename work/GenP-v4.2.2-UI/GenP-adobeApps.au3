@@ -3189,7 +3189,7 @@ Func _ClaraHostsBlockCount()
 	For $sLine In $aLines
 		$sLine = StringStripWS($sLine, 3)
 		If $sLine = "" Or StringLeft($sLine, 1) = "#" Then ContinueLoop
-		If StringInStr($sLine, "0.0.0.0") > 0 Then $iCount += 1
+		$iCount += 1
 	Next
 	Return $iCount
 EndFunc
