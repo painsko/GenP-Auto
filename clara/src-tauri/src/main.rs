@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, Instant, UNIX_EPOCH};
 use tauri::{Manager, State};
 
 #[cfg(windows)]
@@ -637,6 +637,153 @@ fn open_external(url: String) -> Result<(), String> {
     }
 }
 
+const POPUP_ACTIONS: [&str; 16] = [
+    "hosts-update",
+    "hosts-clean",
+    "hosts-restore",
+    "wintrust-on",
+    "wintrust-off",
+    "proxy-setup",
+    "proxy-start",
+    "proxy-stop",
+    "proxy-remove",
+    "firewall-create",
+    "firewall-enable",
+    "firewall-disable",
+    "firewall-remove",
+    "ags-remove",
+    "ags-dummy",
+    "ags-restore",
+];
+
+#[cfg(windows)]
+fn shell_execute_runas(engine: &Path, parameters: &str) -> Result<(), isize> {
+    use std::ffi::{c_void, OsStr};
+    use std::os::windows::ffi::OsStrExt;
+
+    #[link(name = "shell32")]
+    extern "system" {
+        fn ShellExecuteW(
+            hwnd: *mut c_void,
+            operation: *const u16,
+            file: *const u16,
+            parameters: *const u16,
+            directory: *const u16,
+            show_cmd: i32,
+        ) -> *mut c_void;
+    }
+
+    fn wide(text: &str) -> Vec<u16> {
+        OsStr::new(text)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect()
+    }
+
+    let operation = wide("runas");
+    let file = wide(&engine.display().to_string());
+    let params = wide(parameters);
+    let directory_text = engine
+        .parent()
+        .map(|path| path.display().to_string())
+        .unwrap_or_default();
+    let directory = wide(&directory_text);
+    let result = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            operation.as_ptr(),
+            file.as_ptr(),
+            params.as_ptr(),
+            if directory_text.is_empty() {
+                std::ptr::null()
+            } else {
+                directory.as_ptr()
+            },
+            0,
+        )
+    };
+    let code = result as isize;
+    if code == 0 || code <= 32 || code == 1223 {
+        Err(code)
+    } else {
+        Ok(())
+    }
+}
+
+fn run_popup_action(engine: &Path, cache_dir: &Path, action: &str) -> Result<Value, String> {
+    if action != "status" && !POPUP_ACTIONS.contains(&action) {
+        return Err("Unknown pop-up action.".to_string());
+    }
+    fs::create_dir_all(cache_dir).map_err(|error| format!("Cannot create cache folder: {error}"))?;
+    let out_path = cache_dir.join(format!("popup-{action}.json"));
+    let log_path = cache_dir.join(format!("popup-{action}.json.log"));
+    let _ = fs::remove_file(&out_path);
+    let _ = fs::remove_file(&log_path);
+    if action == "status" {
+        let output = run_cli(
+            engine,
+            &[
+                "-clara-popup".to_string(),
+                "status".to_string(),
+                out_path.display().to_string(),
+            ],
+        )?;
+        return match read_json(&out_path) {
+            Some(value) => Ok(value),
+            None => Err(format!(
+                "The engine did not return pop-up status (exit code {:?}). {}",
+                output.status.code(),
+                short_text(&output)
+            )),
+        };
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = engine;
+        let _ = action;
+        return Err("Pop-up fixes are only supported on Windows.".to_string());
+    }
+
+    #[cfg(windows)]
+    {
+        let parameters = format!("-clara-popup {action} \"{}\"", out_path.display());
+        shell_execute_runas(engine, &parameters).map_err(|code| {
+            if code == 5 || code == 1223 {
+                "Administrator approval was cancelled or denied.".to_string()
+            } else {
+                format!("Windows could not start the elevated engine (code {code}).")
+            }
+        })?;
+        let deadline = Instant::now() + Duration::from_secs(180);
+        loop {
+            if let Some(value) = read_json(&out_path) {
+                return Ok(value);
+            }
+            if Instant::now() >= deadline {
+                return Err(
+                    "Timed out waiting for the elevated engine to finish the pop-up fix. Check the engine log or try again."
+                        .to_string(),
+                );
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    }
+}
+
+#[tauri::command]
+async fn popup_action(state: State<'_, AppState>, action: String) -> Result<Value, String> {
+    let engine = state
+        .engine
+        .clone()
+        .ok_or_else(|| "GenP-Auto engine not found.".to_string())?;
+    let cache_dir = state.cache_dir.clone();
+    let action = action.trim().to_lowercase();
+    tauri::async_runtime::spawn_blocking(move || run_popup_action(&engine, &cache_dir, &action))
+        .await
+        .map_err(|error| format!("Pop-up task failed: {error}"))?
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -662,7 +809,8 @@ fn main() {
             open_classic,
             open_downloads,
             set_theme,
-            open_external
+            open_external,
+            popup_action
         ])
         .run(tauri::generate_context!())
         .expect("error while running the GenP-Auto UI");

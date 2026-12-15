@@ -66,8 +66,8 @@ const POPUP_TOOLS = {
       "Keeps existing entries and creates a backup before it writes.",
       "Useful when an Adobe update resets or extends the block list.",
     ],
-    note: "The hosts tool opens in the full GenP-Auto window so Windows can show the elevation prompt.",
-    action: "Open Hosts tool",
+    note: "Update rewrites the blocklist, Remove drops it without touching the rest of the hosts file, and Restore copies the original backup back. Manual editing and scheduled updates stay in the full tool.",
+    action: "Open full Hosts tool",
     classicTab: "hosts",
   },
   wintrust: {
@@ -79,8 +79,8 @@ const POPUP_TOOLS = {
       "Keeps one trust path so you can add or remove it again later.",
       "Reduces repeated prompts after an Adobe update changes the target.",
     ],
-    note: "The WinTrust tool opens in the full GenP-Auto window so Windows can show the elevation prompt.",
-    action: "Open WinTrust tool",
+    note: "Enable turns the WinTrust override on and trusts all eligible apps; Disable removes the override and the trusted app files. Individual app selection and the trust path stay in the full tool.",
+    action: "Open full WinTrust tool",
     classicTab: "wintrust",
   },
   proxy: {
@@ -92,8 +92,8 @@ const POPUP_TOOLS = {
       "Answers the matching pop-up requests locally instead of online.",
       "Shows the current proxy status and lets you switch it off again.",
     ],
-    note: "The Proxy tool opens in the full GenP-Auto window and manages the proxy service there.",
-    action: "Open Proxy tool",
+    note: "Setup installs mitmproxy and trusts its certificate; Start and Stop switch the Windows proxy. Targeting and the proxy log stay in the full tool.",
+    action: "Open full Proxy tool",
     classicTab: "proxy",
   },
   firewall: {
@@ -105,8 +105,8 @@ const POPUP_TOOLS = {
       "Lets you enable or disable individual rules again.",
       "Removes every GenP-managed rule in one step when you need a clean slate.",
     ],
-    note: "The Firewall tool opens in the full GenP-Auto window so Windows can show the elevation prompt.",
-    action: "Open Firewall tool",
+    note: "Add rules creates outbound block rules for the detected Adobe apps; Remove drops every Adobe-Block rule. Picking individual apps stays in the full tool.",
+    action: "Open full Firewall tool",
     classicTab: "firewall",
   },
   ags: {
@@ -118,8 +118,8 @@ const POPUP_TOOLS = {
       "Alternatively dummies the service files to stop the background activity.",
       "Restore AGS removes the dummies and brings the originals back.",
     ],
-    note: "The AGS tool opens in the full GenP-Auto window so Windows can show the elevation prompt.",
-    action: "Open AGS tool",
+    note: "Use dummy replaces the AGS executables with placeholders and disables the services. Remove AGS deletes the components; Restore AGS brings the backups back. A restart may be required.",
+    action: "Open full AGS tool",
     classicTab: "ags",
   },
 };
@@ -135,6 +135,14 @@ const state = {
   screen: "home",
   theme: initialThemePreference(),
   popupTool: null,
+  popupStatus: null,
+  popupStatusLoading: false,
+  popupStatusError: null,
+  popupBusy: false,
+  popupBusyTool: null,
+  popupBusyAction: "",
+  popupBusyLabel: "",
+  popupResult: null,
   manifest: null,
   manifestLoading: false,
   manifestError: null,
@@ -244,6 +252,13 @@ const demoOptions = {
   ShowLaunchBar: false,
   CheckForUpdates: true,
   DeleteSourcesAfterInstall: false,
+};
+const demoPopupState = {
+  hosts: { active: false, entries: 0, backup: false },
+  wintrust: { enabled: false, trusted: 0, untrusted: 3 },
+  proxy: { installed: false, running: false, windowsProxy: false, certTrusted: false },
+  firewall: { rules: 0, enabled: 0 },
+  ags: { services: 2, files: 3, dummy: false, present: true },
 };
 let demoPatched = false;
 let demoInstall = null;
@@ -390,6 +405,88 @@ async function demoInvoke(cmd, args = {}) {
   if (cmd === "open_external") {
     demoLog(`Open link: ${args.url || ""}`);
     return true;
+  }
+  if (cmd === "popup_action") {
+    await sleep(300);
+    const action = String(args.action || "");
+    const s = demoPopupState;
+    if (action === "status") {
+      return { done: true, ok: true, action: "status", message: "Status loaded.", detail: "", status: JSON.parse(JSON.stringify(s)) };
+    }
+    let message = "";
+    switch (action) {
+      case "hosts-update":
+        s.hosts = { active: true, entries: 180, backup: true };
+        message = "Hosts blocklist updated (180 entries).";
+        break;
+      case "hosts-clean":
+        s.hosts = { active: false, entries: 0, backup: s.hosts.backup };
+        message = "Adobe blocklist removed from the hosts file.";
+        break;
+      case "hosts-restore":
+        s.hosts = { active: false, entries: 0, backup: false };
+        message = "Hosts file restored from the backup.";
+        break;
+      case "wintrust-on":
+        s.wintrust = { enabled: true, trusted: 3, untrusted: 0 };
+        message = "WinTrust enabled. Trusted apps: 3; not trusted: 0.";
+        break;
+      case "wintrust-off":
+        s.wintrust = { enabled: false, trusted: 0, untrusted: 3 };
+        message = "WinTrust disabled and trusted app files removed.";
+        break;
+      case "proxy-setup":
+        s.proxy.installed = true;
+        s.proxy.certTrusted = true;
+        message = "mitmproxy installed and its certificate trusted.";
+        break;
+      case "proxy-start":
+        s.proxy.running = true;
+        s.proxy.windowsProxy = true;
+        message = "Proxy started and the Windows proxy is enabled.";
+        break;
+      case "proxy-stop":
+        s.proxy.running = false;
+        s.proxy.windowsProxy = false;
+        message = "Proxy stopped and the Windows proxy is disabled.";
+        break;
+      case "proxy-remove":
+        s.proxy = { installed: false, running: false, windowsProxy: false, certTrusted: false };
+        message = "mitmproxy and its certificate were removed.";
+        break;
+      case "firewall-create":
+        s.firewall = { rules: 12, enabled: 12 };
+        message = "Adobe block rules are in place (12 rules).";
+        break;
+      case "firewall-enable":
+        s.firewall.enabled = s.firewall.rules;
+        message = `All ${s.firewall.rules} Adobe block rules are enabled.`;
+        break;
+      case "firewall-disable":
+        s.firewall.enabled = 0;
+        message = `All ${s.firewall.rules} Adobe block rules are disabled.`;
+        break;
+      case "firewall-remove":
+        s.firewall = { rules: 0, enabled: 0 };
+        message = "All Adobe block rules were removed.";
+        break;
+      case "ags-remove":
+        s.ags = { services: 0, files: 0, dummy: false, present: false };
+        message = "Adobe Genuine Service components removed.";
+        break;
+      case "ags-dummy":
+        s.ags = { services: 2, files: 3, dummy: true, present: true };
+        message = "AGS dummy mode installed. Some Adobe apps may need a restart.";
+        break;
+      case "ags-restore":
+        s.ags = { services: 2, files: 3, dummy: false, present: true };
+        message = "AGS files restored.";
+        break;
+      default:
+        return { done: true, ok: false, action, message: "Unknown pop-up action.", detail: "" };
+    }
+    demoLog(`Pop-up fix: ${message}`);
+    return { done: true, ok: true, action, message, detail: "" };
   }
   if (cmd === "open_classic" || cmd === "open_downloads") return true;
   throw new Error(`Unknown command: ${cmd}`);
@@ -1238,16 +1335,169 @@ function renderLogs() {
   }
 }
 
-function openPopupTool(key) {
+function popupActionsFor(key, status) {
+  if (!status) return [];
+  if (key === "hosts") {
+    const hosts = status.hosts || {};
+    const actions = [{ id: "hosts-update", label: "Update hosts file", primary: true }];
+    if (hosts.active) actions.push({ id: "hosts-clean", label: "Remove blocklist" });
+    if (hosts.backup) actions.push({ id: "hosts-restore", label: "Restore backup" });
+    return actions;
+  }
+  if (key === "wintrust") {
+    const wintrust = status.wintrust || {};
+    return [
+      wintrust.enabled
+        ? { id: "wintrust-off", label: "Disable WinTrust", primary: true }
+        : { id: "wintrust-on", label: "Enable WinTrust", primary: true },
+    ];
+  }
+  if (key === "proxy") {
+    const proxy = status.proxy || {};
+    if (!proxy.installed) return [{ id: "proxy-setup", label: "Set up proxy", primary: true }];
+    const actions = [];
+    if (proxy.running || proxy.windowsProxy) {
+      actions.push({ id: "proxy-stop", label: "Stop proxy", primary: true });
+    } else {
+      actions.push({ id: "proxy-start", label: "Start proxy", primary: true });
+    }
+    actions.push({ id: "proxy-remove", label: "Remove proxy" });
+    return actions;
+  }
+  if (key === "firewall") {
+    const firewall = status.firewall || {};
+    const actions = [{ id: "firewall-create", label: "Add firewall rules", primary: true }];
+    if (firewall.rules > 0) {
+      actions.push({ id: "firewall-enable", label: "Enable all rules" });
+      actions.push({ id: "firewall-disable", label: "Disable all rules" });
+      actions.push({ id: "firewall-remove", label: "Remove all rules" });
+    }
+    return actions;
+  }
+  if (key === "ags") {
+    const ags = status.ags || {};
+    if (ags.dummy) return [{ id: "ags-restore", label: "Restore AGS files", primary: true }];
+    if (ags.present) {
+      return [
+        { id: "ags-remove", label: "Remove AGS", primary: true },
+        { id: "ags-dummy", label: "Use dummy AGS" },
+      ];
+    }
+    return [];
+  }
+  return [];
+}
+
+function popupStatusChips(key, status) {
+  if (!status) return [];
+  const chips = [];
+  const add = (label, tone = "neutral") => chips.push({ label, tone });
+  if (key === "hosts") {
+    const hosts = status.hosts || {};
+    add(hosts.active ? `${hosts.entries} blocked entries in hosts` : "No blocklist in hosts", hosts.active ? "ok" : "neutral");
+    if (hosts.backup) add("Hosts backup available");
+  } else if (key === "wintrust") {
+    const wintrust = status.wintrust || {};
+    add(wintrust.enabled ? "WinTrust override enabled" : "WinTrust override off", wintrust.enabled ? "ok" : "neutral");
+    add(`${wintrust.trusted || 0} apps trusted`);
+    add(`${wintrust.untrusted || 0} apps untrusted`, wintrust.untrusted > 0 ? "warn" : "neutral");
+  } else if (key === "proxy") {
+    const proxy = status.proxy || {};
+    add(proxy.installed ? "mitmproxy installed" : "mitmproxy not installed", proxy.installed ? "ok" : "neutral");
+    if (proxy.installed) {
+      add(proxy.running ? "Proxy running" : "Proxy stopped", proxy.running ? "ok" : "neutral");
+      add(proxy.windowsProxy ? "Windows proxy on" : "Windows proxy off");
+      add(proxy.certTrusted ? "Certificate trusted" : "Certificate not trusted", proxy.certTrusted ? "ok" : "neutral");
+    }
+  } else if (key === "firewall") {
+    const firewall = status.firewall || {};
+    if (firewall.rules < 0) {
+      add("Firewall rules unavailable", "warn");
+    } else {
+      add(`${firewall.rules} Adobe block rules`, firewall.rules > 0 ? "ok" : "neutral");
+      if (firewall.rules > 0) {
+        add(`${firewall.enabled} enabled`, firewall.enabled === firewall.rules ? "ok" : "neutral");
+      }
+    }
+  } else if (key === "ags") {
+    const ags = status.ags || {};
+    if (!ags.present) {
+      add("Adobe Genuine Service not found");
+    } else {
+      add(`${ags.services} services`);
+      add(`${ags.files} files`);
+      if (ags.dummy) add("Dummy mode active", "ok");
+    }
+  }
+  return chips;
+}
+
+async function loadPopupStatus() {
+  if (state.popupStatusLoading) return;
+  state.popupStatusLoading = true;
+  state.popupStatusError = null;
+  renderPopupDetail();
+  try {
+    const result = await invoke("popup_action", { action: "status" });
+    if (!result || result.ok === false) {
+      throw new Error((result && result.message) || "Status unavailable.");
+    }
+    if (!result.status) throw new Error("The engine did not return a status.");
+    state.popupStatus = result.status;
+  } catch (error) {
+    state.popupStatusError = String(error);
+  } finally {
+    state.popupStatusLoading = false;
+    renderPopupDetail();
+  }
+}
+
+async function runPopupAction(actionId, label) {
+  if (state.popupBusy || state.popupStatusLoading) return;
+  const toolKey = state.popupTool;
+  if (!toolKey) return;
+  state.popupBusy = true;
+  state.popupBusyTool = toolKey;
+  state.popupBusyAction = actionId;
+  state.popupBusyLabel = label || actionId;
+  state.popupResult = null;
+  renderPopupDetail();
+  try {
+    const result = await invoke("popup_action", { action: actionId });
+    state.popupResult = {
+      tool: toolKey,
+      ok: !(result && result.ok === false),
+      message: (result && result.message) || "Action finished.",
+      detail: (result && result.detail) || "",
+    };
+  } catch (error) {
+    state.popupResult = { tool: toolKey, ok: false, message: String(error), detail: "" };
+  } finally {
+    try {
+      await loadPopupStatus();
+    } finally {
+      state.popupBusy = false;
+      state.popupBusyTool = null;
+      state.popupBusyAction = "";
+      state.popupBusyLabel = "";
+      renderPopupDetail();
+      if (state.popupTool !== toolKey) {
+        toast(state.popupResult.message, !state.popupResult.ok);
+      }
+    }
+  }
+}
+
+function renderPopupDetail() {
+  if (!state.popupTool) return;
+  const key = state.popupTool;
   const tool = POPUP_TOOLS[key];
   if (!tool) return;
-  state.popupTool = key;
-  $("popupOverview").hidden = true;
-  $("popupDetail").hidden = false;
   const icon = $("popupDetailIcon");
   icon.className = `tool-icon ${tool.icon}`;
   $("popupDetailTitle").textContent = tool.title;
   $("popupDetailLead").textContent = tool.lead;
+
   const body = $("popupDetailBody");
   body.innerHTML = "";
   const heading = document.createElement("h3");
@@ -1263,8 +1513,93 @@ function openPopupTool(key) {
   note.className = "popup-note";
   note.textContent = tool.note;
   body.append(heading, list, note);
+
+  const statusNode = $("popupDetailStatus");
+  statusNode.innerHTML = "";
+  if (state.popupStatusLoading && !state.popupStatus) {
+    const loading = document.createElement("span");
+    loading.className = "fix-loading";
+    loading.textContent = "Reading status…";
+    statusNode.appendChild(loading);
+  }
+  if (state.popupStatus) {
+    for (const chip of popupStatusChips(key, state.popupStatus)) {
+      const element = document.createElement("span");
+      element.className = `chip ${chip.tone}`;
+      element.textContent = chip.label;
+      statusNode.appendChild(element);
+    }
+  }
+  if (state.popupStatusError) {
+    const error = document.createElement("span");
+    error.className = "fix-status-error";
+    error.textContent = `Status unavailable: ${state.popupStatusError}`;
+    statusNode.appendChild(error);
+  }
+
+  const resultNode = $("popupDetailResult");
+  resultNode.hidden = true;
+  resultNode.className = "fix-result";
+  resultNode.innerHTML = "";
+  if (state.popupBusy && state.popupBusyTool === key) {
+    resultNode.hidden = false;
+    resultNode.classList.add("loading");
+    resultNode.textContent = `Applying: ${state.popupBusyLabel || "fix"}…`;
+  } else if (state.popupResult && state.popupResult.tool === key) {
+    resultNode.hidden = false;
+    resultNode.classList.add(state.popupResult.ok ? "ok" : "error");
+    const message = document.createElement("p");
+    message.textContent = state.popupResult.message;
+    resultNode.appendChild(message);
+    if (state.popupResult.detail) {
+      const details = document.createElement("details");
+      details.className = "fix-detail";
+      const summary = document.createElement("summary");
+      summary.textContent = "Engine details";
+      const pre = document.createElement("pre");
+      pre.textContent = state.popupResult.detail;
+      details.append(summary, pre);
+      resultNode.appendChild(details);
+    }
+  }
+
+  const actionsNode = $("popupDetailActions");
+  actionsNode.innerHTML = "";
+  const actions = popupActionsFor(key, state.popupStatus);
+  if (actions.length === 0) {
+    if (!state.popupStatusLoading && state.popupStatus) {
+      const empty = document.createElement("span");
+      empty.className = "fix-empty";
+      empty.textContent =
+        key === "ags" ? "Adobe Genuine Service was not found on this PC." : "Nothing to do here.";
+      actionsNode.appendChild(empty);
+    }
+  } else {
+    for (const action of actions) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = action.primary ? "primary" : "secondary";
+      button.dataset.popupAction = action.id;
+      button.dataset.popupLabel = action.label;
+      button.disabled = state.popupBusy || state.popupStatusLoading;
+      button.textContent = action.label;
+      actionsNode.appendChild(button);
+    }
+  }
+  $("popupRefreshBtn").disabled = state.popupStatusLoading || state.popupBusy;
   $("popupDetailOpenBtn").textContent = tool.action;
+}
+
+function openPopupTool(key) {
+  const tool = POPUP_TOOLS[key];
+  if (!tool) return;
+  state.popupTool = key;
+  state.popupResult = null;
+  $("popupOverview").hidden = true;
+  $("popupDetail").hidden = false;
+  renderPopupDetail();
   document.querySelector(".main").scrollTop = 0;
+  loadPopupStatus();
 }
 
 function closePopupTool() {
@@ -1338,6 +1673,12 @@ function bindEvents() {
     button.addEventListener("click", () => openPopupTool(button.dataset.popupTool));
   });
   $("popupBackBtn").addEventListener("click", closePopupTool);
+  $("popupDetail").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-popup-action]");
+    if (!button) return;
+    runPopupAction(button.dataset.popupAction, button.dataset.popupLabel);
+  });
+  $("popupRefreshBtn").addEventListener("click", () => loadPopupStatus());
   $("popupDetailOpenBtn").addEventListener("click", () => {
     if (state.popupTool) openClassic(POPUP_TOOLS[state.popupTool].classicTab);
   });

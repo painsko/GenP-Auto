@@ -166,9 +166,11 @@ check. An "Open full options" action reaches the classic options page.
 ## Screen 4: Pop-up fixes
 
 Cards for **Hosts**, **WinTrust**, **Proxy**, **Firewall** and **AGS**. Each
-card states the fix in one line and opens an in-app detail panel; the panel's
-final action opens the full GenP-Auto window on the matching tab while the
-dedicated engine actions are ported.
+card states the fix in one line and opens an in-app detail panel. The panel
+shows live state from `-clara-popup status` and runs the main fix actions
+directly (hosts update/remove/restore, WinTrust on/off, proxy setup/start/stop/
+remove, firewall create/enable/disable/remove, AGS remove/dummy/restore).
+Advanced options stay in the full GenP-Auto window on the matching tab.
 
 ## Screen 5: Log
 
@@ -238,6 +240,7 @@ AutoIt engine (GenP-Auto.exe)
   -clara-scan <json>         scan all Adobe roots, statuses, counts
   -clara-patch <json>        patch all currently unpatched files
   -clara-install <sap> <ver> <lang> <json>   download/install/migrate/patch
+  -clara-popup <action> <json>               pop-up fix action or read-only status
   -manifestfetch <tsv>       live app/version list (already exists)
 ```
 
@@ -272,6 +275,13 @@ AutoIt engine (GenP-Auto.exe)
 
 and ends with `done: true`, `ok: true/false`. Exit code 0 = success, 2 =
 action needed/failure; the JSON is authoritative.
+
+`-clara-popup status <out.json>` writes `{hosts, wintrust, proxy, firewall,
+ags}` state. Action modes write `{done, ok, action, message, detail}`; they
+require an elevated engine, create the classic window hidden, and return exit
+code 0/2. The Tauri bridge starts admin actions with `ShellExecuteW` (`runas`)
+and polls the result file; the engine selects all found apps/files in its
+headless selection paths.
 
 ### Rust host responsibilities
 
@@ -318,9 +328,10 @@ action needed/failure; the JSON is authoritative.
   panels. Failure offers Try again (rerun the same install) and Open full
   window (classic Downloads tab); success offers Back to Home and Install
   another.
-- **Pop-up fix detail:** each Pop-up fixes card opens an in-app detail panel
-  explaining the fix in plain language. The action still opens the classic
-  matching tab until the engine actions are ported.
+- **Pop-up fix actions:** each Pop-up fixes card opens an in-app detail panel
+  with live status, fix buttons, inline result messages and advanced links to
+  the classic tool. The engine uses `-clara-popup` for the work; writes prompt
+  for administrator approval and no CLI helper mode shows the classic splash.
 - **Help destination:** a Support / Help screen with a quick start, common
   answers, a Credits card, and external guide/issue links opened through the
   `open_external` Tauri command.

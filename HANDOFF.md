@@ -159,9 +159,14 @@ follow-up) and are not in `beta` / `origin/beta` yet:
   tab); success offers Back to Home and Install another.
 - **Pop-up fixes:** the Settings tab was renamed from "Popup fixes" to
   "Pop-up fixes" (sidebar, page heading and detail panels). Each card opens an
-  in-app detail panel (Hosts, WinTrust, Proxy, Firewall, AGS) with the fix
-  explanation and the final action. The action still opens the matching classic
-  tab; native engine actions are not ported.
+  in-app detail panel (Hosts, WinTrust, Proxy, Firewall, AGS) with live status
+  from the engine and main fix actions: hosts update/remove/restore, WinTrust
+  on/off, proxy setup/start/stop/remove, firewall create/enable/disable/remove,
+  AGS remove/dummy/restore. The UI calls the Tauri `popup_action` command; the
+  engine runs the actions through `-clara-popup` with the classic window hidden
+  and elevated with a UAC prompt when needed. Advanced selection and scheduling
+  options remain in the full tool. Engine launch helper modes no longer show
+  the classic splash.
 - **Help screen:** a new Support → Help destination has a quick start, common
   answers, and buttons for the GenP Wiki & guides (also in the Help header),
   Source / issues and Stoat updates. A Credits card names Pyno (leg1tfx),
@@ -171,10 +176,13 @@ follow-up) and are not in `beta` / `origin/beta` yet:
 - **Verification:** `node --check clara/ui/app.js`; `cargo build` (debug)
   succeeded; the browser preview at 1080x760 was checked in light and dark for
   Home, Options, Install (form, running, done, failed), Pop-up fixes and Help,
-  plus the pop-up detail panel, theme click + persistence, System-mode
-  emulation, and the absence of the removed engine elements. Runtime visual
-  check in the Tauri window was not completed because the operator's desktop
-  was in use.
+  plus the pop-up detail panel, pop-up status/action preview, theme click +
+  persistence, System-mode emulation, and the absence of the removed engine
+  elements. The engine CLI was checked directly for status, admin-required
+  action rejection, hidden-main-window creation and no-splash scans. Runtime
+  visual check in the Tauri window was not completed because the operator's
+  desktop was in use, and real system-changing fix actions were not executed
+  on the host.
 - The UI follow-up is committed locally on `clara-redesign`; it has not been
   pushed.
 
@@ -365,11 +373,12 @@ removed because it timed out.
    assessed.
 7. **Free-space failure branch.** Implemented and source-reviewed; not exercised
    by filling a real disk.
-8. **UI branch native pop-up fixes and elevation.** The five Pop-up fixes pages
-   now have in-app explanation panels, but their action still opens the classic
-   matching tab. Native Tauri actions need headless engine commands
-   (hosts/wintrust/proxy/firewall/AGS) plus an elevated engine or sidecar; the
-   Rust engine port remains future work.
+8. **UI branch pop-up fixes: advanced actions and verification.** The main fix
+   actions now run from the new UI through `-clara-popup`; per-app selection,
+   manual hosts editing/scheduling and proxy targeting still open the classic
+   tool. Real system-changing actions were not exercised on the host (the
+   engine CLI paths and hidden-window setup were verified), and the Rust engine
+   port remains future work.
 
 ## Versioning
 

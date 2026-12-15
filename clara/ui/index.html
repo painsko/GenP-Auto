@@ -319,9 +319,19 @@
                 <p class="popup-detail-lead" id="popupDetailLead"></p>
               </div>
             </div>
+            <div class="fix-panel">
+              <div class="fix-panel-head">
+                <h3>Current state</h3>
+                <button class="ghost small" type="button" id="popupRefreshBtn">Refresh</button>
+              </div>
+              <div class="fix-status-row" id="popupDetailStatus"></div>
+              <p class="fix-hint">Windows asks for administrator approval when a fix changes the system.</p>
+              <div class="fix-result" id="popupDetailResult" hidden></div>
+              <div class="fix-actions" id="popupDetailActions"></div>
+            </div>
             <div class="popup-detail-body" id="popupDetailBody"></div>
-            <div class="popup-detail-actions">
-              <button class="primary" id="popupDetailOpenBtn"></button>
+            <div class="popup-detail-actions popup-detail-foot">
+              <button class="ghost small" id="popupDetailOpenBtn"></button>
             </div>
           </section>
         </div>

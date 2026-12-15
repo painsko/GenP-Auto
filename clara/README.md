@@ -53,9 +53,13 @@ The engine CLI needs the modes from main commit `c493b46` or newer:
   UI between System, Light and Dark; that preference is stored in the app's
   local settings, not in `config.ini`.
 - **Pop-up fixes:** Hosts, WinTrust, Proxy, Firewall and AGS cards, each with an
-  in-app detail panel that explains the fix. The final action still opens the
-  full GenP-Auto window on the matching tab while dedicated engine actions are
-  ported.
+  in-app detail panel. The panels show live state and run the main fix actions
+  directly (hosts update/remove/restore, WinTrust on/off, proxy setup/start/
+  stop/remove, firewall create/enable/disable/remove, AGS remove/dummy/restore)
+  through the engine's `-clara-popup` CLI. Advanced options (manual hosts
+  editing and schedules, individual WinTrust apps and trust path, proxy
+  targeting and log, per-app firewall selection) stay in the full tool.
+  Windows shows an elevation prompt when an action changes the system.
 - **Help:** a Support screen with a quick start, short answers for install
   failures, engine detection, statuses and requirements, plus buttons for the
   GenP Wiki & guides (also in the Help header), Source / issues and Stoat
@@ -69,6 +73,8 @@ The engine CLI needs the modes from main commit `c493b46` or newer:
   surfaces, Fluent icons, status colours and entry/status animations. The
   selected theme is applied before the first paint and also updates the window
   title bar.
+- **Quiet engine calls:** scan, patch, install and pop-up helper launches run
+  the engine hidden in CLI mode and no longer show the classic splash window.
 - **Open full window:** the classic GenP-Auto window remains available from
   the sidebar and from each advanced card.
 
@@ -82,9 +88,9 @@ The engine CLI needs the modes from main commit `c493b46` or newer:
 - The AutoIt scan takes roughly 30–40 seconds on a full machine. The UI shows
   progress and cached results; the future Rust engine port will remove the
   delay.
-- Pop-up-fix tools currently open the classic tab; they are visible and usable,
-  but not yet reimplemented as native Tauri actions. The detail panel is an
-  in-app explanation, not a replacement for the engine tool yet.
+- Pop-up fix actions require the engine to run with administrator rights; the
+  Tauri bridge starts them with a UAC prompt. Individual-app selection and
+  other advanced options still open the classic tab.
 
 ## Structure
 
