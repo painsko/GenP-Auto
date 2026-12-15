@@ -83,7 +83,7 @@ follow-up) and are not in `beta` / `origin/beta` yet:
   Giant, third-party installers). FX Console's `Plug-ins\VideoCopilot` and
   `ScriptUI Panels\FX Console.jsx` rules remain. Fixture tests cover the new
   trees and built-in skips.
-- **Headless engine CLI for Clara** (implemented in `GenP-adobeApps.au3` /
+- **Headless engine CLI for the redesigned UI** (implemented in `GenP-adobeApps.au3` /
   `GenP-v4.2.2.au3`):
   - `-clara-scan <out.json>`: scans all roots, writes JSON files/counts;
   - `-clara-patch <out.json>`: scans and patches all unpatched files;
@@ -113,12 +113,13 @@ follow-up) and are not in `beta` / `origin/beta` yet:
   session (patching would change the operator's live installs).
 - **Rust engine port:** noted only. The phased idea (scan/hash first, then
   patch core with golden hashes) is documented in
-  `docs/CLARA_UI_PLAN.md` on the `clara-redesign` branch; no Rust engine code
+  `docs/UI_REDESIGN_PLAN.md` on the `clara-redesign` branch; no Rust engine code
   exists.
-- **Clara UI:** `clara/` on `clara-redesign` (Tauri 2 + thin Rust bridge) uses
-  these CLI modes. Home/Install/More, scan/patch/install bridge, manifest
-  fetch, Win11 Fluent styling and screenshots are in that branch; see
-  `clara/README.md` and `docs/CLARA_UI_PLAN.md`. Write operations still need
+- **Redesigned UI:** `clara/` on `clara-redesign` (Tauri 2 + thin Rust bridge) uses
+  these CLI modes. Home/Install/Options/Popup fixes/Log, scan/patch/install
+  bridge, live manifest, options writing, engine logs, Win11 Fluent styling
+  with Mica-inspired surfaces and screenshots are in that branch; see
+  `clara/README.md` and `docs/UI_REDESIGN_PLAN.md`. Write operations still need
   an elevated app/engine; bundling the engine as a sidecar is a phase-2 item.
 
 Local v4.2.2.4 artifacts:
