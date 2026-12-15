@@ -523,3 +523,66 @@ that context.
   `6E602010...1E35E`; ZIP `GenP-Auto-v4.2.2.4.zip` (see
   `docs/evidence/release-v4.2.2.4-2026-12-15.txt`). Pushed as `origin/beta`;
   not tagged or released.
+
+## 12. UI branch follow-up (2026-12-15)
+
+- Operator confirmed the redesign work targets the `clara-redesign` worktree
+  and declined v4.2.2.4 publication for now.
+- Clara UI changes: Options Appearance theme switcher (System/Light/Dark,
+  stored app-side, applied before first paint, Tauri `set_theme` command),
+  engine status/meta chrome removed, Install wizard rail with numbered
+  sub-steps, overall progress bar and failure recovery, in-app Popup fixes
+  detail panels, and the redesigned toast notification.
+- Verification: `node --check clara/ui/app.js`; `cargo build` (debug) succeeded;
+  headless-Chrome preview matrix at 1080x760 covered light/dark Home, Options,
+  Install form/progress/done/failed, Popup fixes, popup detail, theme click and
+  persistence, System-mode emulation, and the absent engine elements. Native
+  popup-fix actions and a Tauri-window runtime theme check remain open.
+
+## 13. Pop-up fixes tab rename and Help screen (2026-12-15)
+
+- Renamed the Settings tab and screen from "Popup fixes" to "Pop-up fixes"
+  (sidebar, heading, aria-label, detail panel and back link).
+- Added a Support → Help destination: quick-start steps, common-answer cards
+  (install failures, engine detection, statuses, theme, requirements), and
+  buttons for the Wiki & guides, Source / issues and Stoat updates. The links
+  use the new `open_external` Tauri command (HTTPS only, default browser), and
+  the demo backend logs link opens instead.
+- Verification: `node --check clara/ui/app.js`; `cargo build` (debug);
+  headless-Chrome light/dark preview of the Help screen and the renamed tab.
+
+## 14. Help credits and Wiki link (2026-12-15)
+
+- Added a prominent GenP Wiki & guides button to the Help header (the same URL
+  also stays in More help).
+- Added a Credits card in Help: Pyno (leg1tfx), Uncia, MP79/MP7909,
+  TheMythologist and upstream contributors, and the GenP/CGP communities.
+- Verification: `node --check clara/ui/app.js`; `cargo build` (debug); headless
+  light/dark previews of the Help screen including the credits section.
+
+## 15. Native pop-up fixes and no-splash engine helpers (2026-12-15)
+
+- Engine (main commit `86c7921`, cherry-picked into `clara-redesign` as
+  `7cf8ab4`):
+  - new `-clara-popup <action> <out.json>` CLI with `hosts-update`,
+    `hosts-clean`, `hosts-restore`, `wintrust-on`, `wintrust-off`,
+    `proxy-setup`, `proxy-start`, `proxy-stop`, `proxy-remove`,
+    `firewall-create`, `firewall-enable`, `firewall-disable`,
+    `firewall-remove`, `ags-remove`, `ags-dummy`, `ags-restore`;
+  - `-clara-popup status <out.json>` read-only JSON for hosts, WinTrust, proxy,
+    firewall and AGS state;
+  - action modes create the classic window hidden; admin actions require an
+    elevated engine; `_RequireAdmin` no longer shows a MsgBox in headless
+    mode, and the selection GUIs return all found apps/files in headless mode;
+  - CLI helper modes skip `_PrecacheDisplayAssets` (the old splash window);
+    `open_classic` starts the classic window with `-nosplash`.
+- Tauri: new `popup_action` command; admin actions start the engine with
+  `ShellExecuteW` (`runas`) and poll the result file; status runs hidden.
+- UI: Pop-up fixes detail pages now show live state, action buttons, inline
+  results and advanced links to the full tool; the demo backend simulates the
+  same actions.
+- Verification: Au3Check OK; `cargo build` (debug) OK; engine status and
+  non-admin rejection tested with the no-admin clitest; a temporary build
+  proved the hidden main window path with no visible window; `-clara-scan`
+  showed no splash; headless-Chrome preview exercised status and action
+  buttons. Real system-changing actions were not run on the host.
