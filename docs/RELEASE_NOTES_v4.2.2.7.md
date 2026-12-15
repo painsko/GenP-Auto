@@ -1,8 +1,14 @@
-# GenP-Auto v4.2.2.7
+# GenP-Auto v4.2.2.7 (NOT PUBLISHED)
 
-Stable release, 2026-12-15. **GenP-Auto is now distributed as a Windows
-installer.** The installer bundles the new Tauri 2 UI, the AutoIt engine, the
-configuration and the documentation into one setup executable.
+Prepared release notes, 2026-12-15. **This version is not published.** The
+release was withdrawn from GitHub on 2026-12-15 after the installer failed on
+the operator's machine with "Zugriff verweigert" while creating its temporary
+folder. The current published stable release remains v4.2.2.6. Do not publish
+this version without explicit operator approval.
+
+**Planned change:** GenP-Auto is distributed as a Windows installer. The
+installer bundles the new Tauri 2 UI, the AutoIt engine, the configuration
+and the documentation into one setup executable.
 
 ## Highlights
 

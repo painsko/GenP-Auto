@@ -675,7 +675,7 @@ that context.
   (asset ID `886126187`; the ZIP is the only asset because UI + engine must
   stay together).
 
-## 19. v4.2.2.7: Windows installer with AGB and Credits (2026-12-15)
+## 19. v4.2.2.7: Windows installer with AGB and Credits (prepared, withdrawn)
 
 - Operator decision after v4.2.2.6: ship a Windows installer instead of two
   loose EXEs, include AGB (terms) and Credits in the installer, and move the
@@ -706,3 +706,10 @@ that context.
   release `https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.7`
   (release ID `483587821`) as the latest stable release with the installer
   (asset ID `886199951`).
+- **Withdrawn on 2026-12-15** after the operator ran the installer and got
+  "Das Setup konnte den Ordner C:\Users\pinom\AppData\Local\Temp\is-....tmp
+  nicht erstellen. Fehler 5: Zugriff verweigert." The GitHub release
+  (id `483587821`) and the remote/local tag `v4.2.2.7` were deleted at the
+  operator's request; the latest published release is v4.2.2.6 again. The
+  installer issue is unresolved and no new release may be published without
+  explicit operator approval.

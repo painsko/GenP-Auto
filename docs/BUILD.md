@@ -370,7 +370,8 @@ repeated extraction.
 
 ## Release build status
 
-Current release (v4.2.2.7, published stable; Windows installer):
+Prepared release (v4.2.2.7, **NOT published**; Windows installer; withdrawn
+2026-12-15 pending a fix and operator approval):
 - `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,705 bytes, SHA-256
   `118992573F5420AF8CD97FC042D211D5B1E893E8A555264F5E04CE5FBD080BF8`;
   FileVersion/ProductVersion 4.2.2.7. Installs the UI, engine, config and
@@ -388,7 +389,7 @@ Current release (v4.2.2.7, published stable; Windows installer):
   (install, docs, shortcuts, config backup, uninstall). No fresh multi-GB E2E
   was run from this build; see `VERIFICATION.md` section 17.
 
-### v4.2.2.6 (previous published stable)
+### v4.2.2.6 (current published stable)
 
 - `GenP-Auto/GenP-Auto.exe` (new UI): 9,337,856 bytes, SHA-256
   `C3476823F6D9A5A43F177FF066D5AF3B8A63B0CF457AA74A0A309642188EB634`;

@@ -15,18 +15,21 @@ Get the latest release from the
 [Releases page](https://github.com/leg1tfx/GenP-Auto/releases).
 
 The current published stable release is
-[v4.2.2.7](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.7). The
-release is a Windows installer, `GenP-Auto-Setup-v4.2.2.7.exe`:
+[v4.2.2.6](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.6). It
+ships the new default Tauri 2 UI and the AutoIt engine as a portable ZIP:
 
-- installs `GenP-Auto.exe` (the new default Tauri 2 UI),
-  `GenP-Auto-engine.exe` (the AutoIt engine and classic full window) and
-  `config.ini` into `C:\Program Files\GenP-Auto`;
-- shows the **terms and conditions (AGB)** and a **Credits** page before
-  installation;
-- installs the README, AGB and Credits into the `docs` folder and adds Start
-  Menu shortcuts for GenP-Auto, README, AGB and Credits;
-- optionally creates a desktop shortcut, registers an uninstaller and can
-  start GenP-Auto after installation.
+- `GenP-Auto.exe` - the new default UI (start this as administrator)
+- `GenP-Auto-engine.exe` - the AutoIt engine and classic full window
+- `config.ini` - patch configuration (keep it next to the engine)
+- `README.md` - quick start, notes and credits
+
+**v4.2.2.7 (Windows installer) is not published yet.** It was withdrawn from
+GitHub Releases on 2026-12-15 pending operator approval and an installer fix.
+When approved, `GenP-Auto-Setup-v4.2.2.7.exe` will install the UI, engine and
+`config.ini` into `C:\Program Files\GenP-Auto`, show AGB and Credits pages,
+install the README/AGB/Credits into `docs\` with Start Menu shortcuts, register
+an uninstaller and optionally create a desktop shortcut. The prepared notes
+are in [docs/RELEASE_NOTES_v4.2.2.7.md](docs/RELEASE_NOTES_v4.2.2.7.md).
 
 The new UI (Home, Install, Options, Pop-up fixes, Help, Log) is the default
 window; the classic tabbed window stays available as **Open full window**.
@@ -37,17 +40,18 @@ opt-in delete-after-install mode, a pre-download free-space check, verified
 exact-build profiles for the remaining After Effects 27.0.1 support files,
 real Creative Cloud 6.11.1.1.9 profiles, safer AdobeUpdateService handling
 and a hardened installer-set mirror list. See
-[docs/RELEASE_NOTES_v4.2.2.7.md](docs/RELEASE_NOTES_v4.2.2.7.md).
+[docs/RELEASE_NOTES_v4.2.2.6.md](docs/RELEASE_NOTES_v4.2.2.6.md).
 
 The Skull icon is embedded in the EXEs and the installer; no separate icon
 file is needed. Microsoft Edge WebView2 Runtime is needed for the new window
-(normally already installed with Windows/Edge). The installer and the EXEs
-are unsigned.
+(normally already installed with Windows/Edge). The EXEs (and the prepared
+installer) are unsigned.
 
 ## Quick start
 
-1. **Home:** start **GenP-Auto** from the Start Menu (the EXE requests
-   administrator rights). Home scans your Adobe apps automatically; use
+1. **Home:** start `GenP-Auto.exe` as administrator (or **GenP-Auto** from the
+   Start Menu once the v4.2.2.7 installer is released). Home scans your Adobe
+   apps automatically; use
    **Check again** and **Patch now**. A `.bak` backup is created before a file
    is changed.
 2. **Install:** open **Install**, choose the app (After Effects, Photoshop,
@@ -114,17 +118,19 @@ cancelled download reuses completed packages on the next run.
 - Internet access for Adobe downloads and the live version list.
 - Internet access for the classic window's startup update check (disable it
   with `CheckForUpdates=0` under `[Options]` in `config.ini`).
-- Enough free disk space for the `Adobe Downloads` cache (the installer and
-  the app request administrator rights).
+- Enough free disk space for the `Adobe Downloads` cache (the app requests
+  administrator rights; the prepared installer does too).
 
 ## Notes and limits
 
-- The installer and the EXEs are unsigned, so Windows SmartScreen may warn.
+- The EXEs (and the prepared installer) are unsigned, so Windows SmartScreen
+  may warn.
 - The new UI (`GenP-Auto.exe`) and the engine (`GenP-Auto-engine.exe`) are
-  separate files inside the install folder; the installer keeps them together.
-  The new UI starts the engine elevated for scan, patch and install actions.
-  README, AGB and Credits live in the installation's `docs` folder and are
-  linked from the Start Menu.
+  separate files; keep them and `config.ini` together. The new UI starts the
+  engine elevated for scan, patch and install actions. In the published
+  v4.2.2.6 ZIP the README sits beside the EXEs; the prepared v4.2.2.7
+  installer moves README, AGB and Credits into the installation's `docs`
+  folder and links them from the Start Menu.
 - The legacy startup "System Notice" self-hash popup/title override is removed
   (since v4.2.2.4); the normal GenP-Auto window title is always used.
 - The embedded OVD is the GenP v4.2.1 downloader. It reports
@@ -157,9 +163,9 @@ cancelled download reuses completed packages on the next run.
 
 ## Terms and credits
 
-The installer shows the terms and conditions (AGB) and a Credits page before
-installation, and installs them as `docs\AGB.txt` and `docs\CREDITS.txt`. The
-source texts are in the repository:
+The prepared v4.2.2.7 installer shows the terms and conditions (AGB) and a
+Credits page before installation, and installs them as `docs\AGB.txt` and
+`docs\CREDITS.txt`. The source texts are in the repository:
 
 - [AGB (Deutsch)](installer/AGB.de.txt) / [Terms and Conditions (English)](installer/AGB.en.txt)
 - [Credits (Deutsch)](installer/CREDITS.de.txt) / [Credits (English)](installer/CREDITS.en.txt)

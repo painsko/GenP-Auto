@@ -3,14 +3,14 @@
 Date: 2026-12-15
 Workspace: `F:\Projekte\Apps\AfterEffectsTry` (only worktree, on `main`)
 Repository: https://github.com/leg1tfx/GenP-Auto
-Published stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.7
+Published stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.6
 Maintainer / credits: Pyno (leg1tfx)
 
 ## Branch state (2026-12-15)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | `8563f5f`, tag `v4.2.2.7` | `origin/main` | v4.2.2.7: Windows installer (AGB + Credits pages, README in docs folder); new Tauri 2 UI default |
+| `main` (this worktree) | docs commit after `8c2b216`; no v4.2.2.7 tag | `origin/main` | v4.2.2.7 installer prepared locally but **not published**; current published release remains v4.2.2.6 |
 
 - `main` now contains the full history/content of both other branches; the
   duplicated engine cherry-picks (`main` vs `clara-redesign`) had identical
@@ -21,8 +21,11 @@ Maintainer / credits: Pyno (leg1tfx)
   switched to `main`, and the local `beta` and `clara-redesign` branches were
   deleted (both were merged into `main`). `origin/beta` still exists at
   `1a00949` (stale, not pushed); only `main` is local.
-- `v4.2.2.7` is tagged and published as the latest stable release (release ID
-  `483587821`; installer asset ID `886199951`); release details are in
+- **v4.2.2.7 is NOT published.** Its GitHub release (id `483587821`) and tag
+  were deleted on 2026-12-15 at the operator's request after the installer
+  reported "Zugriff verweigert" while creating its `%LOCALAPPDATA%\Temp`
+  folder. The latest published release is v4.2.2.6. Do not publish v4.2.2.7
+  (or any replacement) without explicit operator approval. Details:
   `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
 - `installer-set.zip` stays on the v4.2.2.1 release (the embedded primary URL
   in `GenP-adobeApps.au3` points there); it was not moved.
@@ -145,11 +148,12 @@ owning patching, downloads, installers, migration and state. See
 
 ## Artifacts and verification
 
-Local v4.2.2.7 artifacts (untracked release binaries, in this worktree):
+Local v4.2.2.7 artifacts (prepared, **not published**; untracked binaries in
+this worktree):
 
 - `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,705 bytes, SHA-256
   `118992573F5420AF8CD97FC042D211D5B1E893E8A555264F5E04CE5FBD080BF8`
-  (FileVersion/ProductVersion 4.2.2.7; single release asset).
+  (FileVersion/ProductVersion 4.2.2.7; installer asset; release withdrawn).
 - `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,337,856 bytes,
   SHA-256
   `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`
@@ -216,9 +220,8 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 
 ## Versioning notes
 
-- Current version: `4.2.2.7` (published stable, Windows installer, new UI
-  default). Previous published stable: `4.2.2.6`; `4.2.2.4` was never
-  published.
+- Working version: `4.2.2.7` (Windows installer prepared, **not published**).
+  Current published stable: `4.2.2.6`; `4.2.2.4` was never published.
 - Version bumps must update `g_Version` in the source, `[Info] ConfigVer` in
   both source and release config, the wrapper `#AutoIt3Wrapper_Res_*Version`
   lines, `$g_aExpectedCounts`, `verify_source_config.py`, the source
@@ -232,7 +235,8 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
   fails if it differs from `g_Version`.
 - The source tree and files keep the historical
   `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3` / `GenP-adobeApps.au3` names.
-- Publish checklist for the next release: run `build_release.ps1`, update
+- Publish checklist for the next release (ONLY after explicit operator
+  approval): run `build_release.ps1`, update
   README/release notes/evidence, commit, tag, push main + tag, create the
   GitHub release with `GenP-Auto-Setup-v<version>.exe`, update README links
   and HANDOFF.
@@ -352,8 +356,8 @@ with the Python `urllib` pattern used for v4.2.2.2/v4.2.2.3 (token from
 
 - `README.md` - user/visitor entry point; `GenP-Auto/README.md` - quick start
   installed as `docs\README.md` by the installer.
-- `docs/RELEASE_NOTES_v4.2.2.7.md` - current (published) release notes;
-  `docs/RELEASE_NOTES_v4.2.2.6.md` - previous published notes;
+- `docs/RELEASE_NOTES_v4.2.2.7.md` - prepared (NOT published, withdrawn)
+  release notes; `docs/RELEASE_NOTES_v4.2.2.6.md` - current published notes;
   `docs/RELEASE_NOTES_v4.2.2.5.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.4.md` - unpublished candidate notes;
   `docs/RELEASE_NOTES_v4.2.2.3.md` - previous published notes.
@@ -369,7 +373,7 @@ with the Python `urllib` pattern used for v4.2.2.2/v4.2.2.3 (token from
   v4.2.2.6, section 17 for v4.2.2.7).
 - `docs/SESSION_LOG.md` - chronological work log.
 - `docs/WORKSPACE_MAP.md` - file/directory inventory.
-- `docs/evidence/` - generated evidence; `docs/evidence/release-v4.2.2.7-2026-12-15.txt`
-  - release record.
+- `docs/evidence/` - generated evidence;
+  `docs/evidence/release-v4.2.2.7-2026-12-15.txt` - withdrawn release record.
 - `.github/workflows/verify.yml`, `analysis/run_fast_checks.ps1` - CI/local
   verification.

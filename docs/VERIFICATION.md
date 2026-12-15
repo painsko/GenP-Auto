@@ -1060,11 +1060,13 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 - `GenP-Auto/GenP-Auto-engine.exe`: 72,206,928 bytes, SHA-256
   `344EEAF13C1238E63386EA42E24FE7B6598CDDA1BAEC21BAF14D4478AFF926DB`;
   valid `GENP_SELFHASH_01` trailer, FileVersion/ProductVersion 4.2.2.7.
-- The ZIP is not a release asset for v4.2.2.7; the installer is the single
-  release download. Evidence: `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
-- `main` (`8563f5f`) and tag `v4.2.2.7` are pushed to `origin`; the GitHub
-  release `v4.2.2.7` (release ID `483587821`) is the latest stable release
-  with the installer asset (asset ID `886199951`).
+- **The v4.2.2.7 release was WITHDRAWN on 2026-12-15.** The GitHub release
+  (id `483587821`, asset id `886199951`) and tag `v4.2.2.7` were deleted on
+  the operator's request after the installer reported "Zugriff verweigert"
+  while creating its `%LOCALAPPDATA%\Temp` folder. The latest published
+  release is v4.2.2.6. `main` (commit `8563f5f` plus docs) is pushed. Do not
+  publish v4.2.2.7 or a replacement without explicit operator approval.
+  Evidence: `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
 
 ### Not verified / limits for v4.2.2.7
 

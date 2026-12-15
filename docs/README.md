@@ -11,20 +11,26 @@ Entry point and handoff: [../HANDOFF.md](../HANDOFF.md).
 | [DOWNLOADER.md](DOWNLOADER.md) | The embedded Adobe app downloader, the new human-friendly automated download/install flow, migration rules and open limits. |
 | [VERIFICATION.md](VERIFICATION.md) | Commands, outputs, test evidence and known unverified areas. |
 | [SESSION_LOG.md](SESSION_LOG.md) | Chronological record of the work, discoveries and dead ends. |
-| [RELEASE_NOTES_v4.2.2.7.md](RELEASE_NOTES_v4.2.2.7.md) | Current v4.2.2.7 release notes (published stable; Windows installer). |
-| [RELEASE_NOTES_v4.2.2.6.md](RELEASE_NOTES_v4.2.2.6.md) | Previous v4.2.2.6 release notes (published; new Tauri 2 UI default). |
+| [RELEASE_NOTES_v4.2.2.7.md](RELEASE_NOTES_v4.2.2.7.md) | Prepared v4.2.2.7 installer notes (NOT published; withdrawn pending operator approval). |
+| [RELEASE_NOTES_v4.2.2.6.md](RELEASE_NOTES_v4.2.2.6.md) | Current published v4.2.2.6 release notes (new Tauri 2 UI default). |
 | [RELEASE_NOTES_v4.2.2.5.md](RELEASE_NOTES_v4.2.2.5.md) | Previous v4.2.2.5 release notes (published). |
 | [RELEASE_NOTES_v4.2.2.4.md](RELEASE_NOTES_v4.2.2.4.md) | Previous v4.2.2.4 release notes (never published). |
 | [RELEASE_NOTES_v4.2.2.3.md](RELEASE_NOTES_v4.2.2.3.md) | Previous v4.2.2.3 release notes (published). |
 | [evidence/](evidence/) | Generated check outputs (pattern matrix, source/config check, binary hashes, self-hash check, OVD help). |
 
-Current state (2026-12-15): `main` is the integration branch and **GenP-Auto
-v4.2.2.7** (`GenP-Auto-Setup-v4.2.2.7.exe`, the Windows installer) is the
-published stable release. The installer bundles the new Tauri 2 UI
+Current state (2026-12-15): `main` is the integration branch. The current
+**published** stable release is still **GenP-Auto v4.2.2.6** (portable ZIP
+with `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `README.md`).
+The **v4.2.2.7 Windows installer** (`GenP-Auto-Setup-v4.2.2.7.exe`) is built
+locally but **not published**: its GitHub release was withdrawn on
+2026-12-15 pending operator approval and an installer fix (the installer
+reported "Zugriff verweigert" while creating its temporary folder on the
+operator's machine). The prepared installer bundles the new Tauri 2 UI
 (`GenP-Auto.exe`), the AutoIt engine/classic window (`GenP-Auto-engine.exe`),
 `config.ini` and the documentation (`docs\README.md`, `docs\AGB.txt`,
-`docs\CREDITS.txt`). The README is installed into the `docs` folder and
-linked from the Start Menu, not placed next to the EXEs. The new UI is the
+`docs\CREDITS.txt`); the README is installed into `docs` and linked from the
+Start Menu, not placed next to the EXEs. Do not publish it without explicit
+operator approval. The new UI is the
 default window (Home, Install, Options, Pop-up fixes, Help, Log); the classic
 tabbed window remains available as **Open full window**. All features of
 v4.2.2.5 remain: in-app GitHub update check (classic window), Adobe Downloads

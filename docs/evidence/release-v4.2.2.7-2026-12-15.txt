@@ -99,17 +99,16 @@ Not verified
 - Other Adobe apps are fixture-tested only.
 - Installer and EXEs are unsigned; the new UI needs WebView2 Runtime.
 
-GitHub release state
---------------------
-- Release ID: 483587821
-- Release URL: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.7
-- State: published, draft=false, prerelease=false, latest=true
-- Latest endpoint: v4.2.2.7
-- Assets:
-  - GenP-Auto-Setup-v4.2.2.7.exe: asset id 886199951, 75,536,705 bytes,
-    digest sha256:118992573f5420af8cd97fc042d211d5b1e893e8a555264f5e04ce5fbd080bf8
-    label: Windows installer: GenP-Auto.exe + GenP-Auto-engine.exe +
-    config.ini + docs (AGB, Credits, README)
+GitHub release state (WITHDRAWN)
+--------------------------------
+- 2026-12-15: release id 483587821 (tag v4.2.2.7, asset id 886199951)
+  was deleted from GitHub at the operator's request. The remote and local
+  tag v4.2.2.7 were deleted too. The latest published release is again
+  v4.2.2.6.
+- Operator-reported installer failure (screenshot): "Das Setup konnte den
+  Ordner C:\Users\pinom\AppData\Local\Temp\is-O8HMVHXP4F.tmp nicht erstellen.
+  Fehler 5: Zugriff verweigert." The installer build is withheld pending a
+  fix and explicit operator approval before any new release.
+- Do NOT publish v4.2.2.7 or a replacement without explicit operator approval.
 - installer-set.zip remains on the v4.2.2.1 release (id 482416758, asset id
   882247644).
-- Push: main 43cfca5..8563f5f and tag v4.2.2.7 pushed to origin.
