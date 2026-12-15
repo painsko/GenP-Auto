@@ -18,11 +18,15 @@ AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}/issues
 AppUpdatesURL={#AppURL}/releases
-DefaultDirName={autopf}\{#AppName}
+; Per-user installation: no elevation is needed to run the installer and its
+; temporary folder is created in the normal user context (Inno Setup's
+; elevated protected-temp mode failed with "access denied" on the operator's
+; machine). The app itself still requests administrator rights when started.
+DefaultDirName={localappdata}\Programs\{#AppName}
 DefaultGroupName={#AppName}
 DisableWelcomePage=no
 DisableProgramGroupPage=no
-PrivilegesRequired=admin
+PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0

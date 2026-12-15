@@ -368,14 +368,29 @@ repeated extraction.
 - Update the source `ConfigVer` (source and release folder), release README,
   release notes, verification results and HANDOFF together.
 
+### 11. Installer launch location in this environment
+
+Unsigned executables located inside the DSH workspace
+(`F:\Projekte\Apps\AfterEffectsTry`) are denied writes outside the workspace.
+The unsigned Inno Setup installer therefore cannot create `%TEMP%\is-*.tmp`
+when started directly from the workspace ("Das Setup konnte den Ordner ...
+%LOCALAPPDATA%\Temp\is-....tmp nicht erstellen. Fehler 5: Zugriff verweigert").
+The same installer copied to Downloads (or another folder outside the
+workspace) runs non-elevated and installs successfully. Test release
+installers from Downloads; do not treat a workspace launch failure as an
+installer-script bug. The 4.2.2.7 installer was additionally switched to a
+per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
+
 ## Release build status
 
 Prepared release (v4.2.2.7, **NOT published**; Windows installer; withdrawn
-2026-12-15 pending a fix and operator approval):
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,705 bytes, SHA-256
-  `118992573F5420AF8CD97FC042D211D5B1E893E8A555264F5E04CE5FBD080BF8`;
+2026-12-15, per-user fix prepared and awaiting operator approval):
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,826 bytes, SHA-256
+  `BB9B56D60D57B1E8A05FA890AB5CE2D281448993EB8B5730E7BE722C56F18C87`;
   FileVersion/ProductVersion 4.2.2.7. Installs the UI, engine, config and
-  documentation; shows AGB and Credits pages.
+  documentation per-user into `%LOCALAPPDATA%\Programs\GenP-Auto`; shows AGB
+  and Credits pages; no administrator rights are needed for the installer
+  itself.
 - `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,337,856 bytes,
   SHA-256 `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`;
   PE x64, `requireAdministrator`, FileVersion string `4.2.2+7` / numeric
@@ -386,8 +401,9 @@ Prepared release (v4.2.2.7, **NOT published**; Windows installer; withdrawn
   PE x64, `requireAdministrator`, valid `GENP_SELFHASH_01` trailer,
   FileVersion/ProductVersion 4.2.2.7.
 - Built with `analysis\build_release.ps1`; silent installer test passed
-  (install, docs, shortcuts, config backup, uninstall). No fresh multi-GB E2E
-  was run from this build; see `VERIFICATION.md` section 17.
+  non-elevated from the Downloads folder (install to the per-user default
+  path, docs, Start Menu shortcuts, uninstall). No fresh multi-GB E2E was run
+  from this build; see `VERIFICATION.md` section 17.
 
 ### v4.2.2.6 (current published stable)
 

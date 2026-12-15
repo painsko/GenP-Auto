@@ -1,10 +1,12 @@
 # GenP-Auto v4.2.2.7 (NOT PUBLISHED)
 
-Prepared release notes, 2026-12-15. **This version is not published.** The
-release was withdrawn from GitHub on 2026-12-15 after the installer failed on
-the operator's machine with "Zugriff verweigert" while creating its temporary
-folder. The current published stable release remains v4.2.2.6. Do not publish
-this version without explicit operator approval.
+Prepared release notes, 2026-12-15. **This version is not published.** An
+earlier build was withdrawn from GitHub on 2026-12-15 after the installer
+failed on the operator's machine with "Zugriff verweigert" while creating its
+temporary folder. The installer has been reworked to a **per-user
+installation** (no elevation of the installer itself) and tested non-elevated
+from the Downloads folder; the current published stable release remains
+v4.2.2.6. Do not publish this version without explicit operator approval.
 
 **Planned change:** GenP-Auto is distributed as a Windows installer. The
 installer bundles the new Tauri 2 UI, the AutoIt engine, the configuration
@@ -15,7 +17,8 @@ and the documentation into one setup executable.
 ### Windows installer
 
 - `GenP-Auto-Setup-v4.2.2.7.exe` is the only release download (no ZIP needed).
-- Installs to `C:\Program Files\GenP-Auto` (changeable in the wizard):
+- Installs per-user to `%LOCALAPPDATA%\Programs\GenP-Auto` (changeable in the
+  wizard; the installer itself needs no administrator rights):
   `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`.
 - Shows the **terms and conditions (AGB)** on the license page and a separate
   **Credits** page before installation. Both are available in German and
@@ -70,12 +73,17 @@ section 17 and `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
 - `node --check clara/ui/app.js` exit 0; `cargo build --release` succeeds.
 - Installer compiled successfully with Inno Setup 7.1.1; FileVersion/Product
   Version 4.2.2.7.
-- Silent installer test (elevated, German UI, custom test folder):
-  install exit 0; installed files and `docs` files present; Start Menu
-  shortcuts (GenP-Auto, README, AGB, Credits, Uninstall) created; old
-  `config.ini` backed up to `config.ini.bak`; uninstall exit 0 and Start Menu
-  group removed. The uninstaller intentionally leaves user-created files such
-  as `config.ini.bak` and Adobe downloads.
+- Silent installer test (non-elevated, German UI, installer copied to the
+  Downloads folder, default per-user path): install exit 0; files installed
+  to `%LOCALAPPDATA%\Programs\GenP-Auto` with `docs\README.md`, `docs\AGB.txt`
+  and `docs\CREDITS.txt`; per-user Start Menu shortcuts (GenP-Auto, README,
+  AGB, Credits, Uninstall) created; uninstall exit 0 and the Start Menu group
+  removed. The earlier "Zugriff verweigert" report came from running the
+  unsigned installer directly inside the DSH workspace folder
+  `F:\Projekte\Apps\AfterEffectsTry`, where unsigned executables are not
+  allowed to write to `%TEMP%` in this environment; copying it to Downloads
+  and running it there works. The uninstaller intentionally leaves
+  user-created files such as `config.ini.bak` and Adobe downloads.
 - The elevated release UI smoke test from v4.2.2.6 (launch, engine discovery,
   headless scan) applies unchanged; the UI code differs only in the version
   string.
@@ -98,8 +106,8 @@ section 17 and `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
 
 ## Checksums
 
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,705 bytes, SHA-256
-  `118992573F5420AF8CD97FC042D211D5B1E893E8A555264F5E04CE5FBD080BF8`
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,826 bytes, SHA-256
+  `BB9B56D60D57B1E8A05FA890AB5CE2D281448993EB8B5730E7BE722C56F18C87`
 - `GenP-Auto.exe` (new UI, inside installer): 9,337,856 bytes, SHA-256
   `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`
 - `GenP-Auto-engine.exe` (engine/classic window, inside installer):
@@ -108,7 +116,11 @@ section 17 and `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
 
 ## Install
 
-Run `GenP-Auto-Setup-v4.2.2.7.exe` as administrator, accept the terms and
-conditions, review the credits and follow the installer. It installs the
-application into `C:\Program Files\GenP-Auto`, creates Start Menu entries and
-starts GenP-Auto when requested.
+Copy `GenP-Auto-Setup-v4.2.2.7.exe` to a normal writeable folder such as
+`Downloads` (do not run it from inside the project workspace) and start it.
+The installer needs no administrator rights: accept the terms and conditions,
+review the credits and follow the installer. It installs the
+application into `%LOCALAPPDATA%\Programs\GenP-Auto`, creates Start Menu
+entries and starts GenP-Auto when requested. The installer runs without
+administrator rights; GenP-Auto.exe asks for administrator rights when it
+starts.

@@ -23,9 +23,12 @@ Current state (2026-12-15): `main` is the integration branch. The current
 with `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `README.md`).
 The **v4.2.2.7 Windows installer** (`GenP-Auto-Setup-v4.2.2.7.exe`) is built
 locally but **not published**: its GitHub release was withdrawn on
-2026-12-15 pending operator approval and an installer fix (the installer
-reported "Zugriff verweigert" while creating its temporary folder on the
-operator's machine). The prepared installer bundles the new Tauri 2 UI
+2026-12-15 pending operator approval. The "Zugriff verweigert" error was
+caused by launching the unsigned installer from inside the DSH workspace
+(unsigned executables there cannot write to `%TEMP%` in this environment);
+the installer was switched to a per-user installation
+(`%LOCALAPPDATA%\Programs\GenP-Auto`, no UAC) and re-tested non-elevated
+from the Downloads folder. The prepared installer bundles the new Tauri 2 UI
 (`GenP-Auto.exe`), the AutoIt engine/classic window (`GenP-Auto-engine.exe`),
 `config.ini` and the documentation (`docs\README.md`, `docs\AGB.txt`,
 `docs\CREDITS.txt`); the README is installed into `docs` and linked from the

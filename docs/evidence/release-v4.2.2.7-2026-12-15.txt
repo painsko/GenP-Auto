@@ -5,7 +5,8 @@ Date: 2026-12-15
 Tag: v4.2.2.7
 Target branch: main
 Release URL: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.7
-Release state: published, latest stable (prerelease=false)
+Release state: WITHDRAWN (was published briefly, deleted 2026-12-15); fixed
+per-user installer prepared, NOT published pending explicit operator approval
 Release notes: docs/RELEASE_NOTES_v4.2.2.7.md
 
 What changed
@@ -14,9 +15,10 @@ What changed
   installer (Inno Setup 7.1.1): GenP-Auto-Setup-v4.2.2.7.exe.
 - Installer pages: terms and conditions (AGB) per language and a custom
   Credits page before installation. German and English.
-- Installed layout in C:\Program Files\GenP-Auto: GenP-Auto.exe (new Tauri 2
-  UI), GenP-Auto-engine.exe (AutoIt engine/classic window), config.ini,
-  docs\README.md, docs\AGB.txt, docs\CREDITS.txt, uninstaller.
+- Installed layout per-user in %LOCALAPPDATA%\Programs\GenP-Auto:
+  GenP-Auto.exe (new Tauri 2 UI), GenP-Auto-engine.exe (AutoIt engine/classic
+  window), config.ini, docs\README.md, docs\AGB.txt, docs\CREDITS.txt,
+  uninstaller. Installer requires no UAC; the app still requires admin.
 - README is no longer next to the EXEs; it is installed under docs\ and linked
   from the Start Menu (README, AGB, Credits shortcuts).
 - Start Menu group GenP-Auto with app, README, AGB, Credits and Uninstall;
@@ -41,10 +43,13 @@ Version
 Release artifacts
 -----------------
 - GenP-Auto-Setup-v4.2.2.7.exe (single release download)
-  size: 75,536,705 bytes
-  SHA-256: 118992573F5420AF8CD97FC042D211D5B1E893E8A555264F5E04CE5FBD080BF8
+  size: 75,536,826 bytes
+  SHA-256: BB9B56D60D57B1E8A05FA890AB5CE2D281448993EB8B5730E7BE722C56F18C87
   FileVersion/ProductVersion: 4.2.2.7
   unsigned
+  per-user installer: PrivilegesRequired=lowest, DefaultDirName=
+    {localappdata}\Programs\GenP-Auto; no UAC for the installer, the app
+    itself still requires administrator rights
 
 - Inside installer: GenP-Auto/GenP-Auto.exe (new Tauri 2 UI)
   size: 9,337,856 bytes
@@ -73,16 +78,34 @@ Verification
 - node --check clara/ui/app.js: exit 0
 - cargo build --release (clara/src-tauri): succeeded
 - Installer compile with Inno Setup 7.1.1: succeeded
-- Silent installer test (elevated helper, /LANG=de, custom test folder under
-  work/installer-test):
-  install exit 0
-  installed: GenP-Auto.exe, GenP-Auto-engine.exe, config.ini,
-    config.ini.bak (old config preserved), docs\README.md, docs\AGB.txt,
+- Installer failure root cause (reproduced 2026-12-15):
+  The operator's error "Das Setup konnte den Ordner
+  C:\Users\pinom\AppData\Local\Temp\is-...tmp nicht erstellen. Fehler 5:
+  Zugriff verweigert." reproduces when the unsigned installer is launched
+  from inside F:\Projekte\Apps\AfterEffectsTry (workspace). Unsigned
+  executables located in the DSH workspace are denied writes outside the
+  workspace in this environment (verified with a small unsigned test EXE:
+  creating folders in %TEMP%/Documents fails from the workspace, succeeds
+  when the EXE is copied to Downloads or F:\Projekte\Apps). Launched from
+  Downloads, the same installer works. The installer was additionally
+  changed to a per-user install (no UAC).
+- Silent installer test (non-elevated, /LANG=de, installer copied to
+  C:\Users\pinom\Downloads, default per-user path, 2026-12-15):
+  install exit 0 in 10.4 s
+  installed in %LOCALAPPDATA%\Programs\GenP-Auto: GenP-Auto.exe,
+    GenP-Auto-engine.exe, config.ini, docs\README.md, docs\AGB.txt,
     docs\CREDITS.txt, unins000.exe, unins000.dat
-  Start Menu group GenP-Auto: AGB.lnk, Credits und Danksagungen.lnk,
+  installed docs\README.md SHA-256 matches GenP-Auto/README.md
+  per-user Start Menu group GenP-Auto: AGB.lnk, Credits und Danksagungen.lnk,
     GenP-Auto entfernen.lnk, GenP-Auto.lnk, README.lnk
-  uninstall exit 0; Start Menu group removed; config.ini.bak left behind
-  (user file)
+  uninstall exit 0; app folder and Start Menu group removed
+  (test install was removed afterwards)
+- Final installer (SHA-256 BB9B56D6...18C87) re-tested non-elevated from
+  Downloads after the README update: install exit 0; GenP-Auto.exe,
+  GenP-Auto-engine.exe, config.ini, docs\README.md (9,422 bytes),
+  docs\AGB.txt, docs\CREDITS.txt, unins000.exe installed; user Start Menu
+  group with AGB, Credits und Danksagungen, GenP-Auto entfernen, GenP-Auto,
+  README; uninstall exit 0 and app folder + Start Menu group removed.
 
 Not verified
 ------------

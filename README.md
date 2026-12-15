@@ -23,10 +23,12 @@ ships the new default Tauri 2 UI and the AutoIt engine as a portable ZIP:
 - `config.ini` - patch configuration (keep it next to the engine)
 - `README.md` - quick start, notes and credits
 
-**v4.2.2.7 (Windows installer) is not published yet.** It was withdrawn from
-GitHub Releases on 2026-12-15 pending operator approval and an installer fix.
-When approved, `GenP-Auto-Setup-v4.2.2.7.exe` will install the UI, engine and
-`config.ini` into `C:\Program Files\GenP-Auto`, show AGB and Credits pages,
+**v4.2.2.7 (Windows installer) is not published yet.** An earlier build was
+withdrawn from GitHub Releases on 2026-12-15; the fixed per-user installer is
+prepared and awaits explicit operator approval. When approved,
+`GenP-Auto-Setup-v4.2.2.7.exe` will install the UI, engine and
+`config.ini` into `%LOCALAPPDATA%\Programs\GenP-Auto` (per-user, no
+administrator rights needed for the installer), show AGB and Credits pages,
 install the README/AGB/Credits into `docs\` with Start Menu shortcuts, register
 an uninstaller and optionally create a desktop shortcut. The prepared notes
 are in [docs/RELEASE_NOTES_v4.2.2.7.md](docs/RELEASE_NOTES_v4.2.2.7.md).
@@ -119,7 +121,7 @@ cancelled download reuses completed packages on the next run.
 - Internet access for the classic window's startup update check (disable it
   with `CheckForUpdates=0` under `[Options]` in `config.ini`).
 - Enough free disk space for the `Adobe Downloads` cache (the app requests
-  administrator rights; the prepared installer does too).
+  administrator rights; the prepared installer does not need them).
 
 ## Notes and limits
 

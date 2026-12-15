@@ -55,12 +55,23 @@ Maintainer / credits: Pyno (leg1tfx)
   4.2.2. Use `4.2.2+N` for the next four-part release.
 - Installer (`installer/GenP-Auto.iss`, Inno Setup 7.1.1 at
   `tools\InnoSetup7\ISCC.exe`): installs `GenP-Auto.exe`,
-  `GenP-Auto-engine.exe`, `config.ini` to `{autopf}\GenP-Auto`; shows AGB
+  `GenP-Auto-engine.exe`, `config.ini` per-user to
+  `{localappdata}\Programs\GenP-Auto` (`PrivilegesRequired=lowest`; no UAC
+  for the installer, the app still requests admin); shows AGB
   (German/English license files) and a custom Credits page; installs
   `docs\README.md`, `docs\AGB.txt`, `docs\CREDITS.txt`; Start Menu shortcuts
   for app/README/AGB/Credits/Uninstall; optional desktop shortcut; uninstaller;
   post-install launch. Existing `config.ini` is backed up to
   `config.ini.bak` before an upgrade. README is not next to the EXEs.
+- **Installer launch trap:** in this environment unsigned executables located
+  in the DSH workspace (`F:\Projekte\Apps\AfterEffectsTry`) are denied writes
+  outside the workspace, so the unsigned setup cannot create `%TEMP%\is-*.tmp`
+  when started directly from the workspace ("Fehler 5: Zugriff verweigert").
+  Copy the installer to Downloads/Desktop (or another folder outside the
+  workspace) and run it there; tested non-elevated from Downloads: install
+  exit 0, docs and per-user Start Menu shortcuts, uninstall exit 0. The
+  published release is downloaded to Downloads, so this is a local
+  test/launch-location restriction, not an installer bug.
 
 ### Engine (v4.2.2.7, all on `main`)
 
@@ -151,8 +162,8 @@ owning patching, downloads, installers, migration and state. See
 Local v4.2.2.7 artifacts (prepared, **not published**; untracked binaries in
 this worktree):
 
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,705 bytes, SHA-256
-  `118992573F5420AF8CD97FC042D211D5B1E893E8A555264F5E04CE5FBD080BF8`
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,826 bytes, SHA-256
+  `BB9B56D60D57B1E8A05FA890AB5CE2D281448993EB8B5730E7BE722C56F18C87`
   (FileVersion/ProductVersion 4.2.2.7; installer asset; release withdrawn).
 - `GenP-Auto/GenP-Auto.exe` (new UI, inside installer): 9,337,856 bytes,
   SHA-256
@@ -175,11 +186,13 @@ Checks on the v4.2.2.7 `main` tree:
   tests `FAILURES: 0`.
 - `node --check clara/ui/app.js` exit 0; `cargo build --release` (Tauri UI)
   succeeds; Inno Setup 7.1.1 compiles the installer.
-- Silent installer test (elevated helper, German, custom folder): install
-  exit 0; UI, engine, config, `docs\README.md`, `docs\AGB.txt`,
-  `docs\CREDITS.txt` installed; Start Menu shortcuts (GenP-Auto, README,
-  AGB, Credits, Uninstall) created; old config backed up to
-  `config.ini.bak`; uninstall exit 0 and Start Menu group removed.
+- Silent installer test (non-elevated, German, installer copied to Downloads,
+  default per-user path): install exit 0; UI, engine, config,
+  `docs\README.md`, `docs\AGB.txt`, `docs\CREDITS.txt` installed into
+  `%LOCALAPPDATA%\Programs\GenP-Auto`; per-user Start Menu shortcuts
+  (GenP-Auto, README, AGB, Credits, Uninstall) created; uninstall exit 0 and
+  Start Menu group removed. The earlier workspace launch failed with the
+  temp-dir access-denied error; see the trap above.
 - The elevated release UI smoke test from v4.2.2.6 (launch, engine discovery,
   headless scan: 27 files, 5 patched, 22 need patching) applies to the
   unchanged UI code; it was not repeated for the version-only change.

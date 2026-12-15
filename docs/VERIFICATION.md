@@ -1006,7 +1006,9 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 - GenP-Auto is distributed as an Inno Setup 7 installer
   (`GenP-Auto-Setup-v4.2.2.7.exe`) with one download instead of a portable
   ZIP. It installs `GenP-Auto.exe`, `GenP-Auto-engine.exe` and `config.ini`
-  into `C:\Program Files\GenP-Auto` (changeable), creates Start Menu entries
+  per-user into `%LOCALAPPDATA%\Programs\GenP-Auto` (changeable;
+  `PrivilegesRequired=lowest`, the installer needs no administrator rights;
+  the app itself still requires elevation), creates per-user Start Menu entries
   (GenP-Auto, README, AGB, Credits, Uninstall), an optional desktop shortcut
   and an uninstaller, and can launch the app after installation.
 - License page: AGB text per installer language
@@ -1037,14 +1039,26 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 - `python analysis/test_ui_clickthrough.py`: PASS (classic test build).
 - `node --check clara/ui/app.js` exit 0; `cargo build --release` succeeds.
 - Installer compiled with Inno Setup 7.1.1 (`ISCC.exe`), no compile errors.
-- Silent installer test (elevated helper, `/LANG=de`, custom test folder):
-  install exit 0; installed files `GenP-Auto.exe`, `GenP-Auto-engine.exe`,
-  `config.ini`, `docs\README.md`, `docs\AGB.txt`, `docs\CREDITS.txt`,
-  `unins000.exe`; Start Menu group `GenP-Auto` with `GenP-Auto.lnk`,
-  `README.lnk`, `AGB.lnk`, `Credits und Danksagungen.lnk`,
-  `GenP-Auto entfernen.lnk`; pre-existing `config.ini` backed up to
-  `config.ini.bak`; uninstall exit 0, Start Menu group removed, user backup
-  `config.ini.bak` intentionally left.
+- Silent installer test (non-elevated, `/LANG=de`, installer copied to the
+  Downloads folder, default per-user path): install exit 0; files installed
+  to `%LOCALAPPDATA%\Programs\GenP-Auto` (`GenP-Auto.exe`,
+  `GenP-Auto-engine.exe`, `config.ini`, `docs\README.md`, `docs\AGB.txt`,
+  `docs\CREDITS.txt`, `unins000.exe`); per-user Start Menu group `GenP-Auto`
+  with `GenP-Auto.lnk`, `README.lnk`, `AGB.lnk`,
+  `Credits und Danksagungen.lnk`, `GenP-Auto entfernen.lnk`; uninstall exit 0
+  and the Start Menu group removed.
+- Reproduced the operator's "Zugriff verweigert" error with the installer
+  launched **from inside `F:\Projekte\Apps\AfterEffectsTry`** (both the
+  original admin build and the per-user build). Root cause in this
+  environment: unsigned executables located in the DSH workspace are denied
+  writes to paths outside the workspace (an unsigned test EXE fails to create
+  folders in `%TEMP%` or `Documents` when run from the workspace, while the
+  same EXE copied to Downloads or `F:\Projekte\Apps` succeeds). The unsigned
+  setup therefore could not create its `%TEMP%\is-*.tmp` directory. Copying
+  the installer to Downloads and running it there works; this is an
+  environment/launch-location restriction, not an installer-script bug.
+  The installer was additionally changed to a per-user install (no UAC at
+  install time; app still elevates).
 - The elevated release UI smoke test from v4.2.2.6 (launch, engine discovery,
   headless scan) was not repeated for the 4.2.2.7 build because the UI code
   changed only in the version string; the engine/build checks above cover the
@@ -1052,8 +1066,8 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 
 ### Build and packaging
 
-- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,705 bytes, SHA-256
-  `118992573F5420AF8CD97FC042D211D5B1E893E8A555264F5E04CE5FBD080BF8`;
+- `GenP-Auto-Setup-v4.2.2.7.exe`: 75,536,826 bytes, SHA-256
+  `BB9B56D60D57B1E8A05FA890AB5CE2D281448993EB8B5730E7BE722C56F18C87`;
   FileVersion/ProductVersion 4.2.2.7. Unsigned.
 - `GenP-Auto/GenP-Auto.exe` (new UI): 9,337,856 bytes, SHA-256
   `5980CB7C70712C7566F103C0D9C90B433A4A7BD91B3098E708993A81648C1267`.

@@ -699,8 +699,8 @@ that context.
   PASS; `node --check clara/ui/app.js` exit 0; `cargo build --release`
   succeeds; installer compiled; silent install/uninstall test passed
   (files, docs, Start Menu shortcuts, config backup, uninstall removes group).
-- Artifacts: installer `GenP-Auto-Setup-v4.2.2.7.exe` 75,536,705 bytes SHA-256
-  `11899257...080BF8`; UI 9,337,856 bytes SHA-256 `5980CB7C...8C1267`;
+- Artifacts: installer `GenP-Auto-Setup-v4.2.2.7.exe` 75,536,826 bytes SHA-256
+  `BB9B56D6...18C87`; UI 9,337,856 bytes SHA-256 `5980CB7C...8C1267`;
   engine 72,206,928 bytes SHA-256 `344EEAF1...926DB`.
 - Pushed `main` (`43cfca5..8563f5f`) and tag `v4.2.2.7`; published GitHub
   release `https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.7`
@@ -711,5 +711,21 @@ that context.
   nicht erstellen. Fehler 5: Zugriff verweigert." The GitHub release
   (id `483587821`) and the remote/local tag `v4.2.2.7` were deleted at the
   operator's request; the latest published release is v4.2.2.6 again. The
-  installer issue is unresolved and no new release may be published without
-  explicit operator approval.
+  installer issue was unresolved at withdrawal time (fix below); no new
+  release may be published without explicit operator approval.
+- **Installer fixed / re-tested (still not published):** reproduced the
+  error by launching the unsigned installer from inside the DSH workspace
+  `F:\Projekte\Apps\AfterEffectsTry`. Root cause in this environment:
+  unsigned executables located in the workspace are denied writes outside
+  the workspace (a tiny unsigned test EXE fails to create folders in
+  `%TEMP%`/`Documents` from the workspace, succeeds when copied to Downloads
+  or `F:\Projekte\Apps`). The installer cannot create its `%TEMP%\is-*.tmp`
+  folder there; copied to Downloads and run there, it works. The installer
+  was also switched to a per-user installation (`PrivilegesRequired=lowest`,
+  `DefaultDirName={localappdata}\Programs\GenP-Auto`; no UAC for the
+  installer, the app still elevates). Non-elevated silent test from
+  Downloads: install exit 0 (10.4 s), files and `docs` installed, per-user
+  Start Menu shortcuts, uninstall exit 0 and removed app + shortcuts; test
+  install cleaned up. New installer: 75,536,826 bytes, SHA-256
+  `BB9B56D60D57B1E8A05FA890AB5CE2D281448993EB8B5730E7BE722C56F18C87`.
+  Still withheld; publish only after explicit operator approval.

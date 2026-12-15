@@ -16,8 +16,11 @@ plugins and presets, then patch the new app**.
 
 ## Installed files
 
-The installer normally puts the app in `C:\Program Files\GenP-Auto` and adds a
-**GenP-Auto** group to the Start Menu.
+The installer puts the app in `%LOCALAPPDATA%\Programs\GenP-Auto` for your
+Windows user and adds a **GenP-Auto** group to your Start Menu. The installer
+itself does not need administrator rights; `GenP-Auto.exe` asks for
+administrator rights when it starts (patching and installing Adobe apps need
+them).
 
 - `GenP-Auto.exe` - start this file as administrator. This is the new default
   UI (Tauri 2).
@@ -32,8 +35,10 @@ The installer normally puts the app in `C:\Program Files\GenP-Auto` and adds a
 The window/tray icon is embedded in the EXEs; no separate icon file is
 needed.
 
-Run `GenP-Auto-Setup-v4.2.2.7.exe`, accept the terms and conditions, review
-the credits and follow the installer. The installer creates the Start Menu
+Copy `GenP-Auto-Setup-v4.2.2.7.exe` to a normal writeable folder such as
+Downloads and start it. The installer needs no administrator rights. Accept
+the terms and conditions,
+review the credits and follow the installer. It creates the Start Menu
 entries for GenP-Auto, README, AGB and Credits; a desktop shortcut is
 optional. No separate ZIP extraction is needed. Keep `GenP-Auto.exe`,
 `GenP-Auto-engine.exe` and `config.ini` together in the install folder.
