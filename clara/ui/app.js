@@ -1,4 +1,4 @@
-/* Clara UI for GenP-Auto. Plain JS, no bundler required. */
+/* GenP-Auto desktop UI. Plain JS, no bundler required. */
 
 const tauriCore = window.__TAURI__ && window.__TAURI__.core;
 const tauriInternals = window.__TAURI_INTERNALS__;
@@ -38,6 +38,20 @@ const PHASE_INDEX = {
   PATCH: 4,
   DONE: 5,
 };
+const SCAN_OPTION_KEYS = new Set(["FindACC", "OnlyDefaultFolders", "ShowBetaApps"]);
+const OPTION_KEYS = [
+  "FindACC",
+  "OnlyDefaultFolders",
+  "ShowBetaApps",
+  "EnableGood1",
+  "ClearLicenseCaches",
+  "NGLFirewall",
+  "ShowLaunchBar",
+  "CheckForUpdates",
+  "DeleteSourcesAfterInstall",
+];
+const RING_CIRCUMFERENCE = 2 * Math.PI * 21;
+const SCREENS = ["home", "install", "options", "popups", "log"];
 
 const state = {
   boot: null,
@@ -54,6 +68,15 @@ const state = {
   selectedSap: null,
   selectedVersion: null,
   selectedLang: null,
+  options: null,
+  optionsLoaded: false,
+  optionsLoading: false,
+  optionsSaving: false,
+  optionsError: null,
+  logs: "",
+  logsLoaded: false,
+  logsLoading: false,
+  logsError: null,
   install: {
     running: false,
     starting: false,
@@ -69,7 +92,7 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 const requestedScreen = new URLSearchParams(window.location.search).get("screen");
-if (["home", "install", "more"].includes(requestedScreen)) {
+if (SCREENS.includes(requestedScreen)) {
   state.screen = requestedScreen;
 }
 const requestedAutoInstall =
@@ -91,9 +114,6 @@ const DEMO_BASE_FILES = [
   ["Creative Cloud", "HDPIM.dll", "Unpatched"],
 ];
 
-let demoPatched = false;
-let demoInstall = null;
-
 const DEMO_APP_NAMES = {
   AEFT: "After Effects",
   PHSP: "Photoshop",
@@ -103,6 +123,25 @@ const DEMO_APP_NAMES = {
   IDSN: "InDesign",
   AUDT: "Audition",
 };
+
+const demoOptions = {
+  FindACC: true,
+  OnlyDefaultFolders: true,
+  ShowBetaApps: false,
+  EnableGood1: false,
+  ClearLicenseCaches: true,
+  NGLFirewall: false,
+  ShowLaunchBar: false,
+  CheckForUpdates: true,
+  DeleteSourcesAfterInstall: false,
+};
+let demoPatched = false;
+let demoInstall = null;
+let demoLogs = ["[demo] GenP-Auto interface preview."];
+
+function demoLog(message) {
+  demoLogs.push(`[${new Date().toLocaleTimeString()}] ${message}`);
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -137,16 +176,20 @@ async function demoInvoke(cmd, args = {}) {
     await sleep(250);
     return {
       engine_found: true,
-      engine_path: "demo-mode",
+      engine_path: "demo-engine",
       cache_dir: "demo-cache",
       cached_scan: null,
       scan_mtime: null,
       system_language: "de_DE",
+      config_version: "4.2.2.4",
     };
   }
   if (cmd === "run_scan") {
     await sleep(1400);
-    return demoScan(demoPatched);
+    demoLog("=== scan ===");
+    const result = demoScan(demoPatched);
+    demoLog(result.message);
+    return result;
   }
   if (cmd === "run_patch") {
     await sleep(1700);
@@ -154,6 +197,8 @@ async function demoInvoke(cmd, args = {}) {
     const result = demoScan(true);
     result.ok = true;
     result.message = "Done. 5 file(s) patched; all found files are up to date.";
+    demoLog("=== patch ===");
+    demoLog(result.message);
     return result;
   }
   if (cmd === "fetch_manifest") {
@@ -176,7 +221,9 @@ async function demoInvoke(cmd, args = {}) {
       sap: args.sap,
       version: args.version,
       lang: args.lang,
+      lastPhase: "",
     };
+    demoLog(`=== install ${args.sap} ${args.version} ${args.lang} ===`);
     return true;
   }
   if (cmd === "install_status") {
@@ -184,32 +231,51 @@ async function demoInvoke(cmd, args = {}) {
     const t = (Date.now() - demoInstall.started) / 1000;
     const appName = DEMO_APP_NAMES[demoInstall.sap] || "Adobe app";
     const label = `${appName} ${demoInstall.version}`;
+    let status;
     if (t < 1.1) {
-      return { done: false, ok: false, phase: "PREPARE", message: "Preparing installation…", detail: "Starting the GenP engine…" };
+      status = { done: false, ok: false, phase: "PREPARE", message: "Preparing installation…", detail: "Starting the GenP engine…" };
+    } else if (t < 2.4) {
+      status = { done: false, ok: false, phase: "DOWNLOAD", message: `Downloading ${label}…`, detail: "Downloading Adobe packages..." };
+    } else if (t < 3.4) {
+      status = { done: false, ok: false, phase: "INSTALLER DATA", message: "Completing the installer…", detail: "Fetching Adobe application data and the installer set." };
+    } else if (t < 5.0) {
+      status = { done: false, ok: false, phase: "INSTALL", message: `Installing ${label}…`, detail: "Adobe's installer is running silently." };
+    } else if (t < 6.0) {
+      status = { done: false, ok: false, phase: "MIGRATE", message: "Keeping your plugins and presets…", detail: "Migrating supported third-party files." };
+    } else if (t < 7.2) {
+      status = { done: false, ok: false, phase: "PATCH", message: "Patching Adobe files…", detail: "Applying verified patches." };
+    } else {
+      demoPatched = true;
+      status = {
+        done: true,
+        ok: true,
+        phase: "DONE",
+        message: `Done. ${label} is installed and patched.`,
+        detail: "Everything is ready.",
+      };
     }
-    if (t < 2.4) {
-      return { done: false, ok: false, phase: "DOWNLOAD", message: `Downloading ${label}…`, detail: "Downloading Adobe packages..." };
+    if (status.phase !== demoInstall.lastPhase) {
+      demoInstall.lastPhase = status.phase;
+      demoLog(`${status.phase}: ${status.message}`);
     }
-    if (t < 3.4) {
-      return { done: false, ok: false, phase: "INSTALLER DATA", message: "Completing the installer…", detail: "Fetching Adobe application data and the installer set." };
+    return status;
+  }
+  if (cmd === "read_options") {
+    return { config_path: "demo-config.ini", options: { ...demoOptions } };
+  }
+  if (cmd === "write_options") {
+    if (args.options && typeof args.options === "object") {
+      for (const key of OPTION_KEYS) {
+        if (Object.prototype.hasOwnProperty.call(args.options, key)) {
+          demoOptions[key] = Boolean(args.options[key]);
+        }
+      }
+      demoLog("Options saved.");
     }
-    if (t < 5.0) {
-      return { done: false, ok: false, phase: "INSTALL", message: `Installing ${label}…`, detail: "Adobe's installer is running silently." };
-    }
-    if (t < 6.0) {
-      return { done: false, ok: false, phase: "MIGRATE", message: "Keeping your plugins and presets…", detail: "Migrating supported third-party files." };
-    }
-    if (t < 7.2) {
-      return { done: false, ok: false, phase: "PATCH", message: "Patching Adobe files…", detail: "Applying verified patches." };
-    }
-    demoPatched = true;
-    return {
-      done: true,
-      ok: true,
-      phase: "DONE",
-      message: `Done. ${label} is installed and patched.`,
-      detail: "Everything is ready.",
-    };
+    return { config_path: "demo-config.ini", options: { ...demoOptions } };
+  }
+  if (cmd === "read_logs") {
+    return { text: demoLogs.join("\n") };
   }
   if (cmd === "open_classic" || cmd === "open_downloads") return true;
   throw new Error(`Unknown command: ${cmd}`);
@@ -315,6 +381,29 @@ function toast(message, isError = false) {
   toast.timer = setTimeout(() => element.classList.remove("show"), 4200);
 }
 
+function animateNumber(element, target) {
+  if (!element) return;
+  const next = String(target);
+  if (element.dataset.value === next) return;
+  const from = Number(element.dataset.value || 0);
+  element.dataset.value = next;
+  const start = performance.now();
+  const duration = 420;
+  function tick(now) {
+    const progress = Math.max(0, Math.min(1, (now - start) / duration));
+    const eased = 1 - Math.pow(1 - progress, 3);
+    element.textContent = String(Math.round(from + (target - from) * eased));
+    if (progress < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function clearNumber(element) {
+  if (!element) return;
+  element.dataset.value = "";
+  element.textContent = "–";
+}
+
 /* ------------------------------------------------------------------ */
 /* Actions                                                             */
 /* ------------------------------------------------------------------ */
@@ -329,6 +418,12 @@ function setScreen(name) {
   });
   if (name === "install" && !state.manifest && !state.manifestLoading && !state.manifestError) {
     loadManifest();
+  }
+  if (name === "options" && !state.optionsLoaded && !state.optionsLoading) {
+    loadOptions();
+  }
+  if (name === "log") {
+    loadLogs();
   }
   render();
 }
@@ -348,6 +443,7 @@ async function startScan(silent = false) {
   } finally {
     state.scanning = false;
     render();
+    if (state.screen === "log") loadLogs();
   }
 }
 
@@ -367,6 +463,7 @@ async function startPatch() {
   } finally {
     state.patching = false;
     render();
+    if (state.screen === "log") loadLogs();
   }
 }
 
@@ -487,6 +584,71 @@ function resetInstallState() {
   };
 }
 
+async function loadOptions() {
+  if (state.optionsLoading) return;
+  state.optionsLoading = true;
+  state.optionsError = null;
+  renderOptions();
+  try {
+    const result = await invoke("read_options");
+    state.options = result.options || {};
+    state.optionsLoaded = true;
+  } catch (error) {
+    state.optionsError = String(error);
+    state.optionsLoaded = false;
+  } finally {
+    state.optionsLoading = false;
+    renderOptions();
+  }
+}
+
+async function saveOptions(changedKey) {
+  if (!state.options || state.optionsSaving) return;
+  state.optionsSaving = true;
+  state.optionsError = null;
+  renderOptions();
+  try {
+    const result = await invoke("write_options", { options: state.options });
+    if (result && result.options) state.options = result.options;
+    if (SCAN_OPTION_KEYS.has(changedKey)) {
+      setTimeout(() => startScan(Boolean(state.scan)), 250);
+    }
+  } catch (error) {
+    state.optionsError = String(error);
+    toast(`Could not save options: ${error}`, true);
+  } finally {
+    state.optionsSaving = false;
+    renderOptions();
+  }
+}
+
+async function loadLogs() {
+  if (state.logsLoading) return;
+  state.logsLoading = true;
+  state.logsError = null;
+  renderLogs();
+  try {
+    const result = await invoke("read_logs");
+    state.logs = result && typeof result.text === "string" ? result.text : "";
+    state.logsLoaded = true;
+  } catch (error) {
+    state.logsError = String(error);
+    state.logsLoaded = true;
+  } finally {
+    state.logsLoading = false;
+    renderLogs();
+  }
+}
+
+async function openClassic(tab = null) {
+  try {
+    await invoke("open_classic", { tab });
+    toast(tab ? "Opened in the full GenP-Auto window." : "GenP-Auto window opened.");
+  } catch (error) {
+    toast(String(error), true);
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Rendering                                                           */
 /* ------------------------------------------------------------------ */
@@ -498,15 +660,20 @@ function renderEngine() {
   status.classList.toggle("missing", !state.engineFound);
   text.textContent = state.engineFound ? "Engine ready" : "Engine missing";
 
+  const brandVersion = $("brandVersion");
+  const meta = $("engineMeta");
   if (!state.boot) {
-    $("engineInfo").textContent = "Starting…";
-    $("cacheInfo").textContent = "";
+    if (brandVersion) brandVersion.textContent = "Loading…";
+    if (meta) meta.textContent = "";
     return;
   }
-  $("engineInfo").textContent = state.engineFound
-    ? `Engine: ${state.boot.engine_path}`
-    : "Engine not found. Put GenP-Auto.exe next to the app, in src-tauri/engine, or set GENP_ENGINE.";
-  $("cacheInfo").textContent = `Cache: ${state.boot.cache_dir}`;
+  const version = state.boot.config_version ? `v${state.boot.config_version}` : "GenP-Auto";
+  if (brandVersion) brandVersion.textContent = version;
+  if (meta) {
+    meta.textContent = state.engineFound
+      ? `Engine: ${state.boot.engine_path}  ·  Cache: ${state.boot.cache_dir}`
+      : "Engine not found. Put GenP-Auto.exe next to the app, in src-tauri/engine, or set GENP_ENGINE.";
+  }
 }
 
 function heroAction(label, action, primary = false) {
@@ -516,17 +683,23 @@ function heroAction(label, action, primary = false) {
 function renderHero() {
   const hero = $("hero");
   const icon = $("heroIcon");
+  const ring = $("heroRing");
+  const ringFill = $("heroRingFill");
+  const ringText = $("heroRingText");
   const title = $("heroTitle");
   const detail = $("heroDetail");
   const actions = $("heroActions");
   let view;
+  let showRing = false;
+  let ringRatio = 0;
+  let ringLabel = "0/0";
 
   if (!state.engineFound) {
     view = {
       state: "error",
       icon: "×",
       title: "Engine not found",
-      detail: "Put GenP-Auto.exe next to Clara or set the GENP_ENGINE environment variable.",
+      detail: "Put GenP-Auto.exe next to the app or set the GENP_ENGINE environment variable.",
       actions: [],
     };
   } else if (state.patching) {
@@ -573,6 +746,9 @@ function renderHero() {
         detail: `${names} — not patched yet.`,
         actions: [heroAction("Patch now", "patch", true)],
       };
+      showRing = true;
+      ringRatio = counts.total > 0 ? counts.patched / counts.total : 0;
+      ringLabel = `${counts.patched}/${counts.total}`;
     } else {
       view = {
         state: "success",
@@ -581,11 +757,20 @@ function renderHero() {
         detail: `Last checked ${relativeTime(state.scanAt)}.`,
         actions: [heroAction("Check again", "check", false)],
       };
+      showRing = true;
+      ringRatio = 1;
+      ringLabel = `${counts.patched}/${counts.total}`;
     }
   }
 
   hero.dataset.state = view.state;
   icon.innerHTML = view.icon;
+  icon.hidden = showRing;
+  ring.hidden = !showRing;
+  if (showRing) {
+    ringFill.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, ringRatio))));
+    ringText.textContent = ringLabel;
+  }
   title.textContent = view.title;
   detail.textContent = view.detail;
   actions.innerHTML = "";
@@ -598,32 +783,63 @@ function renderHero() {
   }
 }
 
+function renderStats() {
+  const appNode = $("statApps");
+  const patchedNode = $("statPatched");
+  const openNode = $("statOpen");
+  if (!appNode || !patchedNode || !openNode) return;
+  if (!state.scan) {
+    clearNumber(appNode);
+    clearNumber(patchedNode);
+    clearNumber(openNode);
+    return;
+  }
+  const counts = scanCounts(state.scan);
+  animateNumber(appNode, appGroups(state.scan).length);
+  animateNumber(patchedNode, counts.patched);
+  animateNumber(openNode, counts.needed);
+}
+
 function renderApps() {
   const grid = $("appGrid");
   const empty = $("homeEmpty");
+  if (!grid || !empty) return;
   grid.innerHTML = "";
+  empty.hidden = true;
 
   if (!state.scan) {
-    empty.hidden = !state.engineFound;
-    if (state.engineFound) {
-      empty.hidden = false;
-      empty.innerHTML = '<span class="spinner" aria-hidden="true"></span>';
-      empty.appendChild(document.createTextNode(" Checking installed Adobe apps…"));
+    if (!state.engineFound) return;
+    for (let index = 0; index < 4; index += 1) {
+      const card = document.createElement("article");
+      card.className = "app-card skeleton-card";
+      card.style.setProperty("--i", String(index));
+      const badge = document.createElement("div");
+      badge.className = "app-badge skeleton-block";
+      const copy = document.createElement("div");
+      copy.className = "app-copy";
+      const lineA = document.createElement("div");
+      lineA.className = "skeleton-line w60";
+      const lineB = document.createElement("div");
+      lineB.className = "skeleton-line w40";
+      copy.append(lineA, lineB);
+      card.append(badge, copy);
+      grid.appendChild(card);
     }
     return;
   }
 
   const groups = appGroups(state.scan);
-  const scanning = state.scanning;
-  empty.hidden = groups.length > 0 || scanning;
   if (groups.length === 0) {
-    empty.textContent = scanning ? "Checking installed Adobe apps…" : "No Adobe apps were found.";
+    empty.hidden = false;
+    empty.textContent = state.scanning ? "Checking installed Adobe apps…" : "No Adobe apps were found.";
     return;
   }
 
-  for (const group of groups) {
+  groups.forEach((group, index) => {
     const card = document.createElement("article");
     card.className = "app-card";
+    card.style.setProperty("--i", String(index));
+    card.dataset.tone = group.needed > 0 ? "warn" : group.patched > 0 ? "ok" : "neutral";
 
     const badge = document.createElement("div");
     badge.className = "app-badge";
@@ -643,7 +859,12 @@ function renderApps() {
     } else {
       detail.textContent = "No patch needed";
     }
-    copy.append(name, detail);
+    const bar = document.createElement("div");
+    bar.className = "app-bar";
+    const fill = document.createElement("span");
+    fill.style.width = `${group.total > 0 ? (group.patched / group.total) * 100 : 0}%`;
+    bar.appendChild(fill);
+    copy.append(name, detail, bar);
 
     const chip = document.createElement("span");
     if (group.needed > 0) {
@@ -659,11 +880,12 @@ function renderApps() {
 
     card.append(badge, copy, chip);
     grid.appendChild(card);
-  }
+  });
 }
 
 function renderScanMeta() {
   const meta = $("scanMeta");
+  if (!meta) return;
   if (state.scanning) {
     meta.textContent = state.scan ? "Checking for changes…" : "Checking…";
   } else if (state.scanError && !state.scan) {
@@ -816,12 +1038,65 @@ function renderInstall() {
   renderInstallProgress();
 }
 
+function renderOptions() {
+  const switches = document.querySelectorAll("input[data-option]");
+  const optionsReady = state.optionsLoaded && state.options;
+  switches.forEach((input) => {
+    const key = input.dataset.option;
+    input.checked = Boolean(optionsReady && state.options[key]);
+    input.disabled = !optionsReady || state.optionsLoading || state.optionsSaving;
+  });
+  const status = $("optionsStatus");
+  if (!status) return;
+  status.classList.remove("saved", "error");
+  if (state.optionsLoading) {
+    status.textContent = "Loading settings…";
+  } else if (state.optionsError) {
+    status.classList.add("error");
+    status.textContent = `Could not update settings: ${state.optionsError}`;
+  } else if (state.optionsSaving) {
+    status.textContent = "Saving…";
+  } else if (optionsReady) {
+    status.classList.add("saved");
+    status.textContent = "All changes saved.";
+  } else {
+    status.textContent = "Loading settings…";
+  }
+}
+
+function renderLogs() {
+  if (!state.logsLoaded && !state.logsLoading && !state.logsError) return;
+  const view = $("logView");
+  const meta = $("logMeta");
+  if (!view || !meta) return;
+  if (state.logsLoading) {
+    meta.textContent = "Refreshing…";
+  } else if (state.logsError) {
+    meta.textContent = "Could not load log";
+  } else {
+    meta.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+  }
+  if (state.logsError) {
+    view.textContent = state.logsError;
+  } else if (state.logs && state.logs.trim()) {
+    view.textContent = state.logs;
+  } else {
+    view.textContent = "No activity yet.\nRun Check again or Patch now on Home.";
+  }
+  if (!state.logsLoading) {
+    view.scrollTop = view.scrollHeight;
+  }
+}
+
 function render() {
   renderEngine();
   renderHero();
+  renderStats();
   renderApps();
   renderScanMeta();
   renderInstall();
+  renderOptions();
+  if (state.screen === "log") renderLogs();
 }
 
 /* ------------------------------------------------------------------ */
@@ -833,10 +1108,6 @@ function bindEvents() {
     button.addEventListener("click", () => setScreen(button.dataset.screen));
   });
   $("homeCheckBtn").addEventListener("click", () => startScan(false));
-  $("moreCheckBtn").addEventListener("click", () => {
-    setScreen("home");
-    startScan(false);
-  });
   $("heroActions").addEventListener("click", (event) => {
     const button = event.target.closest("button[data-action]");
     if (!button) return;
@@ -868,21 +1139,20 @@ function bindEvents() {
     state.manifest = null;
     loadManifest();
   });
-  $("moreClassicBtn").addEventListener("click", async () => {
-    try {
-      await invoke("open_classic");
-      toast("Classic GenP-Auto window opened.");
-    } catch (error) {
-      toast(String(error), true);
-    }
+  document.querySelectorAll("input[data-option]").forEach((input) => {
+    input.addEventListener("change", () => {
+      if (!state.options) return;
+      state.options[input.dataset.option] = input.checked;
+      saveOptions(input.dataset.option);
+    });
   });
-  $("moreDownloadsBtn").addEventListener("click", async () => {
-    try {
-      await invoke("open_downloads");
-    } catch (error) {
-      toast(String(error), true);
-    }
+  $("optionsClassicBtn").addEventListener("click", () => openClassic("options"));
+  document.querySelectorAll("[data-classic-tab]").forEach((button) => {
+    button.addEventListener("click", () => openClassic(button.dataset.classicTab));
   });
+  $("classicBtn").addEventListener("click", () => openClassic(null));
+  $("logRefreshBtn").addEventListener("click", () => loadLogs());
+  $("logClassicBtn").addEventListener("click", () => openClassic("log"));
 }
 
 async function boot() {
@@ -902,7 +1172,7 @@ async function boot() {
     if (state.engineFound) {
       startScan(Boolean(state.scan));
     }
-    if (requestedScreen && ["home", "install", "more"].includes(requestedScreen)) {
+    if (requestedScreen && SCREENS.includes(requestedScreen)) {
       setScreen(requestedScreen);
     }
     if (requestedAutoInstall) {

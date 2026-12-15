@@ -959,7 +959,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genp-clara"
+name = "genp-auto-ui"
 version = "0.1.0"
 dependencies = [
  "serde",

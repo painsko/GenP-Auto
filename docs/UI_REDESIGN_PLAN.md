@@ -1,8 +1,9 @@
-# Clara UI: redesign plan for the GenP-Auto experience
+# GenP-Auto UI redesign plan
 
 Status: design baseline for the Tauri 2 frontend (branch `clara-redesign`).
 The first slice is implemented in `clara/`; visual direction is Windows 11
-Fluent (operator request, 2026-12-15).
+Fluent with Mica-inspired surfaces, Fluent icons, options screens and
+state-change animations (operator request, 2026-12-15).
 
 ## Goal
 
@@ -22,6 +23,9 @@ The user should always be able to answer three questions in under a second:
 The AutoIt engine stays the source of truth (see "Engine bridge"). The UI is
 only the friendly face in front of it.
 
+The app is still named **GenP-Auto**. "Redesign" or "new UI" refers to this
+frontend; the old working name is not part of the product surface.
+
 ## Product principles
 
 1. **One primary action per screen.** Large filled button; everything else is
@@ -31,8 +35,8 @@ only the friendly face in front of it.
 3. **Never imply "installed" means "patched".** Installation and patching are
    separate steps and both are shown.
 4. **Progressive disclosure.** Technical controls (proxy, hosts, firewall,
-   WinTrust, AGS, logs) live under "More" and are not required for the normal
-   workflow.
+   WinTrust, AGS, logs) get their own pages in the secondary navigation and
+   are not required for the normal workflow.
 5. **Short copy.** Every sentence must fit on one line if possible. Use
    concrete verbs: "Patch now", "Install & patch", "Check again".
 6. **No dead ends.** Every error has one next action and a way back.
@@ -41,16 +45,19 @@ only the friendly face in front of it.
 
 ## Information architecture
 
-Three primary destinations in a slim left rail:
+Five destinations in a slim left rail:
 
 | Destination | Purpose |
 |---|---|
 | **Home** | Current state of installed apps; the one next action. |
 | **Install** | Download, install, migrate and patch an Adobe app. |
-| **More** | Re-check, logs, advanced tools, classic window, about. |
+| **Options** | Scan, patch and app toggles written directly to `config.ini`. |
+| **Popup fixes** | Hosts, WinTrust, Proxy, Firewall and AGS tools. |
+| **Log** | Headless engine log for the last scan, patch or install. |
 
 The old tabs (Main, Downloads, Options, WinTrust, Hosts, Proxy, Firewall, AGS,
-Log) are not copied 1:1. Their functions are mapped into Home/Install/More.
+Log) are not copied 1:1. Main/Downloads fold into Home + Install; the options
+and pop-up-fix tabs become their own pages; the log gets a readable page.
 
 ## Screen 1: Home
 
@@ -149,19 +156,25 @@ Two-step flow: choose, then follow progress.
   explains it once and offers the already-prepared installer. No wall of log
   text.
 
-## Screen 3: More
+## Screen 3: Options
 
-Secondary tools, each as a normal-sized row instead of a tab:
+Scanning, patching and app switches as Fluent toggle rows. Changes save
+immediately to the engine's `config.ini`; scan-related toggles trigger a new
+check. An "Open full options" action reaches the classic options page.
 
-- **Check again** (runs the scan),
-- **Detailed log** (latest engine log, collapsed by default),
-- **Migration log**,
-- **Downloads folder** / **Clear downloads**,
-- **Advanced tools** (opens the remaining technical functions),
-- **Classic GenP-Auto window** (fallback while the engine bridge is ported),
-- **About / version**.
+## Screen 4: Popup fixes
 
-Nothing on this screen is needed for the happy path.
+Cards for **Hosts**, **WinTrust**, **Proxy**, **Firewall** and **AGS**. Each
+card states the fix in one line and opens the full GenP-Auto
+window on the matching tab while the dedicated engine actions are ported.
+
+## Screen 5: Log
+
+Reads `<scan>.log` and `<install-status>.log` written by the headless engine,
+shows them in a monospace viewer and offers Refresh / Open full log.
+
+The bottom of the navigation pane keeps a single **Open full window** action
+for the classic tool.
 
 ## Copy rules
 
@@ -185,9 +198,13 @@ Nothing on this screen is needed for the happy path.
 - Segoe UI Variable with Fluent hierarchy: page title 28 px / 600,
   section title 15 px / 600, body 13–14 px, caption 12 px.
 - 4 px radius on controls, 8 px radius on cards and list rows; slim 40 px
-  navigation items, 32–40 px buttons, 8 px spacing grid and 232 px nav pane.
+  navigation items, 32–40 px buttons, 8 px spacing grid and 236 px nav pane.
+- Mica-inspired tinted background, translucent navigation and softly blurred
+  cards; the gradient is a CSS approximation, not a dependency on wallpaper
+  APIs.
 - Native title bar, native select controls, visible Windows focus ring;
-  subtle 120–160 ms transitions and reduced-motion support.
+  page/card entry transitions, animated status ring, throttled count-up
+  metrics, active-step pulse, shimmer skeletons and reduced-motion support.
 - Light Fluent baseline first. A dark Fluent pass can follow without
   changing any layout or flow.
 
@@ -259,13 +276,13 @@ action needed/failure; the JSON is authoritative.
 
 - Keep all binary patching, hashes, backups, `patch_states.ini`, download,
   installer and migration logic in one place.
-- Print machine-readable status; no message boxes in Clara CLI modes.
+- Print machine-readable status; no message boxes in the headless CLI modes.
 - Return a stable JSON shape; extra fields may be added, existing fields stay.
 
 ## Delivery phases
 
 1. **This branch, first slice**
-   - Tauri 2 shell with Home / Install / More.
+   - Tauri 2 shell with Home / Install / Options / Popup fixes / Log.
    - Rust bridge for scan/patch/install and manifest list.
    - Headless `-clara-*` engine CLI (implemented on `main`).
    - Scan/patch UI and install progress UI.

@@ -13,19 +13,33 @@
         <img class="brand-mark" src="logo.ico" alt="">
         <div class="brand-copy">
           <strong>GenP-Auto</strong>
-          <span>Clara UI</span>
+          <span id="brandVersion">Loading…</span>
         </div>
       </div>
 
       <nav class="nav" aria-label="Main">
+        <div class="nav-caption">Workspace</div>
         <button class="nav-item active" data-screen="home"><span class="nav-icon" aria-hidden="true"></span>Home</button>
         <button class="nav-item" data-screen="install"><span class="nav-icon" aria-hidden="true"></span>Install</button>
-        <button class="nav-item" data-screen="more"><span class="nav-icon" aria-hidden="true"></span>More</button>
+
+        <div class="nav-separator"></div>
+        <div class="nav-caption">Settings</div>
+        <button class="nav-item" data-screen="options"><span class="nav-icon" aria-hidden="true"></span>Options</button>
+        <button class="nav-item" data-screen="popups"><span class="nav-icon" aria-hidden="true"></span>Popup fixes</button>
+
+        <div class="nav-separator"></div>
+        <div class="nav-caption">Activity</div>
+        <button class="nav-item" data-screen="log"><span class="nav-icon" aria-hidden="true"></span>Log</button>
       </nav>
 
-      <div class="engine-status" id="engineStatus">
-        <span class="dot"></span>
-        <span id="engineStatusText">Starting…</span>
+      <div class="sidebar-footer">
+        <button class="classic-button" id="classicBtn">
+          <span class="nav-icon" aria-hidden="true"></span>Open full window
+        </button>
+        <div class="engine-status" id="engineStatus">
+          <span class="dot"></span>
+          <span id="engineStatusText">Starting…</span>
+        </div>
       </div>
     </aside>
 
@@ -33,19 +47,52 @@
       <section class="screen active" id="screen-home" aria-label="Home">
         <header class="screen-head">
           <div>
-            <p class="eyebrow">Home</p>
+            <p class="eyebrow">Overview</p>
             <h1>Your Adobe apps</h1>
           </div>
           <button class="ghost" id="homeCheckBtn">Check again</button>
         </header>
 
         <section class="hero" id="hero" data-state="loading" aria-live="polite">
-          <div class="hero-icon" id="heroIcon">…</div>
+          <div class="hero-visual">
+            <div class="hero-ring" id="heroRing" hidden>
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <circle class="ring-bg" cx="24" cy="24" r="21"></circle>
+                <circle class="ring-fill" id="heroRingFill" cx="24" cy="24" r="21"></circle>
+              </svg>
+              <span id="heroRingText">0/0</span>
+            </div>
+            <div class="hero-icon" id="heroIcon">…</div>
+          </div>
           <div class="hero-copy">
             <h2 id="heroTitle">Checking your Adobe apps…</h2>
             <p id="heroDetail">Looking for installed Adobe apps and their patch status.</p>
           </div>
           <div class="hero-actions" id="heroActions"></div>
+        </section>
+
+        <section class="stats" id="stats" aria-label="Summary">
+          <article class="stat stat-apps">
+            <span class="stat-icon" aria-hidden="true"></span>
+            <div>
+              <span class="stat-label">Adobe apps</span>
+              <strong id="statApps">–</strong>
+            </div>
+          </article>
+          <article class="stat stat-patched">
+            <span class="stat-icon" aria-hidden="true"></span>
+            <div>
+              <span class="stat-label">Patched files</span>
+              <strong id="statPatched">–</strong>
+            </div>
+          </article>
+          <article class="stat stat-open">
+            <span class="stat-icon" aria-hidden="true"></span>
+            <div>
+              <span class="stat-label">Needs patching</span>
+              <strong id="statOpen">–</strong>
+            </div>
+          </article>
         </section>
 
         <div class="section-head">
@@ -104,34 +151,132 @@
         </section>
       </section>
 
-      <section class="screen" id="screen-more" aria-label="More">
+      <section class="screen" id="screen-options" aria-label="Options">
         <header class="screen-head">
           <div>
-            <p class="eyebrow">More</p>
-            <h1>More tools</h1>
+            <p class="eyebrow">Settings</p>
+            <h1>Options</h1>
+            <p class="sub">Changes are written to config.ini and apply to the next scan, patch or install.</p>
+          </div>
+          <button class="ghost" id="optionsClassicBtn">Open full options</button>
+        </header>
+
+        <div class="option-group card" style="--i:0">
+          <h3>Scanning</h3>
+          <label class="option-row">
+            <span class="option-copy"><strong>Search shared Adobe files</strong><small>Include Common Files and Creative Cloud components.</small></span>
+            <input class="switch" type="checkbox" data-option="FindACC" disabled>
+          </label>
+          <label class="option-row">
+            <span class="option-copy"><strong>Only scan default folders</strong><small>Limit scans to the standard Adobe folder names.</small></span>
+            <input class="switch" type="checkbox" data-option="OnlyDefaultFolders" disabled>
+          </label>
+          <label class="option-row">
+            <span class="option-copy"><strong>Show beta apps</strong><small>Include Adobe Beta products in the list.</small></span>
+            <input class="switch" type="checkbox" data-option="ShowBetaApps" disabled>
+          </label>
+        </div>
+
+        <div class="option-group card" style="--i:1">
+          <h3>Patching</h3>
+          <label class="option-row">
+            <span class="option-copy"><strong>Enable Good1 patch profile</strong><small>Apply the additional Good1 patch when a target offers it.</small></span>
+            <input class="switch" type="checkbox" data-option="EnableGood1" disabled>
+          </label>
+          <label class="option-row">
+            <span class="option-copy"><strong>Clear license caches after patching</strong><small>Remove per-user Adobe OOBE and NGL cache folders.</small></span>
+            <input class="switch" type="checkbox" data-option="ClearLicenseCaches" disabled>
+          </label>
+          <label class="option-row">
+            <span class="option-copy"><strong>Add NGL firewall isolation</strong><small>Add the outbound block rule after a patch run.</small></span>
+            <input class="switch" type="checkbox" data-option="NGLFirewall" disabled>
+          </label>
+        </div>
+
+        <div class="option-group card" style="--i:2">
+          <h3>App</h3>
+          <label class="option-row">
+            <span class="option-copy"><strong>Show launch toolbar</strong><small>Keep the floating launch bar enabled.</small></span>
+            <input class="switch" type="checkbox" data-option="ShowLaunchBar" disabled>
+          </label>
+          <label class="option-row">
+            <span class="option-copy"><strong>Check for updates at startup</strong><small>Ask GitHub for a newer GenP-Auto release.</small></span>
+            <input class="switch" type="checkbox" data-option="CheckForUpdates" disabled>
+          </label>
+          <label class="option-row">
+            <span class="option-copy"><strong>Delete installer sources after install</strong><small>Remove downloaded app packages after a successful install.</small></span>
+            <input class="switch" type="checkbox" data-option="DeleteSourcesAfterInstall" disabled>
+          </label>
+        </div>
+
+        <p class="options-status" id="optionsStatus">Loading settings…</p>
+        <p class="info-text muted" id="engineMeta"></p>
+      </section>
+
+      <section class="screen" id="screen-popups" aria-label="Popup fixes">
+        <header class="screen-head">
+          <div>
+            <p class="eyebrow">Settings</p>
+            <h1>Popup fixes</h1>
+            <p class="sub">Stop Adobe pop-ups, license prompts and background phone-home traffic.</p>
           </div>
         </header>
 
-        <div class="more-list">
-          <button class="more-row" id="moreCheckBtn">
-            <span><strong>Check again</strong><small>Scan all installed Adobe apps for unpatched files.</small></span>
-            <span class="chev">›</span>
-          </button>
-          <button class="more-row" id="moreClassicBtn">
-            <span><strong>Open classic GenP-Auto window</strong><small>The full technical tool with every advanced tab.</small></span>
-            <span class="chev">›</span>
-          </button>
-          <button class="more-row" id="moreDownloadsBtn">
-            <span><strong>Open downloads folder</strong><small>Where Adobe installer sets are stored.</small></span>
-            <span class="chev">›</span>
-          </button>
+        <div class="tool-grid">
+          <article class="tool-card" style="--i:0">
+            <span class="tool-icon icon-hosts" aria-hidden="true"></span>
+            <h3>Hosts</h3>
+            <p>Block the domains that trigger pop-ups and update the Windows hosts list.</p>
+            <button class="secondary" data-classic-tab="hosts">Open Hosts tool</button>
+          </article>
+          <article class="tool-card" style="--i:1">
+            <span class="tool-icon icon-wintrust" aria-hidden="true"></span>
+            <h3>WinTrust</h3>
+            <p>Trust DLL redirection to reduce repeated Adobe security prompts.</p>
+            <button class="secondary" data-classic-tab="wintrust">Open WinTrust tool</button>
+          </article>
+          <article class="tool-card" style="--i:2">
+            <span class="tool-icon icon-proxy" aria-hidden="true"></span>
+            <h3>Proxy</h3>
+            <p>Intercept and neutralise Adobe heartbeat traffic with mitmproxy.</p>
+            <button class="secondary" data-classic-tab="proxy">Open Proxy tool</button>
+          </article>
+          <article class="tool-card" style="--i:3">
+            <span class="tool-icon icon-firewall" aria-hidden="true"></span>
+            <h3>Firewall</h3>
+            <p>Create outbound firewall rules for selected Adobe processes.</p>
+            <button class="secondary" data-classic-tab="firewall">Open Firewall tool</button>
+          </article>
+          <article class="tool-card" style="--i:4">
+            <span class="tool-icon icon-ags" aria-hidden="true"></span>
+            <h3>Adobe Genuine Service</h3>
+            <p>Remove or dummy the genuine-service components and their pop-ups.</p>
+            <button class="secondary" data-classic-tab="ags">Open AGS tool</button>
+          </article>
         </div>
 
-        <section class="card info-card">
-          <h3>Engine</h3>
-          <p id="engineInfo" class="info-text">Starting…</p>
-          <p id="cacheInfo" class="info-text muted"></p>
-          <p class="info-text muted">Clara UI preview 0.1.0</p>
+        <p class="form-note">These tools open in the full GenP-Auto window on the matching tab.</p>
+      </section>
+
+      <section class="screen" id="screen-log" aria-label="Log">
+        <header class="screen-head">
+          <div>
+            <p class="eyebrow">Activity</p>
+            <h1>Log</h1>
+            <p class="sub">What the engine did in the last scan, patch or install.</p>
+          </div>
+          <div class="head-actions">
+            <button class="ghost" id="logRefreshBtn">Refresh</button>
+            <button class="ghost" id="logClassicBtn">Open full log</button>
+          </div>
+        </header>
+
+        <section class="card log-card">
+          <div class="log-toolbar">
+            <span class="log-title">Engine log</span>
+            <span class="log-meta" id="logMeta">Loading…</span>
+          </div>
+          <pre class="log-view" id="logView">Loading activity…</pre>
         </section>
       </section>
     </main>

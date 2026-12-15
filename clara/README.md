@@ -1,10 +1,13 @@
-# Clara UI (Tauri 2) — redesign branch
+# GenP-Auto UI (Tauri 2) — redesign branch
 
-This is the new GenP-Auto experience. The AutoIt engine stays responsible for
-all binary patching, downloads, installers, migration and state; Clara only
-renders the state and drives the engine through the `-clara-*` CLI modes.
+This is the new GenP-Auto frontend. The AutoIt engine stays responsible for
+all binary patching, downloads, installers, migration and state; the UI only
+renders state and drives the engine through the `-clara-*` CLI modes.
 
-Design document: [docs/CLARA_UI_PLAN.md](../docs/CLARA_UI_PLAN.md).
+The product name is **GenP-Auto**. The old working name of this frontend is
+not shown in the app.
+
+Design document: [docs/UI_REDESIGN_PLAN.md](../docs/UI_REDESIGN_PLAN.md).
 
 ## Run in development
 
@@ -16,7 +19,7 @@ cargo run
 The Rust host finds the engine in this order:
 
 1. `GENP_ENGINE` environment variable (absolute path to the engine EXE),
-2. `GenP-Auto.exe` next to the Tauri EXE or in `engine\`,
+2. `GenP-Auto.exe` next to the UI executable or in `engine\`,
 3. `clara\src-tauri\engine\GenP-Auto.exe`,
 4. development fallbacks in the sibling `AfterEffectsTry-main` worktree.
 
@@ -28,37 +31,52 @@ $env:GENP_ENGINE = 'F:\Projekte\Apps\AfterEffectsTry-main\GenP-Auto\GenP-Auto.ex
 cargo run
 ```
 
-The engine CLI needs the `-clara-scan`, `-clara-patch` and `-clara-install`
-modes from the main branch (`c292a7b` or newer).
+The engine CLI needs the modes from main commit `c493b46` or newer:
+`-clara-scan`, `-clara-patch`, `-clara-install`, engine logs, and
+`-tab <name>` for classic-window routing.
 
-## What works in this slice
+## What is in this slice
 
-- Home checks all installed Adobe apps via the engine and shows one status
-  headline plus the single next action.
-- "Patch now" runs the real patch engine and re-renders the final state.
-- Install loads the live Adobe manifest, starts the headless install flow and
-  follows its phase/status JSON through Download → Installer data → Install →
-  Migrate → Patch → Done.
-- Scan results are cached in the app cache folder; Home shows the last result
-  immediately and refreshes in the background.
+- **Home:** one status InfoBar with an animated progress ring, summary
+  counters, app cards with per-app progress bars, and a single primary action
+  (Patch now / Check again / Install an app). Scan results are cached so Home
+  paints immediately on the next start and refreshes in the background.
+- **Install:** live Adobe app list, version/language selection, and a step
+  tracker for Download → Installer data → Install → Migrate → Patch → Done,
+  driven by the headless install status JSON.
+- **Options:** Windows-style toggle rows for the supported `config.ini`
+  options (scan, patch, update/pop-up cleanup settings). Changes save
+  immediately to the engine's `config.ini`.
+- **Popup fixes:** Hosts, WinTrust, Proxy, Firewall and AGS cards. Each opens
+  the full GenP-Auto window on the matching tab while dedicated engine actions
+  are ported.
+- **Log:** reads the headless engine log files (`<out>.log`) and shows the
+  last scan/patch/install activity.
+- **Look:** Windows 11 Fluent light look with Mica-inspired tinted surfaces,
+  Fluent icons, status colours and entry/status animations.
+- **Open full window:** the classic GenP-Auto window remains available from
+  the sidebar and from each advanced card.
 
-Patch and install write into `Program Files\Adobe` and therefore need an
-elevated engine. The current preview does not embed an administrator manifest
-in the Tauri shell; run the shell as administrator (or approve the engine's
-UAC prompt) for write operations. Bundling the engine as a sidecar and a
-single startup elevation are the next redesign steps.
+## Limits of this slice
 
-The AutoIt engine is still responsible for the scan, which takes roughly
-30–40 seconds on a full machine. A future Rust engine port will remove that
-delay; for now the UI clearly marks the scan as in progress.
+- Patch and install write into `Program Files\Adobe` and therefore need an
+  elevated engine. The current preview does not embed an administrator manifest
+  in the UI shell; run it as administrator (or approve the engine's UAC prompt)
+  for write operations. Bundling the engine as a sidecar and a single startup
+  elevation are the next redesign steps.
+- The AutoIt scan takes roughly 30–40 seconds on a full machine. The UI shows
+  progress and cached results; the future Rust engine port will remove the
+  delay.
+- Popup-fix tools currently open the classic tab; they are visible and usable,
+  but not yet reimplemented as native Tauri actions.
 
 ## Structure
 
 | Path | Purpose |
 |---|---|
-| `ui/index.html` | Home / Install / More screens |
-| `ui/styles.css` | visual system |
+| `ui/index.html` | Home / Install / Options / Popup fixes / Log |
+| `ui/styles.css` | Windows 11 Fluent surfaces and motion |
 | `ui/app.js` | state, polling, demo backend for browser previews |
-| `src-tauri/src/main.rs` | Tauri commands and engine process bridge |
+| `src-tauri/src/main.rs` | Tauri commands, engine bridge, options/log helpers |
 | `src-tauri/tauri.conf.json` | Tauri 2 configuration |
 | `src-tauri/capabilities/default.json` | minimum permissions |

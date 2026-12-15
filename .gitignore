@@ -51,7 +51,7 @@ work/GenP-v4.2.2-UI/Adobe Downloads/
 __pycache__/
 *.pyc
 
-# Clara UI (Tauri) build output and local engine copies
+# GenP-Auto UI (Tauri) build output and local engine copies
 /clara/src-tauri/target/
 /clara/src-tauri/gen/
 /clara/src-tauri/engine/
