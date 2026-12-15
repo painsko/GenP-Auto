@@ -49,6 +49,18 @@
 AutoItSetOption("GUICloseOnESC", 0)
 
 Global $g_Version = "4.2.2.4"
+Global $g_bClaraHeadless = False
+Global $g_sClaraStatusFile = ""
+Global $g_sClaraPhase = ""
+Global $g_sClaraDetail = ""
+Global $g_sClaraMessage = ""
+Global $g_bClaraLastFinishOk = False
+Global $g_bClaraLastFinishDone = False
+Global $g_sClaraInstallSap = ""
+Global $g_sClaraInstallVersion = ""
+Global $g_sClaraInstallLang = ""
+Global $g_sClaraPatchSummary = ""
+Global $g_bClaraPatchOk = False
 Global Const $g_sRepositoryURL = "https://github.com/leg1tfx/GenP-Auto"
 Global Const $g_sStoatURL = "https://stt.gg/gDD68vxn"
 Global Const $g_cUiBackground = 0xFBF8F6
@@ -160,8 +172,6 @@ Global $g_bMitmLogWindowExists = False
 Global $g_bHostsInjectInProgress = False
 Global $g_iMitmAppendCounter = 0
 Global Const $g_iMitmLogCharCap = 500000
-
-#include "GenP-adobeApps.au3"
 
 #Au3Stripper_Ignore_Variables=$g_sHAU_TASK_NAME,$g_sHAU_PS1_TARGET,$g_sHAU_LOG_TARGET,$g_iHAU_METHOD_NONE,$g_iHAU_METHOD_BASIC,$g_iHAU_METHOD_ADVANCED
 Global Const $g_sHAU_TASK_NAME = "UpdateHostsFile"
@@ -349,6 +359,8 @@ For $i = 1 To UBound($aSpecialFiles) - 1
 		$g_sRequiresGood1Files = $g_sRequiresGood1Files & StringLower($aSpecialFiles[$i][0]) & "|"
 	EndIf
 Next
+#include "GenP-adobeApps.au3"
+
 Global $g_aSignature = "r~~z}D99""sus8nl%o|:8myw9qoxz7q sno}9"
 
 If $CmdLine[0] = 1 And $CmdLine[1] = "-updatehosts" Then
@@ -543,6 +555,7 @@ While 1
 		$g_iUpdatePollTick = 0
 		_UpdateCheckPoll()
 	EndIf
+	If $g_bManualFollowUp Then _DlPollManualSetup()
 
 	$idMsg = GUIGetMsg()
 	If _AppsBar_Dispatch($idMsg) Then ContinueLoop
@@ -3694,6 +3707,7 @@ Func _ApplyVisibilityFilter($bInitial = False)
 EndFunc
 
 Func MemoWrite($sMessage)
+	If $g_bClaraHeadless Then Return
 	GUICtrlSetData($idMemo, $sMessage)
 EndFunc
 
@@ -3732,10 +3746,12 @@ Func _LogLightroomCloudNotice()
 EndFunc
 
 Func LogWrite($bTS, $sMessage)
+	If $g_bClaraHeadless Then Return
 	GUICtrlSetDataEx($idLog, $sMessage, $bTS)
 EndFunc
 
 Func ToggleLog($bShow)
+	If $g_bClaraHeadless Then Return
 	If $bShow = 1 Then
 		GUICtrlSetState($idMemo, $GUI_HIDE)
 		GUICtrlSetState($idLog, $GUI_SHOW)
@@ -3947,10 +3963,12 @@ Func GUICtrlSetDataEx($hWnd, $sText, $bTS)
 EndFunc
 
 Func ProgressWrite($msg_Progress)
+	If $g_bClaraHeadless Then Return
 	GUICtrlSetData($idProgressBar, $msg_Progress)
 EndFunc
 
 Func _SubProgressWrite($iPct)
+	If $g_bClaraHeadless Then Return
 	If $idSubProgress > 0 Then GUICtrlSetData($idSubProgress, $iPct)
 EndFunc
 
@@ -4332,6 +4350,7 @@ Func _RefreshSearch()
 EndFunc
 
 Func _ShowStatusScreen($sMode, $sDir = "")
+	If $g_bClaraHeadless Then Return
 	If Not $g_bStatusScreenReady Then
 		_PrepStatusScreenLayout()
 		$g_bStatusScreenReady = True

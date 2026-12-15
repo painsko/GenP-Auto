@@ -565,6 +565,11 @@ function New-RootShimmedScript {
     $literal = 'ROOT = r"' + $HardcodedRoot + '"'
     if (-not $text.Contains($literal)) {
         if ($text -match '(?m)^\s*ROOT\s*=') {
+            # Scripts added in v4.2.2.4 resolve ROOT from __file__; run them
+            # unchanged in any checkout instead of treating that as an error.
+            if ($text -match '(?m)^\s*ROOT\s*=.*__file__') {
+                return [pscustomobject]@{ Path = $original; Rewritten = $false; Error = ''; Note = 'repo-relative ROOT' }
+            }
             $msg = 'Hardcoded ROOT assignment in ' + $RelativeScriptPath + ' was not the expected literal; cannot rewrite it for this checkout. Update run_fast_checks.ps1.'
             return [pscustomobject]@{ Path = $null; Rewritten = $false; Error = $msg; Note = '' }
         }

@@ -38,6 +38,9 @@ def build(root, dry):
     new_plugins = os.path.join(new, "Support Files", "Plug-ins")
     old_scripts = os.path.join(old, "Support Files", "Scripts", "ScriptUI Panels")
     new_scripts = os.path.join(new, "Support Files", "Scripts", "ScriptUI Panels")
+    old_startup = os.path.join(old, "Support Files", "Scripts", "Startup")
+    old_shutdown = os.path.join(old, "Support Files", "Scripts", "Shutdown")
+    old_presets = os.path.join(old, "Support Files", "Presets")
 
     # third-party plugins in the old install
     write(os.path.join(old_plugins, "VideoCopilot", "Element.aex"), "third-party")
@@ -56,6 +59,13 @@ def build(root, dry):
     write(os.path.join(old_scripts, "FX Console.jsx"), "third-party script")
     write(os.path.join(old_scripts, "VR Comp Editor.jsx"), "builtin script")
     write(os.path.join(old_scripts, "Create Nulls From Paths.jsx"), "builtin script")
+    # third-party startup/shutdown scripts and effect-installer presets
+    write(os.path.join(old_startup, "ThirdPartyTool.jsx"), "third-party startup")
+    write(os.path.join(old_startup, "commandLineRenderer.jsx"), "builtin startup")
+    write(os.path.join(old_shutdown, "ThirdPartyShutdown.jsx"), "third-party shutdown")
+    write(os.path.join(old_shutdown, "About the Shutdown folder.txt"), "builtin shutdown")
+    write(os.path.join(old_presets, "Red Giant Mir 3", "ThirdParty.ffx"), "third-party preset")
+    write(os.path.join(old_presets, "Backgrounds", "Builtin.ffx"), "builtin preset")
 
     # existing files in the new install
     write(os.path.join(new_plugins, "DestNewer.aex"), "newer dest content", BASE + 500)
@@ -158,6 +168,15 @@ check(any("\\Effects" in s for s in skip_builtin), "built-in Effects folder is s
 check(any("(AdobePSL)" in s for s in skip_builtin), "built-in (AdobePSL) folder is skipped")
 check(os.path.join(old_scripts, "FX Console.jsx") in copy_srcs, "third-party ScriptUI panel is a COPY")
 check(os.path.join(old_scripts, "VR Comp Editor.jsx") in skip_builtin, "built-in ScriptUI panel is skipped")
+old_startup = os.path.join(FIXTURE, OLD_ROOT, "Support Files", "Scripts", "Startup")
+old_shutdown = os.path.join(FIXTURE, OLD_ROOT, "Support Files", "Scripts", "Shutdown")
+old_presets = os.path.join(FIXTURE, OLD_ROOT, "Support Files", "Presets")
+check(os.path.join(old_startup, "ThirdPartyTool.jsx") in copy_srcs, "third-party Startup script is a COPY")
+check(os.path.join(old_startup, "commandLineRenderer.jsx") in skip_builtin, "built-in Startup script is skipped")
+check(os.path.join(old_shutdown, "ThirdPartyShutdown.jsx") in copy_srcs, "third-party Shutdown script is a COPY")
+check(os.path.join(old_shutdown, "About the Shutdown folder.txt") in skip_builtin, "built-in Shutdown file is skipped")
+check(os.path.join(old_presets, "Red Giant Mir 3", "ThirdParty.ffx") in copy_srcs, "third-party preset folder is a COPY")
+check(os.path.join(old_presets, "Backgrounds") in skip_builtin, "built-in preset folder is skipped")
 check(os.path.join(FIXTURE, "documents", "Adobe", "After Effects 2026", "User Presets", "Pyno", "UserPreset.ffx") in skip_newer_srcs, "preset does not overwrite newer destination")
 check(any("ThirdParty.jsx" in s for s in copy_srcs), "AppData user script is a COPY")
 check(any("Preset.ffx" in s for s in copy_srcs), "AppData preset is a COPY")
@@ -170,6 +189,10 @@ check(not os.path.exists(os.path.join(new_plugins, "Effects", "BuiltinEffect.aex
 check(not os.path.exists(os.path.join(new_plugins, "(AdobePSL)")), "built-in folder not copied")
 check(not os.path.exists(os.path.join(FIXTURE, NEW_ROOT, "Support Files", "Scripts", "ScriptUI Panels", "VR Comp Editor.jsx")), "built-in script not copied")
 check(os.path.exists(os.path.join(FIXTURE, NEW_ROOT, "Support Files", "Scripts", "ScriptUI Panels", "FX Console.jsx")), "third-party script copied")
+check(os.path.exists(os.path.join(FIXTURE, NEW_ROOT, "Support Files", "Scripts", "Startup", "ThirdPartyTool.jsx")), "third-party Startup script copied")
+check(os.path.exists(os.path.join(FIXTURE, NEW_ROOT, "Support Files", "Scripts", "Shutdown", "ThirdPartyShutdown.jsx")), "third-party Shutdown script copied")
+check(os.path.exists(os.path.join(FIXTURE, NEW_ROOT, "Support Files", "Presets", "Red Giant Mir 3", "ThirdParty.ffx")), "third-party preset copied")
+check(not os.path.exists(os.path.join(FIXTURE, NEW_ROOT, "Support Files", "Presets", "Backgrounds", "Builtin.ffx")), "built-in preset not copied")
 backups = [f for f in os.listdir(new_plugins) if f.startswith("SourceNewer.aex.genp-backup-")]
 check(len(backups) == 1, f"exactly one backup created for replaced file (found {backups})")
 if backups:

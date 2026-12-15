@@ -40,6 +40,35 @@ Global $g_sDlTaskLogText = ""
 Global $g_bComError = False
 Global $g_mMigratePlannedDest = 0
 Global Const $g_sUpdateCheckApiUrl = "https://api.github.com/repos/leg1tfx/GenP-Auto/releases/latest"
+Global $g_iManualSetupPid = 0
+Global $g_bManualFollowUp = False
+Global $g_sManualSetupSap = ""
+Global $g_sManualSetupVersion = ""
+Global $g_sManualSetupWorkspace = ""
+Global $g_mManualBeforeAdobe = 0
+
+Func _ClaraJsonEscape($sText)
+	Local $s = String($sText)
+	$s = StringReplace($s, "\", "\\")
+	$s = StringReplace($s, '"', '\"')
+	$s = StringReplace($s, @CR, "\r")
+	$s = StringReplace($s, @LF, "\n")
+	$s = StringReplace($s, @TAB, "\t")
+	Return $s
+EndFunc
+
+Func _ClaraWriteStatus()
+	If Not $g_bClaraHeadless Or $g_sClaraStatusFile = "" Then Return
+	Local $sJson = '{"done":' & ($g_bClaraLastFinishDone ? "true" : "false") & _
+			',"ok":' & ($g_bClaraLastFinishOk ? "true" : "false") & _
+			',"phase":"' & _ClaraJsonEscape($g_sClaraPhase) & '"' & _
+			',"message":"' & _ClaraJsonEscape($g_sClaraMessage) & '"' & _
+			',"detail":"' & _ClaraJsonEscape($g_sClaraDetail) & '"}'
+	Local $h = FileOpen($g_sClaraStatusFile, $FO_OVERWRITE + $FO_BINARY)
+	If $h = -1 Then Return
+	FileWrite($h, StringToBinary($sJson, 4))
+	FileClose($h)
+EndFunc
 
 Func _DlComError()
 	$g_bComError = True
@@ -49,7 +78,8 @@ Func _CliHelperMode()
 	If $CmdLine[0] < 1 Then Return False
 	Local $sMode = StringLower($CmdLine[1])
 	Return $sMode = "-manifestparse" Or $sMode = "-manifestfetch" Or $sMode = "-migrationfixture" _
-			Or $sMode = "-dlplanbytes" Or $sMode = "-dlfindws" Or $sMode = "-updatecheck"
+			Or $sMode = "-dlplanbytes" Or $sMode = "-dlfindws" Or $sMode = "-updatecheck" _
+			Or $sMode = "-clara-scan" Or $sMode = "-clara-patch" Or $sMode = "-clara-install"
 EndFunc
 
 Func _CliRunHelper()
@@ -71,6 +101,12 @@ Func _CliRunHelper()
 				If $CmdLine[0] >= 3 Then $sUpdateUrl = $CmdLine[3]
 				Exit(_UpdateCheckFetchCli($CmdLine[2], $sUpdateUrl))
 			EndIf
+		Case "-clara-scan"
+			If $CmdLine[0] >= 2 Then Exit(_ClaraCliScan($CmdLine[2]))
+		Case "-clara-patch"
+			If $CmdLine[0] >= 2 Then Exit(_ClaraCliPatch($CmdLine[2]))
+		Case "-clara-install"
+			If $CmdLine[0] >= 5 Then Exit(_ClaraCliInstall($CmdLine[2], $CmdLine[3], $CmdLine[4], $CmdLine[5]))
 	EndSwitch
 	Exit 2
 EndFunc
@@ -286,6 +322,11 @@ Func _DlDefaultLanguageCode()
 EndFunc
 
 Func _DlSetStatus($sText)
+	$g_sClaraMessage = $sText
+	If $g_bClaraHeadless Then
+		_ClaraWriteStatus()
+		Return
+	EndIf
 	If $idDlStatus > 0 Then GUICtrlSetData($idDlStatus, StringLeft($sText, 400))
 EndFunc
 
@@ -478,7 +519,17 @@ EndFunc
 ; ---------------------------------------------------------------------------
 
 Func _DlTaskSetStep($sText)
+	$g_sClaraDetail = $sText
+	If $g_bClaraHeadless Then
+		_ClaraWriteStatus()
+		Return
+	EndIf
 	If $g_idDlTaskStep > 0 Then GUICtrlSetData($g_idDlTaskStep, StringLeft($sText, 110))
+EndFunc
+
+Func _DlTaskSetStage($sText)
+	$g_sClaraPhase = $sText
+	If $g_bClaraHeadless Then _ClaraWriteStatus()
 EndFunc
 
 Func _DlTaskAppendLog($sText)
@@ -491,6 +542,12 @@ Func _DlTaskAppendLog($sText)
 EndFunc
 
 Func _DlTaskOpen($sTitle, $sStep)
+	If $g_bClaraHeadless Then
+		$g_sClaraMessage = $sStep
+		$g_sClaraDetail = $sStep
+		_ClaraWriteStatus()
+		Return
+	EndIf
 	Local $aPos = WinGetPos($MyhGUI)
 	Local $iW = 600, $iH = 420
 	Local $iX = 0, $iY = 0
@@ -516,6 +573,7 @@ Func _DlTaskOpen($sTitle, $sStep)
 EndFunc
 
 Func _DlTaskClose()
+	If $g_bClaraHeadless Then Return
 	If $g_iDlTaskDlg = 0 Then Return
 	GUISetState(@SW_ENABLE, $MyhGUI)
 	GUIDelete($g_iDlTaskDlg)
@@ -529,7 +587,17 @@ Func _DlTaskClose()
 	WinActivate($MyhGUI)
 EndFunc
 
-Func _DlTaskFinish($sStep, $sSummary, $sManualSetup = "", $sManualDir = "", $bAutoClose = False)
+Func _DlTaskFinish($sStep, $sSummary, $sManualSetup = "", $sManualDir = "", $bAutoClose = False, $sSapForManual = "", $sVersionForManual = "")
+	If $g_bClaraHeadless Then
+		$g_sClaraDetail = $sStep
+		Local $sStepLower = StringLower($sStep)
+		$g_bClaraLastFinishOk = (StringLeft($sStepLower, 8) = "finished" Or $sStep = "Download complete" Or StringLeft($sStepLower, 18) = "migration finished")
+		$g_bClaraLastFinishDone = True
+		If $sSummary <> "" Then $g_sClaraMessage = $sSummary
+		$g_sClaraPhase = ($g_bClaraLastFinishOk ? "DONE" : "STOPPED")
+		_ClaraWriteStatus()
+		Return
+	EndIf
 	_DlTaskSetStep($sStep)
 	If $g_idDlTaskBar > 0 Then GUICtrlSetData($g_idDlTaskBar, 100)
 	If $sSummary <> "" Then _DlTaskAppendLog(@CRLF & $sSummary & @CRLF)
@@ -557,7 +625,7 @@ Func _DlTaskFinish($sStep, $sSummary, $sManualSetup = "", $sManualDir = "", $bAu
 		Sleep(30)
 	WEnd
 	_DlTaskClose()
-	If $bRunManual Then _DlStartManualSetup($sManualSetup, $sManualDir)
+	If $bRunManual Then _DlStartManualSetup($sManualSetup, $sManualDir, $sSapForManual, $sVersionForManual)
 EndFunc
 
 ; ---------------------------------------------------------------------------
@@ -593,20 +661,22 @@ Func _DlRunHiddenCapture($sExe, $sArgs, $sWorkDir, $sLog, $sExitFile, $iCancelMo
 				$iLastSize = $iSize
 			EndIf
 		EndIf
-		Local $iMsg = GUIGetMsg()
-		If $bAllowCancel And ($iMsg = $GUI_EVENT_CLOSE Or $iMsg = $g_idDlTaskCancel) Then
-			Local $bDoCancel = True
-			If $iCancelMode = 2 Then
-				Local $iConfirm = MsgBox(BitOR($MB_YESNO, $MB_ICONWARNING), "Cancel installation?", _
-						"Stop Adobe's installer now?" & @CRLF & @CRLF & _
-						"The app may be left partially installed and may need to be reinstalled." & @CRLF & _
-						"Continue cancelling?")
-				If $iConfirm <> $IDYES Then $bDoCancel = False
-			EndIf
-			If $bDoCancel Then
-				_DlKillTree($iPid)
-				$bCancelled = True
-				ExitLoop
+		If Not $g_bClaraHeadless Then
+			Local $iMsg = GUIGetMsg()
+			If $bAllowCancel And ($iMsg = $GUI_EVENT_CLOSE Or $iMsg = $g_idDlTaskCancel) Then
+				Local $bDoCancel = True
+				If $iCancelMode = 2 Then
+					Local $iConfirm = MsgBox(BitOR($MB_YESNO, $MB_ICONWARNING), "Cancel installation?", _
+							"Stop Adobe's installer now?" & @CRLF & @CRLF & _
+							"The app may be left partially installed and may need to be reinstalled." & @CRLF & _
+							"Continue cancelling?")
+					If $iConfirm <> $IDYES Then $bDoCancel = False
+				EndIf
+				If $bDoCancel Then
+					_DlKillTree($iPid)
+					$bCancelled = True
+					ExitLoop
+				EndIf
 			EndIf
 		EndIf
 		If TimerDiff($tUi) > 160 Then
@@ -1478,11 +1548,21 @@ EndFunc
 
 Func _DlStartFlow($bInstall)
 	Local $sSap, $sAppName, $sVersion, $sLangCode, $sLangLabel
-	If Not _DlResolveSelection($sSap, $sAppName, $sVersion, $sLangCode, $sLangLabel) Then Return
+	If $g_bClaraHeadless Then
+		$sSap = StringUpper($g_sClaraInstallSap)
+		$sVersion = $g_sClaraInstallVersion
+		$sLangCode = $g_sClaraInstallLang
+		$sAppName = _DlFriendlyAppName($sSap)
+		If $sAppName = "" Then $sAppName = $sSap
+		$sLangLabel = $sLangCode
+	Else
+		If Not _DlResolveSelection($sSap, $sAppName, $sVersion, $sLangCode, $sLangLabel) Then Return
+	EndIf
 	DirCreate($g_sDlDownloadsDir)
 	Local $sStage = $g_sDlDownloadsDir
 	Local $mBeforeAdobe = _DlSnapshotAdobeDirs()
 	_DlTaskOpen("Adobe " & $sAppName & " " & $sVersion, "Preparing Adobe downloader...")
+	_DlTaskSetStage("DOWNLOAD")
 	_DlTaskAppendLog("App: " & $sAppName & " (" & $sSap & ")" & @CRLF & "Version: " & $sVersion & @CRLF & _
 			"Language: " & $sLangLabel & @CRLF & "Download folder: " & $sStage & @CRLF)
 	Local $sOvdExe = _DlEnsureOvdExe()
@@ -1560,6 +1640,7 @@ Func _DlStartFlow($bInstall)
 		_DlTaskAppendLog("Language '" & $sLangCode & "' was not offered by this build; downloaded language pack: " & $sActualLang & @CRLF)
 	EndIf
 	$bCancelled = False
+	_DlTaskSetStage("INSTALLER DATA")
 	Local $bPrepared = _DlEnsureApplicationData($sWorkspace, $bCancelled)
 	If $bPrepared Then $bPrepared = _DlEnsureInstallerSet($sWorkspace, $bCancelled)
 	If Not $bPrepared Then
@@ -1586,6 +1667,7 @@ Func _DlStartFlow($bInstall)
 	EndIf
 	Local $sInstLog = $g_sOVD_AUTO_DIR & "\install.log"
 	Local $sInstExit = $g_sOVD_AUTO_DIR & "\install.exit"
+	_DlTaskSetStage("INSTALL")
 	_DlTaskSetStep("Installing " & $sAppName & " " & $sVersion & " (silent, please wait)...")
 	$bCancelled = False
 	Local $iInstExit = _DlRunHiddenCapture($sSetup, "--silent=1", $sWorkspace, $sInstLog, $sInstExit, 2, True, $bCancelled, "Installing with Adobe's installer...")
@@ -1609,13 +1691,15 @@ Func _DlStartFlow($bInstall)
 				"Or click 'Run installer manually' below."
 		_DlSetStatus("Installation failed (exit " & $iInstExit & "). You can run Set-up.exe manually from the Downloads tab.")
 		_DlSetLastResult("Installation failed. Close all Adobe apps, then run Set-up.exe as administrator from the installer folder, or use 'Run installer manually'.")
-		_DlTaskFinish("Installation failed (exit " & $iInstExit & ")", $sFail, $sSetup, $sWorkspace)
+		_DlTaskFinish("Installation failed (exit " & $iInstExit & ")", $sFail, $sSetup, $sWorkspace, False, $sSap, $sVersion)
 		Return
 	EndIf
 	Local $sNewRoot = _DlFindInstalledRoot($sSap, $mBeforeAdobe)
+	_DlTaskSetStage("MIGRATE")
 	Local $sMigMsg = _DlAutoMigrate($sSap, $sNewRoot, $sVersion)
 	Local $bPatchQueued = False
 	If $sNewRoot <> "" Then
+		_DlTaskSetStage("PATCH")
 		_DlTaskSetStep("Preparing automatic patch...")
 		$bPatchQueued = _DlPrepareAutoPatch($sNewRoot)
 	EndIf
@@ -1634,6 +1718,23 @@ Func _DlStartFlow($bInstall)
 	$sFinal &= "."
 	If $sMigMsg <> "" Then $sFinal &= " " & $sMigMsg
 	If $sCleanupMsg <> "" Then $sFinal &= " " & $sCleanupMsg
+	If $g_bClaraHeadless Then
+		If $sNewRoot = "" Then
+			$g_bClaraPatchOk = False
+			$g_sClaraPatchSummary = " The install folder was not detected; nothing was patched."
+			$sFinal &= $g_sClaraPatchSummary
+		Else
+			$sFinal &= " " & $g_sClaraPatchSummary
+		EndIf
+		_DlSetStatus($sFinal)
+		_DlLog("Installed " & $sAppName & " " & $sVersion)
+		If $g_bClaraPatchOk Then
+			_DlTaskFinish("Finished", $sFinal)
+		Else
+			_DlTaskFinish("Not finished", $sFinal)
+		EndIf
+		Return
+	EndIf
 	If $bPatchQueued Then
 		$sFinal &= " The new installation is being patched automatically."
 	ElseIf $sNewRoot = "" Then
@@ -1667,6 +1768,14 @@ Func _DlRunManualInstaller()
 		_DlSetStatus("No complete installer set found. Download it first.")
 		Return False
 	EndIf
+	Local $sSap = "", $sVer = ""
+	If $iApp >= 0 Then $sSap = $g_aDlAppSaps[$iApp]
+	If StringRegExp($sSelVer, "^[0-9A-Za-z._-]+$") Then $sVer = $sSelVer
+	If $sSap = "" Or $sVer = "" Then
+		Local $aWsInfo = _DlWorkspaceAppInfo($sWorkspace)
+		If $sSap = "" Then $sSap = $aWsInfo[0]
+		If $sVer = "" Then $sVer = $aWsInfo[1]
+	EndIf
 	Local $aRunning = _DlRunningAdobeApps()
 	Local $sMsg = "Start Adobe's installer manually?" & @CRLF & @CRLF & $sWorkspace & @CRLF & @CRLF
 	If UBound($aRunning) > 0 Then
@@ -1676,7 +1785,7 @@ Func _DlRunManualInstaller()
 		$sMsg &= "Close all Adobe programs before installing." & @CRLF & @CRLF
 	EndIf
 	$sMsg &= "If needed, GenP-Auto downloads missing Adobe application data and the installer set (about 178 MiB) first." & @CRLF & _
-			"The installer opens in its normal window. After it finishes, use Search and Patch on the Main tab." & @CRLF & @CRLF & "Start now?"
+			"The installer opens in its normal window. After it finishes, GenP-Auto migrates plugins and presets and patches the app automatically." & @CRLF & @CRLF & "Start now?"
 	If MsgBox(BitOR($MB_YESNO, $MB_ICONQUESTION), "Run installer manually", $sMsg) <> $IDYES Then Return False
 	If Not _DlApplicationDataReady($sWorkspace) Or Not _DlInstallerSetReady($sWorkspace) Then
 		If $g_iDlTaskDlg > 0 Then Return False
@@ -1702,14 +1811,45 @@ Func _DlRunManualInstaller()
 				"The Adobe installer (Set-up.exe) was not found in:" & @CRLF & $sWorkspace)
 		Return False
 	EndIf
-	Return _DlStartManualSetup($sSetup, $sWorkspace)
+	Return _DlStartManualSetup($sSetup, $sWorkspace, $sSap, $sVer)
 EndFunc
 
-Func _DlStartManualSetup($sSetup, $sWorkspace)
+Func _DlWorkspaceAppInfo($sWorkspace)
+	Local $aInfo[2] = ["", ""]
+	If $sWorkspace = "" Then Return $aInfo
+	Local $aParts = StringSplit(_MigrateBaseName($sWorkspace), "_")
+	If UBound($aParts) >= 4 And StringLower($aParts[1]) = "install" Then
+		$aInfo[0] = StringUpper($aParts[2])
+		$aInfo[1] = $aParts[3]
+	EndIf
+	Return $aInfo
+EndFunc
+
+Func _DlFriendlyAppName($sSap)
+	Local $i = _DlFindIndex($g_aDlAppSaps, StringUpper($sSap))
+	If $i >= 0 Then Return $g_aDlAppNames[$i]
+	Return ""
+EndFunc
+
+Func _DlInstalledRootVersion($sSap, $sRoot)
+	Local $aInfo = _MigrateAppInfo($sSap)
+	If Not IsArray($aInfo) Or UBound($aInfo) < 3 Or $sRoot = "" Then Return ""
+	Local $sExe = $sRoot & "\" & $aInfo[2]
+	If Not FileExists($sExe) Then Return ""
+	Return FileGetVersion($sExe)
+EndFunc
+
+Func _DlStartManualSetup($sSetup, $sWorkspace, $sSap = "", $sVersion = "")
 	If Not FileExists($sSetup) Then
 		MsgBox(BitOR($MB_OK, $MB_ICONERROR), "Run installer manually", "The Adobe installer was not found:" & @CRLF & $sSetup)
 		Return False
 	EndIf
+	If $sSap = "" Or $sVersion = "" Then
+		Local $aWsInfo = _DlWorkspaceAppInfo($sWorkspace)
+		If $sSap = "" Then $sSap = $aWsInfo[0]
+		If $sVersion = "" Then $sVersion = $aWsInfo[1]
+	EndIf
+	Local $mBefore = _DlSnapshotAdobeDirs()
 	Local $iPid = Run('"' & $sSetup & '"', $sWorkspace, @SW_SHOW)
 	If $iPid = 0 Then
 		MsgBox(BitOR($MB_OK, $MB_ICONERROR), "Run installer manually", _
@@ -1717,11 +1857,72 @@ Func _DlStartManualSetup($sSetup, $sWorkspace)
 				"Run Set-up.exe as administrator from:" & @CRLF & $sWorkspace)
 		Return False
 	EndIf
+	$g_iManualSetupPid = $iPid
+	$g_bManualFollowUp = True
+	$g_sManualSetupSap = StringUpper($sSap)
+	$g_sManualSetupVersion = $sVersion
+	$g_sManualSetupWorkspace = $sWorkspace
+	$g_mManualBeforeAdobe = $mBefore
 	_DlLog("Manual installer started: " & $sSetup)
-	_DlSetLastResult("Manual installer started. After installation, use Search and Patch on the Main tab.")
+	_DlSetStatus("Installer started. GenP-Auto finishes automatically when the installer closes.")
+	_DlSetLastResult("Installer started. Finish it in the Adobe window; GenP-Auto then migrates plugins and patches the app automatically.")
 	MemoWrite(@CRLF & "Manual installer started: " & $sSetup)
-	MemoWrite("Close all Adobe apps while installing. Then use Search and Patch on the Main tab.")
+	MemoWrite("Close all Adobe apps while installing. GenP-Auto migrates and patches automatically after the installer closes.")
 	Return True
+EndFunc
+
+; Called from the main event loop. Watches a manually started Adobe installer
+; and runs the same post-install pipeline as the automatic flow: migrate the
+; old version's third-party content, then scan and patch all patchable files.
+Func _DlPollManualSetup()
+	If Not $g_bManualFollowUp Then Return
+	If $g_iManualSetupPid > 0 And ProcessExists($g_iManualSetupPid) Then Return
+	$g_bManualFollowUp = False
+	$g_iManualSetupPid = 0
+	Local $sSap = $g_sManualSetupSap
+	Local $sVersion = $g_sManualSetupVersion
+	Local $sWorkspace = $g_sManualSetupWorkspace
+	Local $mBefore = $g_mManualBeforeAdobe
+	Local $sAppName = _DlFriendlyAppName($sSap)
+	If $sAppName = "" Then $sAppName = "Adobe app"
+	Sleep(800)
+	Local $sRoot = ""
+	If $sSap <> "" Then $sRoot = _DlFindInstalledRoot($sSap, $mBefore)
+	If $sRoot = "" Then
+		_DlSetStatus("Installer closed, but no new installation was found. Use Patch on the Main tab.")
+		_DlSetLastResult("Installer closed. No new installation was detected. Close all Adobe apps, then scan and patch on the Main tab.")
+		Return
+	EndIf
+	If $sVersion = "" Then $sVersion = _DlInstalledRootVersion($sSap, $sRoot)
+	_DlTaskOpen("Finishing " & $sAppName, "Adobe's installer closed. Migrating plugins and presets...")
+	_DlTaskAppendLog("Installer finished: " & $sRoot & @CRLF)
+	_DlTaskSetStep("Migrating plugins and presets...")
+	Local $sMig = "Migration skipped: the app version could not be determined."
+	If $sSap <> "" And $sVersion <> "" Then $sMig = _DlAutoMigrate($sSap, $sRoot, $sVersion)
+	_DlTaskSetStep("Preparing automatic patch...")
+	Local $bPatchQueued = _DlPrepareAutoPatch($sRoot)
+	Local $sCleanupMsg = ""
+	If _DlCleanupEnabled() And $sWorkspace <> "" Then
+		Local $iWorkspaceSize = Number(DirGetSize($sWorkspace))
+		If _DlRemoveWorkspace($sWorkspace) Then
+			$sCleanupMsg = " Downloaded installer sources were removed (freed " & _DlFormatBytes($iWorkspaceSize) & ")."
+		EndIf
+	EndIf
+	Local $sSummary = "Installer finished: " & $sAppName
+	If $sVersion <> "" Then $sSummary &= " " & $sVersion
+	$sSummary &= "." & @CRLF & $sMig & $sCleanupMsg
+	If $bPatchQueued Then
+		$sSummary &= @CRLF & "The installation is being patched automatically."
+		_DlSetStatus("Installed. Patching everything automatically now...")
+		_DlSetLastResult($sSummary)
+		_DlTaskSetStep("Finished - starting the automatic patch...")
+		_DlTaskFinish("Finished", $sSummary, "", "", True)
+	Else
+		$sSummary &= @CRLF & "No unpatched files need a patch."
+		_DlSetStatus("Installed. No automatic patch was needed.")
+		_DlSetLastResult($sSummary)
+		_DlTaskFinish("Finished", $sSummary)
+	EndIf
 EndFunc
 
 ; ---------------------------------------------------------------------------
@@ -1973,6 +2174,12 @@ Func _MigrateBuildAppPlan($sSAP, $aOldRoots, $sNewRoot, $aOldVersions, $sNewVers
 		For $i = 0 To UBound($aOldRoots) - 1
 			_MigrateAddTree($aPlan, $aOldRoots[$i] & "\Support Files\Plug-ins", $sNewRoot & "\Support Files\Plug-ins", "Plugins", "|(AdobePSL)|Cineware by Maxon|Effects|Extensions|Format|Keyframe|", "")
 			_MigrateAddTree($aPlan, $aOldRoots[$i] & "\Support Files\Scripts\ScriptUI Panels", $sNewRoot & "\Support Files\Scripts\ScriptUI Panels", "Scripts", "", "|About the ScriptUI Panels folder.txt|Create Nulls From Paths.jsx|VR Comp Editor.jsx|")
+			_MigrateAddTree($aPlan, $aOldRoots[$i] & "\Support Files\Scripts\Startup", $sNewRoot & "\Support Files\Scripts\Startup", "Scripts", "", "|1_startup.jsx|About the Startup folder.txt|commandLineRenderer.jsx|")
+			_MigrateAddTree($aPlan, $aOldRoots[$i] & "\Support Files\Scripts\Shutdown", $sNewRoot & "\Support Files\Scripts\Shutdown", "Scripts", "", "|About the Shutdown folder.txt|")
+			; Third-party effect installers (Video Copilot, Red Giant, ...) add
+			; preset folders beside After Effects' own presets. Copy only the
+			; non-built-in top-level folders; new defaults stay untouched.
+			_MigrateAddTree($aPlan, $aOldRoots[$i] & "\Support Files\Presets", $sNewRoot & "\Support Files\Presets", "Presets", "|Adobe Express|Backgrounds|Behaviors|Image - Creative|Image - Special Effects|Image - Utilities|Legacy|Shapes|Sound Effects|Synthetics|Text|Transitions - Dissolves|Transitions - Movement|Transitions - Wipes|", "")
 		Next
 		For $i = 0 To UBound($aOldVersions) - 1
 			Local $sOldVer = $aOldVersions[$i]
@@ -2252,11 +2459,241 @@ Func _DlAutoMigrate($sSAP, $sNewRoot, $sNewVersion)
 	Return _MigrateResultSummary($aRes)
 EndFunc
 
+Func _DlPathWithinRoot($sPath, $sRoot)
+	If $sPath = "" Or $sRoot = "" Then Return False
+	Local $sP = StringLower(StringReplace(StringStripWS($sPath, 3), "/", "\"))
+	Local $sR = StringLower(StringReplace(StringStripWS($sRoot, 3), "/", "\"))
+	$sR = StringRegExpReplace($sR, "\\+$", "")
+	If $sP = $sR Then Return True
+	Return StringLeft($sP, StringLen($sR) + 1) = $sR & "\"
+EndFunc
+
+Func _DlAddScanRoot(ByRef $aRoots, $sRoot)
+	If $sRoot = "" Then Return
+	If Not FileExists($sRoot) Then Return
+	For $i = 0 To UBound($aRoots) - 1
+		If _DlPathWithinRoot($sRoot, $aRoots[$i]) Then Return
+	Next
+	_ArrayAdd($aRoots, $sRoot)
+EndFunc
+
+; The automatic patch must search the same scope as the manual Search:
+; the configured Adobe root, the default Program Files\Adobe root, the
+; freshly installed app (if it lives elsewhere) and the shared ACC trees.
+Func _DlAutoPatchScanRoots($sNewRoot)
+	Local $aRoots[0]
+	_DlAddScanRoot($aRoots, $MyDefPath)
+	_DlAddScanRoot($aRoots, @ProgramFilesDir & "\Adobe")
+	_DlAddScanRoot($aRoots, $sNewRoot)
+	If $bFindACC = 1 Then
+		_DlAddScanRoot($aRoots, EnvGet('ProgramFiles(x86)') & "\Common Files\Adobe")
+		_DlAddScanRoot($aRoots, EnvGet('ProgramFiles') & "\Common Files\Adobe")
+	EndIf
+	Return $aRoots
+EndFunc
+
+Func _ClaraWriteFile($sPath, $sText)
+	Local $h = FileOpen($sPath, $FO_OVERWRITE + $FO_BINARY)
+	If $h = -1 Then Return False
+	FileWrite($h, StringToBinary($sText, 4))
+	FileClose($h)
+	Return True
+EndFunc
+
+Func _ClaraBuildResultJson($sKind, $aFiles, $aRoots, $iNeeded, $iPatched, $iOther, $bOk, $sMessage)
+	Local $s = '{"kind":"' & _ClaraJsonEscape($sKind) & '","done":true,"ok":' & ($bOk ? "true" : "false") & _
+			',"phase":"DONE","message":"' & _ClaraJsonEscape($sMessage) & '","roots":['
+	For $i = 0 To UBound($aRoots) - 1
+		If $i > 0 Then $s &= ","
+		$s &= '"' & _ClaraJsonEscape($aRoots[$i]) & '"'
+	Next
+	$s &= '],"files":['
+	For $i = 0 To UBound($aFiles) - 1
+		If $i > 0 Then $s &= ","
+		$s &= '{"path":"' & _ClaraJsonEscape($aFiles[$i][0]) & '","app":"' & _ClaraJsonEscape($aFiles[$i][1]) & _
+				'","status":"' & _ClaraJsonEscape($aFiles[$i][2]) & '"}'
+	Next
+	$s &= '],"counts":{"total":' & UBound($aFiles) & ',"patched":' & $iPatched & ',"needed":' & $iNeeded & ',"other":' & $iOther & '}}'
+	Return $s
+EndFunc
+
+; Shared headless scan/patch used by the Clara bridge and by the headless
+; install flow. It uses exactly the same pattern engine as the UI patch action.
+Func _ClaraScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "")
+	$g_bIsPatching = True
+	$g_sClaraPhase = "SCAN"
+	$g_sClaraMessage = "Scanning all installed Adobe apps..."
+	$g_sClaraDetail = "Looking for patchable Adobe files..."
+	_ClaraWriteStatus()
+	Local $aRoots = _DlAutoPatchScanRoots($sNewRoot)
+	$fInterrupt = 0
+	$g_bFirstFileLogGap = True
+	$FilesToPatch = $FilesToPatchNull
+	$FilesToRestore = $FilesToPatchNull
+	ReDim $g_aAllFiles[0][6]
+	$g_bSearchCompleted = False
+	$g_mCheckedState.RemoveAll()
+	_ResetScanCounters()
+	For $iRoot = 0 To UBound($aRoots) - 1
+		RecursiveFileSearch($aRoots[$iRoot], 0, 1)
+	Next
+	Local $aFiles[0][3]
+	Local $iNeeded = 0, $iPatched = 0, $iOther = 0
+	For $i = 0 To UBound($g_aAllFiles) - 1
+		Local $sPath = $g_aAllFiles[$i][0]
+		Local $sStatus = _ResolvePatchStatus($sPath)
+		Local $iRow = UBound($aFiles)
+		ReDim $aFiles[$iRow + 1][3]
+		$aFiles[$iRow][0] = $sPath
+		$aFiles[$iRow][1] = _GetAppGroupName($sPath)
+		$aFiles[$iRow][2] = $sStatus
+		If $sStatus = "Unpatched" Or $sStatus = "Modified" Or $sStatus = "Unknown" Then
+			$iNeeded += 1
+		ElseIf $sStatus = "Patched" Then
+			$iPatched += 1
+		Else
+			$iOther += 1
+		EndIf
+	Next
+	Local $iPatchedThisRun = 0
+	If $bDoPatch And $iNeeded > 0 Then
+		$g_sClaraPhase = "PATCH"
+		$g_sClaraMessage = "Patching " & $iNeeded & " file(s)..."
+		$g_sClaraDetail = "Applying verified patches..."
+		_ClaraWriteStatus()
+		Local $bStartedCrypto = False
+		If $bEnableMD5 = 1 And Not $g_bCryptActive Then
+			_Crypt_Startup()
+			$g_bCryptActive = True
+			$bStartedCrypto = True
+		EndIf
+		For $i = 0 To UBound($aFiles) - 1
+			If Not ($aFiles[$i][2] = "Unpatched" Or $aFiles[$i][2] = "Modified" Or $aFiles[$i][2] = "Unknown") Then ContinueLoop
+			Local $sPath = $aFiles[$i][0]
+			Local $sBlock = _StartupPatchBlockReason($sPath)
+			If $sBlock <> "" Then
+				$g_sClaraDetail = $sBlock
+				_ClaraWriteStatus()
+				ContinueLoop
+			EndIf
+			$g_sClaraDetail = "Patching " & _MigrateBaseName($sPath) & " (" & ($i + 1) & "/" & UBound($aFiles) & ")"
+			_ClaraWriteStatus()
+			If FileGetSize($sPath) > 200 * 1024 * 1024 Then
+				_PatchLargeFileWithPatterns($sPath)
+			Else
+				MyGlobalPatternSearch($sPath)
+				MyGlobalPatternPatch($sPath, $aOutHexGlobalArray)
+			EndIf
+		Next
+		_FlushStateQueue()
+		If $bClearLicCaches = 1 Then _ClearLicenseCachesLight()
+		If $bStartedCrypto And $g_bCryptActive Then
+			_Crypt_Shutdown()
+			$g_bCryptActive = False
+		EndIf
+		; Re-check every file after the patch run.
+		$iNeeded = 0
+		$iPatched = 0
+		$iOther = 0
+		For $i = 0 To UBound($aFiles) - 1
+			Local $sStatus2 = _ResolvePatchStatus($aFiles[$i][0])
+			If $aFiles[$i][2] <> "Patched" And $sStatus2 = "Patched" Then $iPatchedThisRun += 1
+			$aFiles[$i][2] = $sStatus2
+			If $sStatus2 = "Unpatched" Or $sStatus2 = "Modified" Or $sStatus2 = "Unknown" Then
+				$iNeeded += 1
+			ElseIf $sStatus2 = "Patched" Then
+				$iPatched += 1
+			Else
+				$iOther += 1
+			EndIf
+		Next
+	EndIf
+	$g_bIsPatching = False
+	Local $bOk = ($iNeeded = 0)
+	Local $sMessage
+	If UBound($aFiles) = 0 Then
+		$sMessage = "No patchable Adobe files were found."
+	ElseIf $bDoPatch And $iPatchedThisRun > 0 Then
+		If $bOk Then
+			$sMessage = "Done. " & $iPatchedThisRun & " file(s) patched; all found files are up to date."
+		Else
+			$sMessage = "Patched " & $iPatchedThisRun & " file(s), but " & $iNeeded & " file(s) still need patching."
+		EndIf
+	ElseIf $bOk Then
+		$sMessage = "Done. All " & $iPatched & " found file(s) are already patched."
+	Else
+		$sMessage = $iNeeded & " file(s) need patching."
+	EndIf
+	$g_sClaraPatchSummary = $sMessage
+	$g_bClaraPatchOk = $bOk
+	$g_sClaraPhase = "DONE"
+	$g_sClaraMessage = $sMessage
+	$g_sClaraDetail = $sMessage
+	If $sOutFile <> "" Then
+		_ClaraWriteFile($sOutFile, _ClaraBuildResultJson($bDoPatch ? "patch" : "scan", $aFiles, $aRoots, $iNeeded, $iPatched, $iOther, $bOk, $sMessage))
+	Else
+		_ClaraWriteStatus()
+	EndIf
+	Return $bOk
+EndFunc
+
+Func _ClaraCliScan($sOutFile)
+	$g_bClaraHeadless = True
+	$g_sClaraStatusFile = $sOutFile
+	$g_bClaraLastFinishDone = False
+	$g_bClaraLastFinishOk = False
+	Local $bOk = _ClaraScanAndPatch("", False, $sOutFile)
+	If $bOk Then Return 0
+	Return 2
+EndFunc
+
+Func _ClaraCliPatch($sOutFile)
+	$g_bClaraHeadless = True
+	$g_sClaraStatusFile = $sOutFile
+	$g_bClaraLastFinishDone = False
+	$g_bClaraLastFinishOk = False
+	Local $bOk = _ClaraScanAndPatch("", True, $sOutFile)
+	If $bOk Then Return 0
+	Return 2
+EndFunc
+
+Func _ClaraCliInstall($sSap, $sVersion, $sLang, $sOutFile)
+	$g_bClaraHeadless = True
+	$g_sClaraStatusFile = $sOutFile
+	$g_bClaraLastFinishDone = False
+	$g_bClaraLastFinishOk = False
+	$g_sClaraInstallSap = StringUpper(StringStripWS($sSap, 3))
+	$g_sClaraInstallVersion = StringStripWS($sVersion, 3)
+	$g_sClaraInstallLang = StringStripWS($sLang, 3)
+	$g_sClaraPhase = "PREPARE"
+	$g_sClaraMessage = "Preparing installation..."
+	$g_sClaraDetail = "Preparing installation..."
+	_ClaraWriteStatus()
+	_DlStartFlow(True)
+	If Not $g_bClaraLastFinishDone Then
+		$g_bClaraLastFinishDone = True
+		$g_bClaraLastFinishOk = False
+		$g_sClaraPhase = "STOPPED"
+		$g_sClaraMessage = "The installation flow ended unexpectedly. See the log for details."
+		$g_sClaraDetail = $g_sClaraMessage
+		_ClaraWriteStatus()
+	EndIf
+	If $g_bClaraLastFinishOk Then Return 0
+	Return 2
+EndFunc
+
 Func _DlPrepareAutoPatch($sNewRoot)
+	If $g_bClaraHeadless Then
+		_DlTaskSetStage("PATCH")
+		_ClaraScanAndPatch($sNewRoot, True, "")
+		Return False
+	EndIf
 	If $sNewRoot = "" Or Not FileExists($sNewRoot) Then Return False
 	If $idListview <= 0 Or $idBtnCure <= 0 Then Return False
-	_DlTaskSetStep("Scanning the new installation for patchable files...")
-	_DlTaskAppendLog(@CRLF & "Automatic patch: scanning " & $sNewRoot & "..." & @CRLF)
+	Local $aScanRoots = _DlAutoPatchScanRoots($sNewRoot)
+	If UBound($aScanRoots) = 0 Then Return False
+	_DlTaskSetStep("Scanning all installed Adobe apps for patchable files...")
+	_DlTaskAppendLog(@CRLF & "Automatic patch: scanning " & _ArrayToString($aScanRoots, ", ") & @CRLF)
 	$fInterrupt = 0
 	$g_bFirstFileLogGap = True
 	$g_bIsPatching = True
@@ -2266,16 +2703,20 @@ Func _DlPrepareAutoPatch($sNewRoot)
 	$g_bSearchCompleted = False
 	$g_mCheckedState.RemoveAll()
 	_ResetScanCounters()
-	$MyDefPath = $sNewRoot
 	$timestamp = TimerInit()
-	_ShowStatusScreen("scanning", $MyDefPath)
-	Local $aSize = DirGetSize($MyDefPath, $DIR_EXTENDED)
-	Local $iFiles = 1
-	If IsArray($aSize) And UBound($aSize) >= 2 And Number($aSize[1]) > 0 Then $iFiles = Number($aSize[1])
+	_ShowStatusScreen("scanning", $aScanRoots[0])
+	Local $iFiles = 0
+	For $iRoot = 0 To UBound($aScanRoots) - 1
+		Local $aSize = DirGetSize($aScanRoots[$iRoot], $DIR_EXTENDED)
+		If IsArray($aSize) And UBound($aSize) >= 2 And Number($aSize[1]) > 0 Then $iFiles += Number($aSize[1])
+	Next
+	If $iFiles <= 0 Then $iFiles = 1
 	$ProgressFileCountScale = 100 / $iFiles
 	$FileSearchedCount = 0
 	ProgressWrite(0)
-	RecursiveFileSearch($MyDefPath, 0, $iFiles)
+	For $iRoot = 0 To UBound($aScanRoots) - 1
+		RecursiveFileSearch($aScanRoots[$iRoot], 0, $iFiles)
+	Next
 	Sleep(100)
 	ProgressWrite(0)
 	FillListViewWithFiles()
