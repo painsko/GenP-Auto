@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GenP-Auto</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="brand-mark" src="logo.ico" alt="">
+        <div class="brand-copy">
+          <strong>GenP-Auto</strong>
+          <span>Clara UI</span>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Main">
+        <button class="nav-item active" data-screen="home"><span class="nav-icon" aria-hidden="true"></span>Home</button>
+        <button class="nav-item" data-screen="install"><span class="nav-icon" aria-hidden="true"></span>Install</button>
+        <button class="nav-item" data-screen="more"><span class="nav-icon" aria-hidden="true"></span>More</button>
+      </nav>
+
+      <div class="engine-status" id="engineStatus">
+        <span class="dot"></span>
+        <span id="engineStatusText">Starting…</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="screen active" id="screen-home" aria-label="Home">
+        <header class="screen-head">
+          <div>
+            <p class="eyebrow">Home</p>
+            <h1>Your Adobe apps</h1>
+          </div>
+          <button class="ghost" id="homeCheckBtn">Check again</button>
+        </header>
+
+        <section class="hero" id="hero" data-state="loading" aria-live="polite">
+          <div class="hero-icon" id="heroIcon">…</div>
+          <div class="hero-copy">
+            <h2 id="heroTitle">Checking your Adobe apps…</h2>
+            <p id="heroDetail">Looking for installed Adobe apps and their patch status.</p>
+          </div>
+          <div class="hero-actions" id="heroActions"></div>
+        </section>
+
+        <div class="section-head">
+          <h3>Installed apps</h3>
+          <span id="scanMeta" class="meta"></span>
+        </div>
+        <div id="appGrid" class="app-grid"></div>
+        <div id="homeEmpty" class="empty" hidden></div>
+      </section>
+
+      <section class="screen" id="screen-install" aria-label="Install">
+        <header class="screen-head">
+          <div>
+            <p class="eyebrow">Install</p>
+            <h1>Install or update an app</h1>
+            <p class="sub">We download it, keep your plugins and patch it. One button.</p>
+          </div>
+        </header>
+
+        <section class="card form-card" id="installFormCard">
+          <div class="form-row">
+            <label for="appSelect">App</label>
+            <select id="appSelect" disabled><option>Loading apps…</option></select>
+          </div>
+          <div class="form-row two">
+            <div>
+              <label for="versionSelect">Version</label>
+              <select id="versionSelect" disabled></select>
+            </div>
+            <div>
+              <label for="langSelect">Language</label>
+              <select id="langSelect"></select>
+            </div>
+          </div>
+          <button class="primary big" id="installStartBtn" disabled>Install &amp; patch</button>
+          <p class="form-note">Close open Adobe apps first. This can take a while; you can keep the window open.</p>
+          <p class="form-error" id="installError" hidden></p>
+          <button class="ghost small" id="manifestRetryBtn" hidden>Retry app list</button>
+        </section>
+
+        <section class="card progress-card" id="installProgressCard" hidden>
+          <div class="progress-head">
+            <div>
+              <p class="eyebrow">Install</p>
+              <h2 id="installProgressTitle">Installing</h2>
+            </div>
+            <span class="spinner" id="installSpinner" aria-hidden="true"></span>
+          </div>
+          <ol class="steps" id="installSteps"></ol>
+          <p class="progress-message" id="installMessage">Preparing…</p>
+          <p class="progress-detail" id="installDetail"></p>
+          <div class="progress-actions">
+            <button class="primary" id="installHomeBtn" hidden>Back to Home</button>
+            <button class="secondary" id="installAgainBtn" hidden>Install another</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="screen" id="screen-more" aria-label="More">
+        <header class="screen-head">
+          <div>
+            <p class="eyebrow">More</p>
+            <h1>More tools</h1>
+          </div>
+        </header>
+
+        <div class="more-list">
+          <button class="more-row" id="moreCheckBtn">
+            <span><strong>Check again</strong><small>Scan all installed Adobe apps for unpatched files.</small></span>
+            <span class="chev">›</span>
+          </button>
+          <button class="more-row" id="moreClassicBtn">
+            <span><strong>Open classic GenP-Auto window</strong><small>The full technical tool with every advanced tab.</small></span>
+            <span class="chev">›</span>
+          </button>
+          <button class="more-row" id="moreDownloadsBtn">
+            <span><strong>Open downloads folder</strong><small>Where Adobe installer sets are stored.</small></span>
+            <span class="chev">›</span>
+          </button>
+        </div>
+
+        <section class="card info-card">
+          <h3>Engine</h3>
+          <p id="engineInfo" class="info-text">Starting…</p>
+          <p id="cacheInfo" class="info-text muted"></p>
+          <p class="info-text muted">Clara UI preview 0.1.0</p>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
