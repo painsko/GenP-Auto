@@ -42,5 +42,8 @@ for name in ("config.ini", "Skull.ico", "upx.exe", "wintrust.dll"):
 res_src = os.path.join(SRC_DIR, "resources")
 res_dst = os.path.join(OUT, "resources")
 shutil.copytree(res_src, res_dst, ignore=shutil.ignore_patterns("mitmdump.exe"))
-os.link(r"analysis/autoit/mitmdump.exe", os.path.join(res_dst, "mitmproxy", "mitmdump.exe"))
+os.link(
+    os.path.join(SRC_DIR, "resources", "mitmproxy", "mitmdump.exe"),
+    os.path.join(res_dst, "mitmproxy", "mitmdump.exe"),
+)
 print("clitest created", OUT)

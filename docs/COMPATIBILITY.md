@@ -38,7 +38,7 @@ The OVD decompiled code in
 https://prod-rel-ffc-ccm.oobesaas.adobe.com/adobe-ffc-external/core/v6/products/all?_type=xml&channel=ccm&channel=sti&platform=win64&productType=Desktop
 ```
 
-Request headers used by the downloader (and by `analysis/cc_manifest_probe.py`):
+Request headers used by the downloader:
 
 ```
 X-Adobe-App-Id: accc-apps-panel-desktop
@@ -137,9 +137,8 @@ Layout changes from 6.11.0 to 6.11.1:
 - HDPIM.dll now exists in both `ACC/HDCore` and `ADC/HDBox` (the HDCore one is
   4.3.0.256; the HDBox one is 4.9.0.515).
 - Everything else relevant is version 4.9.0.515 instead of 6.11.0.x.
-- The bytes are substantially different; naive fixed-byte-run matching
-  (`analysis/fuzzy_611_to_6111.py`) found no reliable 6.11.0 -> 6.11.1
-  correspondence.
+- The bytes are substantially different; a naive fixed-byte-run comparison
+  found no reliable 6.11.0 -> 6.11.1 correspondence.
 
 ## Pattern engine and verification method
 
@@ -258,8 +257,7 @@ Source: same evidence file, "CC 6.11.1 GenP 4.2.2" section.
 - Counts updated: CustomPatterns 82 -> 86, Patches 239 -> 241. TargetFiles 84,
   ExactBuilds 11 and the other sections are unchanged.
 
-Hash profiles derived by applying the patterns exactly like the GenP engine
-(from `analysis/cc6111_generic_patch.py`):
+Hash profiles derived by applying the patterns exactly like the GenP engine:
 
 | File | Version | Original SHA-256 | Patched SHA-256 |
 |---|---|---|---|

@@ -22,5 +22,8 @@ shutil.copyfile(r"work/GenP-v4.2.2-UI/wintrust.dll", os.path.join(OUT, "wintrust
 res_src = r"work/GenP-v4.2.2-UI/resources"
 res_dst = os.path.join(OUT, "resources")
 shutil.copytree(res_src, res_dst, ignore=shutil.ignore_patterns("mitmdump.exe"))
-os.link(r"analysis/autoit/mitmdump.exe", os.path.join(res_dst, "mitmproxy", "mitmdump.exe"))
+os.link(
+    r"work/GenP-v4.2.2-UI/resources/mitmproxy/mitmdump.exe",
+    os.path.join(res_dst, "mitmproxy", "mitmdump.exe"),
+)
 print("fulltest created", OUT)

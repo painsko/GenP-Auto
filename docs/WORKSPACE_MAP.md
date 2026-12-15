@@ -22,8 +22,8 @@ remain.
 | `ui/` | Tauri 2 desktop UI (Home, Install, Options, Pop-up fixes, Help, Log): `ui/web/` HTML/CSS/JS ES modules, `ui/src-tauri/` Rust bridge; built with Cargo and shipped as `GenP-Auto/GenP-Auto.exe`. |
 | `installer/` | Inno Setup 7 installer script, `MergeSettings.iss` (upgrade settings merge) and the AGB/Credits texts (German and English). |
 | `work/GenP-v4.2.2-UI/` | Buildable source and resources used to produce the release. |
-| `config.ini` | Pre-existing local deletion (`git status` `D`); original 4.2.1 config. Do not restore/stage without the operator. |
-| `patch_states.ini` | Pre-existing local deletion; original patch state for Creative Cloud v6.11.0.479. Do not restore/stage without the operator. |
+| `config.ini` | Removed from the repository in the 2026-12-15 cleanup (4.2.1 runtime leftover; still in Git history). |
+| `patch_states.ini` | Removed from the repository in the 2026-12-15 cleanup (old patch state; still in Git history). |
 | `analysis/` | Research, decompiled sources, downloads, reference repos, verification scripts. |
 | `tools/` | AutoIt 3.3.16.1, SciTE/AutoIt3Wrapper, Au3Stripper, Inno Setup 7 (installer compiler). |
 | `upstream/` | Extracted `TheMythologist/GenP` repository, including the clean v4.2.1-hotfix source. |
@@ -95,8 +95,8 @@ Published v4.2.2.7 release assets (GitHub):
   changes).
 - `config.ini`, `Skull.ico`, `upx.exe`, `wintrust.dll` (patched bundled copy).
 - `resources/` - all embedded resources, including the Lightroom guard binary and
-  `mitmdump.exe` hardlinked to `analysis/autoit/mitmdump.exe` (do not replace the
-  hardlink with a copied file; Defender may block it).
+  `mitmdump.exe` (canonical resource; test builds hardlink their copy from it;
+  do not replace such a hardlink with a copied file, Defender may block it).
 - `au3check.log` - final Au3Check run record (exit code 0, no output).
 
 ### Disposable/test directories
@@ -120,11 +120,11 @@ Important files:
 
 - `analysis/autoit/script.au3` - full recovered v4.2.1 script (12,003 lines).
 - `analysis/autoit/GenP-core.au3` - GenP code slice (from the main code onward).
-- `analysis/autoit/config.ini` - embedded release config.
-- `analysis/autoit/main.exe`, `mitmdump.exe`, `wintrust.dll`, `upx.exe`,
-  `ccx-start-10.8.1.zip`, `mitmproxy_genuine_fullguard.py`,
-  `UpdateHostsFile.ps1`, `RemoveGudeLogs.ps1` - extracted embedded resources.
-- `analysis/extract_genp.py` - reproduction script for the extraction.
+- `analysis/autoit/config.ini` - embedded release config (still used as the
+  4.2.1 fixture by `verify_matrix.py`/`verify_patterns.py`).
+- `analysis/extract_genp.py` - reproduction script for the extraction. It can
+  recreate the embedded resources under the git-ignored `analysis/autoit/`;
+  the canonical build copies live in `work/GenP-v4.2.2-UI/resources/`.
 
 ### Downloaded sources and packages (`analysis/_downloads/`)
 
@@ -169,32 +169,22 @@ checks); the other fetched clones below were removed and can be re-fetched.
 | Script | Purpose |
 |---|---|
 | `build_compile.ps1` | Working direct-`Aut2Exe_x64` build. Handles temp redirection, mitmdump protection, optional v4.2.2 metadata and self-hash trailer. |
-| `modify_genp_ui.py` | One-shot transform that inserts the new UI helpers/MainGui and other UI edits into the v4.2.2 source. Re-running it is not safe once source has diverged. |
-| `ui_new_maingui.au3` | The helper + new `MainGui` code block used by `modify_genp_ui.py`. |
 | `make_preview.py` | Creates a lightweight preview source (no `#RequireAdmin`, `FileInstall` stubbed, config without BOM/HideUpdateNotice=1). |
 | `make_fulltest.py` | Creates the full-resource test source (no `#RequireAdmin`, real resources). |
 | `build_compile.ps1 -WithMetadata` | Adds v4.2.2 version info (fixed strings). |
-| `capture_preview.ps1`, `capture_splash.ps1` | Start test builds with `UseShellExecute=$false` and save window screenshots; `capture_preview.ps1 -TempRoot` redirects TEMP/APPDATA for full-resource tests. |
-| `capture_tabs.au3`, `capture_tabs.ps1` | AutoIt/UIAutomation tab screenshot harnesses; AutoIt harness successfully captured all nine tabs. |
 | `test_full_downloads.au3` | Clicks the Downloads tab/button and checks for the downloader console. |
 | `test_downloads.au3`, `debug_downloads.au3` | Preview/debug variants of downloader button testing. |
 | `verify_source_config.py` | Checks version, expected section counts and pattern references. |
 | `verify_cc6111.py` | Checks the version-specific 6.11.1 fallback keys, hit counts, SHA-256 profiles and 6.11.0 regression. |
-| `cc6111_generic_patch.py` | Applies the `Acc2`/`Acc3` fallback like GenP and prints original/patched hashes. |
-| `cc_generic_compare.py` | Compares generic v4.2.1 and specific v4.2.2 CC patterns across both packages. |
 | `make_clitest.py` | Creates the no-admin full-resource test build with the hidden CLI modes and an auto-selected Downloads tab. |
 | `test_migration_fixture.py` | Synthetic old/new After Effects tree test for copy/backup/skip/dry-run migration behavior. |
 | `test_manifest_parse.py` | Offline manifest-helper test against the saved Adobe v6 manifest. |
 | `test_ui_clickthrough.py` | Real-mouse UI regression test for the Downloads dropdowns/header-link hit-testing fix. |
 | `verify_matrix.py` | Applies the GenP pattern-match logic across 4.2.1/4.2.2 configs and CC 6.11.0/6.11.1 extracted files. |
 | `verify_patterns.py`, `verify_patterns_422.py` | Earlier, fixed-target verification scripts. Note `verify_patterns_422.py` still targets `analysis/cc6111/extracted`. |
-| `cc_manifest_probe.py`, `probe_cc_links.py`, `probe_winget_cc.py` | Adobe manifest/winget discovery helpers. |
 | `parse_manifest_versions.py` | Extracts latest product versions from the saved `manifest_v6.xml` into `docs/evidence/`. |
 | `parse_manifest_products.py` | Extracts SAP-code to display-name map into `docs/evidence/`. |
 | `fetch_assets.py` | Download upstream source and AutoIt archives. |
-| `probe_*.py`, `search_new_patterns.py`, `probe_genp422.py` | Source/version reconnaissance helpers. |
-| `fuzzy_611_to_6111.py`, `fuzzy_out.txt` | Naive 6.11.0-to-6.11.1 fixed-byte-run comparison; did not find a usable pattern candidate. |
-| `decode_strings.py`, `compile_debug.ps1` | Earlier decoding/debugging helpers. |
 
 ## tools/autoit/
 
@@ -217,9 +207,9 @@ are present). Important clean sources:
 
 ## Original vs release config
 
-- Root `config.ini`: 4.2.1 config (32,636 bytes, HideUpdateNotice=1), kept for
-  the old 4.2.1 patch states. The original `GenP-v4.2.1.exe` and the root
-  release ZIP were deleted on request (they remain in Git history).
+- Root `config.ini`/`patch_states.ini`: 4.2.1 runtime leftovers, removed from the
+  repository in the 2026-12-15 cleanup (they remain in Git history). The original
+  `GenP-v4.2.1.exe` and the root release ZIP were deleted earlier.
 - `GenP-Auto/config.ini` and `work/GenP-v4.2.2-UI/config.ini`: 4.2.2 config
   (56,724 bytes), includes CC 6.11 patterns, 2027 app target,
   84/86/241/11 counts.

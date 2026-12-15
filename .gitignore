@@ -6,6 +6,7 @@ analysis/cc6111/
 analysis/reference/
 upstream/
 tools/
+analysis/autoit/
 
 # Scratch / test build trees (recreated by scripts under analysis/)
 work/a2etmp/

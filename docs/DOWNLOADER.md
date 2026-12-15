@@ -287,8 +287,7 @@ Other new helper/test scripts:
   ignored in git under `work/GenP-clitest/`.
 - `analysis/test_manifest_parse.py` - offline manifest parse test against
   `analysis/_downloads/manifest_v6.xml`.
-- `analysis/verify_cc6111.py`, `analysis/cc6111_generic_patch.py` - CC 6.11.1
-  fallback verification.
+- `analysis/verify_cc6111.py` - CC 6.11.1 fallback verification.
 
 Verification evidence:
 
@@ -508,7 +507,7 @@ the Downloads index is `$g_iDownloadsTabIndex`.
 
 - `upstream/v4.2.1-hotfix/GenP/resources/mitmproxy/decompiled_main.py` - OVD logic
   (product manifest, installer set generation, driver XML).
-- `analysis/autoit/main.exe` - same OVD binary resource.
+- `work/GenP-v4.2.2-UI/resources/mitmproxy/main.exe` - the OVD binary resource.
 - `docs/evidence/ovd-help.txt` - captured help.
 - `docs/evidence/adobe-manifest-products-2026-12-14.txt` - SAP code to product
   name mapping; `analysis/parse_manifest_products.py` regenerates it.

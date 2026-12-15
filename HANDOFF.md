@@ -46,6 +46,12 @@ Maintainer / credits: Pyno (painsko)
   unchanged. Build/test helpers were updated (`analysis/make_*.py`,
   `run_fast_checks.ps1`, `verify_cc6111.py`, CI JavaScript syntax check).
   Details and verification: `docs/MODULARIZATION_PLAN.md`.
+- Repo cleanup (2026-12-15): removed the tracked root `config.ini` and
+  `patch_states.ini` (4.2.1 runtime leftovers), removed duplicate extracted
+  binaries from `analysis/autoit/` (canonical resources stay in
+  `work/GenP-v4.2.2-UI/resources/`; the test builders hardlink from there),
+  and deleted one-off research/debug/capture scripts. `analysis/autoit/` is
+  git-ignored for regenerated outputs; docs and `.gitignore` were updated.
 
 ## Current state
 

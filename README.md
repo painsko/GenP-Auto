@@ -57,11 +57,11 @@ The default Tauri 2 window (v4.2.2.7, captured from the built-in demo preview):
 
 | Home | Install |
 |:---:|:---:|
-| ![Home](work/screenshots/ui-home-4.2.2.7-light.png) | ![Install](work/screenshots/ui-install-4.2.2.7.png) |
+| ![Home](work/screenshots/ui-home-4.2.2.7-light.png) | ![Install](work/screenshots/ui-install.png) |
 | **Options** | **Pop-up fixes** |
-| ![Options](work/screenshots/ui-options-4.2.2.7.png) | ![Pop-up fixes](work/screenshots/ui-popups-4.2.2.7.png) |
-| **Help** | **Log** |
-| ![Help](work/screenshots/ui-help-4.2.2.7.png) | ![Log](work/screenshots/ui-log-4.2.2.7.png) |
+| ![Options](work/screenshots/ui-options.png) | ![Pop-up fixes](work/screenshots/ui-popups.png) |
+| **Log** | **Install done** |
+| ![Log](work/screenshots/ui-log.png) | ![Install done](work/screenshots/ui-install-done.png) |
 
 Dark theme with a selected app and the update banner (the banner screenshot
 shows a simulated newer version):

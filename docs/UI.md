@@ -136,10 +136,10 @@ screenshots).
   with the underlined header links).
 - Also captured during testing under `work/screenshots/`: `wintrust.png`,
   `hosts.png`, `proxy.png`, `firewall.png`, `ags.png`, `log.png`.
-- Tauri 2 UI (v4.2.2.7, built-in demo preview, embedded in the root README):
-  `ui-home-4.2.2.7-light.png`, `ui-home-4.2.2.7-dark-selection.png`,
-  `ui-install-4.2.2.7.png`, `ui-options-4.2.2.7.png`,
-  `ui-popups-4.2.2.7.png`, `ui-help-4.2.2.7.png`, `ui-log-4.2.2.7.png`;
+- Tauri 2 UI (v4.2.2.7, built-in demo preview, embedded in the root README;
+  refreshed 2026-12-15): `ui-home-4.2.2.7-light.png`,
+  `ui-home-4.2.2.7-dark-selection.png`, `ui-install.png`,
+  `ui-install-done.png`, `ui-options.png`, `ui-popups.png`, `ui-log.png`;
   update banner preview: `update-detected-preview.png`.
 
 The main splash screenshot shows the new dark splash with the orange G tile,
@@ -152,12 +152,9 @@ See `BUILD.md` for full commands. Summary:
 1. `python analysis\make_preview.py` creates a scrapable preview source with
    `#RequireAdmin` removed and FileInstall stubbed.
 2. Compile with `analysis\build_compile.ps1` to `work/GenP-preview/GenP-preview.exe`.
-3. `analysis\capture_preview.ps1` starts it via `ProcessStartInfo`
-   (`UseShellExecute=$false`) and saves `main.png`.
-4. `tools\autoit\install\AutoIt3_x64.exe analysis\capture_tabs.au3` clicks all
-   tabs with `_GUICtrlTab_ClickTab` and captures each page.
-5. `analysis\capture_splash.ps1` gets the splash at ~450 ms and the main window
-   later.
+3. The former capture harnesses (`capture_preview.ps1`, `capture_tabs.au3`,
+   `capture_splash.ps1`) were removed in the 2026-12-15 cleanup; the existing
+   screenshots are in `work/screenshots/`.
 
 The full resource test build (`make_fulltest.py`) confirms that the new
 Downloads button, when clicked, extracts the real OVD `main.exe` and opens the

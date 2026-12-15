@@ -50,15 +50,14 @@ This is the build knowledge that was expensive to rediscover. Use
   entries / 1 default pattern.
 - `resources/` - resources embedded by `FileInstall`. Includes:
   - `mitmproxy/main.exe` (OVD app downloader)
-  - `mitmproxy/mitmdump.exe` (must be a **hardlink** to
-    `analysis/autoit/mitmdump.exe`, see below)
+  - `mitmproxy/mitmdump.exe` (canonical resource; test builds hardlink
+    their copy from it, see below)
   - `mitmproxy/mitmproxy_genuine_fullguard.py`, `mitmproxy/installer.zip`
   - `ccx-start-10.8.1.zip`, `hosts`, `UpdateHostsFile.ps1`,
     `RemoveGudeLogs.ps1`, `FullAdobeClean.ps1`
   - `lightroom/ServiceGuard.cs`, `build_guard.ps1` and generated
     `LightroomServiceGuard.exe` + `guard.ini`.
-- `upx.exe`, `wintrust.dll` (patched wintrust from `analysis/autoit/`),
-  `Skull.ico`.
+- `upx.exe`, `wintrust.dll` (bundled copies), `Skull.ico`.
 
 The clean v4.2.2 source can be re-extracted from
 `analysis/_downloads/GenP.v4.2.2.zip` (GitHub release bundle) or
@@ -212,19 +211,10 @@ count mismatch by itself, so run the verifier manually.
     -SourceDir F:\Projekte\Apps\AfterEffectsTry\work\GenP-preview `
     -SourceFile GenP-preview.au3 -OutFile GenP-preview.exe
   ```
-- Launch and capture:
-  ```powershell
-  Get-Process -Name 'GenP-preview' -ErrorAction SilentlyContinue | Stop-Process -Force
-  powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\capture_preview.ps1 -WaitSeconds 4
-  ```
-  This launches with `UseShellExecute=$false`, waits, enumerates the main
-  window and writes `work/screenshots/main.png`.
-- Tab screenshots: run
-  `tools/autoit/install/AutoIt3_x64.exe analysis\capture_tabs.au3` while the
-  preview is running. It uses `_GUICtrlTab_ClickTab` and `_ScreenCapture_CaptureWnd`
-  and writes `work/screenshots/{main,options,wintrust,hosts,proxy,firewall,ags,downloads,log}.png`.
-- Splash capture: `analysis\capture_splash.ps1` starts the preview, grabs the
-  562x322 splash at ~450 ms, then captures the main window and kills the process.
+- Launch the preview EXE manually if it needs to be checked interactively.
+  The former capture harnesses (`capture_preview.ps1`, `capture_tabs.au3`,
+  `capture_splash.ps1`) were removed in the 2026-12-15 cleanup; their output
+  remains in `work/screenshots/`.
 
 ### Full-resource downloader test
 
@@ -232,15 +222,9 @@ count mismatch by itself, so run the verifier manually.
   source but no `#RequireAdmin`, and all resources (mitmdump hardlinked).
 - Compile it with `build_compile.ps1 -SourceDir ...\work\GenP-fulltest
   -SourceFile GenP-fulltest.au3 -OutFile GenP-fulltest.exe`.
-- Launch with temp redirection (because AutoIt `FileInstall` cannot write
-  outside the workspace in DSH):
-  ```powershell
-  New-Item -ItemType Directory -Force work\fulltest-env | Out-Null
-  powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\capture_preview.ps1 `
-    -Exe F:\Projekte\Apps\AfterEffectsTry\work\GenP-fulltest\GenP-fulltest.exe `
-    -WorkDir F:\Projekte\Apps\AfterEffectsTry\work\GenP-fulltest `
-    -WaitSeconds 4 -TempRoot F:\Projekte\Apps\AfterEffectsTry\work\fulltest-env
-  ```
+- Launch it with `TEMP`/`TMP`/`LOCALAPPDATA`/`APPDATA` redirected to
+  `work\fulltest-env` (because AutoIt `FileInstall` cannot write outside the
+  workspace in DSH).
 - Then run `tools/autoit/install/AutoIt3_x64.exe analysis\test_full_downloads.au3`.
   It selects the Downloads tab, clicks **Open app downloader**, and checks for the
   console title "Adobe Older Versions Downloader". The helper extracts
@@ -283,11 +267,11 @@ It is a build-environment issue, not a source issue.
 
 `resources\mitmproxy\mitmdump.exe` is detected by Windows Defender as
 `Trojan:Win64/WinDivert` (false positive in the context of GenP). A copied file
-can be blocked from open/delete. The original readable copy is
-`analysis/autoit/mitmdump.exe`. For builds:
+can be blocked from open/delete. The canonical readable copy is
+`work/GenP-v4.2.2-UI/resources/mitmproxy/mitmdump.exe`. For builds:
 
 - create the resource as a hardlink:
-  `cmd /c mklink /H "<build>\resources\mitmproxy\mitmdump.exe" "analysis\autoit\mitmdump.exe"`
+  `cmd /c mklink /H "<build>\resources\mitmproxy\mitmdump.exe" "work\GenP-v4.2.2-UI\resources\mitmproxy\mitmdump.exe"`
 - `build_compile.ps1` holds the file open with `FileShare.Read` (deny delete) so
   Defender cannot remove it during the compile.
 - Do not use `Copy-Item` for this payload when preparing a build tree.

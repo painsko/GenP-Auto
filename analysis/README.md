@@ -25,19 +25,20 @@ libraries that were inlined at compile time plus the GenP application code.
 
 ## Output (`analysis/autoit/`)
 
+Only the source snapshots and the embedded config are tracked:
+
 | File | Size | Notes |
 |---|---:|---|
 | `script.au3` | 568,428 | Full recovered script, 12,003 lines, 381 `Func` definitions |
 | `GenP-core.au3` | 418,377 | GenP code only (from `AutoItSetOption("GUICloseOnESC", 0)` onward, 8,612 lines); UDF library code stripped |
-| `config.ini` | 32,634 | Embedded config; SHA-256 `623AAF03…A482A` matches the hotfix release asset |
-| `main.exe` | 18,401,223 | Embedded `resources\mitmproxy\main.exe` |
-| `mitmdump.exe` | 27,514,794 | Embedded `resources\mitmproxy\mitmdump.exe` |
-| `mitmproxy_genuine_fullguard.py` | 13,759 | Embedded MITM proxy add-on |
-| `ccx-start-10.8.1.zip` | 23,414,588 | Embedded CCX start package |
-| `upx.exe` | 599,040 | UPX used to unpack `RuntimeInstaller.dll` |
-| `wintrust.dll` | 382,712 | Embedded DLL used by the Wintrust/DevOverride logic |
-| `UpdateHostsFile.ps1` | 9,298 | Embedded hosts-file helper |
-| `RemoveGudeLogs.ps1` | 2,849 | Embedded cleanup helper |
+| `config.ini` | 32,634 | Embedded config; SHA-256 `623AAF03...A482A` matches the hotfix release asset |
+
+The extracted embedded resources (`main.exe`, `mitmdump.exe`,
+`ccx-start-10.8.1.zip`, `upx.exe`, `wintrust.dll`, helper scripts) are no
+longer tracked here. The canonical copies used for builds live in
+`work/GenP-v4.2.2-UI/resources/` and as `upx.exe`/`wintrust.dll` next to the
+engine source. Running `extract_genp.py` recreates them locally under the
+git-ignored `analysis/autoit/` folder.
 
 ## Notes
 
