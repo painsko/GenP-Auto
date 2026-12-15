@@ -13,12 +13,12 @@ Maintainer / credits: Pyno (painsko)
 | `main` (this worktree) | v4.2.2.7 release commit, tagged and pushed | `origin/main` | v4.2.2.7 published as a Windows installer under `painsko/GenP-Auto`; previous release v4.2.2.6 |
 
 - `main` now contains the full history/content of both other branches; the
-  duplicated engine cherry-picks (`main` vs `clara-redesign`) had identical
+  duplicated engine cherry-picks (`main` vs the Tauri UI redesign branch) had identical
   file content, and `beta`'s docs cleanup matched `main`'s `a08f068`. Both
   merges were clean.
-- Cleanup after the release: the `AfterEffectsTry-main` and
-  `AfterEffectsTry-clara` worktrees were removed, the primary workspace was
-  switched to `main`, and the local `beta` and `clara-redesign` branches were
+- Cleanup after the release: the `AfterEffectsTry-main` and redesign
+  worktrees were removed, the primary workspace was
+  switched to `main`, and the local `beta` and Tauri UI redesign branches were
   deleted (both were merged into `main`). `origin/beta` still exists at
   `1a00949` (stale, not pushed); only `main` is local.
 - **v4.2.2.7 is published** under the new `painsko/GenP-Auto` account. An
@@ -27,8 +27,25 @@ Maintainer / credits: Pyno (painsko)
   per-user installer was fixed, tested from Downloads and republished.
   Details: `docs/evidence/release-v4.2.2.7-2026-12-15.txt`.
 - `installer-set.zip` stays on the v4.2.2.1 release under the new account (the
-  embedded primary URL in `GenP-adobeApps.au3` now uses `painsko`); it was not
+  embedded primary URL in `includes/download-install.au3` now uses `painsko`); it was not
   moved.
+
+## Modularization and UI rename (2026-12-15, unreleased)
+
+- The AutoIt engine was split from `GenP-v4.2.2.au3` + `GenP-adobeApps.au3`
+  into 15 modules under `work/GenP-v4.2.2-UI/includes/`. The entry file keeps
+  the directives, all globals, top-level initialisation and the main loop;
+  `GenP-adobeApps.au3` was removed. The 478 functions were moved 1:1.
+- The Tauri UI was renamed away from its old working name: folder `clara/`
+  -> `ui/`, frontend assets `ui/` -> `ui/web/`, engine CLI flags `-clara-*`
+  -> `-ui-*` in Rust and AutoIt, `_Clara*` symbols -> `_Ui*`.
+- `ui/web/app.js` was split into ES modules under `ui/web/js/` (state, api,
+  demo, ui, events, update, boot, screens/*); `ui/src-tauri/src/main.rs` was
+  split into `state.rs`, `engine.rs`, `ini.rs`, `util.rs` and `commands/*`.
+- No behavior change intended; still two EXEs and the installer file list is
+  unchanged. Build/test helpers were updated (`analysis/make_*.py`,
+  `run_fast_checks.ps1`, `verify_cc6111.py`, CI JavaScript syntax check).
+  Details and verification: `docs/MODULARIZATION_PLAN.md`.
 
 ## Current state
 
@@ -36,8 +53,8 @@ Maintainer / credits: Pyno (painsko)
 
 - `GenP-Auto.exe` is the Tauri 2 UI (Home, Install, Options, Pop-up fixes,
   Help, Log), the default window since v4.2.2.6. It embeds
-  `requireAdministrator` (`clara/src-tauri/manifest.xml`) and starts the
-  engine hidden with the `-clara-*` CLI; it finds `GenP-Auto-engine.exe` next
+  `requireAdministrator` (`ui/src-tauri/manifest.xml`) and starts the
+  engine hidden with the `-ui-*` CLI; it finds `GenP-Auto-engine.exe` next
   to itself (or via `GENP_ENGINE` / `engine\` / repository fallbacks).
 - `GenP-Auto-engine.exe` is the AutoIt engine plus the classic tabbed window;
   **Open full window** starts it with `-nosplash` / `-tab`. All patching,
@@ -48,7 +65,7 @@ Maintainer / credits: Pyno (painsko)
   circular animated checkmark (the card itself also toggles; selected cards are highlighted, with **Select
   all** / **Clear selection** in the toolbar).
   **Patch selected** calls `run_patch_selected` and passes the raw app group
-  names to the engine's `-clara-patch` CLI, which filters the scan. **Patch
+  names to the engine's `-ui-patch` CLI, which filters the scan. **Patch
   all** keeps the full scope. The partial selected-patch result is merged into
   the cached scan.
 - Build: `analysis/build_ui.ps1` (`cargo build --release`) copies the UI to
@@ -120,7 +137,7 @@ Everything from the v4.2.2.4 candidate:
 - Embedded Skull icon; the installer bundles `GenP-Auto.exe`,
   `GenP-Auto-engine.exe`, `config.ini` and docs (README/AGB/CREDITS).
 
-Engine bridge and fixes already on `main` (also in `clara-redesign`):
+Engine bridge and fixes already on `main` (also in the Tauri UI redesign branch):
 
 - Automatic patch scans the full Adobe scope (configured root,
   `Program Files\Adobe`, `Common Files\Adobe` trees with FindACC, and a custom
@@ -129,9 +146,9 @@ Engine bridge and fixes already on `main` (also in `clara-redesign`):
   `_DlPollManualSetup()`, then migrates and prepares the auto-patch.
 - AE 27 migration also covers `Scripts\Startup`, `Scripts\Shutdown` and
   non-built-in `Presets` top-level folders.
-- Headless engine CLI for the redesign: `-clara-scan <out.json>`,
-  `-clara-patch <out.json>`, `-clara-install <sap> <version> <lang> <status.json>`,
-  `-clara-popup <action> <out.json>` (status and hosts/WinTrust/proxy/firewall/
+- Headless engine CLI for the redesign: `-ui-scan <out.json>`,
+  `-ui-patch <out.json>`, `-ui-install <sap> <version> <lang> <status.json>`,
+  `-ui-popup <action> <out.json>` (status and hosts/WinTrust/proxy/firewall/
   AGS actions). Exit 0 = success, 2 = action needed; the JSON is authoritative;
   `<out>.log` carries phase/status/patch detail lines. Admin actions return
   `ok:false` when the engine is not elevated.
@@ -145,11 +162,11 @@ Engine bridge and fixes already on `main` (also in `clara-redesign`):
   repo-relative test scripts; `analysis/package_release.py` now derives ROOT
   from its own location.
 
-### Redesigned UI (`clara/`, merged into `main`)
+### Redesigned UI (`ui/`, merged into `main`)
 
-Tauri 2 frontend with a thin Rust bridge in `clara/`; the AutoIt engine keeps
+Tauri 2 frontend with a thin Rust bridge in `ui/`; the AutoIt engine keeps
 owning patching, downloads, installers, migration and state. See
-`clara/README.md` and `docs/UI_REDESIGN_PLAN.md`.
+`ui/README.md` and `docs/UI_REDESIGN_PLAN.md`.
 
 - Screens: Home, Install, Options, Pop-up fixes, Help, Log.
 - Home has selectable app cards with the Adobe app icon, a circular animated
@@ -161,7 +178,7 @@ owning patching, downloads, installers, migration and state. See
 - Install wizard (Choose app -> Install -> Done) with numbered sub-steps,
   overall progress, success/failure panels and retry.
 - Pop-up fixes detail panels with live engine status and the full set of fix
-  controls via `-clara-popup`: hosts edit/schedule/list URL, WinTrust per-app
+  controls via `-ui-popup`: hosts edit/schedule/list URL, WinTrust per-app
   trust/untrust/trust path/registry keys, proxy targeting/log, firewall
   per-app rules and Windows Firewall shortcut, plus AGS actions. Loading and
   loaded content swap with a View Transition (CSS fallback).
@@ -210,7 +227,7 @@ Checks on the v4.2.2.7 `main` tree:
   PASS (source/config 4.2.2.7); `check_doc_links.py` no missing links;
   `verify_cc6111.py` PASS; `verify_matrix.py` exit 0; manifest/migration
   tests `FAILURES: 0`.
-- `node --check clara/ui/app.js` exit 0; `cargo build --release` (Tauri UI)
+- `node --check ui/web/app.js` exit 0; `cargo build --release` (Tauri UI)
   succeeds; Inno Setup 7.1.1 compiles the installer.
 - Loading/fix parity update (2026-12-15): strict fast checks PASS (10/0/0,
   36.9 s); `node --check`; headless Chrome demo tests in dark/light (no JS
@@ -270,7 +287,7 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
    and the v4.2.2.4 profiles cover the five support files left behind.
 2. **Manual fallback in a real elevated run.** The automatic continuation
    after a manually started installer was exercised earlier on the
-   `main`/`clara-redesign` work, but not on a live elevated Adobe install in
+   `main`/Tauri UI redesign work, but not on a live elevated Adobe install in
    this session.
 3. **Creative Cloud 6.11.1.1.9 live install/launch** is blocked at Adobe's
    installer sign-in; profiles are binary-verified only. Two-phase harness under
@@ -301,14 +318,16 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
   lines, `$g_aExpectedCounts`, `verify_source_config.py`, the source
   `ConfigVer`, release README, release notes, docs and checksums.
   `build_compile.ps1` / `package_release.py` read the version from `g_Version`.
-  `clara/ui/app.js` demo config and test fallbacks also carry the version.
-  For the Tauri UI set `clara/src-tauri/tauri.conf.json` to `4.2.2+N` (semver
+  `ui/web/app.js` demo config and test fallbacks also carry the version.
+  For the Tauri UI set `ui/src-tauri/tauri.conf.json` to `4.2.2+N` (semver
   build metadata maps to Windows numeric version 4.2.2.N) and the Cargo
   package to `4.2.2`; `build_ui.ps1` copies the release binary.
   `installer/GenP-Auto.iss` has `#define AppVersion`; `build_installer.ps1`
   fails if it differs from `g_Version`.
-- The source tree and files keep the historical
-  `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3` / `GenP-adobeApps.au3` names.
+- The engine source is `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3` plus the
+  `includes/*.au3` modules (split 2026-12-15); `GenP-adobeApps.au3` no longer
+  exists. The Tauri UI lives in `ui/` (`ui/web/` ES modules and
+  `ui/src-tauri/` Rust modules) and uses the `-ui-*` engine CLI flags.
 - Publish checklist for the next release (ONLY after explicit operator
   approval): run `build_release.ps1`, update
   README/release notes/evidence, commit, tag, push main + tag, create the
@@ -318,7 +337,7 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 ## Critical traps
 
 Full lists: `docs/BUILD.md` (build/environment traps), `docs/DOWNLOADER.md`
-(OVD/installer mechanics), `docs/UI_REDESIGN_PLAN.md`, `clara/README.md`,
+(OVD/installer mechanics), `docs/UI_REDESIGN_PLAN.md`, `ui/README.md`,
 `docs/VERIFICATION.md` (evidence and limits).
 
 - AutoIt `FileOpen` under `%TEMP%` can fail in this environment; keep test builds
@@ -328,15 +347,15 @@ Full lists: `docs/BUILD.md` (build/environment traps), `docs/DOWNLOADER.md`
   source removed the popup and title override, do not reintroduce them.
 - `config.ini` must be UTF-8 **without BOM**.
 - Build with direct `Aut2Exe_x64` via `build_compile.ps1`; do not use
-  AutoIt3Wrapper. Test builds drop `#RequireAdmin`; keep `GenP-adobeApps.au3`
-  beside the main `.au3`.
+  AutoIt3Wrapper. Test builds drop `#RequireAdmin`; keep the `includes/`
+  folder beside the main `.au3`.
 - Windows Sandbox: one active sandbox at a time; end runs with
   `shutdown /s /t 10 /f`; do not force-kill VMM processes. The E2E driver must
   be copied to a local writable folder (a mapped read-only folder breaks it).
 - Headless/CLI modes must stay hidden: no UI, popup, splash or task dialog;
   classic window opened from the redesign uses `-nosplash`.
 - The release UI must keep the `requireAdministrator` manifest
-  (`clara/src-tauri/manifest.xml`), otherwise scan/patch/install cannot start
+  (`ui/src-tauri/manifest.xml`), otherwise scan/patch/install cannot start
   the elevated engine. Use `GENP_UI_NO_ADMIN=1` only for test builds. The UI
   never picks itself as the engine; it looks for `GenP-Auto-engine.exe`.
 - In this DSH environment the Tauri window needs a workspace-local
@@ -416,8 +435,8 @@ python analysis\test_migration_fixture.py
 python analysis\test_migration_extra.py
 
 # Tauri UI syntax/build check
-node --check clara\ui\app.js
-cargo build --release --manifest-path clara\src-tauri\Cargo.toml
+node --check ui\web\app.js
+cargo build --release --manifest-path ui\src-tauri\Cargo.toml
 ```
 
 After rebuilding final files: update `GenP-Auto/README.md`, rebuild the
@@ -439,7 +458,7 @@ docs/release notes. The GitHub release can be created with
 - `docs/BUILD.md` - toolchain, build procedure, traps, release build status.
 - `docs/UI.md` - classic UI, Downloads tab, click-through/preview workflow,
   Tauri 2 redesign pointers.
-- `docs/UI_REDESIGN_PLAN.md`, `clara/README.md` - redesign design and build.
+- `docs/UI_REDESIGN_PLAN.md`, `ui/README.md` - redesign design and build.
 - `docs/DOWNLOADER.md` - OVD mechanics, application-data/installer completion,
   migration rules.
 - `docs/COMPATIBILITY.md` - Creative Cloud pattern evidence.

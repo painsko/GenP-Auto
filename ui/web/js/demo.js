@@ -1,0 +1,495 @@
+/* GenP-Auto UI - demo backend, lets the UI be previewed in a plain browser. */
+
+import { NEEDS_PATCH, OPTION_KEYS } from "./state.js";
+
+
+/* ------------------------------------------------------------------ */
+/* Demo backend: lets the UI be previewed in a plain browser.          */
+/* ------------------------------------------------------------------ */
+
+export const DEMO_BASE_FILES = [
+  ["After Effects 2027", "AfterFXLib.dll", "Patched"],
+  ["After Effects 2027", "dvaappsupport.dll", "Unpatched"],
+  ["After Effects 2027", "SweetPeaSupport.dll", "Unpatched"],
+  ["After Effects 2027", "RuntimeInstaller.dll", "Unpatched"],
+  ["After Effects 2027", "5.js", "Unpatched"],
+  ["Photoshop 2028", "Photoshop.exe", "Patched"],
+  ["Photoshop 2028", "5.js", "Patched"],
+  ["Photoshop 2028", "desktop.js", "Patched"],
+  ["Creative Cloud", "HDPIM.dll", "Unpatched"],
+];
+
+export const DEMO_APP_NAMES = {
+  AEFT: "After Effects",
+  PHSP: "Photoshop",
+  PPRO: "Premiere Pro",
+  AME: "Media Encoder",
+  ILST: "Illustrator",
+  IDSN: "InDesign",
+  AUDT: "Audition",
+};
+
+export const demoOptions = {
+  FindACC: true,
+  OnlyDefaultFolders: true,
+  ShowBetaApps: false,
+  EnableGood1: false,
+  ClearLicenseCaches: true,
+  NGLFirewall: false,
+  ShowLaunchBar: false,
+  CheckForUpdates: true,
+  DeleteSourcesAfterInstall: false,
+};
+export const demoPopupState = {
+  hosts: {
+    active: false,
+    entries: 0,
+    backup: false,
+    schedule: "none",
+    listUrl: "https://a.dove.isdumb.one/list.txt",
+  },
+  wintrust: {
+    enabled: false,
+    trusted: 0,
+    untrusted: 3,
+    path: "C:\\Program Files\\Adobe",
+    dev: { ifeo: false, sxs: false, wt64: false, wt32: false },
+  },
+  proxy: {
+    installed: false,
+    running: false,
+    windowsProxy: false,
+    certTrusted: false,
+    mode: "Global",
+    apps: "Global",
+  },
+  firewall: { rules: 0, enabled: 0 },
+  ags: { services: 2, files: 3, dummy: false, present: true },
+};
+export const demoCatalog = {
+  wintrust: {
+    path: "C:\\Program Files\\Adobe",
+    untrustedApps: [
+      "C:\\Program Files\\Adobe\\Adobe After Effects 2027\\Support Files\\AfterFX.exe",
+      "C:\\Program Files\\Adobe\\Adobe Photoshop 2028\\Photoshop.exe",
+      "C:\\Program Files\\Adobe\\Adobe Premiere Pro 2027\\Adobe Premiere Pro.exe",
+    ],
+    trustedApps: [],
+  },
+  firewall: {
+    apps: [
+      "C:\\Program Files\\Adobe\\Adobe After Effects 2027\\Support Files\\AfterFX.exe",
+      "C:\\Program Files\\Adobe\\Adobe Photoshop 2028\\Photoshop.exe",
+      "C:\\Program Files\\Adobe\\Adobe Premiere Pro 2027\\Adobe Premiere Pro.exe",
+      "C:\\Program Files\\Adobe\\Adobe Media Encoder 2027\\Adobe Media Encoder.exe",
+    ],
+  },
+  proxy: {
+    availableApps: ["After Effects", "Photoshop", "Premiere Pro", "Media Encoder", "Illustrator", "InDesign", "Audition"],
+  },
+};
+export let demoPatchedApps = new Set();
+export let demoInstall = null;
+export let demoLogs = ["[demo] GenP-Auto interface preview."];
+
+export function demoLog(message) {
+  demoLogs.push(`[${new Date().toLocaleTimeString()}] ${message}`);
+}
+
+export function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export function demoScan(patchedApps = demoPatchedApps, filterApps = null) {
+  const files = DEMO_BASE_FILES
+    .filter(([app]) => !filterApps || filterApps.has(app))
+    .map(([app, file, status]) => ({
+      app,
+      path: `C:\\Program Files\\Adobe\\${app}\\Support Files\\${file}`,
+      status: patchedApps.has(app) ? "Patched" : status,
+    }));
+  const counts = { total: files.length, patched: 0, needed: 0, other: 0 };
+  for (const file of files) {
+    if (file.status === "Patched") counts.patched += 1;
+    else if (NEEDS_PATCH.has(file.status)) counts.needed += 1;
+    else counts.other += 1;
+  }
+  return {
+    kind: "scan",
+    done: true,
+    ok: counts.needed === 0,
+    phase: "DONE",
+    message: counts.needed ? `${counts.needed} file(s) need patching.` : "Done. All found files are already patched.",
+    roots: ["C:\\Program Files\\Adobe", "C:\\Program Files\\Common Files\\Adobe"],
+    files,
+    counts,
+  };
+}
+
+export async function demoInvoke(cmd, args = {}) {
+  if (cmd === "bootstrap") {
+    await sleep(250);
+    return {
+      engine_found: true,
+      engine_path: "demo-engine",
+      cache_dir: "demo-cache",
+      cached_scan: null,
+      scan_mtime: null,
+      system_language: "de_DE",
+      config_version: "4.2.2.7",
+      check_for_updates: true,
+    };
+  }
+  if (cmd === "check_update") {
+    await sleep(700);
+    return {
+      tag: "v4.2.2.8",
+      url: "https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8",
+    };
+  }
+  if (cmd === "run_scan") {
+    await sleep(1400);
+    demoLog("=== scan ===");
+    const result = demoScan();
+    demoLog(result.message);
+    return result;
+  }
+  if (cmd === "run_patch") {
+    await sleep(1700);
+    for (const [app] of DEMO_BASE_FILES) demoPatchedApps.add(app);
+    const result = demoScan();
+    result.ok = true;
+    result.message = "Done. All found files are patched.";
+    demoLog("=== patch ===");
+    demoLog(result.message);
+    return result;
+  }
+  if (cmd === "run_patch_selected") {
+    await sleep(1200);
+    const apps = new Set(Array.isArray(args.apps) ? args.apps : []);
+    for (const app of apps) demoPatchedApps.add(app);
+    const result = demoScan(demoPatchedApps, apps);
+    result.ok = true;
+    result.message = "Done. Selected app files are patched.";
+    demoLog("=== patch selected ===");
+    demoLog(result.message);
+    return result;
+  }
+  if (cmd === "fetch_manifest") {
+    await sleep(500);
+    return {
+      apps: [
+        { sap: "AEFT", name: "After Effects", versions: ["27.0.1", "27.0.0"] },
+        { sap: "PHSP", name: "Photoshop", versions: ["28.0.0", "27.11.0"] },
+        { sap: "PPRO", name: "Premiere Pro", versions: ["27.0.0", "26.5.2"] },
+        { sap: "AME", name: "Media Encoder", versions: ["27.0.0"] },
+        { sap: "ILST", name: "Illustrator", versions: ["31.0.0"] },
+        { sap: "IDSN", name: "InDesign", versions: ["22.0.0"] },
+        { sap: "AUDT", name: "Audition", versions: ["27.0.0"] },
+      ],
+    };
+  }
+  if (cmd === "start_install") {
+    demoInstall = {
+      started: Date.now(),
+      sap: args.sap,
+      version: args.version,
+      lang: args.lang,
+      lastPhase: "",
+    };
+    demoLog(`=== install ${args.sap} ${args.version} ${args.lang} ===`);
+    return true;
+  }
+  if (cmd === "install_status") {
+    if (!demoInstall) return null;
+    const t = (Date.now() - demoInstall.started) / 1000;
+    const appName = DEMO_APP_NAMES[demoInstall.sap] || "Adobe app";
+    const label = `${appName} ${demoInstall.version}`;
+    let status;
+    if (t < 1.1) {
+      status = { done: false, ok: false, phase: "PREPARE", message: "Preparing installation…", detail: "Starting the GenP engine…" };
+    } else if (t < 2.4) {
+      status = { done: false, ok: false, phase: "DOWNLOAD", message: `Downloading ${label}…`, detail: "Downloading Adobe packages..." };
+    } else if (t < 3.4) {
+      status = { done: false, ok: false, phase: "INSTALLER DATA", message: "Completing the installer…", detail: "Fetching Adobe application data and the installer set." };
+    } else if (t < 5.0) {
+      status = { done: false, ok: false, phase: "INSTALL", message: `Installing ${label}…`, detail: "Adobe's installer is running silently." };
+    } else if (t < 6.0) {
+      status = { done: false, ok: false, phase: "MIGRATE", message: "Keeping your plugins and presets…", detail: "Migrating supported third-party files." };
+    } else if (t < 7.2) {
+      status = { done: false, ok: false, phase: "PATCH", message: "Patching Adobe files…", detail: "Applying verified patches." };
+    } else {
+      for (const [app] of DEMO_BASE_FILES) demoPatchedApps.add(app);
+      status = {
+        done: true,
+        ok: true,
+        phase: "DONE",
+        message: `Done. ${label} is installed and patched.`,
+        detail: "Everything is ready.",
+      };
+    }
+    if (status.phase !== demoInstall.lastPhase) {
+      demoInstall.lastPhase = status.phase;
+      demoLog(`${status.phase}: ${status.message}`);
+    }
+    return status;
+  }
+  if (cmd === "read_options") {
+    return { config_path: "demo-config.ini", options: { ...demoOptions } };
+  }
+  if (cmd === "write_options") {
+    if (args.options && typeof args.options === "object") {
+      for (const key of OPTION_KEYS) {
+        if (Object.prototype.hasOwnProperty.call(args.options, key)) {
+          demoOptions[key] = Boolean(args.options[key]);
+        }
+      }
+      demoLog("Options saved.");
+    }
+    return { config_path: "demo-config.ini", options: { ...demoOptions } };
+  }
+  if (cmd === "read_logs") {
+    return { text: demoLogs.join("\n") };
+  }
+  if (cmd === "open_external") {
+    demoLog(`Open link: ${args.url || ""}`);
+    return true;
+  }
+  if (cmd === "popup_action") {
+    await sleep(300);
+    const action = String(args.action || "");
+    const actionArgs = Array.isArray(args.args) ? args.args.map(String) : [];
+    const s = demoPopupState;
+    const clone = (value) => JSON.parse(JSON.stringify(value));
+    const syncWinTrust = () => {
+      s.wintrust.trusted = demoCatalog.wintrust.trustedApps.length;
+      s.wintrust.untrusted = demoCatalog.wintrust.untrustedApps.length;
+      s.wintrust.path = demoCatalog.wintrust.path;
+    };
+    const moveApps = (from, to, values) => {
+      let moved = 0;
+      for (const value of values) {
+        const index = from.indexOf(value);
+        if (index >= 0) {
+          from.splice(index, 1);
+          to.push(value);
+          moved += 1;
+        }
+      }
+      return moved;
+    };
+    const devAll = (on) => {
+      s.wintrust.dev = { ifeo: on, sxs: on, wt64: on, wt32: on };
+      s.wintrust.enabled = on;
+    };
+    syncWinTrust();
+    if (action === "status") {
+      return { done: true, ok: true, action: "status", message: "Status loaded.", detail: "", status: clone(s) };
+    }
+    if (action === "catalog") {
+      return {
+        done: true,
+        ok: true,
+        action: "catalog",
+        message: "Catalog loaded.",
+        detail: "",
+        catalog: clone(demoCatalog),
+      };
+    }
+    let ok = true;
+    let message = "";
+    switch (action) {
+      case "hosts-update":
+        s.hosts = { ...s.hosts, active: true, entries: 180, backup: true };
+        message = "Hosts blocklist updated (180 entries).";
+        break;
+      case "hosts-clean":
+        s.hosts = { ...s.hosts, active: false, entries: 0 };
+        message = "Adobe blocklist removed from the hosts file.";
+        break;
+      case "hosts-restore":
+        s.hosts = { ...s.hosts, active: false, entries: 0, backup: false };
+        message = "Hosts file restored from the backup.";
+        break;
+      case "hosts-edit":
+        message = "Hosts file editing finished.";
+        break;
+      case "hosts-schedule-setup": {
+        const method = actionArgs[0] === "advanced" ? "advanced" : "basic";
+        s.hosts.schedule = method;
+        message = method === "advanced"
+          ? "Hosts schedule installed (every 3 hours)."
+          : "Hosts schedule installed (daily at 00:00).";
+        break;
+      }
+      case "hosts-schedule-remove":
+        s.hosts.schedule = "none";
+        message = "Hosts schedule removed.";
+        break;
+      case "hosts-schedule-run":
+        if (s.hosts.schedule === "none") {
+          ok = false;
+          message = "No hosts schedule is installed.";
+        } else {
+          message = "The scheduled hosts update was started.";
+        }
+        break;
+      case "hosts-set-url":
+        if (!/^https?:\/\//i.test(actionArgs[0] || "")) {
+          ok = false;
+          message = "Enter a valid http:// or https:// list URL.";
+        } else {
+          s.hosts.listUrl = actionArgs[0];
+          message = "Hosts list URL saved.";
+        }
+        break;
+      case "wintrust-on":
+        moveApps(demoCatalog.wintrust.untrustedApps, demoCatalog.wintrust.trustedApps, [...demoCatalog.wintrust.untrustedApps]);
+        devAll(true);
+        syncWinTrust();
+        message = `WinTrust enabled. Trusted apps: ${s.wintrust.trusted}; not trusted: ${s.wintrust.untrusted}.`;
+        break;
+      case "wintrust-off":
+        moveApps(demoCatalog.wintrust.trustedApps, demoCatalog.wintrust.untrustedApps, [...demoCatalog.wintrust.trustedApps]);
+        devAll(false);
+        syncWinTrust();
+        message = "WinTrust disabled and trusted app files removed.";
+        break;
+      case "wintrust-reg-on":
+        devAll(true);
+        message = "WinTrust registry keys enabled. A restart may be required.";
+        break;
+      case "wintrust-reg-off":
+        devAll(false);
+        message = "WinTrust registry keys restored. A restart may be required.";
+        break;
+      case "wintrust-trust-selected": {
+        const moved = moveApps(demoCatalog.wintrust.untrustedApps, demoCatalog.wintrust.trustedApps, actionArgs);
+        if (moved > 0) devAll(true);
+        syncWinTrust();
+        ok = moved === actionArgs.length && moved > 0;
+        message = ok
+          ? `Trusted ${moved} of ${actionArgs.length} selected app(s).`
+          : "No selected app could be trusted.";
+        break;
+      }
+      case "wintrust-untrust-selected": {
+        const moved = moveApps(demoCatalog.wintrust.trustedApps, demoCatalog.wintrust.untrustedApps, actionArgs);
+        syncWinTrust();
+        ok = moved === actionArgs.length && moved > 0;
+        message = ok
+          ? `Untrusted ${moved} of ${actionArgs.length} selected app(s).`
+          : "No selected app could be untrusted.";
+        break;
+      }
+      case "wintrust-set-path":
+        if (!actionArgs[0]) {
+          ok = false;
+          message = "The selected WinTrust path is not a valid folder.";
+        } else {
+          demoCatalog.wintrust.path = actionArgs[0];
+          s.wintrust.path = actionArgs[0];
+          message = `WinTrust path set to: ${actionArgs[0]}`;
+        }
+        break;
+      case "proxy-setup":
+        s.proxy.installed = true;
+        s.proxy.certTrusted = true;
+        message = "mitmproxy installed and its certificate trusted.";
+        break;
+      case "proxy-start":
+        s.proxy.running = true;
+        s.proxy.windowsProxy = true;
+        message = "Proxy started and the Windows proxy is enabled.";
+        break;
+      case "proxy-stop":
+        s.proxy.running = false;
+        s.proxy.windowsProxy = false;
+        message = "Proxy stopped and the Windows proxy is disabled.";
+        break;
+      case "proxy-remove":
+        s.proxy = {
+          ...s.proxy,
+          installed: false,
+          running: false,
+          windowsProxy: false,
+          certTrusted: false,
+        };
+        message = "mitmproxy and its certificate were removed.";
+        break;
+      case "proxy-set-targeting":
+        if (String(actionArgs[0]).toLowerCase() === "target") {
+          const apps = String(actionArgs[1] || "")
+            .split(",")
+            .map((name) => name.trim())
+            .filter(Boolean);
+          if (apps.length < 1 || apps.length > 4) {
+            ok = false;
+            message = "Select between 1 and 4 apps for targeted proxy mode.";
+          } else {
+            s.proxy.mode = "Target";
+            s.proxy.apps = apps.join(", ");
+            message = `Proxy targeting saved: ${s.proxy.apps}. Restart the proxy to apply it.`;
+          }
+        } else {
+          s.proxy.mode = "Global";
+          s.proxy.apps = "Global";
+          message = "Proxy targeting saved: Global (all Adobe traffic).";
+        }
+        break;
+      case "firewall-create":
+        if (actionArgs.length === 0) {
+          s.firewall = { rules: demoCatalog.firewall.apps.length, enabled: demoCatalog.firewall.apps.length };
+        } else {
+          s.firewall = { rules: actionArgs.length, enabled: actionArgs.length };
+        }
+        ok = s.firewall.rules > 0;
+        message = ok
+          ? `Adobe block rules are in place (${s.firewall.rules} rules).`
+          : "No firewall rules could be created.";
+        break;
+      case "firewall-enable":
+        s.firewall.enabled = s.firewall.rules;
+        message = `All ${s.firewall.rules} Adobe block rules are enabled.`;
+        break;
+      case "firewall-disable":
+        s.firewall.enabled = 0;
+        message = `All ${s.firewall.rules} Adobe block rules are disabled.`;
+        break;
+      case "firewall-remove":
+        s.firewall = { rules: 0, enabled: 0 };
+        message = "All Adobe block rules were removed.";
+        break;
+      case "firewall-open":
+        message = "Windows Firewall opened.";
+        break;
+      case "ags-remove":
+        s.ags = { services: 0, files: 0, dummy: false, present: false };
+        message = "Adobe Genuine Service components removed.";
+        break;
+      case "ags-dummy":
+        s.ags = { services: 2, files: 3, dummy: true, present: true };
+        message = "AGS dummy mode installed. Some Adobe apps may need a restart.";
+        break;
+      case "ags-restore":
+        s.ags = { services: 2, files: 3, dummy: false, present: true };
+        message = "AGS files restored.";
+        break;
+      default:
+        return { done: true, ok: false, action, message: "Unknown pop-up action.", detail: "" };
+    }
+    demoLog(`Pop-up fix: ${message}`);
+    return { done: true, ok, action, message, detail: "" };
+  }
+  if (cmd === "read_proxy_log") {
+    return {
+      path: "C:\\ProgramData\\GenP\\mitmproxy\\mitmdump.log",
+      text: "[mitmproxy] waiting for traffic...\n[mitmproxy] listening on 127.0.0.1:8080",
+    };
+  }
+  if (cmd === "pick_folder") {
+    return demoCatalog.wintrust.path;
+  }
+  if (cmd === "open_classic" || cmd === "open_downloads") return true;
+  throw new Error(`Unknown command: ${cmd}`);
+}

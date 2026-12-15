@@ -4,7 +4,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$UiDir = Join-Path $RepoRoot 'clara\src-tauri'
+$UiDir = Join-Path $RepoRoot 'ui\src-tauri'
 if (-not $OutDir) { $OutDir = Join-Path $RepoRoot 'GenP-Auto' }
 $Cargo = (Get-Command cargo -ErrorAction SilentlyContinue).Source
 if (-not $Cargo) { throw 'cargo was not found on PATH (needed to build the Tauri UI).' }

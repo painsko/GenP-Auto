@@ -1,6 +1,6 @@
 # GenP-Auto UI redesign plan
 
-Status: design baseline for the Tauri 2 frontend, implemented in `clara/`,
+Status: design baseline for the Tauri 2 frontend, implemented in `ui/`,
 merged into `main` for v4.2.2.5 and the **default UI since v4.2.2.6** (shipped
 as `GenP-Auto.exe` next to `GenP-Auto-engine.exe`, installed by the Windows
 installer since v4.2.2.7). Visual direction is
@@ -177,7 +177,7 @@ check. An "Open full options" action reaches the classic options page.
 
 Cards for **Hosts**, **WinTrust**, **Proxy**, **Firewall** and **AGS**. Each
 card states the fix in one line and opens an in-app detail panel. The panel
-shows live state from `-clara-popup status` and runs the main fix actions
+shows live state from `-ui-popup status` and runs the main fix actions
 directly (hosts update/remove/restore, WinTrust on/off, proxy setup/start/stop/
 remove, firewall create/enable/disable/remove, AGS remove/dummy/restore).
 The panel also includes hosts editing/scheduling/list URL, WinTrust per-app
@@ -250,16 +250,16 @@ Rust host (thin)
         │  CLI + JSON
         ▼
 AutoIt engine (GenP-Auto.exe)
-  -clara-scan <json>         scan all Adobe roots, statuses, counts
-  -clara-patch <json>        patch all currently unpatched files
-  -clara-install <sap> <ver> <lang> <json>   download/install/migrate/patch
-  -clara-popup <action> <json>               pop-up fix action or read-only status
+  -ui-scan <json>         scan all Adobe roots, statuses, counts
+  -ui-patch <json>        patch all currently unpatched files
+  -ui-install <sap> <ver> <lang> <json>   download/install/migrate/patch
+  -ui-popup <action> <json>               pop-up fix action or read-only status
   -manifestfetch <tsv>       live app/version list (already exists)
 ```
 
 ### Engine contract
 
-`-clara-scan <out.json>` and `-clara-patch <out.json>` write one JSON result:
+`-ui-scan <out.json>` and `-ui-patch <out.json>` write one JSON result:
 
 ```json
 {
@@ -278,7 +278,7 @@ AutoIt engine (GenP-Auto.exe)
 }
 ```
 
-`-clara-install` writes the same progress file continuously:
+`-ui-install` writes the same progress file continuously:
 
 ```json
 { "done": false, "ok": false, "phase": "INSTALL",
@@ -289,7 +289,7 @@ AutoIt engine (GenP-Auto.exe)
 and ends with `done: true`, `ok: true/false`. Exit code 0 = success, 2 =
 action needed/failure; the JSON is authoritative.
 
-`-clara-popup status <out.json>` writes `{hosts, wintrust, proxy, firewall,
+`-ui-popup status <out.json>` writes `{hosts, wintrust, proxy, firewall,
 ags}` state. Action modes write `{done, ok, action, message, detail}`; they
 require an elevated engine, create the classic window hidden, and return exit
 code 0/2. The Tauri bridge starts admin actions with `ShellExecuteW` (`runas`)
@@ -320,7 +320,7 @@ headless selection paths.
 1. **This branch, first slice**
    - Tauri 2 shell with Home / Install / Options / Pop-up fixes / Help / Log.
    - Rust bridge for scan/patch/install and manifest list.
-   - Headless `-clara-*` engine CLI (implemented on `main`).
+   - Headless `-ui-*` engine CLI (implemented on `main`).
    - Scan/patch UI and install progress UI.
    - Verify scan against a real install; test fixture engine commands.
 2. **Polish and safety**
@@ -343,7 +343,7 @@ headless selection paths.
   another.
 - **Pop-up fix actions:** each Pop-up fixes card opens an in-app detail panel
   with live status, fix buttons, inline result messages and advanced links to
-  the classic tool. The engine uses `-clara-popup` for the work; writes prompt
+  the classic tool. The engine uses `-ui-popup` for the work; writes prompt
   for administrator approval and no CLI helper mode shows the classic splash;
   the classic window opened from the redesign uses `-nosplash`.
 - **Help destination:** a Support / Help screen with a quick start, common

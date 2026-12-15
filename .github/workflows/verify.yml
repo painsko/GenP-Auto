@@ -77,7 +77,12 @@ jobs:
       - name: Check Tauri UI JavaScript syntax
         shell: pwsh
         run: |
-          node --check clara/ui/app.js
+          $files = Get-ChildItem -Path ui/web -Recurse -Filter *.js | Sort-Object FullName
+          foreach ($file in $files) {
+            node --check $file.FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          Write-Host "Checked $($files.Count) UI modules."
 
       - name: Upload check logs
         if: always()

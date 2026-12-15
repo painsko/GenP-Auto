@@ -245,7 +245,7 @@ Source: same evidence file, "CC 6.11.1 GenP 4.2.2" section.
   | `hdpim.dll\|4.9.0.515` | `"Acc3"` |
   | `hdpim.dll\|4.3.0.256` | `"Acc3"` |
 
-- `_CC6111PatternKey()` in `work/GenP-v4.2.2-UI/GenP-adobeApps.au3` selects
+- `_CC6111PatternKey()` in `work/GenP-v4.2.2-UI/includes/patch-profiles.au3` selects
   the version-specific key for `AppsPanelBL.dll`, `ContainerBL.dll` and both
   `HDPIM.dll` variants when `FileGetVersion()` matches. Both the normal
   pattern path (`ExecuteSearchPatterns`) and the large-file path

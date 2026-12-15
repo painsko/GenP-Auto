@@ -4,7 +4,7 @@
   "version": "4.2.2+7",
   "identifier": "com.leg1tfx.genpauto",
   "build": {
-    "frontendDist": "../ui"
+    "frontendDist": "../web"
   },
   "app": {
     "withGlobalTauri": true,

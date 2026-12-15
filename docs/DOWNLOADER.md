@@ -74,8 +74,8 @@ Important: the cmd window title is used by the helper and by
 
 ## Automated flow (implemented 2026-12-14, install-chain completed 2026-12-15)
 
-Source: `work/GenP-v4.2.2-UI/GenP-adobeApps.au3` (included by
-`GenP-v4.2.2.au3`). Extra includes: `ComboConstants.au3`, `GUIComboBox.au3`.
+Source: `work/GenP-v4.2.2-UI/includes/download-install.au3` (included by
+`GenP-v4.2.2.au3` through its module list). Extra includes: `ComboConstants.au3`, `GUIComboBox.au3`.
 
 ### Downloads tab UI
 
@@ -557,7 +557,7 @@ in the task log.
 
 The installer framework is still verified by the pinned SHA-256
 (`6490ca587adb40bff3589305fa21f6607ab624cf2feefecd6644f99e3ebf1be2`) after
-download. In v4.2.2.4 the URL list in `GenP-adobeApps.au3` is:
+download. In v4.2.2.4 the URL list in `GenP-v4.2.2-UI/includes/download-install.au3` is:
 
 1. the GitHub asset on the v4.2.2.1 release (verified 186,799,723 bytes,
    matching SHA-256, `Set-up.exe` hash matches);

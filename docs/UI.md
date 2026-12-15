@@ -5,7 +5,8 @@ The UI work is in `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3`; the release folder
 embedded in the EXE).
 The screenshots are kept in `work/screenshots/`.
 The downloader, installer and migration code lives in
-`work/GenP-v4.2.2-UI/GenP-adobeApps.au3`, included by the main source.
+`work/GenP-v4.2.2-UI/includes/` (`download-install.au3`, `migration.au3`,
+`ui-cli.au3`), included by the main source.
 
 ## Visual direction
 
@@ -135,6 +136,11 @@ screenshots).
   with the underlined header links).
 - Also captured during testing under `work/screenshots/`: `wintrust.png`,
   `hosts.png`, `proxy.png`, `firewall.png`, `ags.png`, `log.png`.
+- Tauri 2 UI (v4.2.2.7, built-in demo preview, embedded in the root README):
+  `ui-home-4.2.2.7-light.png`, `ui-home-4.2.2.7-dark-selection.png`,
+  `ui-install-4.2.2.7.png`, `ui-options-4.2.2.7.png`,
+  `ui-popups-4.2.2.7.png`, `ui-help-4.2.2.7.png`, `ui-log-4.2.2.7.png`;
+  update banner preview: `update-detected-preview.png`.
 
 The main splash screenshot shows the new dark splash with the orange G tile,
 progress bar and credits.
@@ -172,7 +178,7 @@ engine without a network/Adobe install. See `VERIFICATION.md`.
 ## Downloads tab (automated flow, 2026-12-14)
 
 - App combo: 27 friendly app names mapped to SAP codes in
-  `GenP-adobeApps.au3`; no raw code is requested.
+  `includes/download-install.au3`; no raw code is requested.
 - Version combo: `Latest available` until the manifest is loaded, then the real
   versions for the selected app (newest first).
 - Language combo: 17 common language codes plus `ALL`; default follows
@@ -213,7 +219,7 @@ engine without a network/Adobe install. See `VERIFICATION.md`.
   the running Adobe programs and the setup path, and offers the same manual
   start button. The Downloads tab's last-result line keeps the instruction
   after the dialog is closed.
-- New globals/functions in `GenP-adobeApps.au3`: `$idBtnDlManual`,
+- New globals/functions in `includes/download-install.au3`: `$idBtnDlManual`,
   `_DlFindNewestWorkspace()`, `_DlFindSetupExe()`, `_DlRunningAdobeApps()`,
   `_DlRunManualInstaller()`, `_DlStartManualSetup()`. `_DlTaskFinish()` gained
   optional manual-setup parameters and an optional button.
@@ -364,30 +370,30 @@ launch still requires a normal user-run release test.
 
 ## Tauri 2 redesign (merged in v4.2.2.5, default UI since v4.2.2.6)
 
-- The `clara-redesign` branch was merged into `main`; its Windows 11 Fluent
-  Tauri 2 frontend lives in `clara/` (`ui/` HTML/CSS/JS and the Rust bridge in
-  `src-tauri/`). Since v4.2.2.6 it is the default UI; since v4.2.2.7 the
+- The Tauri 2 redesign was merged into `main`; its Windows 11 Fluent
+  frontend lives in `ui/` (`ui/web/` HTML/CSS/JS modules and the Rust bridge in
+  `ui/src-tauri/`). Since v4.2.2.6 it is the default UI; since v4.2.2.7 the
   Windows installer installs it as `GenP-Auto.exe` next to
   `GenP-Auto-engine.exe` and `config.ini`.
 - Screens: Home, Install, Options, Pop-up fixes, Help, Log. The engine keeps
   owning patching, downloads, installers, migration and state; the frontend
-  drives it through the hidden `-clara-scan`, `-clara-patch`,
-  `-clara-install` and `-clara-popup` CLI modes, reads the engine log files
+  drives it through the hidden `-ui-scan`, `-ui-patch`,
+  `-ui-install` and `-ui-popup` CLI modes, reads the engine log files
   and opens the classic window with `-nosplash` / `-tab`.
 - Home shows each installed app as a selectable card with the Adobe app icon
   and a circular checkmark (clicking the card also toggles it); selected cards are highlighted, and
   **Select all** / **Clear selection** provides the bulk toggle. Apps can be
   patched individually with
-  **Patch selected** (the engine filters `-clara-patch` by the selected app
+  **Patch selected** (the engine filters `-ui-patch` by the selected app
   groups), and **Patch all** still patches the full scope.
-- The UI embeds `requireAdministrator` (`clara/src-tauri/manifest.xml`) so
+- The UI embeds `requireAdministrator` (`ui/src-tauri/manifest.xml`) so
   its engine children inherit elevation; the classic tabs remain available
   via **Open full window** (including Download only, Run installer manually,
   Console and Clean up downloads). The GitHub update check is now also in the
   new UI: the bootstrap option starts a check, Help has **Check for updates**,
   and a newer release shows an **Update available** banner with the release
   link and a Dismiss action.
-- See `clara/README.md` and `docs/UI_REDESIGN_PLAN.md` for the design, engine
+- See `ui/README.md` and `docs/UI_REDESIGN_PLAN.md` for the design, engine
   lookup order (`GenP-Auto-engine.exe` next to the UI or `GENP_ENGINE`),
   build instructions and the current limits.
 
@@ -398,7 +404,7 @@ launch still requires a normal user-run release test.
 - Migration rules cover After Effects, Photoshop, Premiere Pro, Media Encoder,
   Audition, Illustrator and InDesign (Lightroom Classic uses shared user
   folders); the newer rules are fixture-tested, while real-layout checks remain.
-  Adding another app is a rule-table change in `GenP-adobeApps.au3`.
+  Adding another app is a rule-table change in `includes/migration.au3`.
 - A clean interactive After Effects startup after patching was not verified: the
   optional sandbox launch check started `AfterFX.exe` but showed a DynamicLink
   startup error dialog. See `VERIFICATION.md`.

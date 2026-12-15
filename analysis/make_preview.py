@@ -12,9 +12,15 @@ t += (
     "EndFunc\r\n"
 )
 open(os.path.join(OUTDIR, "GenP-preview.au3"), "w", encoding="utf-8-sig", newline="").write(t)
-inc = open(r"work/GenP-v4.2.2-UI/GenP-adobeApps.au3", encoding="utf-8-sig").read()
-inc = inc.replace("FileInstall(", "_PreviewFileInstall(")
-open(os.path.join(OUTDIR, "GenP-adobeApps.au3"), "w", encoding="utf-8-sig", newline="").write(inc)
+inc_src = r"work/GenP-v4.2.2-UI/includes"
+inc_dst = os.path.join(OUTDIR, "includes")
+os.makedirs(inc_dst, exist_ok=True)
+for name in sorted(os.listdir(inc_src)):
+    if not name.endswith(".au3"):
+        continue
+    inc = open(os.path.join(inc_src, name), encoding="utf-8-sig").read()
+    inc = inc.replace("FileInstall(", "_PreviewFileInstall(")
+    open(os.path.join(inc_dst, name), "w", encoding="utf-8-sig", newline="").write(inc)
 cfg = open(r"work/GenP-v4.2.2-UI/config.ini", encoding="utf-8").read()
 cfg = re.sub(r"(?m)^HideUpdateNotice=.*$", "HideUpdateNotice=1", cfg)
 open(os.path.join(OUTDIR, "config.ini"), "w", encoding="utf-8", newline="").write(cfg)

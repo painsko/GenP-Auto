@@ -1,0 +1,95 @@
+/* GenP-Auto UI - navigation, render orchestration and start-up. */
+
+import { SCREENS, systemDark, state, requestedScreen, requestedAutoInstall, pruneSelectedApps, syncSelection } from "./state.js";
+import { applyTheme, renderBrand } from "./ui.js";
+import { bindEvents } from "./events.js";
+import { renderHelp } from "./screens/help.js";
+import { closePopupTool } from "./screens/popups.js";
+import { invoke } from "./api.js";
+import { loadLogs, renderLogs } from "./screens/logs.js";
+import { loadOptions, renderOptions } from "./screens/options.js";
+import { renderHero, renderStats, renderAppToolbar, renderApps, renderScanMeta, startScan } from "./screens/home.js";
+import { renderInstall, loadManifest, startInstall } from "./screens/install.js";
+import { renderUpdateState, checkForUpdates } from "./update.js";
+
+
+/* ------------------------------------------------------------------ */
+/* Actions                                                             */
+/* ------------------------------------------------------------------ */
+
+export function setScreen(name) {
+  state.screen = name;
+  if (name === "popups") closePopupTool();
+  document.querySelectorAll(".screen").forEach((element) => {
+    element.classList.toggle("active", element.id === `screen-${name}`);
+  });
+  document.querySelectorAll(".nav-item").forEach((element) => {
+    element.classList.toggle("active", element.dataset.screen === name);
+  });
+  if (name === "install" && !state.manifest && !state.manifestLoading && !state.manifestError) {
+    loadManifest();
+  }
+  if (name === "options" && !state.optionsLoaded && !state.optionsLoading) {
+    loadOptions();
+  }
+  if (name === "log") {
+    loadLogs();
+  }
+  render();
+}
+
+export function render() {
+  renderBrand();
+  renderHelp();
+  renderHero();
+  renderStats();
+  renderApps();
+  renderAppToolbar();
+  renderScanMeta();
+  renderInstall();
+  renderOptions();
+  if (state.screen === "log") renderLogs();
+}
+
+export async function boot() {
+  applyTheme(state.theme, false);
+  if (systemDark) {
+    const onSystemThemeChange = () => {
+      if (state.theme === "system") applyTheme("system", false);
+    };
+    if (systemDark.addEventListener) systemDark.addEventListener("change", onSystemThemeChange);
+    else if (systemDark.addListener) systemDark.addListener(onSystemThemeChange);
+  }
+  bindEvents();
+  render();
+  try {
+    const data = await invoke("bootstrap");
+    state.boot = data;
+    state.engineFound = Boolean(data.engine_found);
+    if (data.cached_scan) {
+      state.scan = data.cached_scan;
+      state.scanAt = data.scan_mtime || null;
+      pruneSelectedApps();
+    }
+    if (data.system_language) state.selectedLang = data.system_language;
+    syncSelection();
+    render();
+    renderUpdateState();
+    if (state.engineFound) {
+      startScan(Boolean(state.scan));
+    }
+    if (state.engineFound && data.check_for_updates) {
+      setTimeout(() => checkForUpdates(false), 700);
+    }
+    if (requestedScreen && SCREENS.includes(requestedScreen)) {
+      setScreen(requestedScreen);
+    }
+    if (requestedAutoInstall) {
+      setTimeout(() => startInstall(), 1600);
+    }
+  } catch (error) {
+    state.engineFound = false;
+    state.scanError = String(error);
+    render();
+  }
+}

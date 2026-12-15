@@ -52,7 +52,8 @@ __pycache__/
 *.pyc
 
 # GenP-Auto UI (Tauri) build output and local engine copies
-/clara/src-tauri/target/
-/clara/src-tauri/gen/
-/clara/src-tauri/engine/
-/clara/node_modules/
+/ui/src-tauri/target/
+/ui/src-tauri/gen/
+/ui/src-tauri/engine/
+/ui/node_modules/
+/ui/web/node_modules/

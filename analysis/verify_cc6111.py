@@ -18,7 +18,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "work", "GenP-v4.2.2-UI", "GenP-v4.2.2.au3")
+SRC_DIR = os.path.join(ROOT, "work", "GenP-v4.2.2-UI")
+SRC = os.path.join(SRC_DIR, "GenP-v4.2.2.au3")
 CFG = os.path.join(ROOT, "work", "GenP-v4.2.2-UI", "config.ini")
 EX6110 = os.path.join(ROOT, "analysis", "cc6110", "extracted")
 EX6111 = os.path.join(ROOT, "analysis", "cc6111", "extracted")
@@ -61,7 +62,15 @@ cp.optionxform = str
 cp.read(CFG, encoding="utf-8")
 patches = dict(cp.items("Patches"))
 custom = dict(cp.items("CustomPatterns"))
-src = open(SRC, encoding="utf-8-sig").read()
+# The engine was split into includes (2026-12-15); profile code lives in
+# includes/patch-profiles.au3. Check against the complete engine source.
+src_parts = [open(SRC, encoding="utf-8-sig").read()]
+includes_dir = os.path.join(SRC_DIR, "includes")
+if os.path.isdir(includes_dir):
+    for name in sorted(os.listdir(includes_dir)):
+        if name.endswith(".au3"):
+            src_parts.append(open(os.path.join(includes_dir, name), encoding="utf-8-sig").read())
+src = "\n".join(src_parts)
 fail = False
 
 

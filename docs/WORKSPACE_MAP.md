@@ -19,7 +19,7 @@ remain.
 | `HANDOFF.md` | Next-session handoff. |
 | `docs/` | Full documentation and generated evidence. |
 | `GenP-Auto/` | Final release folder - runtime files only (new UI EXE, engine EXE, `config.ini`, `README.md`). |
-| `clara/` | Tauri 2 frontend source (Home, Install, Options, Pop-up fixes, Help, Log); built with Cargo and shipped as `GenP-Auto/GenP-Auto.exe`. |
+| `ui/` | Tauri 2 desktop UI (Home, Install, Options, Pop-up fixes, Help, Log): `ui/web/` HTML/CSS/JS ES modules, `ui/src-tauri/` Rust bridge; built with Cargo and shipped as `GenP-Auto/GenP-Auto.exe`. |
 | `installer/` | Inno Setup 7 installer script, `MergeSettings.iss` (upgrade settings merge) and the AGB/Credits texts (German and English). |
 | `work/GenP-v4.2.2-UI/` | Buildable source and resources used to produce the release. |
 | `config.ini` | Pre-existing local deletion (`git status` `D`); original 4.2.1 config. Do not restore/stage without the operator. |
@@ -33,7 +33,7 @@ A local git repository now exists (`.git`, branch `main`). The baseline commit
 `bce97ae` contains the pre-follow-up state; later commits add the 6.11.1
 fallback, automated downloads/installs, migration, the v4.2.2.4 candidate and
 the merged Tauri 2 redesign. The repository now has a single worktree:
-`F:\Projekte\Apps\AfterEffectsTry` on `main`. `beta` and `clara-redesign` were
+`F:\Projekte\Apps\AfterEffectsTry` on `main`. `beta` and the Tauri UI redesign branch were
 merged into `main` for v4.2.2.5 and their local branches/worktrees were removed
 after the release (`origin/beta` still exists as a stale remote branch).
 Reproducible downloads, extracted packages, compiler tools and test
@@ -51,12 +51,15 @@ results are in `work/e2e-results/` (untracked); committed evidence is in
 
 ## Release folder
 
-`GenP-Auto/` (runtime files + short user README):
+`GenP-Auto/` (runtime files + short user README). The local folder was rebuilt
+on 2026-12-15 from the modularized working source; it is **not** the published
+release. The installer build was verified against it and the published
+`GenP-Auto-Setup-v4.2.2.7.exe` was restored afterwards.
 
-- `GenP-Auto.exe` - 9,420,800 bytes, v4.2.2.7, Tauri 2 default UI, x64,
-  `requireAdministrator`; the Skull icon is embedded in this file.
-- `GenP-Auto-engine.exe` - 72,213,072 bytes, v4.2.2.7, x64, admin manifest,
-  self-hash trailer; the AutoIt engine and classic full window.
+- `GenP-Auto.exe` - 9,444,864 bytes (local working build), v4.2.2.7, Tauri 2
+  default UI, x64, `requireAdministrator`; the Skull icon is embedded.
+- `GenP-Auto-engine.exe` - 72,210,000 bytes (local working build), v4.2.2.7,
+  x64, admin manifest, self-hash trailer; the AutoIt engine and classic window.
 - `config.ini` - 4.2.2.7 config (57,949 bytes) with 91 custom patterns,
   16 exact builds and 241 patches.
 - `README.md` - quick start, notes and credits for end users.
@@ -66,7 +69,11 @@ they stay in the repository (`docs/`, `work/screenshots/`).
 Current UI preview: `work/screenshots/update-detected-preview.png` (simulated
 newer release in the demo backend).
 
-Hashes of the release EXEs:
+Hashes of the local working builds:
+- UI: `01B708F8358FD53FD0EFB891CAE3210A89816412A602E1E5DCDDB45A32D6B756`
+- Engine: `C7509BF15E70079D374F652FE27203720296A2383A5F9C416A1FD2CB90759C7C`
+
+Published v4.2.2.7 release assets (GitHub):
 - UI: `B506362ED4D6DCB15E8C2C78902E0F0BBEB7A2070E91BBE1750D2F5FEA722391`
 - Engine: `2E03AB1057E2C8BC4601F3437C57C4B9ED2973EBDBF302A29DFA72F21FDC900D`
 
@@ -74,13 +81,16 @@ Hashes of the release EXEs:
 
 ### `work/GenP-v4.2.2-UI/` - keep
 
-- `GenP-v4.2.2.au3` - modified source (~13,048 lines). This is what the release
-  was built from, together with the included `GenP-adobeApps.au3`.
-- `GenP-adobeApps.au3` - included source for the manifest parser, OVD
-  automation, expected-size download plan, progress/cancel, installer runner,
-  migration engine and auto-patch handoff. Hidden helper modes:
-  `-manifestparse`, `-manifestfetch`, `-migrationfixture`, `-dlplanbytes`,
-  `-dlfindws`.
+- `GenP-v4.2.2.au3` - engine entry source (directives, all globals, top-level
+  initialisation, main loop and the include list).
+- `includes/` - engine modules split from the former monolith on 2026-12-15:
+  config-state, diagnostics, ui-classic, patch-engine, patch-profiles,
+  system-cleanup, popup-hosts, popup-proxy, popup-firewall, popup-wintrust,
+  popup-ags, update-check, download-install, migration, ui-cli. The former
+  `GenP-adobeApps.au3` no longer exists. Hidden helper modes (`-manifestparse`,
+  `-manifestfetch`, `-migrationfixture`, `-dlplanbytes`, `-dlfindws`) live in
+  `includes/download-install.au3`, `includes/migration.au3` and
+  `includes/ui-cli.au3`.
 - `GenP-v4.2.2.orig.au3` - the unmodified v4.2.2 source backup (before UI
   changes).
 - `config.ini`, `Skull.ico`, `upx.exe`, `wintrust.dll` (patched bundled copy).

@@ -533,12 +533,15 @@ function Get-ClitestInputNewest {
     $paths = @(
         (Join-Path $Root 'analysis\make_clitest.py'),
         (Join-Path $SourceDir 'GenP-v4.2.2.au3'),
-        (Join-Path $SourceDir 'GenP-adobeApps.au3'),
         (Join-Path $SourceDir 'config.ini'),
         (Join-Path $SourceDir 'Skull.ico'),
         (Join-Path $SourceDir 'upx.exe'),
         (Join-Path $SourceDir 'wintrust.dll')
     )
+    $includes = Join-Path $SourceDir 'includes'
+    if (Test-Path -LiteralPath $includes -PathType Container) {
+        $paths += @(Get-ChildItem -LiteralPath $includes -File | ForEach-Object { $_.FullName })
+    }
     $resources = Join-Path $SourceDir 'resources'
     if (Test-Path -LiteralPath $resources -PathType Container) {
         $paths += @(Get-ChildItem -LiteralPath $resources -Recurse -File | ForEach-Object { $_.FullName })

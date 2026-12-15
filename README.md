@@ -51,6 +51,29 @@ installer backs up `config.ini` and merges the saved `[Options]` values and the
 The UI theme is stored in the app's WebView settings, and separate files such
 as `patch_states.ini` or custom hosts lists are not removed.
 
+## Screenshots
+
+The default Tauri 2 window (v4.2.2.7, captured from the built-in demo preview):
+
+| Home | Install |
+|:---:|:---:|
+| ![Home](work/screenshots/ui-home-4.2.2.7-light.png) | ![Install](work/screenshots/ui-install-4.2.2.7.png) |
+| **Options** | **Pop-up fixes** |
+| ![Options](work/screenshots/ui-options-4.2.2.7.png) | ![Pop-up fixes](work/screenshots/ui-popups-4.2.2.7.png) |
+| **Help** | **Log** |
+| ![Help](work/screenshots/ui-help-4.2.2.7.png) | ![Log](work/screenshots/ui-log-4.2.2.7.png) |
+
+Dark theme with a selected app and the update banner (the banner screenshot
+shows a simulated newer version):
+
+| Dark theme | Update banner |
+|:---:|:---:|
+| ![Home in dark theme with After Effects selected](work/screenshots/ui-home-4.2.2.7-dark-selection.png) | ![Update available banner](work/screenshots/update-detected-preview.png) |
+
+The classic tabbed window remains available through **Open full window**;
+its screenshots (`main.png`, `downloads.png`, `options.png`, ...) are in
+`work/screenshots/`.
+
 ## Quick start
 
 1. **Home:** start `GenP-Auto.exe` as administrator (or **GenP-Auto** from the
@@ -114,7 +137,7 @@ cancelled download reuses completed packages on the next run.
 - **New default Tauri 2 UI** (Home, Install, Options, Pop-up fixes, Help, Log)
   with theme switcher, install wizard, pop-up fix detail panels, live engine
   status and animated loading states. The AutoIt engine exposes the headless
-  `-clara-*` CLI, engine logs, `-tab` routing and `-nosplash` for it.
+  `-ui-*` CLI, engine logs, `-tab` routing and `-nosplash` for it.
 - Classic tabbed window in `GenP-Auto-engine.exe` for advanced options and
   the full downloader controls; it can be opened from the new UI.
 - External links open in your normal desktop browser, not from the elevated
@@ -183,10 +206,10 @@ Credits page before installation, and installs them as `docs\AGB.txt` and
 
 | Path | Purpose |
 |---|---|
-| `work/GenP-v4.2.2-UI/` | Buildable AutoIt source and embedded resources. |
-| `clara/` | Tauri 2 frontend source; built and bundled by the installer. |
+| `work/GenP-v4.2.2-UI/` | Buildable AutoIt engine: `GenP-v4.2.2.au3` (entry, globals, main loop), `includes/` modules and embedded resources. |
+| `ui/` | Tauri 2 desktop UI: `ui/web/` (HTML/CSS/JS modules) and `ui/src-tauri/` (Rust bridge); built as `GenP-Auto.exe` and bundled by the installer. |
 | `installer/` | Inno Setup installer script, AGB texts and Credits texts. |
-| `work/screenshots/` | UI screenshots. |
+| `work/screenshots/` | UI screenshots (embedded in this README). |
 | `analysis/` | Research, verification scripts and test helpers. |
 | `docs/` | Build, compatibility, downloader, UI and verification notes. |
 | `GenP-Auto/` | Local release folder (runtime files only). |

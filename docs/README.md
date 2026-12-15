@@ -7,6 +7,7 @@ Entry point and handoff: [../HANDOFF.md](../HANDOFF.md).
 | [WORKSPACE_MAP.md](WORKSPACE_MAP.md) | What exists where, source provenance, large downloads, how to tell final release from scratch. |
 | [BUILD.md](BUILD.md) | AutoIt toolchain, compile command, metadata/self-hash, validation, and every build/environment trap encountered. |
 | [UI.md](UI.md) | UI redesign details, code map, preview/test workflow, screenshots. |
+| [MODULARIZATION_PLAN.md](MODULARIZATION_PLAN.md) | Engine/frontend/Rust modularization and UI rename (2026-12-15). |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | Creative Cloud 6.11.0 vs 6.11.1, package extraction, pattern-match evidence, implemented 6.11.1 fallback and its limits. |
 | [DOWNLOADER.md](DOWNLOADER.md) | The embedded Adobe app downloader, the new human-friendly automated download/install flow, migration rules and open limits. |
 | [VERIFICATION.md](VERIFICATION.md) | Commands, outputs, test evidence and known unverified areas. |
@@ -18,7 +19,10 @@ Entry point and handoff: [../HANDOFF.md](../HANDOFF.md).
 | [RELEASE_NOTES_v4.2.2.3.md](RELEASE_NOTES_v4.2.2.3.md) | Previous v4.2.2.3 release notes (published). |
 | [evidence/](evidence/) | Generated check outputs (pattern matrix, source/config check, binary hashes, self-hash check, OVD help). |
 
-Current state (2026-12-15): `main` is the integration branch. The current
+Current state (2026-12-15): `main` is the integration branch. An unreleased
+working-tree change split the AutoIt engine into `includes/*.au3`, split the
+Tauri frontend/Rust into modules and renamed the UI folder `clara/` -> `ui/`
+(CLI flags `-ui-*`); see [MODULARIZATION_PLAN.md](MODULARIZATION_PLAN.md). The current
 **published** stable release is **GenP-Auto v4.2.2.7** (Windows installer
 `GenP-Auto-Setup-v4.2.2.7.exe`, per-user installation to
 `%LOCALAPPDATA%\Programs\GenP-Auto`, no UAC needed for the installer). The
@@ -39,7 +43,7 @@ cleanup with a pre-download free-space check, verified exact-build profiles
 for the five remaining After Effects 27.0.1.10 support files, real CC
 6.11.1.1.9 profiles, safer AdobeUpdateService handling, hardened installer-set
 mirrors, CI automation, full-scope automatic patching, automatic continuation
-after a manual installer run and the headless `-clara-*` engine CLI. The real
+after a manual installer run and the headless `-ui-*` engine CLI. The real
 CC 6.11.1.1.9 profiles are binary-verified; live CC install/launch remains
 blocked at Adobe's installer sign-in. The v4.2.2.3 automatic-patch E2E passed.
 An in-place installer update keeps `config.ini` options and custom Adobe/

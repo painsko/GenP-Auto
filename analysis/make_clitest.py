@@ -31,9 +31,9 @@ Func _PreviewSelectDownloadsTab()
 EndFunc
 '''
 open(os.path.join(OUT, "GenP-clitest.au3"), "w", encoding="utf-8-sig", newline="").write(src)
-shutil.copyfile(
-    os.path.join(SRC_DIR, "GenP-adobeApps.au3"),
-    os.path.join(OUT, "GenP-adobeApps.au3"),
+shutil.copytree(
+    os.path.join(SRC_DIR, "includes"),
+    os.path.join(OUT, "includes"),
 )
 
 for name in ("config.ini", "Skull.ico", "upx.exe", "wintrust.dll"):

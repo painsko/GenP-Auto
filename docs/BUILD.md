@@ -34,11 +34,15 @@ This is the build knowledge that was expensive to rediscover. Use
 
 `work/GenP-v4.2.2-UI/`:
 
-- `GenP-v4.2.2.au3` - modified source (built from the clean v4.2.2 community
-  source, which descends from v4.2.1).
-- `GenP-adobeApps.au3` - included helper source for the manifest parser,
-  automated Adobe app download/install flow and migration engine. It must stay
-  next to `GenP-v4.2.2.au3` at compile time.
+- `GenP-v4.2.2.au3` - engine entry source (built from the clean v4.2.2
+  community source, which descends from v4.2.1). It keeps the directives, all
+  `Global` declarations, the top-level initialisation and the main loop, and
+  includes the engine modules at its end.
+- `includes/` - engine modules (config-state, diagnostics, ui-classic,
+  patch-engine, patch-profiles, system-cleanup, popup-hosts, popup-proxy,
+  popup-firewall, popup-wintrust, popup-ags, update-check, download-install,
+  migration, ui-cli). The folder must stay next to `GenP-v4.2.2.au3` at compile
+  time.
 - `GenP-v4.2.2.orig.au3` - backup of the unmodified source used for the final
   base. The diff between this and the working source is the UI/Downloads change.
 - `config.ini` - 4.2.2 config, counts 84 target files / 86 custom patterns /
@@ -61,8 +65,8 @@ The clean v4.2.2 source can be re-extracted from
 `analysis/reference/genp-codefloe-11/genp/v4.2.2/`. The source in both places is
 identical for this build.
 
-The default UI source is `clara/` (`ui/` HTML/CSS/JS, `src-tauri/` Rust
-bridge, `src-tauri/manifest.xml` with `requireAdministrator`). Its release
+The default UI source is `ui/` (`ui/web/` HTML/CSS/JS ES modules, `ui/src-tauri/` Rust
+bridge, `ui/src-tauri/manifest.xml` with `requireAdministrator`). Its release
 binary is copied to `GenP-Auto/GenP-Auto.exe`; the engine is
 `GenP-Auto/GenP-Auto-engine.exe`.
 
@@ -248,7 +252,7 @@ count mismatch by itself, so run the verifier manually.
 ### Automated-flow test build (follow-up)
 
 `python analysis\make_clitest.py` creates `work/GenP-clitest/` from the current
-source with `#RequireAdmin` removed, copies `GenP-adobeApps.au3` and all
+source with `#RequireAdmin` removed, copies the `includes/` modules and all
 resources, and adds a test-only Adlib call that selects the Downloads tab. Build
 it with the same `build_compile.ps1` command, using SourceFile `GenP-clitest.au3`
 and OutFile `GenP-clitest.exe` (no metadata).
@@ -363,7 +367,7 @@ repeated extraction.
   and `package_release.py` uses it for the ZIP name.
 - `installer/GenP-Auto.iss` has its own `AppVersion` define;
   `build_installer.ps1` fails if it differs from `g_Version`. Set
-  `clara/src-tauri/tauri.conf.json` to `4.2.2+N` for a four-part release
+  `ui/src-tauri/tauri.conf.json` to `4.2.2+N` for a four-part release
   `4.2.2.N` (Cargo package remains `4.2.2`).
 - `installer/MergeSettings.iss` is included inside the installer's `[Code]`
   section. It merges the previous `config.ini` backup into the newly installed
@@ -449,7 +453,7 @@ new-account links):
   command as above and packaged with `python analysis\package_release.py`.
 - `run_fast_checks.ps1 -Strict` passed 9/9 (0 failed, 0 skipped) with the
   ignored fixtures present; `test_ui_clickthrough.py` PASS; `node --check
-  clara/ui/app.js` exit 0; `cargo check` in `clara/src-tauri` exit 0. No
+  ui/web/app.js` exit 0; `cargo check` in `ui/src-tauri` exit 0. No
   fresh multi-GB E2E was run from this build; see `VERIFICATION.md` section 15.
 
 ### v4.2.2.3 (previous published stable)

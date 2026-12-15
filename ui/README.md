@@ -2,21 +2,30 @@
 
 This is the new GenP-Auto frontend. The AutoIt engine stays responsible for
 all binary patching, downloads, installers, migration and state; the UI only
-renders state and drives the engine through the `-clara-*` CLI modes.
-The frontend was developed on `clara-redesign` and is merged into `main` for
-v4.2.2.5. Since v4.2.2.6 it is the **default UI** and ships as `GenP-Auto.exe`
+renders state and drives the engine through the `-ui-*` CLI modes.
+The frontend was developed on a separate Tauri redesign branch and is merged
+into `main` for v4.2.2.5. Since v4.2.2.6 it is the **default UI** and ships as `GenP-Auto.exe`
 next to the AutoIt engine `GenP-Auto-engine.exe`; since v4.2.2.7 both are
 installed by the Windows installer.
 
-The product name is **GenP-Auto**. The old working name of this frontend is
-not shown in the app.
+The product name is **GenP-Auto**.
+
+Source layout:
+
+- `web/` - plain HTML/CSS/JS (ES modules under `web/js/`: `state.js`, `api.js`,
+  `demo.js`, `ui.js`, `events.js`, `update.js`, `boot.js` and `screens/*`).
+  `web/package.json` only marks the folder as ES modules for Node syntax checks.
+- `src-tauri/` - Rust host (`src/main.rs`, `state.rs`, `engine.rs`, `ini.rs`,
+  `util.rs`, `src/commands/*`) and Tauri configuration.
+
+For the syntax check run `node --check` on every `web/**/*.js` file.
 
 Design document: [docs/UI_REDESIGN_PLAN.md](../docs/UI_REDESIGN_PLAN.md).
 
 ## Run in development
 
 ```powershell
-cd clara\src-tauri
+cd ui\src-tauri
 cargo run
 ```
 
@@ -36,8 +45,8 @@ $env:GENP_ENGINE = 'F:\Projekte\Apps\AfterEffectsTry\GenP-Auto\GenP-Auto-engine.
 cargo run
 ```
 
-The engine CLI modes (`-clara-scan`, `-clara-patch`, `-clara-install`,
-`-clara-popup`, engine logs, `-tab <name>` for classic-window routing and
+The engine CLI modes (`-ui-scan`, `-ui-patch`, `-ui-install`,
+`-ui-popup`, engine logs, `-tab <name>` for classic-window routing and
 `-nosplash`) are included in `main` since v4.2.2.5. Test builds can set
 `GENP_ENGINE` to the no-admin `work\GenP-clitest\GenP-clitest.exe` and
 `GENP_UI_CACHE_DIR` to a workspace folder so scan/install results stay in the
@@ -86,7 +95,7 @@ four-part release version 4.2.2.7 to the Windows numeric file version
   the new `config.ini`, so options and paths stay.
 - **Pop-up fixes:** Hosts, WinTrust, Proxy, Firewall and AGS cards, each with an
   in-app detail panel. The panels show live state and run the fix actions
-  directly through the engine's `-clara-popup` CLI, including hosts editing/
+  directly through the engine's `-ui-popup` CLI, including hosts editing/
   scheduling/list URL, WinTrust per-app selection/trust path/registry keys,
   proxy setup/start/stop/remove plus targeting and log, firewall per-app rules
   and the Windows Firewall shortcut, and AGS remove/dummy/restore. The elevated

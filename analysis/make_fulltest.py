@@ -9,9 +9,9 @@ os.makedirs(OUT)
 src = open(SRC, encoding="utf-8-sig").read()
 src = re.sub(r"(?m)^#RequireAdmin\s*\r?\n", "", src, count=1)
 open(os.path.join(OUT, "GenP-fulltest.au3"), "w", encoding="utf-8-sig", newline="").write(src)
-shutil.copyfile(
-    r"work/GenP-v4.2.2-UI/GenP-adobeApps.au3",
-    os.path.join(OUT, "GenP-adobeApps.au3"),
+shutil.copytree(
+    r"work/GenP-v4.2.2-UI/includes",
+    os.path.join(OUT, "includes"),
 )
 
 shutil.copyfile(r"work/GenP-v4.2.2-UI/config.ini", os.path.join(OUT, "config.ini"))

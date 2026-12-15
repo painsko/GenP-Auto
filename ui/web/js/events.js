@@ -1,0 +1,169 @@
+/* GenP-Auto UI - central DOM event wiring. */
+
+import { $, applyTheme, toast, openClassic } from "./ui.js";
+import { POPUP_TOOLS, state, patchableGroups, selectedApp } from "./state.js";
+import { invoke } from "./api.js";
+import { loadLogs } from "./screens/logs.js";
+import { loadManifest, startInstall, resetInstallState } from "./screens/install.js";
+import { popupActionArgs, popupNeedsCatalog, loadPopupStatus, loadPopupCatalog, loadProxyLog, setProxyModeUI, chooseWinTrustPath, runPopupAction, openPopupTool, closePopupTool } from "./screens/popups.js";
+import { renderSelectionState, setAppSelected, startScan, startPatch } from "./screens/home.js";
+import { renderUpdateState, checkForUpdates } from "./update.js";
+import { saveOptions } from "./screens/options.js";
+import { setScreen, render } from "./boot.js";
+
+
+/* ------------------------------------------------------------------ */
+/* Wiring                                                              */
+/* ------------------------------------------------------------------ */
+
+export function bindEvents() {
+  document.querySelectorAll(".nav-item").forEach((button) => {
+    button.addEventListener("click", () => setScreen(button.dataset.screen));
+  });
+  $("homeCheckBtn").addEventListener("click", () => startScan(false));
+  $("heroActions").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+    if (button.dataset.action === "patch-selected") startPatch("selected");
+    else if (button.dataset.action === "patch-all" || button.dataset.action === "patch") startPatch("all");
+    else if (button.dataset.action === "install") setScreen("install");
+    else if (button.dataset.action === "check") startScan(false);
+  });
+  $("appGrid").addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest(".app-select")) return;
+    const card = target.closest(".app-card[data-selectable='true']");
+    if (!card) return;
+    setAppSelected(card.dataset.app, !state.selectedApps.has(card.dataset.app));
+  });
+  $("appGrid").addEventListener("change", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.classList.contains("app-check")) return;
+    setAppSelected(target.dataset.app, target.checked);
+  });
+  $("selectAllBtn").addEventListener("click", () => {
+    const groups = patchableGroups(state.scan);
+    const allSelected = groups.length > 0 && groups.every((group) => state.selectedApps.has(group.app));
+    if (allSelected) state.selectedApps.clear();
+    else for (const group of groups) state.selectedApps.add(group.app);
+    renderSelectionState();
+  });
+  $("appSelect").addEventListener("change", () => {
+    state.selectedSap = $("appSelect").value;
+    state.selectedVersion = null;
+    const app = selectedApp();
+    state.selectedVersion = app && app.versions && app.versions[0] ? app.versions[0] : null;
+    render();
+  });
+  $("versionSelect").addEventListener("change", () => {
+    state.selectedVersion = $("versionSelect").value;
+  });
+  $("langSelect").addEventListener("change", () => {
+    state.selectedLang = $("langSelect").value;
+  });
+  $("installStartBtn").addEventListener("click", startInstall);
+  $("installHomeBtn").addEventListener("click", () => setScreen("home"));
+  $("installAgainBtn").addEventListener("click", () => {
+    resetInstallState();
+    render();
+  });
+  $("manifestRetryBtn").addEventListener("click", () => {
+    state.manifestError = null;
+    state.manifest = null;
+    loadManifest();
+  });
+  document.querySelectorAll("input[data-option]").forEach((input) => {
+    input.addEventListener("change", () => {
+      if (!state.options) return;
+      state.options[input.dataset.option] = input.checked;
+      saveOptions(input.dataset.option);
+    });
+  });
+  document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+    button.addEventListener("click", () => applyTheme(button.dataset.themeChoice, true));
+  });
+  document.querySelectorAll("[data-popup-tool]").forEach((button) => {
+    button.addEventListener("click", () => openPopupTool(button.dataset.popupTool));
+  });
+  $("popupBackBtn").addEventListener("click", closePopupTool);
+  $("popupDetail").addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const logButton = target.closest("[data-proxy-log]");
+    if (logButton) {
+      if (!logButton.disabled) loadProxyLog();
+      return;
+    }
+    const folderButton = target.closest("[data-pick-folder]");
+    if (folderButton) {
+      if (!folderButton.disabled) chooseWinTrustPath(folderButton.dataset.pickStart || "");
+      return;
+    }
+    const modeButton = target.closest("[data-proxy-mode]");
+    if (modeButton) {
+      if (!modeButton.disabled) setProxyModeUI(modeButton.dataset.proxyMode);
+      return;
+    }
+    const button = target.closest("[data-popup-action]");
+    if (!button || button.disabled) return;
+    const actionId = button.dataset.popupAction;
+    const args = popupActionArgs(actionId, button);
+    if (button.dataset.popupList && args.length === 0) {
+      toast("Select at least one app first.", true);
+      return;
+    }
+    if (actionId === "proxy-set-targeting" && args[0] === "Target" && !args[1]) {
+      toast("Select between 1 and 4 apps for targeted proxy mode.", true);
+      return;
+    }
+    const busyLabel = actionId === "hosts-edit" ? "Edit hosts file in Notepad" : "";
+    runPopupAction(actionId, button.dataset.popupLabel || actionId, args, busyLabel);
+  });
+  $("popupDetail").addEventListener("change", (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const group = input.closest("[data-select-group]");
+    if (!group) return;
+    const max = Number(group.dataset.maxSelect || 0);
+    if (max > 0 && group.querySelectorAll("input:checked").length > max) {
+      input.checked = false;
+      toast(`Choose at most ${max} apps.`, true);
+    }
+  });
+  $("popupRefreshBtn").addEventListener("click", () => {
+    loadPopupStatus();
+    if (popupNeedsCatalog(state.popupTool)) loadPopupCatalog();
+  });
+  $("popupDetailOpenBtn").addEventListener("click", () => {
+    if (state.popupTool) openClassic(POPUP_TOOLS[state.popupTool].classicTab);
+  });
+  $("optionsClassicBtn").addEventListener("click", () => openClassic("options"));
+  $("classicBtn").addEventListener("click", () => openClassic(null));
+  $("logRefreshBtn").addEventListener("click", () => loadLogs());
+  $("logClassicBtn").addEventListener("click", () => openClassic("log"));
+  $("installRetryBtn").addEventListener("click", () => startInstall());
+  $("installClassicBtn").addEventListener("click", () => openClassic("downloads"));
+  $("helpCheckUpdateBtn").addEventListener("click", () => checkForUpdates(true));
+  $("updateDismissBtn").addEventListener("click", () => {
+    state.update.dismissed = true;
+    renderUpdateState();
+  });
+  $("updateOpenBtn").addEventListener("click", async () => {
+    if (!state.update.url) return;
+    try {
+      await invoke("open_external", { url: state.update.url });
+    } catch (error) {
+      toast(`Could not open the update page: ${error}`, true);
+    }
+  });
+  document.querySelectorAll("[data-external-url]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      try {
+        await invoke("open_external", { url: button.dataset.externalUrl });
+      } catch (error) {
+        toast(`Could not open the link: ${error}`, true);
+      }
+    });
+  });
+}
