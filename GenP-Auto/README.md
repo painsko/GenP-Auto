@@ -1,13 +1,16 @@
-# GenP-Auto v4.2.2.1 (beta hotfix)
+# GenP-Auto v4.2.2.2 (beta hotfix)
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
 plugins and presets, then patch the new app**.
 
-> **Beta hotfix:** this pre-release for the v4.2.2 line makes the manual
-> installer fallback visible when Adobe's automatic silent installation fails.
-> Close all Adobe apps first; you can always start the downloaded `setup.exe`
-> yourself via **Run installer manually** on the Downloads tab.
+> **Beta hotfix:** this pre-release for the v4.2.2 line repairs the silent
+> install chain for real Adobe packages. After the embedded downloader
+> finishes, GenP-Auto fetches the missing `Application.json` files and packages
+> and stages Adobe's `Set-up.exe`, `packages` and `resources`. Existing
+> v4.2.2.1 downloads are completed in place. Close all Adobe apps first; if the
+> automatic install still fails, **Run installer manually** starts the
+> completed `Set-up.exe`.
 
 > **For educational and research purposes only.**
 > This is an unofficial community project and is not affiliated with Adobe.
@@ -45,11 +48,12 @@ Extract all files into one writable folder (for example
 2. Choose the app (After Effects, Photoshop, Premiere Pro, Media Encoder,
    Illustrator, InDesign, Audition, ...), the version and the language.
 3. Press **Download && install**.
-4. GenP-Auto downloads the installer set, installs the app silently into
-   `C:\Program Files\Adobe`, copies plugins and user presets/scripts from older
-   versions, then patches the newly installed app automatically.
-5. Close the task dialog when it is done and follow the patch status on the
-   **Main** tab.
+4. GenP-Auto downloads the app packages and completes any missing Adobe
+   installer data, installs the app silently into `C:\Program Files\Adobe`,
+   copies plugins and user presets/scripts from older versions, then patches
+   the newly installed app automatically.
+5. Close the task dialog when it is done. GenP-Auto starts the queued patch and
+   shows the result in the activity log.
 
 Use these buttons when needed:
 
@@ -57,7 +61,7 @@ Use these buttons when needed:
   EXE and install it later.
 - **Refresh list** - reload the app versions from Adobe's live manifest.
 - **Open folder** - open the `Adobe Downloads` folder.
-- **Run installer manually** - start `setup.exe` from the newest downloaded
+- **Run installer manually** - start `Set-up.exe` from the newest downloaded
   installer set in its normal window. Close all Adobe apps first; after
   installation, use **Search** and **Patch** on the **Main** tab.
 - **Console** - open the advanced downloader console.
@@ -69,6 +73,10 @@ Use these buttons when needed:
 
 - Downloads are stored in `Adobe Downloads` next to the EXE. A cancelled
   download continues with completed packages on the next run.
+- After the downloader finishes, GenP-Auto completes the installer folder with
+  the missing `Application.json` files and packages and with Adobe's
+  `Set-up.exe` + `packages` + `resources`. The installer-set download is about
+  178 MiB and is cached for future installs.
 - If **Download && install** fails with an Adobe installer exit code, the
   download is still complete. Close all Adobe apps (including older After
   Effects versions that are rendering), then use **Run installer manually**;
@@ -83,9 +91,12 @@ Use these buttons when needed:
 - Migration rules cover After Effects, Photoshop, Premiere Pro, Media Encoder,
   Audition, Illustrator and InDesign. Lightroom Classic uses shared user
   folders and needs no per-version migration.
-- A complete automated run (download, silent install, migration, auto-patch)
-  should still be confirmed on your machine or a clean VM. The real After
-  Effects 27.0.1 download was tested successfully.
+- The full automated download -> install -> automatic patch chain was verified
+  with After Effects 27.0.1 in a clean Windows Sandbox on 2026-12-15. Some
+  support files with unverified exact builds are intentionally left unchanged;
+  the optional sandbox launch check after patching showed an Adobe DynamicLink
+  startup error dialog. Test After Effects startup and the full flow on your
+  own machine before relying on it for other apps.
 - Some Adobe updates may need new patch profiles. Unsupported builds stay
   unpatched and show the normal Search/Patch status.
 

@@ -374,7 +374,184 @@ test. The working source and the full-test build do use real FileInstall calls
   - A live Adobe installer launch from **Run installer manually** with a real
     AE 27.0.1 installer set and all Adobe apps closed.
   - The task-dialog failure-path button in an elevated release.
-  - Full end-to-end download -> install -> migrate -> patch.
+  - Full end-to-end download -> install -> migrate -> patch. (The install
+    chain was completed and this item was verified in the v4.2.2.2 section
+    below.)
+
+## 12. v4.2.2.2 beta hotfix (2026-12-15): real install-chain repair
+
+### Root cause
+
+The embedded OVD (v0.2.1) downloads the multi-GB app packages, but its output
+was not sufficient for a real Adobe install:
+
+- it writes no `products\<SAP>\application.json`; Adobe's installer exits with
+  code 107 ("Could not find 'Application.json'");
+- it skips some non-core packages (for After Effects 27.0.1: five CCXP
+  manifest/component files);
+- it does not include the Adobe installer framework
+  (`Set-up.exe` + `packages` + `resources`).
+
+The v4.2.2.1 manual fallback made the installer reachable, but did not add
+the missing data. The automated install therefore still ran an incomplete
+installer folder.
+
+### Code changes
+
+In `work/GenP-v4.2.2-UI/GenP-adobeApps.au3`:
+
+- `_DlEnsureApplicationData()` resolves the selected product and dependencies
+  from `products\driver.xml` / the Adobe manifest, writes their
+  `Application.json` files, and completes missing packages from Adobe's CDN
+  (using the Creative Cloud user agent required by the CDN). It writes the
+  `.genp-appdata-ok` marker on success.
+- `_DlEnsureInstallerSet()` downloads the public `installer-set.zip`, verifies
+  the archive SHA-256 and the staged `Set-up.exe` size/SHA-256, caches it under
+  `Adobe Downloads\_installer`, and copies `Set-up.exe`, `packages` and
+  `resources` into the installer workspace.
+- `_DlFindSetupExe()` prefers `Set-up.exe` over the OVD's `setup.exe`.
+- `_DlWriteInstallerExtractScript()` now extracts with the .NET
+  `System.IO.Compression.ZipFile` API. In the clean Windows Sandbox,
+  Windows PowerShell could not autoload the `Microsoft.PowerShell.Archive`
+  module, so `Expand-Archive` failed; the .NET path is independent of that
+  module.
+- The automated flow and the manual fallback both call
+  `_DlEnsureApplicationData()` and `_DlEnsureInstallerSet()`.
+- Version bumped to `4.2.2.2` (`g_Version`, source/release `ConfigVer`,
+  build/test fallbacks).
+
+### Evidence: Application.json and package completion
+
+Host download-only test (2026-12-15 00:39, app title `v4.2.2.1` from before
+the version bump, with the new functions):
+
+- selected After Effects / `27.0.1` / English (US) and used **Download only**;
+- the existing OVD package folder reported `DOWNLOAD COMPLETE`;
+- GenP-Auto fetched all seven `Application.json` files and downloaded the five
+  missing CCXP packages:
+  `CCXProcess-Components.zip`,
+  `com.adobe.ccx.start-2.7.2-manifest.zip`,
+  `com.adobe.ccx.start-2.16.0-manifest.zip`,
+  `com.adobe.ccx.fnft-3.5.0-manifest.zip`,
+  `com.adobe.ccx.start-10.16.4-manifest.zip`;
+- log: `Missing package downloads completed: 5`,
+  `Adobe application data and package set are ready.`
+- This also verified that an existing v4.2.2.1 download is upgraded in place
+  without downloading the packages again.
+
+### Evidence: installer-set extraction
+
+A separate Windows Sandbox smoke test (2026-12-15 01:30) used the exact
+`installer-set.zip`:
+
+- `Add-Type -AssemblyName System.IO.Compression.FileSystem` succeeded;
+- `ZipFile::ExtractToDirectory` extracted a destination path containing an
+  `Adobe Downloads` folder with spaces;
+- the extracted `Set-up.exe` was 7,638,016 bytes with SHA-256
+  `3D20655679C8829A6BAAD001851905927EF1B826E3EEA594B7BE3F8331211E39`;
+- 163 files were present under `packages`; `resources` and `Set-up.exe` were
+  found; result PASS.
+
+### Evidence: clean-sandbox manual install
+
+On 2026-12-15, the complete workspace was copied into a clean Windows
+Sandbox and `Set-up.exe --silent=1` was started from it:
+
+- start `00:40:35`, end `00:55:19` (14m44s);
+- exit code `0` (`work/sbx-results/install.exit`);
+- `AE27_FOUND`;
+- `C:\Program Files\Adobe` contained `Adobe After Effects 2027`,
+  `Adobe Creative Cloud Experience` and `Common`;
+- no failure `Summary.htm` was produced.
+
+### Evidence: full automated end-to-end run
+
+A clean Windows Sandbox run was made on 2026-12-15 from 01:31:52 to 01:53:29
+(21m37s), on WDAGUtilityAccount, with the v4.2.2.2 release build. A local
+AutoIt driver and PowerShell verifier drove the real UI and checked the files;
+the verifier report is in `docs/evidence/v4.2.2.2-e2e-2026-12-15.txt`.
+
+The verifier reported `CORE RESULT: PASS`:
+
+- **Download:** fresh 4.66 GiB OVD download; the 229,830-byte OVD log contains
+  `DOWNLOAD COMPLETE` and not `DOWNLOAD INCOMPLETE`.
+- **Application data:** 7 `Application.json` files for 7 product folders; the
+  five missing CCXP packages were downloaded (`CCXP extra packages missing:
+  0`); the `.genp-appdata-ok` marker is present. The task log contains the
+  `Fetching Application.json` and `Adobe application data and package set are
+  ready` markers.
+- **Installer set:** `Set-up.exe` present, 163 files under `packages`, 24 files
+  under `resources`; the task log contains the staging marker.
+- **Installation:** `C:\Program Files\Adobe\Adobe After Effects 2027`;
+  `AfterFX.exe` FileVersion/ProductVersion `27.0.1`; the task dialog reported
+  `Installed Adobe After Effects 27.0.1` and queued the automatic patch.
+- **Automatic patch:** the driver observed the application return to the Log
+  tab (`taskSuccess=True`, `patchQueued=True`, `patchTab=1`, log and memo
+  captured). The patch log contains `File patched by GenP 4.2.2.2 + config
+  4.2.2.2` for `AfterFXLib.dll` and no `Patch ABORTED` line. The auto-patch
+  scan queued 6 files; after patching, AfterFXLib.dll was patched and five
+  support files (`dvaappsupport.dll`, `RuntimeInstaller.dll`,
+  `SweetPeaSupport.dll`, UXP `5.js` and `desktop.js`) were left unchanged
+  because GenP's config has no verified patch build for them ("unverified
+  newer build").
+- **Hashes:** live `AfterFXLib.dll` SHA-256
+  `69EA112AEA084E8E928CCCBBC63BB8D8CF125973D5206C7C77B93AC0796DEDEE`;
+  `AfterFXLib.dll.bak`
+  `478E84256763C15E1EA836E52CEE285121C9BF8F681EF8A49C3901DDF7296BA5`;
+  1 backup file found.
+- **Best-effort launch:** the verifier started `AfterFX.exe` (PID 9556) and the
+  process was still present and responsive after 60s, but the in-guest
+  screenshot `work/e2e-results/e2e-ae-launch.png` shows an Adobe dialog:
+  `After Effects error: Crash in progress. Last logged message was:
+  <9912> <DynamicLink> <5> Increase wait time to 2`. The process-existence
+  check is therefore not a clean-launch result. A clean interactive After
+  Effects startup was not verified by this run. Download, installation and
+  the AfterFXLib.dll patch were unaffected by that launch check.
+
+### Build, checks and release
+
+Final source and checks (after the last code edit):
+
+- `Au3Check -q GenP-v4.2.2.au3`: exit 0.
+- `python analysis\verify_source_config.py`: PASS, source `g_Version` and
+  config `ConfigVer` `4.2.2.2`; counts 84 targets, 2 runtime installers,
+  36 firewall trust entries, 1 default pattern, 86 custom patterns, 11 exact
+  builds, 241 patches.
+- `python analysis\verify_cc6111.py`: PASS.
+- `python analysis\verify_matrix.py`: exit 0 (profile/cross-version entries
+  with no matching target remain as previously documented).
+- `python analysis\test_manifest_parse.py`: `FAILURES: 0`.
+- `python analysis\test_migration_fixture.py`: `FAILURES: 0`.
+- `python analysis\test_migration_extra.py`: `FAILURES: 0`.
+- `python analysis\test_ui_clickthrough.py` was not rerun for this build; the
+  elevated release UI was driven by the clean-sandbox E2E instead.
+- The no-admin `work\GenP-clitest` test build was rebuilt from the final source
+  for these helper tests; the final release EXE below was built separately
+  with `#RequireAdmin`.
+
+Build:
+
+- `GenP-Auto/GenP-Auto.exe`: 72,179,792 bytes, SHA-256
+  `E14A2638EF59BE322C9916666BB67742967A579A43600DE88F8D6989F76B8522`.
+- PE machine 0x8664; `requireAdministrator` manifest present;
+  `GENP_SELFHASH_01` trailer valid.
+- FileVersion and ProductVersion `4.2.2.2`; comments
+  `GenP-Auto v4.2.2.2 community build by Pyno`.
+- Release ZIP `GenP-Auto-v4.2.2.2.zip`: 71,691,903 bytes, SHA-256
+  `406AE923D6E4AACC5B52DAB889A61AA8D2A09A78EC28B4BDCA3344C30D643A3F`;
+  4 entries (`GenP-Auto.exe`, `config.ini`, `Skull.ico`, `README.md`),
+  `testzip() = None`.
+
+Release:
+
+- Tag `v4.2.2.2`; GitHub pre-release
+  `https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.2` with the ZIP and
+  EXE assets. The installer framework remains the separately verified
+  `installer-set.zip` asset on the v4.2.2.1 release.
+- Not verified: clean interactive After Effects startup after patching (see
+  the best-effort launch caveat above), real installs for the other apps, the
+  live Creative Cloud 6.11.1 shell, the manual fallback button in a real
+  elevated run, and the installer-set IPFS path.
 
 ## Reproduce the checks (minimal)
 
@@ -390,7 +567,7 @@ python analysis\test_ui_clickthrough.py
 python -c "import hashlib,struct;b=open(r'GenP-Auto/GenP-Auto.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
 ```
 
-Expected final line: `72163408 0x8664 True True`. The manifest and migration
+Expected final line: `72179792 0x8664 True True`. The manifest and migration
 tests need the ignored test build at `work/GenP-clitest/`; rebuild it with
 `python analysis\make_clitest.py` and `analysis\build_compile.ps1`. The
 click-through test also needs a visible interactive desktop where the test

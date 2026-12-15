@@ -1,13 +1,14 @@
 # App downloader ("Older Versions Downloader") - how it works now and what is planned
 
-Status (2026-12-14): the old manual console is still available, and the
-GenP-Auto v4.2.2.1 build also has the automated human-friendly flow: manifest
+Status (2026-12-15): the old manual console is still available, and the
+GenP-Auto v4.2.2.2 build also has the automated human-friendly flow: manifest
 app/version/language selection, hidden OVD download with an expected-size
 progress bar, silent install into `C:\Program Files\Adobe`, plugin/preset
-migration and automatic patching of the new install. A real After Effects
-27.0.1 download (~4.66 GiB) completed; the silent install path was fixed
-against the actual OVD output/layout afterwards. See "Automated flow
-(implemented 2026-12-14)" below.
+migration and automatic patching of the new install. The real After Effects
+27.0.1 download (~4.66 GiB) completed and was followed by the silent install
+and automatic patch; the missing installer data from the embedded OVD is
+completed by GenP-Auto (see "Automated flow (implemented 2026-12-14,
+install-chain completed 2026-12-15)" below and `VERIFICATION.md`).
 
 ## What the tool is
 
@@ -69,7 +70,7 @@ checkbox.
 Important: the cmd window title is used by the helper and by
 `test_full_downloads.au3`. Do not rename it without updating both.
 
-## Automated flow (implemented 2026-12-14)
+## Automated flow (implemented 2026-12-14, install-chain completed 2026-12-15)
 
 Source: `work/GenP-v4.2.2-UI/GenP-adobeApps.au3` (included by
 `GenP-v4.2.2.au3`). Extra includes: `ComboConstants.au3`, `GUIComboBox.au3`.
@@ -141,19 +142,54 @@ these helper processes, so they can run while the GenP UI is open.
    total cannot be resolved, it falls back to the tqdm percentage/pulse.
 5. Success requires exit code 0 **and** the marker `DOWNLOAD COMPLETE` in the
    OVD log (the OVD in the EXE is the GenP v4.2.1 build; it does not print
-   `- VERIFIED`). `DOWNLOAD INCOMPLETE` is rejected. The old/new installer
-   layouts are both accepted: the real OVD stages `setup.exe` +
-   `products\driver.xml`; the newer layout additionally has `packages` and
-   `resources`.
+   `- VERIFIED`). `DOWNLOAD INCOMPLETE` is rejected.
 6. Cancel terminates the process tree and leaves completed packages for the next
    attempt (`--skipExisting`).
 7. The staged set is found as
-   `Adobe Downloads\Install_<SAP>_<version>_<language>` containing `Set-up.exe`,
-   `products\driver.xml` (and optionally `packages`, `resources`).
+   `Adobe Downloads\Install_<SAP>_<version>_<language>`.
+
+#### Completing the OVD output (v4.2.2.2)
+
+The embedded OVD only writes `setup.exe` and `products\...`. That output is not
+enough for a real Adobe install:
+
+- each product needs `products\<SAP>\application.json`; without it Adobe's
+  installer fails with exit code 107 ("Could not find 'Application.json'");
+- the OVD skips some non-core packages (for AE 27.0.1, the CCX manifest and
+  components zips), even though the installer uses them;
+- `Set-up.exe`, `packages\` and `resources\` (the Adobe installer framework) are
+  not included.
+
+After the OVD completes, `_DlEnsureApplicationData()` resolves the selected
+product from `products\driver.xml`, fetches Adobe's live application JSON for
+the main product and each dependency, and writes
+`products\<SAP>\application.json` (UTF-8, no BOM). It then runs a small
+PowerShell helper that reads those application JSON files, downloads any
+missing packages from the manifest CDN (with per-file size verification),
+skips language/architecture conditions that do not apply, and reports the
+number of completed files. On success it writes `.genp-appdata-ok` into the
+installer folder.
+
+`_DlEnsureInstallerSet()` then checks the cached installer framework under
+`Adobe Downloads\_installer`. If it is missing, the tool downloads the public
+`installer-set.zip` (primary URL: the v4.2.2.1 release asset, with fallbacks),
+verifies its SHA-256, extracts the inner `installer` directory, verifies
+`Set-up.exe` by size and SHA-256, and copies `Set-up.exe`, `packages` and
+`resources` into the workspace. Existing v4.2.2.1 downloads are completed
+in-place; completed packages are reused. Extraction uses the .NET
+`System.IO.Compression.ZipFile` API because Windows PowerShell in the clean
+sandbox could not autoload the `Microsoft.PowerShell.Archive` module
+(`Expand-Archive`).
+
+The completed workspace therefore contains `Set-up.exe`, `packages\`,
+`resources\`, `products\driver.xml`, and product folders with both their
+packages and `application.json`. The download-only flow leaves this complete
+workspace for a later manual install.
 
 ### Install
 
-The staged `setup.exe` (case-insensitive; newer sets may call it `Set-up.exe`) is run from its workspace with `--silent=1`.
+The staged `Set-up.exe` is preferred (the old OVD `setup.exe` is the fallback)
+and is run from its workspace with `--silent=1`.
 `--silent=1` was determined empirically from the OVD's embedded Adobe Installer
 6.5.0.348: `--silent`, `-silent`, `--mode=silent` and `--silent=true` still
 showed the "Adobe Installer" GUI, while `--silent=1` ran headless and returned
@@ -169,9 +205,13 @@ manually**. The same button is always available on the Downloads tab and starts
 the newest complete installer set in its normal window. No re-download is
 needed.
 
-Partially verified: the complete After Effects 27.0.1 download succeeded
-(~4.66 GiB) and the OVD output/layout was observed. The silent install,
-migration and auto-patch run still need one real end-to-end confirmation.
+Verified on 2026-12-15 in a clean Windows Sandbox with After Effects 27.0.1:
+the full automated chain downloaded the 4.66 GiB set, completed the application
+data and installer framework, installed After Effects 27.0.1 and patched
+`AfterFXLib.dll` to the expected GenP hash. The completed installer set also
+installed manually with `Set-up.exe` exit code 0. The optional post-patch launch
+check showed an Adobe DynamicLink startup error dialog; details and limits are
+in `VERIFICATION.md`.
 
 ### Migration
 
@@ -267,10 +307,12 @@ Known limitations:
 - The embedded OVD is the GenP v4.2.1 build, not the newer v4.2.1-hotfix
   downloader described in the decompiled source. It downloads the packages
   directly, copies its bundled HDBox `setup.exe`, writes `products\driver.xml`
-  and prints `DOWNLOAD COMPLETE`. It does not fetch the fixed IPFS installer
-  set used by the newer decompiled source.
+  and prints `DOWNLOAD COMPLETE`. It does not write `Application.json`, the
+  full CCXP package set or the installer framework; GenP-Auto now completes
+  those, and the v4.2.2.2 clean-sandbox E2E verified the result.
 - The installer's `--silent=1` switch was verified with the embedded installer
-  6.5.0.348; one full silent install of a real downloaded app is still pending.
+  6.5.0.348 and with the staged `Set-up.exe`; the complete After Effects 27.0.1
+  silent install and automatic patch were verified in the v4.2.2.2 E2E.
 - Language availability comes from OVD; if the chosen language is not offered,
   OVD falls back to English (US) and the UI logs the actual downloaded language.
 - Patching after install is automatic: GenP-Auto scans the new install folder
@@ -286,13 +328,15 @@ Known limitations:
   to a product application JSON and package list.
 - It downloads the packages (or reuses them with `--skipExisting`) into an
   `Install_<SAP>_<version>_<language>` folder under `GENP_DOWNLOADS_DIR`.
-- It writes an installer set: `Set-up.exe`, `packages/`, `resources/` and
-  generated metadata (`driver.xml`, application JSON etc.).
+- It writes `products\driver.xml` and copies its bundled HDBox `setup.exe`.
+  The embedded OVD does **not** write `Application.json`, the skipped CCXP
+  packages, or the newer installer framework (`Set-up.exe`, `packages`,
+  `resources`); GenP-Auto completes those as described above.
 - The generated `driver.xml` has an `<InstallDir>` value. In the decompiled OVD
   it is hardcoded as `C:\Program Files\Adobe` (check `DRIVER_XML` in
-  `decompiled_main.py`). So **when the user runs the generated `Set-up.exe` as
+  `decompiled_main.py`). So **when the completed set's `Set-up.exe` is run as
   administrator, the app is installed into the normal Adobe install root by
-  default**. The OVD/GenP itself does not run `Set-up.exe`.
+  default**. GenP-Auto runs it with `--silent=1` in the automated flow.
 - The OVD does not migrate any user data, presets or third-party plugins.
 
 So currently there are two different folders:
@@ -317,9 +361,11 @@ same UI/source as release):
   redirected to `work/fulltest-env/`. See `BUILD.md` for details. The actual
   release will use the normal Windows temp path.
 
-No full Adobe app install was performed. No download of a multi-GB app package
-was performed; the listing of available 2027 versions and the installer-set
-generation path were the checks.
+That initial test did not install an app or download a full multi-GB package;
+the listing of available 2027 versions and the installer-set generation path
+were the checks. A fresh After Effects 27.0.1 download, real install and
+automatic patch were later completed and verified in the v4.2.2.2 E2E; see
+`VERIFICATION.md` section 12.
 
 ## User request for the next session (verbatim intent)
 

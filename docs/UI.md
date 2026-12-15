@@ -179,7 +179,8 @@ engine without a network/Adobe install. See `VERIFICATION.md`.
   manifest if needed and refills the version list.
 - Buttons call `_DlStartFlow(True)` (download+install), `_DlStartFlow(False)`
   (download only), `_DlRefreshAppList()`, `_DlRunManualInstaller()` (run the
-  downloaded `setup.exe` directly), `_DlRunMigrationStandalone()`,
+  downloaded `Set-up.exe` directly, with `setup.exe` as fallback),
+  `_DlRunMigrationStandalone()`,
   `_DlOpenMigrationLog()`, plus the existing manual console/open-folder
   functions.
 - Task dialog: 600x420 topmost window with step label, progress bar, read-only
@@ -200,9 +201,10 @@ engine without a network/Adobe install. See `VERIFICATION.md`.
   button. The top description also points to it.
 - `_DlRunManualInstaller()` looks for the selected app/version's complete
   installer set, falls back to the newest `Adobe Downloads\Install_*` folder,
-  lists currently running Adobe programs, asks for confirmation and launches
-  `setup.exe` (or `Set-up.exe`) in its normal window through
-  `_DlStartManualSetup()`.
+  completes any missing `Application.json`/packages/installer framework first
+  (`_DlEnsureApplicationData()` and `_DlEnsureInstallerSet()`), lists currently
+  running Adobe programs, asks for confirmation and launches `Set-up.exe`
+  (fallback `setup.exe`) in its normal window through `_DlStartManualSetup()`.
 - A failed silent install in `_DlStartFlow()` no longer just says "See the log
   above": the task dialog explains that the installer set is complete, shows
   the running Adobe programs and the setup path, and offers the same manual
@@ -212,7 +214,9 @@ engine without a network/Adobe install. See `VERIFICATION.md`.
   `_DlFindNewestWorkspace()`, `_DlFindSetupExe()`, `_DlRunningAdobeApps()`,
   `_DlRunManualInstaller()`, `_DlStartManualSetup()`. `_DlTaskFinish()` gained
   optional manual-setup parameters and an optional button.
-- UI preview screenshot: `work/screenshots/downloads_manual.png`.
+- UI preview screenshot: `work/screenshots/downloads_manual.png` (captured on
+  the pre-v4.2.2.2 build; the Downloads layout is unchanged apart from the
+  updated `Set-up.exe` wording).
 
 ## Click-through fix (2026-12-14 follow-up)
 
@@ -306,19 +310,23 @@ launch still requires a normal user-run release test.
     temp;
   - console window titled "Adobe Older Versions Downloader" found;
   - OVD version listing confirmed 2027 app versions (see `DOWNLOADER.md`).
-- Main EXE was not run interactively as admin; only the non-admin test copy was
-  automated. Final EXE checks (PE x64, manifest, self-hash, embedded files) are in
-  `VERIFICATION.md`.
+- The elevated release EXE was exercised at the window/control level by the
+  v4.2.2.2 clean-sandbox end-to-end run (Download && install, silent install and
+  automatic patch; see `VERIFICATION.md`). Older UI click-through checks used
+  the non-admin test copy. Final EXE checks (PE x64, manifest, self-hash,
+  embedded files) are in `VERIFICATION.md`.
 
 ## Ideas / not done
 
 - The tool tabs have a lot of vertical whitespace; a future UI pass could add
   per-tab help cards or a status card if desired.
-- Migration currently covers After Effects and Photoshop only; other apps log
-  that no verified rules exist. Adding another app is a rule-table change in
-  `GenP-adobeApps.au3`.
-- A complete real multi-GB download and real silent Adobe install were not run;
-  the installer-set IPFS gateway was unreachable on the test network.
-- The inner `GenP-Auto v4.2.2.1` list info screen still uses the old centered list-view
+- Migration rules cover After Effects, Photoshop, Premiere Pro, Media Encoder,
+  Audition, Illustrator and InDesign (Lightroom Classic uses shared user
+  folders); the newer rules are fixture-tested, while real-layout checks remain.
+  Adding another app is a rule-table change in `GenP-adobeApps.au3`.
+- A clean interactive After Effects startup after patching was not verified: the
+  optional sandbox launch check started `AfterFX.exe` but showed a DynamicLink
+  startup error dialog. See `VERIFICATION.md`.
+- The inner `GenP-Auto v4.2.2.2` list info screen still uses the old centered list-view
   text; it is functional but not part of the header redesign.
 - The UI preview covered all nine tabs; this was done with the preview harness.

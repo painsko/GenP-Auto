@@ -348,3 +348,62 @@ that context.
   Releases). `GenP-Auto/GenP-Auto.exe` remains locally untracked.
 - Added a user-facing `GenP-Auto/README.md` (quick start, runtime notes,
   credits); `package_release.py` now packages it with the three runtime files.
+
+## 9. Real install-chain repair (v4.2.2.2, 2026-12-15)
+
+- The user asked for the complete `Download -> real install -> GenP patch`
+  flow for After Effects 27.0.1 to be verified. The earlier v4.2.2.1 work had
+  made the manual fallback visible, but a real install still failed.
+- Root cause confirmed against the embedded GenP v4.2.1 OVD output:
+  - no `products\<SAP>\application.json` was written; Adobe's installer
+    therefore failed with exit code 107 ("Could not find 'Application.json'");
+  - the OVD skipped five non-core CCXP packages;
+  - Adobe's installer framework (`Set-up.exe`, `packages`, `resources`) was
+    not staged at all.
+- Implemented in `GenP-adobeApps.au3`:
+  - `_DlEnsureApplicationData()` writes Application.json for the selected app
+    and dependencies, completes missing packages from Adobe's CDN (Creative
+    Cloud user agent required) and writes the `.genp-appdata-ok` marker;
+  - `_DlEnsureInstallerSet()` downloads the public `installer-set.zip`,
+    verifies archive and `Set-up.exe` hashes, caches the framework under
+    `Adobe Downloads\_installer`, and copies it into the installer workspace;
+  - `_DlFindSetupExe()` now prefers `Set-up.exe`; the manual fallback calls the
+    same preparation path.
+- Verification findings from clean Windows Sandbox runs:
+  - AutoIt test/driver EXEs launched from the read-only mapped `C:\scripts`
+    folder could not write to local paths (user temp, `C:\`, the app folder).
+    Copying the EXE to a local writable folder made writes and the manifest
+    helper work. The sandbox driver is now copied to `C:\GenP-Temp` before
+    launch; temporary helper directories are pre-created.
+  - The first full E2E run downloaded and completed the application data but
+    failed extracting the installer set: Windows PowerShell could not
+    autoload `Microsoft.PowerShell.Archive` for `Expand-Archive`. The
+    extraction script now uses `System.IO.Compression.ZipFile`; a dedicated
+    sandbox smoke test extracted the real archive and matched the `Set-up.exe`
+    hash.
+- Evidence before the final automated run:
+  - host Download-only test on an existing OVD folder: downloaded the five
+    CCXP files, wrote 7/7 Application.json files and the marker;
+  - manual sandbox install of the complete set: `Set-up.exe --silent=1`
+    exit code 0, `AE27_FOUND`, install took 14m44s;
+  - final clean-sandbox E2E (01:31:52-01:53:29): fresh 4.66 GiB download,
+    complete application data/installer framework, After Effects 27.0.1
+    install, and automatic patch to the expected AfterFXLib.dll hash;
+    `CORE RESULT: PASS`.
+- The auto-patch log records `AfterFXLib.dll` patched with
+  `File patched by GenP 4.2.2.2 + config 4.2.2.2`; five support files with
+  unverified newer builds were intentionally left unchanged. The optional
+  sandbox launch check started `AfterFX.exe` but showed an Adobe DynamicLink
+  "Crash in progress" dialog; clean interactive AE startup was not verified.
+- Final validation on the final source: `Au3Check` exit 0;
+  `verify_source_config` PASS (84/2/36/1/86/11/241);
+  `verify_cc6111` PASS; `verify_matrix` exit 0; manifest and migration fixture
+  tests 0 failures. `GenP-v4.2.2.au3` version and both configs are
+  `4.2.2.2`.
+- Final artifacts:
+  - `GenP-Auto/GenP-Auto.exe`: 72,179,792 bytes, SHA-256
+    `E14A2638EF59BE322C9916666BB67742967A579A43600DE88F8D6989F76B8522`;
+  - `GenP-Auto-v4.2.2.2.zip`: 71,691,903 bytes, SHA-256
+    `406AE923D6E4AACC5B52DAB889A61AA8D2A09A78EC28B4BDCA3344C30D643A3F`;
+  - tag and pre-release `v4.2.2.2` with the ZIP and EXE assets; the installer
+    framework asset remains on the v4.2.2.1 release.

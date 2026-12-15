@@ -81,7 +81,7 @@ The current release build is recorded under "Release build status" below and in
 
 `-WithMetadata` reads `Global $g_Version = "..."` from the source passed to the
 script. A three-part version gets `.0` appended for the four-part Windows file
-version (for example `4.2.2.1` is used as-is). The metadata it writes is:
+version (for example `4.2.2.2` is used as-is). The metadata it writes is:
 
 ```
 /execlevel REQUIREADMINISTRATOR
@@ -148,7 +148,7 @@ count mismatch by itself, so run the verifier manually.
    short README; developer docs, checksums and screenshots stay in the
    repository (`docs/`, `work/screenshots/`).
 3. Rebuild the versioned ZIP (`GenP-Auto-v<g_Version>.zip`; currently
-   `GenP-Auto-v4.2.2.1.zip`) with `python analysis\package_release.py`
+   `GenP-Auto-v4.2.2.2.zip`) with `python analysis\package_release.py`
    (packages `GenP-Auto.exe`, `config.ini`, `Skull.ico`, `README.md`; validates
    with `testzip()`). The script names the ZIP from `g_Version`.
 4. Confirm the original root files (`config.ini`, `patch_states.ini`) were not
@@ -329,16 +329,19 @@ repeated extraction.
 
 ## Release build status
 
-Current release: `GenP-Auto/GenP-Auto.exe` (v4.2.2.1 beta hotfix)
-- size 72,167,504 bytes
-- SHA-256 `2BC184323E525BC57E9D5AFBB165957400B2D9DEFDFD10C708FACBDC781D57D0`
+Current release: `GenP-Auto/GenP-Auto.exe` (v4.2.2.2 beta hotfix)
+- size 72,179,792 bytes
+- SHA-256 `E14A2638EF59BE322C9916666BB67742967A579A43600DE88F8D6989F76B8522`
 - PE machine 0x8664 (x64)
 - manifest `requireAdministrator`
 - `GENP_SELFHASH_01` trailer valid
 - 13 embedded AutoIt-Ripper items incl. config, `main.exe`, `mitmdump.exe`,
   lightroom guard, `upx.exe`, `wintrust.dll`
-- file version 4.2.2.1, product version 4.2.2.1
+- file version 4.2.2.2, product version 4.2.2.2
 - `Au3Check` exit 0; source/config checks pass.
-- release ZIP `GenP-Auto-v4.2.2.1.zip`: 71,678,835 bytes, SHA-256
-  `1F2ED4608E64095F2A71EDB699E421B6FE12F0B762618C6F8E388FC55089A794`,
+- release ZIP `GenP-Auto-v4.2.2.2.zip`: 71,691,903 bytes, SHA-256
+  `406AE923D6E4AACC5B52DAB889A61AA8D2A09A78EC28B4BDCA3344C30D643A3F`,
   4 entries, `testzip() = None`.
+- clean-sandbox E2E (2026-12-15) verified the download, installer-data
+  completion, silent install and automatic patch; see `VERIFICATION.md`
+  section 12 for the AE launch caveat and the five unverified support files.

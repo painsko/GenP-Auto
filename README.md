@@ -14,9 +14,11 @@ Get the latest release from the
 [Releases page](https://github.com/leg1tfx/GenP-Auto/releases).
 
 The current pre-release is the
-[v4.2.2.1 beta hotfix](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.1),
-which makes the manual installer fallback visible when Adobe's automatic
-silent installation fails.
+[v4.2.2.2 beta hotfix](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.2),
+which completes the automatic install chain for real Adobe app packages. After
+the app packages are downloaded, GenP-Auto fetches the missing
+`Application.json` files and packages and stages Adobe's `Set-up.exe` +
+`packages` + `resources`. Existing v4.2.2.1 downloads are completed in place.
 
 The release contains the tool plus a short usage README:
 
@@ -35,15 +37,16 @@ administrator. No installer is required.
 2. **Automated workflow:** open the **Downloads** tab:
    - choose the app (After Effects, Photoshop, Premiere Pro, Media Encoder,
      Illustrator, InDesign, Audition, ...), the version and the language;
-   - press **Download && install**. GenP-Auto downloads the installer set,
-     installs the app silently, migrates plugins and user presets/scripts from
-     older versions, and queues the new app files for patching. If the silent
+   - press **Download && install**. GenP-Auto downloads the app packages and
+     completes missing installer data, installs the app silently, migrates
+     plugins and user presets/scripts from older versions, and queues the new
+     app files for patching. If the silent
      installation fails, close all Adobe apps and use **Run installer
      manually** on the Downloads tab; the installer set is already complete.
 3. **Download only** keeps the installer set in `Adobe Downloads` next to the
    EXE for a later manual install. **Refresh list** reloads the app versions
    from Adobe's manifest. **Open folder** opens the download folder.
-   **Run installer manually** starts the newest downloaded `setup.exe` in its
+   **Run installer manually** starts the newest downloaded `Set-up.exe` in its
    normal window.
 4. **Migrate plugins && presets** runs the migration on its own for already
    installed old/new versions. **Open migration log** shows what was copied,
@@ -58,7 +61,7 @@ reuses completed packages on the next run.
   Previous Version Downloader (OVD), with overall progress and Cancel.
 - Automatic patching of newly installed apps after install and migration.
 - Visible manual fallback when Adobe's silent installer fails: the failure
-  dialog and the Downloads tab explain how to run `setup.exe` yourself.
+  dialog and the Downloads tab explain how to run `Set-up.exe` yourself.
 - Plugin and preset migration for After Effects, Photoshop, Premiere Pro,
   Media Encoder, Audition, Illustrator and InDesign; Lightroom Classic uses
   shared user folders and needs no per-version migration.
@@ -80,12 +83,18 @@ reuses completed packages on the next run.
 
 - The release is unsigned, so Windows SmartScreen may warn about the EXE.
 - The embedded OVD is the GenP v4.2.1 downloader. It reports
-  `DOWNLOAD COMPLETE` and stages `setup.exe` plus `products\...`; GenP-Auto
-  accepts that layout as well as the newer `Set-up.exe` + `packages` +
-  `resources` layout.
-- A complete automated download -> install -> migrate -> patch run should still
-  be confirmed on your own machine or a clean VM. The real After Effects 27.0.1
-  download was tested successfully.
+  `DOWNLOAD COMPLETE` and stages `setup.exe` plus `products\...`. GenP-Auto
+  completes that output with the missing `Application.json` files, missing
+  packages, and Adobe's `Set-up.exe` + `packages` + `resources` before
+  installing.
+- The complete automated chain was verified on 2026-12-15 in a clean Windows
+  Sandbox with After Effects 27.0.1: real 4.66 GiB OVD download, missing
+  `Application.json`/package/installer-set completion, silent install and
+  automatic patch. `AfterFXLib.dll` matches the expected patched hash and its
+  `.bak` matches the original. Five support files with unverified exact builds
+  were intentionally left unchanged. The best-effort post-patch launch check
+  started `AfterFX.exe` but showed an Adobe DynamicLink startup error dialog;
+  clean interactive startup should be tested on your own machine.
 - Migration rules for Premiere Pro, Media Encoder, Audition, Illustrator and
   InDesign were tested with synthetic fixtures; check your installed layout if
   something looks missing. After Effects and Photoshop were checked against

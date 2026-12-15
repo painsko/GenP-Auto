@@ -1,9 +1,10 @@
 # Workspace map
 
-Last checked: 2026-12-14.
+Last checked: 2026-12-15.
 
-Approximate size at that time: `analysis` 1.9 GB, `work` 69 MB, `upstream`
-213 MB, `GenP-Auto` 69 MB, `tools` 53 MB, release zip 68 MB.
+Approximate sizes are volatile. At this snapshot the final release ZIP is
+71,691,903 bytes; research/test downloads under `analysis/` and `work/` are
+untracked.
 
 ## Root
 
@@ -14,8 +15,8 @@ Approximate size at that time: `analysis` 1.9 GB, `work` 69 MB, `upstream`
 | `docs/` | Full documentation and generated evidence. |
 | `GenP-Auto/` | Final release folder - runtime files only (EXE, `config.ini`, icon). |
 | `work/GenP-v4.2.2-UI/` | Buildable source and resources used to produce the release. |
-| `config.ini` | ORIGINAL 4.2.1 config (HideUpdateNotice=1). Untouched. |
-| `patch_states.ini` | ORIGINAL state file; records Creative Cloud v6.11.0.479 and four CC files patched. Untouched. |
+| `config.ini` | Pre-existing local deletion (`git status` `D`); original 4.2.1 config. Do not restore/stage without the operator. |
+| `patch_states.ini` | Pre-existing local deletion; original patch state for Creative Cloud v6.11.0.479. Do not restore/stage without the operator. |
 | `analysis/` | Research, decompiled sources, downloads, reference repos, verification scripts. |
 | `tools/` | AutoIt 3.3.16.1, SciTE/AutoIt3Wrapper, Au3Stripper. |
 | `upstream/` | Extracted `TheMythologist/GenP` repository, including the clean v4.2.1-hotfix source. |
@@ -25,19 +26,20 @@ A local git repository now exists (`.git`, branch `main`). The baseline commit
 `bce97ae` contains the pre-follow-up state; later commits add the 6.11.1
 fallback, automated downloads/installs and migration. Reproducible downloads,
 extracted packages, compiler tools and test builds are git-ignored.
-The final cleanup untracked the large binaries (`GenP-Auto/GenP-Auto.exe`,
-`GenP-Auto-v4.2.2.zip`, `GenP-v4.2.1.exe`, build outputs in `work/`) and
-ignores them. The root release ZIP and `GenP-v4.2.1.exe` were also deleted
-from the working tree; `GenP-Auto/` keeps the three runtime files plus the
-short user README, and the release binaries are published as GitHub Release
-assets. Scratch/test trees under `work/` were removed.
+The final release binaries (`GenP-Auto/GenP-Auto.exe`, root
+`GenP-Auto-v4.2.2.2.zip`) and build outputs are untracked/git-ignored; the
+release binaries are published as GitHub Release assets. `GenP-Auto/` keeps
+the three runtime files plus the short user README. Older release ZIPs
+(`v4.2.2`, `v4.2.2.1`) may also be present locally. The latest raw sandbox E2E
+results are in `work/e2e-results/` (untracked); committed evidence is in
+`docs/evidence/`.
 
 ## Release folder
 
 `GenP-Auto/` (runtime files + short user README):
 
-- `GenP-Auto.exe` - 72,163,408 bytes, x64, admin manifest, self-hash trailer.
-- `config.ini` - 4.2.2 config (56,724 bytes) with 86 custom patterns and 241 patches.
+- `GenP-Auto.exe` - 72,179,792 bytes, x64, admin manifest, self-hash trailer.
+- `config.ini` - 4.2.2.2 config (56,726 bytes) with 86 custom patterns and 241 patches.
 - `Skull.ico`
 - `README.md` - quick start, notes and credits for end users.
 
@@ -45,7 +47,7 @@ Developer documentation, checksums and screenshots are not part of the release;
 they stay in the repository (`docs/`, `work/screenshots/`).
 
 Hash of the release EXE:
-`b5d8de6a5e4447414cc5d04a839c46bc1f241d029aead757fb02ad6ba5e78f7f`.
+`e14a2638ef59be322c9916666bb67742967a579a43600de88f8d6989f76b8522`.
 
 ## work/
 

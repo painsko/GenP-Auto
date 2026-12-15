@@ -1,0 +1,167 @@
+GenP-Auto v4.2.2.2 clean-sandbox end-to-end run - 2026-12-15
+User: 4778E100-26E1-4\WDAGUtilityAccount (administrator, high integrity)
+e2e phase: 01:31:52 to 01:53:29 (21m37s); driver: 01:31:58 to 01:52:25.
+The App UI was driven by a local AutoIt driver and the files were checked by a local PowerShell verifier. Both were test-only, uncommitted harness files under work/.
+
+=== e2e-verify.txt ===
+=== GenP-Auto v4.2.2.2 end-to-end verification ===
+Time: 2026-12-15 01:52:28
+User: 4778E100-26E1-4\WDAGUtilityAccount
+--- Download and installer data ---
+OVD log bytes: 229830
+Install log bytes: 0
+PASS: OVD reported DOWNLOAD COMPLETE.
+PASS: OVD did not report DOWNLOAD INCOMPLETE.
+Task log Application.json marker: True
+Task log application-data ready marker: True
+Task log staging marker: True
+Workspace: C:\GenP-Auto\Adobe Downloads\Install_AEFT_27.0.1_en_US
+Installer set: Set-up.exe=True packages_files=163 resources_files=24
+PASS: Staged Set-up.exe is present.
+PASS: Staged packages directory is populated.
+PASS: Staged resources directory is populated.
+Application.json files: 7; product folders: 7
+PASS: At least one Application.json is present.
+PASS: AEFT Application.json is present.
+PASS: Every product folder has an Application.json.
+CCXP extra packages missing: 0 []
+PASS: All non-core CCXP packages were completed.
+PASS: Application-data completion marker is present.
+--- Installation ---
+After Effects install folder: C:\Program Files\Adobe\Adobe After Effects 2027
+PASS: AfterFX.exe is installed.
+AfterFX.exe FileVersion=27.0.1 ProductVersion=27.0.1
+PASS: After Effects reports version 27.0.1.
+PASS: AfterFXLib.dll is installed.
+--- Patch ---
+Expected AfterFXLib.dll original: 478E84256763C15E1EA836E52CEE285121C9BF8F681EF8A49C3901DDF7296BA5
+Expected AfterFXLib.dll patched : 69EA112AEA084E8E928CCCBBC63BB8D8CF125973D5206C7C77B93AC0796DEDEE
+AfterFXLib.dll live SHA-256  : 69EA112AEA084E8E928CCCBBC63BB8D8CF125973D5206C7C77B93AC0796DEDEE
+PASS: AfterFXLib.dll matches the expected GenP-patched hash.
+AfterFXLib.dll.bak SHA-256 : 478E84256763C15E1EA836E52CEE285121C9BF8F681EF8A49C3901DDF7296BA5
+PASS: AfterFXLib.dll.bak matches the expected original hash.
+Backup files found: 1
+Patch memo bytes: 64
+Patch log bytes: 2027
+PASS: Automatic patch returned to the Log tab.
+PASS: Patch memo contains the completion message.
+PASS: Patch log contains a successful file patch entry.
+PASS: Patch log contains no patch aborts.
+PASS: Install task reported After Effects 27.0.1 installed.
+PASS: Install task queued the automatic patch.
+--- Driver result ---
+taskSuccess=True; patchQueued=True; patchTab=1; patchLogCaptured=True; patchMemoCaptured=True;
+CORE RESULT: PASS
+--- Best-effort After Effects launch ---
+Started AfterFX.exe PID 9556
+AfterFX processes after 60s: 1
+  AfterFX PID=9556 responding=True window=""
+AE launch screenshot saved.
+AE LAUNCH RESULT: RUNNING_AFTER_60S
+
+=== driver result ===
+taskSuccess=True
+patchQueued=True
+patchTab=1
+patchLogCaptured=True
+patchMemoCaptured=True
+
+=== task status ===
+taskSuccess=True
+patchQueued=True
+
+=== task log summary (from the Application.json step to the end) ===
+Fetching Application.json for AEFT 27.0.1 and its dependencies...
+
+Downloading missing package: CCXP\CCXProcess-Components.zip
+
+Downloading missing package: CCXP\com.adobe.ccx.start-2.7.2-manifest.zip
+
+Downloading missing package: CCXP\com.adobe.ccx.start-2.16.0-manifest.zip
+
+Downloading missing package: CCXP\com.adobe.ccx.fnft-3.5.0-manifest.zip
+
+Downloading missing package: CCXP\com.adobe.ccx.start-10.16.4-manifest.zip
+
+Missing package downloads completed: 5
+
+Adobe application data and package set are ready.
+
+
+
+The Adobe installer set (Set-up.exe + packages + resources) is missing; downloading it...
+
+
+
+Downloading the Adobe installer set from: https://github.com/leg1tfx/GenP-Auto/releases/download/v4.2.2.1/installer-set.zip
+
+Extracting Set-up.exe, packages and resources...
+
+Staging Set-up.exe, packages and resources into the installer folder...
+
+Adobe installer set ready.
+
+
+
+Automatic patch: scanning C:\Program Files\Adobe\Adobe After Effects 2027...
+
+Automatic patch: 6 file(s) queued from 6 listed.
+
+
+
+Installed Adobe After Effects 27.0.1 into C:\Program Files\Adobe\Adobe After Effects 2027. No older version found for migration. The new installation will be patched automatically on the Main tab.
+
+=== automatic patch log ===
+Activity Log
+- - - - - - - - - - -
+
+GenP-Auto Version: 4.2.2.2
+Config Version: 4.2.2.2
+
+9 File(s) were found in 5 second(s)
+Verify complete: 0 Patched, 3 Unpatched, 0 Modified, 3 Unknown, 0 Missing, 0 Not required.
+Installed After Effects 27.0.1
+Auto-patch (create-states): Elements 2026 'patch together' prompt skipped.
+All installed items already queued and ready to patch.
+
+Checking File: AfterFXLib.dll - using Default/Custom Patterns
+C:\Program Files\Adobe\Adobe After Effects 2027\Support Files\AfterFXLib.dll
+File patched by GenP 4.2.2.2 + config 4.2.2.2
+MD5 Checksum: 148080CA7AF7C8657E28873980AAE83C
+
+After Effects support files belong to an unverified newer build; no changes made. - C:\Program Files\Adobe\Adobe After Effects 2027\Support Files\dvaappsupport.dll
+After Effects support files belong to an unverified newer build; no changes made. - C:\Program Files\Adobe\Adobe After Effects 2027\Support Files\RuntimeInstaller.dll
+After Effects support files belong to an unverified newer build; no changes made. - C:\Program Files\Adobe\Adobe After Effects 2027\Support Files\SweetPeaSupport.dll
+After Effects support files belong to an unverified newer build; no changes made. - C:\Program Files\Adobe\Adobe After Effects 2027\Support Files\UXP\plugins\com.adobe.ccx.start\js\5.js
+After Effects support files belong to an unverified newer build; no changes made. - C:\Program Files\Adobe\Adobe After Effects 2027\Support Files\UXP\plugins\com.adobe.ccx.start\js\desktop.js
+Verify complete: 1 Patched, 2 Unpatched, 0 Modified, 3 Unknown, 0 Missing, 0 Not required.
+Light license-cache clear (per-user only) after patch...
+Light license-cache clear done: 0 cleared, 1 preserved, 0 skipped/locked.
+
+Reloading Adobe - stopping the Adobe process/service tree so patched files reload...
+Stopping Adobe services so they don't respawn processes...
+Sending graceful close command to 0 Adobe-related process(es).
+Adobe reloaded cleanly. Patched files will load next time Creative Cloud is opened.
+
+=== launch caveat ===
+The verifier printed AE LAUNCH RESULT: RUNNING_AFTER_60S after checking that AfterFX.exe PID 9556 existed after 60 seconds. The in-guest screenshot work/e2e-results/e2e-ae-launch.png shows that this was a crash dialog, not a clean launch:
+  After Effects error: Crash in progress. Last logged message was: <9912> <DynamicLink> <5> Increase wait time to 2
+A clean interactive After Effects startup was therefore not verified. The installer and AfterFXLib.dll patch checks above are unaffected.
+
+=== phase log ===
+e2e start 15.12.2026  1:31:52,44 
+4778e100-26e1-4\wdagutilityaccount
+Es sind keine Einträge in der Liste.
+
+copy tool  1:31:52,51 
+copy_exit=1 
+temp prepare  1:31:55,50 
+temp_prepare_exit=0 
+copy_driver_exit=0 
+driver start  1:31:58,63 
+driver_exit=0 
+driver end  1:52:25,77 
+verify start  1:52:25,82 
+verify_exit=0 
+verify end  1:53:29,50 
+e2e end  1:53:29,50

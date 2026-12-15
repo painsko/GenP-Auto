@@ -48,7 +48,7 @@
 
 AutoItSetOption("GUICloseOnESC", 0)
 
-Global $g_Version = "4.2.2.1"
+Global $g_Version = "4.2.2.2"
 Global Const $g_sRepositoryURL = "https://github.com/leg1tfx/GenP-Auto"
 Global Const $g_sStoatURL = "https://stt.gg/gDD68vxn"
 Global Const $g_cUiBackground = 0xFBF8F6
@@ -2094,10 +2094,10 @@ Func MainGui()
 	_UiCardBase(20, 586, 620, 92)
 	Local $hUiDlManualTitle = GUICtrlCreateLabel("Automatic install failed? Run the installer yourself", 36, 596, 588, 22)
 	_UiSetText($hUiDlManualTitle, $g_cUiLink, $g_cUiCard, 10, 700)
-	Local $hUiDlManualInfo = GUICtrlCreateLabel("Close all Adobe apps first, then open the installer folder and run setup.exe as administrator. After installation, use Search and Patch on the Main tab.", 36, 620, 400, 50)
+	Local $hUiDlManualInfo = GUICtrlCreateLabel("Close all Adobe apps first, then open the installer folder and run Set-up.exe as administrator. After installation, use Search and Patch on the Main tab.", 36, 620, 400, 50)
 	_UiSetText($hUiDlManualInfo, $g_cUiTextMuted, $g_cUiCard, 9, 400)
 	$idBtnDlManual = _UiButton("Run installer manually", 452, 620, 152, 34, 600)
-	GUICtrlSetTip($idBtnDlManual, "Start setup.exe from the newest downloaded installer set in its normal window. Close all Adobe apps first.")
+	GUICtrlSetTip($idBtnDlManual, "Start Adobe's Set-up.exe from the newest downloaded installer set in its normal window. Close all Adobe apps first.")
 	GUICtrlCreateTabItem("")
 
 	$hLogTab = GUICtrlCreateTabItem("Log")

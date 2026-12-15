@@ -1,0 +1,62 @@
+v4.2.2.2 beta hotfix release checks - 2026-12-15
+Workspace: F:\Projekte\Apps\AfterEffectsTry
+
+Version
+-------
+source g_Version = 4.2.2.2
+source config ConfigVer = "4.2.2.2"
+release config ConfigVer = "4.2.2.2"
+
+Validation (final source)
+--------------------------
+Au3Check -q GenP-v4.2.2.au3: exit code 0
+python analysis\verify_source_config.py: RESULT: PASS; source/config 4.2.2.2; counts 84/2/36/1/86/11/241
+python analysis\verify_cc6111.py: RESULT: PASS
+python analysis\verify_matrix.py: exit 0
+python analysis\test_manifest_parse.py: FAILURES: 0
+python analysis\test_migration_fixture.py: FAILURES: 0
+python analysis\test_migration_extra.py: FAILURES: 0
+python analysis\test_ui_clickthrough.py: not rerun for this build; the elevated UI was exercised by the clean-sandbox E2E
+
+Final EXE
+---------
+Path: GenP-Auto\GenP-Auto.exe
+Size: 72179792
+SHA-256: E14A2638EF59BE322C9916666BB67742967A579A43600DE88F8D6989F76B8522
+PE machine: 0x8664
+requireAdministrator: present
+Self-hash trailer: GENP_SELFHASH_01, valid
+FileVersion: 4.2.2.2
+ProductVersion: 4.2.2.2
+Comments: GenP-Auto v4.2.2.2 community build by Pyno
+
+Release ZIP
+-----------
+Path: GenP-Auto-v4.2.2.2.zip
+Size: 71691903
+SHA-256: 406AE923D6E4AACC5B52DAB889A61AA8D2A09A78EC28B4BDCA3344C30D643A3F
+Entries: GenP-Auto.exe, README.md, Skull.ico, config.ini
+testzip(): None
+
+GitHub
+------
+Tag: v4.2.2.2
+URL: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.2
+Name: GenP-Auto v4.2.2.2 hotfix (beta)
+Pre-release: true; draft: false
+Assets: GenP-Auto-v4.2.2.2.zip and GenP-Auto.exe
+Installer framework: installer-set.zip on the v4.2.2.1 release; SHA-256 6490CA587ADB40BFF3589305FA21F6607AB624CF2FEEFECD6644F99E3EBF1BE2
+
+End-to-end
+------------
+See docs/evidence/v4.2.2.2-e2e-2026-12-15.txt.
+The verifier returned CORE RESULT: PASS for download, installer data, install and automatic patch.
+AfterFXLib.dll matched the expected patched hash; its .bak matched the original.
+
+Not verified / limits
+----------------------
+- Clean interactive After Effects startup after patching: the best-effort sandbox launch started AfterFX.exe but showed an Adobe DynamicLink startup error dialog.
+- Five After Effects support files with unverified exact builds were left unchanged (dvaappsupport.dll, RuntimeInstaller.dll, SweetPeaSupport.dll, UXP 5.js and desktop.js).
+- Real installs for the other apps; live Creative Cloud 6.11.1 shell test.
+- Manual fallback button in a real elevated run; task-dialog failure button.
+- Installer-set IPFS fallback path.
