@@ -362,6 +362,22 @@ launch still requires a normal user-run release test.
 - The header-link regression now expects four `SS_NOTIFY` labels; the test
   (`analysis/test_ui_clickthrough.py`) was updated accordingly.
 
+## Tauri 2 redesign source (merged in v4.2.2.5)
+
+- The `clara-redesign` branch was merged into `main`; its Windows 11 Fluent
+  Tauri 2 frontend lives in `clara/` (`ui/` HTML/CSS/JS and the Rust bridge in
+  `src-tauri/`). It is built separately with Cargo and is not part of the
+  release ZIP; the classic window remains the shipped UI.
+- Screens: Home, Install, Options, Pop-up fixes, Help, Log. The engine keeps
+  owning patching, downloads, installers, migration and state; the frontend
+  drives it through the hidden `-clara-scan`, `-clara-patch`,
+  `-clara-install` and `-clara-popup` CLI modes, reads the engine log files
+  and opens the classic window with `-nosplash` / `-tab`.
+- See `clara/README.md` and `docs/UI_REDESIGN_PLAN.md` for the design, engine
+  lookup order, build instructions and the current limits (no embedded
+  administrator manifest yet, engine must be present next to the UI or via
+  `GENP_ENGINE`).
+
 ## Ideas / not done
 
 - The tool tabs have a lot of vertical whitespace; a future UI pass could add

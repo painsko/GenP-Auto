@@ -29,7 +29,7 @@ if (Test-Path -LiteralPath $mitm) {
 try {
     $metadata = ''
     if ($WithMetadata) {
-        $version = '4.2.2.4'
+        $version = '4.2.2.5'
         $srcPath = Join-Path $SourceDir $SourceFile
         if (Test-Path -LiteralPath $srcPath) {
             $srcText = Get-Content -LiteralPath $srcPath -Raw

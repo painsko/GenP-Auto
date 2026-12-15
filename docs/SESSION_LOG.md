@@ -586,3 +586,33 @@ that context.
   proved the hidden main window path with no visible window; `-clara-scan`
   showed no splash; headless-Chrome preview exercised status and action
   buttons. Real system-changing actions were not run on the host.
+
+## 16. v4.2.2.5: merge all branches into main and release (2026-12-15)
+
+- Merged `clara-redesign` into `main` (merge commit `75d0006`) and `beta`
+  into `main` (merge commit `4f5ad19`); both merges were clean. The engine
+  files were already identical between `main` and `clara-redesign`; `beta`'s
+  v4.2.2.4 docs cleanup matched `main`'s `a08f068`. `main` now contains the
+  v4.2.2.4 features, the engine bridge and the Tauri 2 redesign source in
+  `clara/`.
+- Version bumped to 4.2.2.5 in the source wrapper/`g_Version`, both configs
+  (`[Info] ConfigVer`), the Clara demo `config_version`, and the build/test
+  fallbacks. `analysis/package_release.py` now derives the repository root
+  from its own location.
+- Verification on the merged tree: `run_fast_checks.ps1 -Strict` PASS
+  (9 passed, 0 failed, 0 skipped, 8 s) after linking the ignored CC/reference/
+  manifest fixtures from the beta worktree; `test_ui_clickthrough.py` PASS;
+  `node --check clara/ui/app.js` exit 0; `cargo check` in `clara/src-tauri`
+  exit 0 (dev, 39.8 s); `Au3Check` exit 0; source/config and doc-link checks
+  PASS.
+- Built the release EXE with `build_compile.ps1 -WithMetadata` (72,207,440
+  bytes, SHA-256 `49D97118...BA9598`, FileVersion/ProductVersion 4.2.2.5) and
+  the ZIP with `package_release.py` (71,626,509 bytes, SHA-256
+  `533B7123...31E0F8`, 3 entries, `testzip() = None`).
+- Pushed `main` and tag `v4.2.2.5`; published the GitHub release
+  `https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.5` as the latest
+  stable release with `GenP-Auto-v4.2.2.5.zip` and `GenP-Auto.exe`. The
+  `installer-set.zip` asset remains on the v4.2.2.1 release.
+- No fresh multi-GB E2E with this build; the v4.2.2.5 deltas are covered by
+  the checks above, and the v4.2.2.3 automatic-chain E2E remains the last full
+  run. Evidence: `docs/evidence/release-v4.2.2.5-2026-12-15.txt`.

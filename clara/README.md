@@ -1,8 +1,10 @@
-# GenP-Auto UI (Tauri 2) — redesign branch
+# GenP-Auto UI (Tauri 2) redesign
 
 This is the new GenP-Auto frontend. The AutoIt engine stays responsible for
 all binary patching, downloads, installers, migration and state; the UI only
 renders state and drives the engine through the `-clara-*` CLI modes.
+The frontend was developed on `clara-redesign` and is merged into `main` for
+v4.2.2.5. It is built separately with Cargo and is not part of the release ZIP.
 
 The product name is **GenP-Auto**. The old working name of this frontend is
 not shown in the app.
@@ -31,9 +33,9 @@ $env:GENP_ENGINE = 'F:\Projekte\Apps\AfterEffectsTry-main\GenP-Auto\GenP-Auto.ex
 cargo run
 ```
 
-The engine CLI needs the modes from main commit `c493b46` or newer:
-`-clara-scan`, `-clara-patch`, `-clara-install`, engine logs, and
-`-tab <name>` for classic-window routing.
+The engine CLI modes (`-clara-scan`, `-clara-patch`, `-clara-install`,
+`-clara-popup`, engine logs, `-tab <name>` for classic-window routing and
+`-nosplash`) are included in `main` since v4.2.2.5.
 
 ## What is in this slice
 

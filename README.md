@@ -14,21 +14,18 @@ Get the latest release from the
 [Releases page](https://github.com/leg1tfx/GenP-Auto/releases).
 
 The current published stable release is
-[v4.2.2.3](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3),
-which completes the automatic install chain for real Adobe app packages and
-patches the new app without any extra click or tab switch. After the app
-packages are downloaded, GenP-Auto fetches the missing `Application.json`
-files and packages and stages Adobe's `Set-up.exe` + `packages` +
-`resources`. Existing v4.2.2.1 downloads are completed in place. The Downloads
-tab is now the second tab.
-
-The `beta` branch currently builds **v4.2.2.4** (beta, not yet published). It
-adds a real in-app update check against GitHub releases,
-Adobe Downloads cleanup with an opt-in delete-after-install mode and a
-pre-download free-space check, verified exact-build profiles for the remaining
-After Effects 27.0.1 support files, safer AdobeUpdateService handling and a
-hardened installer-set mirror list. See
-[docs/RELEASE_NOTES_v4.2.2.4.md](docs/RELEASE_NOTES_v4.2.2.4.md).
+[v4.2.2.5](https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.5). It
+merges all development branches into `main`: the automatic install chain,
+full-scope automatic patching, the automatic continuation after a manual
+installer run, the headless engine interface for the redesigned UI, and the
+new Tauri 2 frontend source in `clara/` (built separately; not part of the
+release archive). It also includes the in-app update check against GitHub
+releases, Adobe Downloads cleanup with an opt-in delete-after-install mode and
+a pre-download free-space check, verified exact-build profiles for the
+remaining After Effects 27.0.1 support files, real Creative Cloud 6.11.1.1.9
+profiles, safer AdobeUpdateService handling and a hardened installer-set
+mirror list. See
+[docs/RELEASE_NOTES_v4.2.2.5.md](docs/RELEASE_NOTES_v4.2.2.5.md).
 
 The release contains the tool plus a short usage README:
 
@@ -84,7 +81,8 @@ reuses completed packages on the next run.
   Previous Version Downloader (OVD), with overall progress and Cancel.
 - Automatic patching of all installed Adobe files after an install: the new
   app, shared Adobe components in Common Files/ACC and other installed Adobe
-  apps.
+  apps, in the full Adobe scope (configured root, `Program Files\Adobe`,
+  `Common Files\Adobe` and a custom install root).
 - Visible manual fallback when Adobe's silent installer fails: the failure
   dialog and the Downloads tab explain how to run `Set-up.exe` yourself.
 - Plugin and preset migration for After Effects, Photoshop, Premiere Pro,
@@ -102,6 +100,10 @@ reuses completed packages on the next run.
   and hardened installer-set mirrors with a download timeout.
 - Redesigned UI with the Downloads tab in second position, clearer Options
   cards, progress display and a monospace log with Copy and Diagnostics.
+- Tauri 2 redesign source in `clara/` (Home, Install, Options, Pop-up fixes,
+  Help, Log) with theme switcher, install wizard and pop-up fix detail panels;
+  the AutoIt engine exposes the headless `-clara-*` CLI, engine logs, `-tab`
+  routing and `-nosplash` for it.
 - External links open in your normal desktop browser, not from the elevated
   process.
 
@@ -118,7 +120,7 @@ reuses completed packages on the next run.
 
 - The release is unsigned, so Windows SmartScreen may warn about the EXE.
 - The legacy startup "System Notice" self-hash popup/title override is removed
-  in v4.2.2.4; the normal GenP-Auto window title is always used.
+  (since v4.2.2.4); the normal GenP-Auto window title is always used.
 - The embedded OVD is the GenP v4.2.1 downloader. It reports
   `DOWNLOAD COMPLETE` and stages `setup.exe` plus `products\...`. GenP-Auto
   completes that output with the missing `Application.json` files, missing
@@ -130,8 +132,9 @@ reuses completed packages on the next run.
   completion, silent install, migration and automatic patch. `AfterFXLib.dll`
   matches the expected patched hash and its `.bak` matches the original; After
   Effects 27.0.1 started successfully after the patch on the normal desktop.
-  The v4.2.2.4 build adds verified exact-build profiles for the five support
-  files that earlier builds left unchanged (see docs/VERIFICATION.md section 14).
+  The v4.2.2.4/v4.2.2.5 builds add verified exact-build profiles for the five
+  support files that earlier builds left unchanged (see docs/VERIFICATION.md
+  sections 14 and 15).
 - The real CC 6.11.1.1.9 package was identified and its ContainerBL/HDPIM
   6.11.1.6 profiles were added and verified against the official binaries. A
   live CC 6.11.1.1.9 install could not be completed in the sandbox because
@@ -151,6 +154,7 @@ reuses completed packages on the next run.
 | Path | Purpose |
 |---|---|
 | `work/GenP-v4.2.2-UI/` | Buildable AutoIt source and embedded resources. |
+| `clara/` | Tauri 2 frontend source, built separately with Cargo (not in the release ZIP). |
 | `work/screenshots/` | UI screenshots. |
 | `analysis/` | Research, verification scripts and test helpers. |
 | `docs/` | Build, compatibility, downloader, UI and verification notes. |

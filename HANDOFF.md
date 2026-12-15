@@ -1,38 +1,41 @@
 # Handoff - GenP-Auto (AfterEffectsTry)
 
 Date: 2026-12-15
-Workspace: `F:\Projekte\Apps\AfterEffectsTry`
+Workspace: `F:\Projekte\Apps\AfterEffectsTry-main` (`main` worktree)
 Repository: https://github.com/leg1tfx/GenP-Auto
-Published stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.3
+Published stable release: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.5
 Maintainer / credits: Pyno (leg1tfx)
 
 ## Branch state (2026-12-15)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `beta` (this worktree) | `1a00949` | `origin/beta` | v4.2.2.4 candidate |
-| `main` | `fedbb60` | `origin/main` + 8, not pushed | `beta` + engine fixes and the headless CLI for the redesign |
-| `clara-redesign` | `8e4df3b` | local only (worktree `..\AfterEffectsTry-clara`) | `main` content (engine files identical) + Tauri 2 redesign in `clara/` |
+| `main` (this worktree) | release commit, tag `v4.2.2.5` | pushed to `origin/main` | v4.2.2.5: all branches merged; engine + Tauri 2 redesign in `clara/` |
+| `beta` | `e154ae3` | local; `origin/beta` is at `1a00949` | v4.2.2.4 base + docs cleanup; merged into `main` via `4f5ad19` |
+| `clara-redesign` | `003e6c7` | local only | v4.2.2.4 + engine bridge + Tauri 2 redesign; merged into `main` via `75d0006` |
 
-- v4.2.2.4 is not tagged or published. Last published stable: v4.2.2.3
-  (release ID `482975648`; evidence:
-  `docs/evidence/release-v4.2.2.3-2026-12-15.txt`).
-- Operator decision (2026-12-15): do not publish v4.2.2.4 yet; continue the
-  redesign on `clara-redesign`.
-- `main` and `clara-redesign` carry the same engine changes as separate commits
-  (cherry-picks); they are not merged or pushed. Compare content before
-  integrating.
-- Historical v4.2.2.2/v4.2.2.3 details are in `docs/SESSION_LOG.md`,
-  `docs/VERIFICATION.md`, `docs/BUILD.md` and the release notes.
+- `main` now contains the full history/content of both other branches; the
+  duplicated engine cherry-picks (`main` vs `clara-redesign`) had identical
+  file content, and `beta`'s docs cleanup matched `main`'s `a08f068`. Both
+  merges were clean.
+- The other two worktrees still exist at `..\AfterEffectsTry` (`beta`) and
+  `..\AfterEffectsTry-clara` (`clara-redesign`). Do not confuse them with the
+  `main` worktree.
+- `v4.2.2.5` is tagged and published as the latest stable release (not a
+  pre-release). Evidence:
+  `docs/evidence/release-v4.2.2.5-2026-12-15.txt`.
+- `installer-set.zip` stays on the v4.2.2.1 release (the embedded primary URL
+  in `GenP-adobeApps.au3` points there); it was not moved.
 
 ## Current state
 
-### Engine
+### Engine (v4.2.2.5, all on `main`)
 
-In v4.2.2.4 (all three branches):
+Everything from the v4.2.2.4 candidate:
 
 - In-app update check against GitHub releases (header **Check updates**,
-  hidden `-updatecheck` helper, async startup check, `[Options] CheckForUpdates=1`).
+  hidden `-updatecheck` helper, async startup check, `[Options]
+  CheckForUpdates=1`).
 - Adobe Downloads cleanup: **Clean up downloads** reports used space and
   removes only `Install_*` sources, keeping the `_installer` cache;
   `[Options] DeleteSourcesAfterInstall=0` (opt-in auto-cleanup after a
@@ -53,12 +56,15 @@ In v4.2.2.4 (all three branches):
   `6490CA587ADB40BFF3589305FA21F6607AB624CF2FEEFECD6644F99E3EBF1BE2`,
   186,799,723 bytes) and mirror verified.
 - CI automation: `.github/workflows/verify.yml` + `analysis/run_fast_checks.ps1`;
-  tests use repo-relative roots; runner redirects child temp into the workspace.
+  tests use repo-relative roots; the runner redirects child temp into the
+  workspace.
 - Legacy self-hash "System Notice" popup and spoofed title removed; the
   `GENP_SELFHASH_01` trailer is still verified silently, and test EXEs built by
   `run_fast_checks.ps1` now get the trailer too.
+- Embedded Skull icon; release ZIP contains only `GenP-Auto.exe`, `config.ini`
+  and `README.md`.
 
-After v4.2.2.4, on `main` and `clara-redesign` (engine files identical):
+Engine bridge and fixes already on `main` (also in `clara-redesign`):
 
 - Automatic patch scans the full Adobe scope (configured root,
   `Program Files\Adobe`, `Common Files\Adobe` trees with FindACC, and a custom
@@ -76,15 +82,18 @@ After v4.2.2.4, on `main` and `clara-redesign` (engine files identical):
 - Classic window accepts `-tab <main|patch|downloads|install|options|wintrust|
   hosts|proxy|firewall|ags|log>`; `-nosplash` opens the classic window without
   the splash (used by the redesign's `open_classic`).
+- Pop-up fix actions run through the engine; hosts blocklist lines are counted
+  without a fixed address prefix.
 - Portable build/test tooling: `analysis/build_compile.ps1` derives repo root
   and tool paths from `$PSScriptRoot`; `run_fast_checks.ps1` accepts the
-  repo-relative test scripts.
+  repo-relative test scripts; `analysis/package_release.py` now derives ROOT
+  from its own location.
 
-### Redesigned UI (`clara-redesign` only)
+### Redesigned UI (`clara/`, merged into `main`)
 
 Tauri 2 frontend with a thin Rust bridge in `clara/`; the AutoIt engine keeps
 owning patching, downloads, installers, migration and state. See
-`clara/README.md` and `docs/UI_REDESIGN_PLAN.md` on that branch.
+`clara/README.md` and `docs/UI_REDESIGN_PLAN.md`.
 
 - Screens: Home, Install, Options, Pop-up fixes, Help, Log.
 - Theme switcher (System / Light / Dark) stored app-side, applied before first
@@ -95,90 +104,86 @@ owning patching, downloads, installers, migration and state. See
   `-clara-popup`; advanced options still open the classic tool.
 - Help with Wiki/guides, Source/issues, Stoat updates, Credits, and
   HTTPS-only `open_external`.
-- Verified: `node --check clara/ui/app.js`, `cargo build` (debug), headless
-  Chrome previews (light/dark, screens/states), engine status and non-admin
-  rejection on the no-admin clitest, hidden-window build, no-splash scan.
-  Not verified: real system-changing actions on the host and a native Tauri
-  window runtime check.
+- Not part of the release ZIP; build separately with Cargo in
+  `clara\src-tauri`, with the engine EXE next to the UI or via `GENP_ENGINE`.
+- Verified in this session: `node --check clara/ui/app.js` exit 0,
+  `cargo check` exit 0. Earlier on the branch: `cargo build` (debug), headless
+  Chrome previews, engine status and non-admin rejection on the no-admin
+  clitest, hidden-window build, no-splash scan. Limits: no native Tauri window
+  runtime check, no embedded administrator manifest, real system-changing
+  pop-up actions from the redesign not run.
 
 ## Artifacts and verification
 
-Local v4.2.2.4 artifacts (untracked release binaries):
+Local v4.2.2.5 artifacts (untracked release binaries, in this worktree):
 
-- `GenP-Auto/GenP-Auto.exe`: 72,190,544 bytes, SHA-256
-  `6E6020106FAA898D70DE2F67981E11E36746BC20C253132E34DD56D95CE1E35E`
-  (file/product version 4.2.2.4, x64, admin manifest, valid self-hash).
-- `GenP-Auto-v4.2.2.4.zip`: 71,609,297 bytes, SHA-256
-  `49087E310425B3E558C6305EE376E7A2775351A75FB7603EBE38AF65E41B4D87`
+- `GenP-Auto/GenP-Auto.exe`: 72,207,440 bytes, SHA-256
+  `49D97118D8ABC495B8B308BB4A73A8EF356FE389C93F7573E5F4D70A7FBA9598`
+  (FileVersion/ProductVersion 4.2.2.5, x64, admin manifest, valid self-hash).
+- `GenP-Auto-v4.2.2.5.zip`: 71,626,509 bytes, SHA-256
+  `533B71235DE564C030AA74FE4C13F5204035C940A3B9A34D70E7CDD2AF31E0F8`
   (3 entries: `GenP-Auto.exe`, `config.ini`, `README.md`; `testzip() = None`).
 
-Checks on the v4.2.2.4 tree: `run_fast_checks.ps1 -RebuildTestExe
--BuildSourceExe` 11/11; `test_ui_clickthrough.py` PASS; AE profile harness
-28/28; `verify_source_config.py` PASS; `verify_cc6111.py` PASS;
-`verify_matrix.py` exit 0; manifest/migration tests 0 failures.
+Checks on the v4.2.2.5 `main` tree:
 
-Checks on `main`: `run_fast_checks.ps1` 7 PASS / 3 SKIP (CC fixtures and the
-ignored manifest snapshot are absent); migration fixture/extra tests 0
-failures; Au3Check clean. A real headless scan on the host found 27 files
-across After Effects 2026/2027, Media Encoder 2027 and CC/Common Files:
-5 already patched, 22 need patching (no headless patch run; it would change
-the operator's live installs). Pop-up CLI checked for `status` and the
-admin-required result; a temporary build created the main window hidden;
-`-clara-scan` ran without the splash.
+- `run_fast_checks.ps1 -Strict`: 9 passed / 0 failed / 0 skipped, 8 s
+  (ignored CC/reference/manifest fixtures were linked/copied from the beta
+  worktree into `analysis/`; they remain untracked).
+- `run_fast_checks.ps1 -RebuildTestExe -BuildSourceExe`: 8 passed / 0 failed /
+  3 skipped (without the ignored fixtures), 55.2 s.
+- `test_ui_clickthrough.py` PASS; `Au3Check` exit 0; `verify_source_config.py`
+  PASS; `check_doc_links.py` no missing links; `verify_cc6111.py` PASS;
+  `verify_matrix.py` exit 0; manifest/migration tests `FAILURES: 0`.
+- `node --check clara/ui/app.js` exit 0; `cargo check` in `clara/src-tauri`
+  exit 0 (dev, 39.8 s).
 
 E2E: the v4.2.2.3 automatic-patch chain passed in a clean Windows Sandbox
-(auto-close dialog, no tab switch, AfterFXLib patched, 1 patched / 5 unpatched).
-No fresh multi-GB E2E was run with the v4.2.2.4 build. Evidence and teammate
-summaries: `docs/evidence/` (durable), `work/e2e-results/`,
-`work/profile-research/`, `work/cc6111-live/`, `work/fallback-service/`,
-`work/ci-automation/` (working, untracked), plus `docs/VERIFICATION.md`
-section 14.
+(auto-close dialog, no tab switch, AfterFXLib patched, 1 patched / 5 unpatched)
+and on the normal desktop with After Effects 27.0.1. No fresh multi-GB E2E was
+run with the v4.2.2.5 build. Evidence and team research: `docs/evidence/`
+(durable), `work/e2e-results/`, `work/profile-research/`, `work/cc6111-live/`,
+`work/fallback-service/`, `work/ci-automation/` (working, untracked), plus
+`docs/VERIFICATION.md` section 15.
 
 ## What remains (not verified / possible next work)
 
-1. **Integrate and push branches.** `main` is 8 commits ahead of
-   `origin/main`; `clara-redesign` is local only. Reconcile the duplicated
-   engine commits, then decide whether to merge `clara-redesign` into `main`
-   (or vice versa).
-2. **Publish v4.2.2.4 (when the operator approves).** Tag `v4.2.2.4`, create
-   the GitHub release with `GenP-Auto-v4.2.2.4.zip` + `GenP-Auto/GenP-Auto.exe`,
-   move/keep the `installer-set.zip` asset on a long-lived release, and update
-   the README download links.
-3. **Creative Cloud 6.11.1.1.9 live install/launch is blocked** at Adobe's
-   installer sign-in; no credential-free/offline path was found. Profiles are
-   implemented and binary-verified. A two-phase harness for a host/VM with
-   CC 6.11.1.1.9 already installed is under `work/cc6111-live/live2/`; the
-   legacy 4.9.0.515 fallback is binary-verified only.
-4. **Fresh v4.2.2.4 E2E.** The v4.2.2.4 build itself (with the five new AE
-   profiles and the new UI) was not run end to end; the v4.2.2.3 run patched
-   only `AfterFXLib.dll` and left five support files unpatched, the gap
-   v4.2.2.4 closes.
-5. **Other apps with a real install.** Only After Effects 27.0.1 was installed
-   end to end; the manifest-driven completion is app-agnostic.
-6. **Manual fallback in a real elevated run.** The button and the shared
-   preparation call work in code, but the button and the failure-path button
-   were not clicked in an elevated run.
-7. **Code signing.** The release is unsigned; SmartScreen behavior is not
+1. **Fresh v4.2.2.5 E2E.** Run the full download -> install -> migrate -> patch
+   chain with the merged build; the v4.2.2.3 run patched only `AfterFXLib.dll`
+   and the v4.2.2.4 profiles cover the five support files left behind.
+2. **Manual fallback in a real elevated run.** The automatic continuation
+   after a manually started installer was exercised earlier on the
+   `main`/`clara-redesign` work, but not on a live elevated Adobe install in
+   this session.
+3. **Creative Cloud 6.11.1.1.9 live install/launch** is blocked at Adobe's
+   installer sign-in; profiles are binary-verified only. Two-phase harness under
+   `work/cc6111-live/live2/`; 4.9.0.515 fallback binary-verified only.
+4. **Code signing.** The release is unsigned; SmartScreen behavior is not
    assessed.
-8. **Free-space failure branch.** Implemented and source-reviewed; not
+5. **Free-space failure branch.** Implemented and source-reviewed; not
    exercised by filling a real disk.
-9. **UI follow-ups.** Real host pop-up actions were not executed; advanced
-   pop-up options open the classic tool; the Rust engine port and bundling the
-   engine as a sidecar are future work (see `docs/UI_REDESIGN_PLAN.md`).
+6. **Other apps with a real install.** Only After Effects 27.0.1 was installed
+   end to end; the manifest-driven completion is app-agnostic.
+7. **Tauri UI follow-ups.** Native Tauri window runtime check, real host
+   pop-up actions from the redesign, bundling the engine as a sidecar and a
+   single startup elevation (the shell has no admin manifest yet).
+8. **Installer-set asset.** Still on the v4.2.2.1 release; the embedded primary
+   URL is unchanged. Move it only if the old release is ever removed.
 
 ## Versioning notes
 
-- Current version: `4.2.2.4` (unpublished beta). Last published stable:
-  `4.2.2.3`.
-- Publish checklist: commit, tag `v4.2.2.4`, upload ZIP + EXE, keep/move the
-  `installer-set.zip` asset, update README links and release notes.
+- Current version: `4.2.2.5` (published stable). Previous published stable:
+  `4.2.2.3`; `4.2.2.4` was never published.
 - Version bumps must update `g_Version` in the source, `[Info] ConfigVer` in
-  both source and release config, `$g_aExpectedCounts`,
-  `verify_source_config.py`, the source `ConfigVer`, release README, release
-  notes, docs and checksums. `build_compile.ps1` / `package_release.py` read
-  the version from `g_Version`.
+  both source and release config, the wrapper `#AutoIt3Wrapper_Res_*Version`
+  lines, `$g_aExpectedCounts`, `verify_source_config.py`, the source
+  `ConfigVer`, release README, release notes, docs and checksums.
+  `build_compile.ps1` / `package_release.py` read the version from `g_Version`.
+  `clara/ui/app.js` demo config and test fallbacks also carry the version.
 - The source tree and files keep the historical
   `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3` / `GenP-adobeApps.au3` names.
+- Publish checklist for the next release: commit, tag, push main + tag, create
+  GitHub release with ZIP + EXE, update README links, release notes, evidence
+  and HANDOFF.
 
 ## Critical traps
 
@@ -186,12 +191,11 @@ Full lists: `docs/BUILD.md` (build/environment traps), `docs/DOWNLOADER.md`
 (OVD/installer mechanics), `docs/UI_REDESIGN_PLAN.md`, `clara/README.md`,
 `docs/VERIFICATION.md` (evidence and limits).
 
-- AutoIt `FileOpen` under `%TEMP%` can fail in this harness; keep test builds
+- AutoIt `FileOpen` under `%TEMP%` can fail in this environment; keep test builds
   and temp work under `work/`. The runner redirects
   `TEMP`/`TMP`/`LOCALAPPDATA`/`APPDATA` to `work/ci-automation/tmp/env`.
 - Test EXEs need the `GENP_SELFHASH_01` trailer (the runner appends it); the
-  v4.2.2.4 source removed the popup and title override, do not reintroduce
-  them.
+  source removed the popup and title override, do not reintroduce them.
 - `config.ini` must be UTF-8 **without BOM**.
 - Build with direct `Aut2Exe_x64` via `build_compile.ps1`; do not use
   AutoIt3Wrapper. Test builds drop `#RequireAdmin`; keep `GenP-adobeApps.au3`
@@ -203,21 +207,26 @@ Full lists: `docs/BUILD.md` (build/environment traps), `docs/DOWNLOADER.md`
   classic window opened from the redesign uses `-nosplash`.
 - `GUICtrlCreateLabel` adds `SS_NOTIFY` and creates a hit-test trap; keep
   `_UiFixStaticHitTesting()` and leave `SS_NOTIFY` only on the header links.
-- Root `config.ini` and `patch_states.ini` deletions are pre-existing local
-  state (the operator's CC setup uses them); do not stage or restore them.
+- The three worktrees share one repository. Make changes in the worktree of
+  the branch you are releasing (`..\AfterEffectsTry-main` for `main`), not in
+  the beta or clara checkout. Ignored fixtures (`analysis/cc6110`,
+  `analysis/cc6111`, `analysis/reference/genp-4.2.2-release`,
+  `analysis/_downloads/manifest_v6.xml`) currently exist only in the beta
+  worktree; they are linked/copied into `main` locally for strict checks and
+  are not tracked.
 - Release binaries, ZIPs and multi-GB installer sets are untracked; do not
   commit build outputs.
 
 ## Build and verify commands
 
-From the workspace root:
+From the `main` worktree root (`F:\Projekte\Apps\AfterEffectsTry-main`):
 
 ```powershell
 # full fast verification (CI-equivalent; redirects child temp into the workspace)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1
 # optional: rebuild test/source EXE and run the interactive UI test
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1 `
-  -BuildTestExe -BuildSourceExe -IncludeUiTest
+  -RebuildTestExe -BuildSourceExe -IncludeUiTest
 
 # syntax check
 Set-Location work\GenP-v4.2.2-UI
@@ -231,43 +240,50 @@ python analysis\verify_matrix.py
 
 # rebuild the final release EXE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_compile.ps1 `
-  -SourceDir F:\Projekte\Apps\AfterEffectsTry\work\GenP-v4.2.2-UI `
+  -SourceDir F:\Projekte\Apps\AfterEffectsTry-main\work\GenP-v4.2.2-UI `
   -SourceFile GenP-v4.2.2.au3 -OutFile GenP-Auto.exe -WithMetadata
 
 # no-admin, full-resource CLI/UI test build
 python analysis\make_clitest.py
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_compile.ps1 `
-  -SourceDir F:\Projekte\Apps\AfterEffectsTry\work\GenP-clitest `
+  -SourceDir F:\Projekte\Apps\AfterEffectsTry-main\work\GenP-clitest `
   -SourceFile GenP-clitest.au3 -OutFile GenP-clitest.exe
 
 # helper/migration tests
 python analysis\test_manifest_parse.py
 python analysis\test_migration_fixture.py
 python analysis\test_migration_extra.py
+
+# Clara Tauri UI syntax/build check (from the main worktree)
+node --check clara\ui\app.js
+cargo check --manifest-path clara\src-tauri\Cargo.toml
 ```
 
 After rebuilding final files: copy the EXE to `GenP-Auto/`, update
 `GenP-Auto/README.md`, rebuild the ZIP with `python analysis\package_release.py`,
 and refresh hashes in docs/release notes. The GitHub release can be created
-with the Python `urllib` pattern used for v4.2.2.2 (token from
+with the Python `urllib` pattern used for v4.2.2.2/v4.2.2.3 (token from
 `git credential fill`, account `leg1tfx`; `gh` was not logged in here).
 
 ## Documentation map
 
 - `README.md` - user/visitor entry point; `GenP-Auto/README.md` - quick start
   shipped in the ZIP.
-- `docs/RELEASE_NOTES_v4.2.2.4.md` - current (unpublished) release notes;
-  `docs/RELEASE_NOTES_v4.2.2.3.md` - published notes.
+- `docs/RELEASE_NOTES_v4.2.2.5.md` - current (published) release notes;
+  `docs/RELEASE_NOTES_v4.2.2.4.md` - unpublished candidate notes;
+  `docs/RELEASE_NOTES_v4.2.2.3.md` - previous published notes.
 - `docs/BUILD.md` - toolchain, build procedure, traps, release build status.
-- `docs/UI.md` - classic UI, Downloads tab, click-through/preview workflow.
+- `docs/UI.md` - classic UI, Downloads tab, click-through/preview workflow,
+  Tauri 2 redesign pointers.
+- `docs/UI_REDESIGN_PLAN.md`, `clara/README.md` - redesign design and build.
 - `docs/DOWNLOADER.md` - OVD mechanics, application-data/installer completion,
   migration rules.
 - `docs/COMPATIBILITY.md` - Creative Cloud pattern evidence.
 - `docs/VERIFICATION.md` - full evidence, tests, limits (section 13 for
-  v4.2.2.3, section 14 for v4.2.2.4).
+  v4.2.2.3, section 14 for v4.2.2.4, section 15 for v4.2.2.5).
 - `docs/SESSION_LOG.md` - chronological work log.
 - `docs/WORKSPACE_MAP.md` - file/directory inventory.
-- `docs/evidence/` - generated evidence; `docs/UI_REDESIGN_PLAN.md` - redesign
-  plan (on `clara-redesign`).
+- `docs/evidence/` - generated evidence; `docs/evidence/release-v4.2.2.5-2026-12-15.txt`
+  - release record.
 - `.github/workflows/verify.yml`, `analysis/run_fast_checks.ps1` - CI/local
   verification.

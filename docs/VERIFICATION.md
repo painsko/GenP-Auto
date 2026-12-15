@@ -832,10 +832,87 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 - GitHub-hosted CI has not run yet; the local runner and workflow validation
   are covered above.
 
+## 15. v4.2.2.5 (2026-12-15): merge all branches into main and release
+
+### Integration
+
+- `clara-redesign` was merged into `main` (merge commit `75d0006`) and `beta`
+  was merged into `main` (merge commit `4f5ad19`); both merges were clean
+  (no conflicts). `clara-redesign` brought the Tauri 2 frontend source in
+  `clara/`, `docs/UI_REDESIGN_PLAN.md` and the redesign screenshots; its
+  engine cherry-picks and `main`'s copies had identical file content.
+  `beta`'s v4.2.2.4 docs commit had the same content as `main`'s `a08f068`.
+- Version bumped to 4.2.2.5 in the source wrapper directives and `g_Version`,
+  in the source and release config (`[Info] ConfigVer`), in the Clara demo
+  `config_version`, in the `build_compile.ps1` fallback and in the
+  `test_ui_clickthrough.py` fallback. `analysis/package_release.py` now
+  resolves the repository root from its own location instead of a hardcoded
+  workspace path.
+
+### Checks on the merged `main` tree
+
+- `analysis/run_fast_checks.ps1 -RebuildTestExe -BuildSourceExe`: **PASS**,
+  8 passed / 0 failed / 3 skipped (the ignored CC/reference/manifest fixtures
+  were not present in the `main` worktree), 55.2 s.
+- The ignored fixtures (`analysis/cc6110/extracted`,
+  `analysis/cc6111/extracted`, `analysis/cc6111/patched_generic`,
+  `analysis/reference/genp-4.2.2-release`, `analysis/_downloads/manifest_v6.xml`)
+  were made available from the existing beta worktree; then
+  `analysis/run_fast_checks.ps1 -Strict`: **PASS**, 9 passed / 0 failed /
+  0 skipped, 8 s (`verify_cc6111.py` PASS; `verify_matrix.py` report-only,
+  119 lines, 0 missing patterns; manifest parse and both migration tests
+  `FAILURES: 0`).
+- `Au3Check` exit 0; `verify_source_config.py` PASS (source 4.2.2.5, config
+  `4.2.2.5`, all expected counts OK); `check_doc_links.py`: no missing links.
+- `python analysis/test_ui_clickthrough.py`: PASS (four header links, real
+  mouse click opens the app dropdown, selection changes, version list fills
+  from Adobe's manifest).
+- `node --check clara/ui/app.js` exit 0; `cargo check` in
+  `clara/src-tauri` exit 0 (dev profile, 39.8 s).
+
+### Build and packaging
+
+- `GenP-Auto/GenP-Auto.exe`: 72,207,440 bytes, SHA-256
+  `49D97118D8ABC495B8B308BB4A73A8EF356FE389C93F7573E5F4D70A7FBA9598`;
+  PE x64, `requireAdministrator`, valid `GENP_SELFHASH_01` trailer,
+  FileVersion/ProductVersion 4.2.2.5, FileDescription
+  "GenP-Auto - Adobe download, install, migrate and patch".
+- `GenP-Auto-v4.2.2.5.zip`: 71,626,509 bytes, SHA-256
+  `533B71235DE564C030AA74FE4C13F5204035C940A3B9A34D70E7CDD2AF31E0F8`;
+  3 entries (`GenP-Auto.exe`, `config.ini`, `README.md`),
+  `testzip() = None`.
+- Built with `analysis/build_compile.ps1 -WithMetadata` from the merged
+  `main` tree and packaged with `python analysis/package_release.py` after the
+  release README update.
+- `main` and the tag `v4.2.2.5` are pushed to `origin`; the GitHub release
+  `v4.2.2.5` is the latest stable release with the ZIP and EXE assets. The
+  `installer-set.zip` asset stays on the v4.2.2.1 release; the embedded
+  primary URL is unchanged. Evidence:
+  `docs/evidence/release-v4.2.2.5-2026-12-15.txt`.
+
+### Not verified / limits for v4.2.2.5
+
+- No fresh multi-GB download/install/patch E2E from the v4.2.2.5 build; the
+  automatic chain was last verified with v4.2.2.3, and the v4.2.2.4/v4.2.2.5
+  deltas are covered by the profile harnesses and feature smoke tests above.
+- The automatic continuation after a manually started installer was exercised
+  earlier on the `main`/`clara-redesign` work; it was not run on a live
+  elevated Adobe install in this session.
+- Creative Cloud 6.11.1.1.9 live install/launch remains blocked at Adobe's
+  installer sign-in; the profiles are binary-verified only.
+- Other Adobe apps (Photoshop, Premiere, etc.) are fixture-tested only.
+- The Tauri 2 shell is not bundled in the release ZIP; it was checked with
+  `node --check` and `cargo check` here (the earlier debug build and headless
+  previews are recorded in `docs/SESSION_LOG.md`). A native Tauri window
+  runtime check and real system-changing pop-up actions from the redesign
+  were not run here; the shell has no administrator manifest yet.
+- Code signing is absent; the update check contacts GitHub's public API unless
+  `CheckForUpdates=0`; unsupported Adobe builds stay unpatched.
+
 ## Reproduce the checks (minimal)
 
 ```powershell
-cd F:\Projekte\Apps\AfterEffectsTry
+cd F:\Projekte\Apps\AfterEffectsTry-main
 python analysis\verify_source_config.py
 python analysis\verify_matrix.py
 python analysis\verify_cc6111.py
@@ -846,7 +923,7 @@ python analysis\test_ui_clickthrough.py
 python -c "import hashlib,struct;b=open(r'GenP-Auto/GenP-Auto.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
 ```
 
-Expected final line: `72180816 0x8664 True True`. The manifest and migration
+Expected final line: `72207440 0x8664 True True`. The manifest and migration
 tests need the ignored test build at `work/GenP-clitest/`; rebuild it with
 `python analysis\make_clitest.py` and `analysis\build_compile.ps1`. The
 click-through test also needs a visible interactive desktop where the test

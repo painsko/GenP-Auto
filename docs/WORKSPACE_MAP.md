@@ -3,7 +3,7 @@
 Last checked: 2026-12-15.
 
 Approximate sizes are volatile. At this snapshot the final release ZIP is
-71,693,132 bytes; research/test downloads under `analysis/` and `work/` are
+71,626,509 bytes; research/test downloads under `analysis/` and `work/` are
 untracked.
 
 ## Root
@@ -13,7 +13,8 @@ untracked.
 | `README.md` | User-facing project overview: download, quick start, features, repo layout. |
 | `HANDOFF.md` | Next-session handoff. |
 | `docs/` | Full documentation and generated evidence. |
-| `GenP-Auto/` | Final release folder - runtime files only (EXE, `config.ini`, icon). |
+| `GenP-Auto/` | Final release folder - runtime files only (EXE, `config.ini`, `README.md`). |
+| `clara/` | Tauri 2 frontend source (Home, Install, Options, Pop-up fixes, Help, Log); built separately with Cargo, not part of the release ZIP. |
 | `work/GenP-v4.2.2-UI/` | Buildable source and resources used to produce the release. |
 | `config.ini` | Pre-existing local deletion (`git status` `D`); original 4.2.1 config. Do not restore/stage without the operator. |
 | `patch_states.ini` | Pre-existing local deletion; original patch state for Creative Cloud v6.11.0.479. Do not restore/stage without the operator. |
@@ -24,13 +25,17 @@ untracked.
 
 A local git repository now exists (`.git`, branch `main`). The baseline commit
 `bce97ae` contains the pre-follow-up state; later commits add the 6.11.1
-fallback, automated downloads/installs and migration. Reproducible downloads,
-extracted packages, compiler tools and test builds are git-ignored.
-The final release binaries (`GenP-Auto/GenP-Auto.exe`, root
-`GenP-Auto-v4.2.2.3.zip`) and build outputs are untracked/git-ignored; the
-release binaries are published as GitHub Release assets. `GenP-Auto/` keeps
-the three runtime files plus the short user README. Older release ZIPs
-(`v4.2.2`, `v4.2.2.1`) may also be present locally. The latest raw sandbox E2E
+fallback, automated downloads/installs, migration, the v4.2.2.4 candidate and
+the merged Tauri 2 redesign. The three worktrees are this `main` checkout,
+`..\AfterEffectsTry` (`beta`) and `..\AfterEffectsTry-clara`
+(`clara-redesign`); both other branches are merged into `main` as of
+v4.2.2.5. Reproducible downloads, extracted packages, compiler tools and test
+builds are git-ignored. The final release binaries
+(`GenP-Auto/GenP-Auto.exe`, root `GenP-Auto-v4.2.2.5.zip`) and build outputs
+are untracked/git-ignored; the release binaries are published as GitHub
+Release assets. `GenP-Auto/` keeps the three runtime files plus the short
+user README. Older release ZIPs (`v4.2.2`, `v4.2.2.1`, `v4.2.2.3`) may also
+be present locally. The latest raw sandbox E2E
 results are in `work/e2e-results/` (untracked); committed evidence is in
 `docs/evidence/`.
 
@@ -38,9 +43,9 @@ results are in `work/e2e-results/` (untracked); committed evidence is in
 
 `GenP-Auto/` (runtime files + short user README):
 
-- `GenP-Auto.exe` - 72,191,056 bytes, v4.2.2.4, x64, admin manifest, self-hash
+- `GenP-Auto.exe` - 72,207,440 bytes, v4.2.2.5, x64, admin manifest, self-hash
   trailer; the Skull icon is embedded in this file.
-- `config.ini` - 4.2.2.4 config (57,949 bytes) with 91 custom patterns,
+- `config.ini` - 4.2.2.5 config (57,949 bytes) with 91 custom patterns,
   16 exact builds and 241 patches.
 - `README.md` - quick start, notes and credits for end users.
 
@@ -48,7 +53,7 @@ Developer documentation, checksums and screenshots are not part of the release;
 they stay in the repository (`docs/`, `work/screenshots/`).
 
 Hash of the release EXE:
-`b260f967a3955551515b18f34da06a1aebf77861b15bdf5a89f24b5f34ff9b27`.
+`49D97118D8ABC495B8B308BB4A73A8EF356FE389C93F7573E5F4D70A7FBA9598`.
 
 ## work/
 

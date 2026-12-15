@@ -1,4 +1,4 @@
-# GenP-Auto v4.2.2.4
+# GenP-Auto v4.2.2.5
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
@@ -9,10 +9,11 @@ plugins and presets, then patch the new app**.
 > and packages and stages Adobe's `Set-up.exe`, `packages` and `resources`.
 > The completion dialog closes itself after a successful install and the
 > automatic patch starts without a tab switch; when it finishes, GenP-Auto
-> returns to the Downloads tab. v4.2.2.4 adds an in-app update check against
-> GitHub releases, Adobe Downloads cleanup with a pre-download free-space
-> check, and verified exact-build profiles for the remaining After Effects
-> 27.0.1 support files.
+> returns to the Downloads tab. v4.2.2.5 merges all development branches: it
+> adds an in-app update check against GitHub releases, Adobe Downloads cleanup
+> with a pre-download free-space check, verified exact-build profiles for the
+> remaining After Effects 27.0.1 support files, and full-scope automatic
+> patching including the automatic continuation after a manual installer run.
 
 > **For educational and research purposes only.**
 > This is an unofficial community project and is not affiliated with Adobe.
@@ -105,11 +106,15 @@ Use these buttons when needed:
   "Not Official" window title are removed; GenP-Auto starts directly with its
   normal title.
 - Creative Cloud Desktop 6.11.0 and 6.11.1 are supported. The v4.2.2 update set
-  also includes the 2027 app profiles. v4.2.2.4 adds exact profiles for the real
-  CC 6.11.1.1.9 package (ContainerBL/HDPIM 6.11.1.6), verified against the
-  official binaries; a live CC 6.11.1.1.9 install could not be tested in the
-  sandbox because Adobe's installer requires a sign-in. The old 4.9.0.515
+  also includes the 2027 app profiles. v4.2.2.5 includes exact profiles for the
+  real CC 6.11.1.1.9 package (ContainerBL/HDPIM 6.11.1.6), verified against
+  the official binaries; a live CC 6.11.1.1.9 install could not be tested in
+  the sandbox because Adobe's installer requires a sign-in. The old 4.9.0.515
   fallback is kept as a legacy profile.
+- Automatic patching scans the full Adobe scope: the configured root,
+  `Program Files\Adobe` and `Common Files\Adobe`, plus a custom install root.
+  When a manually started installer exits, GenP-Auto automatically runs the
+  migration and prepares the automatic patch.
 - The startup update check contacts GitHub's public releases API. Set
   `CheckForUpdates=0` under `[Options]` in `config.ini` to disable it; the
   **Check updates** link still works for a manual check.
@@ -117,8 +122,14 @@ Use these buttons when needed:
   Audition, Illustrator and InDesign. Lightroom Classic uses shared user
   folders and needs no per-version migration. For After Effects 27 the
   migration also carries over third-party folders under `Support Files\Presets`
-  and third-party scripts from `Scripts\Startup` and `Scripts\Shutdown` (for
-  example the Video Copilot / FX Console panel and presets).
+  and non-built-in top-level preset folders, plus third-party scripts from
+  `Scripts\Startup` and `Scripts\Shutdown` (for example the Video Copilot /
+  FX Console panel and presets).
+- The repository also contains the new Tauri 2 frontend source in `clara/`
+  (Home, Install, Options, Pop-up fixes, Help, Log). It is not part of this
+  release archive and is built separately with Cargo; see `clara/README.md`
+  in the repository. The classic window and all patching/download logic are
+  unchanged and stay in `GenP-Auto.exe`.
 - The full automated download -> install -> automatic patch chain was verified
   with After Effects 27.0.1 in a clean Windows Sandbox on 2026-12-15, and on a
   normal Windows desktop on the same day (download, silent install, migration,

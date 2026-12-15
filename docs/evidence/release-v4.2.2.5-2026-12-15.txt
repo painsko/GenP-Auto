@@ -1,0 +1,82 @@
+GenP-Auto v4.2.2.5 release record
+=================================
+
+Date: 2026-12-15
+Tag: v4.2.2.5
+Target branch: main
+Release URL: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.5
+Release state: published, latest stable (prerelease=false)
+Release notes: docs/RELEASE_NOTES_v4.2.2.5.md
+
+Branch integration
+------------------
+- Merged clara-redesign into main: 75d0006 (clean).
+- Merged beta into main: 4f5ad19 (clean).
+- Engine file contents identical between main and clara-redesign before the
+  merge; beta's docs cleanup matched main's a08f068.
+
+Version
+-------
+- g_Version: 4.2.2.5
+- Source config [Info] ConfigVer: 4.2.2.5
+- Release config [Info] ConfigVer: 4.2.2.5
+- EXE FileVersion/ProductVersion: 4.2.2.5
+- Config counts: targets 84 / runtime installers 2 / firewall 36 /
+  default patterns 1 / CustomPatterns 91 / ExactBuilds 16 / patches 241
+
+Release artifacts
+-----------------
+- GenP-Auto/GenP-Auto.exe
+  size: 72,207,440 bytes
+  SHA-256: 49D97118D8ABC495B8B308BB4A73A8EF356FE389C93F7573E5F4D70A7FBA9598
+  PE machine: 0x8664 (x64)
+  manifest: requireAdministrator
+  GENP_SELFHASH_01 trailer: valid
+  FileVersion/ProductVersion: 4.2.2.5
+
+- GenP-Auto-v4.2.2.5.zip
+  size: 71,626,509 bytes
+  SHA-256: 533B71235DE564C030AA74FE4C13F5204035C940A3B9A34D70E7CDD2AF31E0F8
+  entries (3): GenP-Auto.exe, config.ini, README.md
+  testzip() = None
+  config.ini inside ZIP: ConfigVer="4.2.2.5" (UTF-8 without BOM)
+
+Verification
+------------
+- Au3Check: exit 0, no warnings/errors
+- verify_source_config.py: PASS (source and config 4.2.2.5, all counts OK)
+- check_doc_links.py: no missing links
+- run_fast_checks.ps1 -RebuildTestExe -BuildSourceExe: PASS
+  8 passed, 0 failed, 3 skipped (ignored fixtures absent), 55.2 s
+- Ignored fixtures linked/copied from the beta worktree into the main tree:
+  analysis/cc6110/extracted, analysis/cc6111/extracted,
+  analysis/cc6111/patched_generic, analysis/reference/genp-4.2.2-release,
+  analysis/_downloads/manifest_v6.xml
+- run_fast_checks.ps1 -Strict (fixtures present): PASS
+  9 passed, 0 failed, 0 skipped, 8 s
+  verify_cc6111.py PASS; verify_matrix.py exit 0 (119 lines, 0 missing
+  patterns); test_manifest_parse.py FAILURES: 0;
+  test_migration_fixture.py FAILURES: 0; test_migration_extra.py FAILURES: 0
+- test_ui_clickthrough.py: PASS
+  (four SS_NOTIFY header links; real click opens app dropdown; selection
+  changes After Effects -> Media Encoder; version combo fills from manifest)
+- node --check clara/ui/app.js: exit 0
+- cargo check (clara/src-tauri, dev): exit 0, 39.8 s
+
+Not verified
+------------
+- No fresh multi-GB download/install/patch E2E with the v4.2.2.5 build; the
+  v4.2.2.3 automatic-patch E2E remains the last full run.
+- Manual-installer automatic continuation not run on a live elevated Adobe
+  install in this session (poll path exercised earlier on main/clara-redesign).
+- Creative Cloud 6.11.1.1.9 live install/launch blocked at Adobe's sign-in.
+- Tauri 2 shell not bundled in the release ZIP; no native Tauri window runtime
+  check and no real system-changing pop-up actions from the redesign.
+- Code signing absent.
+
+GitHub release state (fill after publication)
+---------------------------------------------
+- Release ID: PENDING
+- Assets:
+  PENDING
+- installer-set.zip remains on the v4.2.2.1 release.

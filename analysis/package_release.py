@@ -3,7 +3,7 @@ import os
 import re
 import zipfile
 
-ROOT = r"F:\Projekte\Apps\AfterEffectsTry"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FOLDER = os.path.join(ROOT, "GenP-Auto")
 SRC = os.path.join(ROOT, "work", "GenP-v4.2.2-UI", "GenP-v4.2.2.au3")
 src_text = open(SRC, encoding="utf-8-sig").read()

@@ -149,9 +149,10 @@ count mismatch by itself, so run the verifier manually.
    repository (`docs/`, `work/screenshots/`). The `Skull.ico` source file is
    embedded into the EXE at compile time and is no longer shipped separately.
 3. Rebuild the versioned ZIP (`GenP-Auto-v<g_Version>.zip`; currently
-   `GenP-Auto-v4.2.2.4.zip`) with `python analysis\package_release.py`
+   `GenP-Auto-v4.2.2.5.zip`) with `python analysis\package_release.py`
    (packages `GenP-Auto.exe`, `config.ini`, `README.md`; validates
-   with `testzip()`). The script names the ZIP from `g_Version`.
+   with `testzip()`). The script derives the repository root from its own
+   location and names the ZIP from `g_Version`.
 4. Confirm the original root files (`config.ini`, `patch_states.ini`) were not
    modified.
 5. Update `docs/VERIFICATION.md` and the handoff.
@@ -330,7 +331,27 @@ repeated extraction.
 
 ## Release build status
 
-Current release: `GenP-Auto/GenP-Auto.exe` (v4.2.2.3)
+Current release: `GenP-Auto/GenP-Auto.exe` (v4.2.2.5, published stable)
+- size 72,207,440 bytes
+- SHA-256 `49D97118D8ABC495B8B308BB4A73A8EF356FE389C93F7573E5F4D70A7FBA9598`
+- PE machine 0x8664 (x64)
+- manifest `requireAdministrator`
+- `GENP_SELFHASH_01` trailer valid
+- file version 4.2.2.5, product version 4.2.2.5
+- `Au3Check` exit 0; source/config checks pass.
+- release ZIP `GenP-Auto-v4.2.2.5.zip`: 71,626,509 bytes, SHA-256
+  `533B71235DE564C030AA74FE4C13F5204035C940A3B9A34D70E7CDD2AF31E0F8`,
+  3 entries, `testzip() = None`.
+- Built from the merged `main` tree (all branches merged) with the same
+  command as above and packaged with `python analysis\package_release.py`.
+- `run_fast_checks.ps1 -Strict` passed 9/9 (0 failed, 0 skipped) with the
+  ignored fixtures present; `test_ui_clickthrough.py` PASS; `node --check
+  clara/ui/app.js` exit 0; `cargo check` in `clara/src-tauri` exit 0. No
+  fresh multi-GB E2E was run from this build; see `VERIFICATION.md` section 15.
+
+### v4.2.2.3 (previous published stable)
+
+`GenP-Auto/GenP-Auto.exe` (v4.2.2.3)
 - size 72,180,816 bytes
 - SHA-256 `DE7EBFC1A4F00521CF30E12A93E118B4D75D114DE0A8FE6BF5B49B8246BB524C`
 - PE machine 0x8664 (x64)
