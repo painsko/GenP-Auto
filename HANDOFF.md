@@ -10,7 +10,7 @@ Maintainer / credits: Pyno (leg1tfx)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | release commit, tag `v4.2.2.5` | pushed to `origin/main` | v4.2.2.5: all branches merged; engine + Tauri 2 redesign in `clara/` |
+| `main` (this worktree) | `b78c044`, tag `v4.2.2.5` | pushed to `origin/main` | v4.2.2.5: all branches merged; engine + Tauri 2 redesign in `clara/` |
 | `beta` | `e154ae3` | local; `origin/beta` is at `1a00949` | v4.2.2.4 base + docs cleanup; merged into `main` via `4f5ad19` |
 | `clara-redesign` | `003e6c7` | local only | v4.2.2.4 + engine bridge + Tauri 2 redesign; merged into `main` via `75d0006` |
 
@@ -21,8 +21,8 @@ Maintainer / credits: Pyno (leg1tfx)
 - The other two worktrees still exist at `..\AfterEffectsTry` (`beta`) and
   `..\AfterEffectsTry-clara` (`clara-redesign`). Do not confuse them with the
   `main` worktree.
-- `v4.2.2.5` is tagged and published as the latest stable release (not a
-  pre-release). Evidence:
+- `v4.2.2.5` is tagged and published as the latest stable release (release ID
+  `483505487`, not a pre-release). Evidence:
   `docs/evidence/release-v4.2.2.5-2026-12-15.txt`.
 - `installer-set.zip` stays on the v4.2.2.1 release (the embedded primary URL
   in `GenP-adobeApps.au3` points there); it was not moved.

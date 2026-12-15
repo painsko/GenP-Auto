@@ -885,7 +885,8 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   `main` tree and packaged with `python analysis/package_release.py` after the
   release README update.
 - `main` and the tag `v4.2.2.5` are pushed to `origin`; the GitHub release
-  `v4.2.2.5` is the latest stable release with the ZIP and EXE assets. The
+  `v4.2.2.5` (release ID `483505487`) is the latest stable release with the
+  ZIP (asset ID `885941604`) and EXE (asset ID `885942485`) assets. The
   `installer-set.zip` asset stays on the v4.2.2.1 release; the embedded
   primary URL is unchanged. Evidence:
   `docs/evidence/release-v4.2.2.5-2026-12-15.txt`.

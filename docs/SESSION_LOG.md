@@ -609,9 +609,11 @@ that context.
   bytes, SHA-256 `49D97118...BA9598`, FileVersion/ProductVersion 4.2.2.5) and
   the ZIP with `package_release.py` (71,626,509 bytes, SHA-256
   `533B7123...31E0F8`, 3 entries, `testzip() = None`).
-- Pushed `main` and tag `v4.2.2.5`; published the GitHub release
-  `https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.5` as the latest
-  stable release with `GenP-Auto-v4.2.2.5.zip` and `GenP-Auto.exe`. The
+- Pushed `main` (`699fe56..b78c044`) and tag `v4.2.2.5`; published the GitHub
+  release `https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.5`
+  (release ID `483505487`) as the latest stable release with
+  `GenP-Auto-v4.2.2.5.zip` (asset ID `885941604`) and `GenP-Auto.exe` (asset
+  ID `885942485`). The
   `installer-set.zip` asset remains on the v4.2.2.1 release.
 - No fresh multi-GB E2E with this build; the v4.2.2.5 deltas are covered by
   the checks above, and the v4.2.2.3 automatic-chain E2E remains the last full

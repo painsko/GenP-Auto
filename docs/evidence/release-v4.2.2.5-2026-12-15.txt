@@ -74,9 +74,17 @@ Not verified
   check and no real system-changing pop-up actions from the redesign.
 - Code signing absent.
 
-GitHub release state (fill after publication)
----------------------------------------------
-- Release ID: PENDING
+GitHub release state
+--------------------
+- Release ID: 483505487
+- Release URL: https://github.com/leg1tfx/GenP-Auto/releases/tag/v4.2.2.5
+- State: published, draft=false, prerelease=false, latest=true
+- Latest endpoint: v4.2.2.5
 - Assets:
-  PENDING
-- installer-set.zip remains on the v4.2.2.1 release.
+  - GenP-Auto-v4.2.2.5.zip: asset id 885941604, 71,626,509 bytes,
+    digest sha256:533b71235de564c030aa74fe4c13f5204035c940a3b9a34d70e7cdd2af31e0f8
+  - GenP-Auto.exe: asset id 885942485, 72,207,440 bytes,
+    digest sha256:49d97118d8abc495b8b308bb4a73a8ef356fe389c93f7573e5f4d70a7fba9598
+- installer-set.zip remains on the v4.2.2.1 release (id 482416758, asset id
+  882247644).
+- Push: main 699fe56..b78c044 and tag v4.2.2.5 pushed to origin.
