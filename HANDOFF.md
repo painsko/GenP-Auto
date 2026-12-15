@@ -167,7 +167,8 @@ follow-up) and are not in `beta` / `origin/beta` yet:
   engine runs the actions through `-clara-popup` with the classic window hidden
   and elevated with a UAC prompt when needed. Advanced selection and scheduling
   options remain in the full tool. Engine launch helper modes no longer show
-  the classic splash.
+  the classic splash, and the classic window opened from the redesign is
+  started with `-nosplash`.
 - **Help screen:** a new Support → Help destination has a quick start, common
   answers, and buttons for the GenP Wiki & guides (also in the Help header),
   Source / issues and Stoat updates. A Credits card names Pyno (leg1tfx),

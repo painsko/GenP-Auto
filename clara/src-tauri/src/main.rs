@@ -538,6 +538,7 @@ fn open_classic(state: State<AppState>, tab: Option<String>) -> Result<(), Strin
             command.arg("-tab").arg(tab);
         }
     }
+    command.arg("-nosplash");
     command
         .spawn()
         .map(|_| ())

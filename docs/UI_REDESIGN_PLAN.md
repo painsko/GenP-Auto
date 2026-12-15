@@ -331,7 +331,8 @@ headless selection paths.
 - **Pop-up fix actions:** each Pop-up fixes card opens an in-app detail panel
   with live status, fix buttons, inline result messages and advanced links to
   the classic tool. The engine uses `-clara-popup` for the work; writes prompt
-  for administrator approval and no CLI helper mode shows the classic splash.
+  for administrator approval and no CLI helper mode shows the classic splash;
+  the classic window opened from the redesign uses `-nosplash`.
 - **Help destination:** a Support / Help screen with a quick start, common
   answers, a Credits card, and external guide/issue links opened through the
   `open_external` Tauri command.

@@ -75,6 +75,7 @@ The engine CLI needs the modes from main commit `c493b46` or newer:
   title bar.
 - **Quiet engine calls:** scan, patch, install and pop-up helper launches run
   the engine hidden in CLI mode and no longer show the classic splash window.
+  The classic window opened from the redesign is started with `-nosplash` too.
 - **Open full window:** the classic GenP-Auto window remains available from
   the sidebar and from each advanced card.
 

@@ -574,7 +574,8 @@ that context.
   - action modes create the classic window hidden; admin actions require an
     elevated engine; `_RequireAdmin` no longer shows a MsgBox in headless
     mode, and the selection GUIs return all found apps/files in headless mode;
-  - CLI helper modes skip `_PrecacheDisplayAssets` (the old splash window).
+  - CLI helper modes skip `_PrecacheDisplayAssets` (the old splash window);
+    `open_classic` starts the classic window with `-nosplash`.
 - Tauri: new `popup_action` command; admin actions start the engine with
   `ShellExecuteW` (`runas`) and poll the result file; status runs hidden.
 - UI: Pop-up fixes detail pages now show live state, action buttons, inline
