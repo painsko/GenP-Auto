@@ -550,3 +550,12 @@ that context.
   the demo backend logs link opens instead.
 - Verification: `node --check clara/ui/app.js`; `cargo build` (debug);
   headless-Chrome light/dark preview of the Help screen and the renamed tab.
+
+## 14. Help credits and Wiki link (2026-12-15)
+
+- Added a prominent GenP Wiki & guides button to the Help header (the same URL
+  also stays in More help).
+- Added a Credits card in Help: Pyno (leg1tfx), Uncia, MP79/MP7909,
+  TheMythologist and upstream contributors, and the GenP/CGP communities.
+- Verification: `node --check clara/ui/app.js`; `cargo build` (debug); headless
+  light/dark previews of the Help screen including the credits section.

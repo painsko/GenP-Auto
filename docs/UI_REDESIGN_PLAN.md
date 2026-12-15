@@ -179,8 +179,11 @@ shows them in a monospace viewer and offers Refresh / Open full log.
 
 A quick-start walkthrough, short answers for common problems (install
 failures, engine detection, status labels, requirements), and buttons for the
-Wiki & guides, Source / issues and Stoat updates. The links open in the default
-browser through the Tauri host, never inside the app window.
+GenP Wiki & guides (also in the Help header), Source / issues and Stoat updates.
+A Credits card keeps the original GenP credit (Uncia), Pyno (leg1tfx), the
+embedded downloader (MP79/MP7909), TheMythologist/upstream contributors and
+the communities visible in the app. The links open in the default browser
+through the Tauri host, never inside the app window.
 
 The bottom of the navigation pane keeps a single **Open full window** action
 for the classic tool.
@@ -319,8 +322,8 @@ action needed/failure; the JSON is authoritative.
   explaining the fix in plain language. The action still opens the classic
   matching tab until the engine actions are ported.
 - **Help destination:** a Support / Help screen with a quick start, common
-  answers, and external guide/issue links opened through the `open_external`
-  Tauri command.
+  answers, a Credits card, and external guide/issue links opened through the
+  `open_external` Tauri command.
 - **Quieter chrome:** the persistent Engine ready/missing footer indicator and
   the engine path/cache line on Options were removed. Home still shows the
   Engine not found state and its fix instructions when the engine is missing.

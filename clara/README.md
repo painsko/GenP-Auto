@@ -58,8 +58,11 @@ The engine CLI needs the modes from main commit `c493b46` or newer:
   ported.
 - **Help:** a Support screen with a quick start, short answers for install
   failures, engine detection, statuses and requirements, plus buttons for the
-  Wiki & guides, Source / issues and Stoat updates. The links open in the
-  default browser through the `open_external` Tauri command.
+  GenP Wiki & guides (also in the Help header), Source / issues and Stoat
+  updates. A Credits card names Pyno (leg1tfx), Uncia, MP79/MP7909,
+  TheMythologist and the upstream contributors, and the GenP/CGP communities.
+  The links open in the default browser through the `open_external` Tauri
+  command.
 - **Log:** reads the headless engine log files (`<out>.log`) and shows the
   last scan/patch/install activity.
 - **Look:** Windows 11 Fluent light and dark looks with Mica-inspired tinted

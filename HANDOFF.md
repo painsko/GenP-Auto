@@ -146,8 +146,10 @@ follow-up) and are not in `beta` / `origin/beta` yet:
   explanation and the final action. The action still opens the matching classic
   tab; native engine actions are not ported.
 - **Help screen:** a new Support → Help destination has a quick start, common
-  answers, and buttons for the Wiki & guides, Source / issues and Stoat
-  updates. The links open in the default browser through the new
+  answers, and buttons for the GenP Wiki & guides (also in the Help header),
+  Source / issues and Stoat updates. A Credits card names Pyno (leg1tfx),
+  Uncia, MP79/MP7909, TheMythologist and the upstream contributors, and the
+  GenP/CGP communities. The links open in the default browser through the new
   `open_external` Tauri command (HTTPS only).
 - **Verification:** `node --check clara/ui/app.js`; `cargo build` (debug)
   succeeded; the browser preview at 1080x760 was checked in light and dark for
