@@ -265,6 +265,135 @@ Local $sModelsJson = _TopazModelsJson("video-ai", $aInst, True)
 Check("models JSON lists the product model", StringInStr($sModelsJson, '"id":"unit"') > 0 _
 		And StringInStr($sModelsJson, '"name":"Unit model"') > 0, $sModelsJson)
 Check("models JSON filters by product", _TopazModelsJson("photo-ai", $aInst, True) = "[]")
+
+; --- Model download flow (local HTTP fixture from test_topaz_patch.py) -----
+Local $sDlUrl = StringStripWS(EnvGet("GENP_TOPAZ_TEST_URL"), 3)
+Local $sDlResumeUrl = StringStripWS(EnvGet("GENP_TOPAZ_TEST_RESUME_URL"), 3)
+Local $sDlFixture = StringStripWS(EnvGet("GENP_TOPAZ_TEST_FIXTURE"), 3)
+Local $iDlSize = Number(EnvGet("GENP_TOPAZ_TEST_SIZE"))
+Local $sDlEtag = EnvGet("GENP_TOPAZ_TEST_ETAG")
+Local $bDlReady = $sDlUrl <> "" And $sDlResumeUrl <> "" And $sDlFixture <> "" _
+		And $iDlSize > 0 And $sDlEtag <> "" And FileExists($sDlFixture)
+Check("download test fixture configured", $bDlReady, $sDlUrl)
+If $bDlReady Then
+	Local $sDlRoot = $sRoot & "\download-test"
+	DirCreate($sDlRoot)
+	Local $aDlProduct[6]
+	For $iDl = 0 To 5
+		$aDlProduct[$iDl] = $aProduct[$iDl]
+	Next
+	$aDlProduct[3] = "GenP-Test-Ghost.exe"
+	Local $aDlInst[7]
+	For $iDl = 0 To 6
+		$aDlInst[$iDl] = $aInst[$iDl]
+	Next
+	Local $aDlModel[11]
+	$aDlModel[$TOPAZ_MODEL_ID] = "dlunit"
+	$aDlModel[$TOPAZ_MODEL_PRODUCT] = $aDlProduct[0]
+	$aDlModel[$TOPAZ_MODEL_NAME] = "Download Unit"
+	$aDlModel[$TOPAZ_MODEL_FOLDER] = "unit"
+	$aDlModel[$TOPAZ_MODEL_ETAGKEY] = "unitETag"
+	$aDlModel[$TOPAZ_MODEL_FILE] = "unit.zip"
+	$aDlModel[$TOPAZ_MODEL_URL] = $sDlUrl
+	$aDlModel[$TOPAZ_MODEL_SIZE] = $iDlSize
+	$aDlModel[$TOPAZ_MODEL_ETAG] = $sDlEtag
+	$aDlModel[$TOPAZ_MODEL_DETECT] = "models/unit/blob.a|models/unit/blob.b"
+	$aDlModel[$TOPAZ_MODEL_ENABLES] = "Unit"
+
+	; A remote ETag/size mismatch must stop before downloading anything.
+	Local $sDlBadBase = $sDlRoot & "\bad-etag"
+	DirCreate($sDlBadBase)
+	EnvSet("GENP_TOPAZ_MODEL_DIR", $sDlBadBase)
+	$g_sTopazModelSettingsTestFile = $sDlRoot & "\settings-bad-etag.txt"
+	FileDelete($g_sTopazModelSettingsTestFile)
+	Local $aDlBadModel[11]
+	For $iDl = 0 To 10
+		$aDlBadModel[$iDl] = $aDlModel[$iDl]
+	Next
+	$aDlBadModel[$TOPAZ_MODEL_ETAG] = '"wrong-etag"'
+	Local $aDlBad = _TopazModelDownload($aDlProduct, $aDlInst, $aDlBadModel, $sDlRoot & "\bad-etag-status.json")
+	Check("model download rejects a mismatched ETag", Not $aDlBad[0] _
+			And StringInStr($aDlBad[1], "no longer matches") > 0, $aDlBad[1])
+	Check("mismatched ETag writes no model files", Not FileExists($sDlBadBase & "\models\unit\blob.a"))
+	Check("mismatched ETag writes no settings", Not FileExists($g_sTopazModelSettingsTestFile))
+
+	Local $sDlBadSizeBase = $sDlRoot & "\bad-size"
+	DirCreate($sDlBadSizeBase)
+	EnvSet("GENP_TOPAZ_MODEL_DIR", $sDlBadSizeBase)
+	$g_sTopazModelSettingsTestFile = $sDlRoot & "\settings-bad-size.txt"
+	FileDelete($g_sTopazModelSettingsTestFile)
+	Local $aDlBadSizeModel[11]
+	For $iDl = 0 To 10
+		$aDlBadSizeModel[$iDl] = $aDlModel[$iDl]
+	Next
+	$aDlBadSizeModel[$TOPAZ_MODEL_SIZE] = $iDlSize + 1
+	Local $aDlBadSize = _TopazModelDownload($aDlProduct, $aDlInst, $aDlBadSizeModel, $sDlRoot & "\bad-size-status.json")
+	Check("model download rejects a mismatched size", Not $aDlBadSize[0] _
+			And StringInStr($aDlBadSize[1], "no longer matches") > 0, $aDlBadSize[1])
+	Check("mismatched size writes no model files", Not FileExists($sDlBadSizeBase & "\models\unit\blob.a"))
+
+	; A fresh download must extract the package and register it.
+	Local $sDlBase = $sDlRoot & "\fresh"
+	DirCreate($sDlBase)
+	EnvSet("GENP_TOPAZ_MODEL_DIR", $sDlBase)
+	$g_sTopazModelSettingsTestFile = $sDlRoot & "\settings-fresh.txt"
+	FileDelete($g_sTopazModelSettingsTestFile)
+	Local $aDlResult = _TopazModelDownload($aDlProduct, $aDlInst, $aDlModel, $sDlRoot & "\fresh-status.json")
+	Check("model download installs the package", $aDlResult[0], $aDlResult[1])
+	Check("model download extracted both files", _
+			FileExists($sDlBase & "\models\unit\blob.a") And FileExists($sDlBase & "\models\unit\blob.b"))
+	Check("model download extracted the right contents", _
+			FileRead($sDlBase & "\models\unit\blob.a") = "alpha" _
+			And FileRead($sDlBase & "\models\unit\blob.b") = "beta")
+	Local $sDlSettings = FileRead($g_sTopazModelSettingsTestFile)
+	Check("model download registers the ETag", _
+			StringInStr($sDlSettings, $aDlModel[$TOPAZ_MODEL_ETAGKEY] & "=" & $sDlEtag) > 0, $sDlSettings)
+	Check("model download sets the manual-download flag", _
+			StringInStr($sDlSettings, "starlightMiniManuallyDownloaded=true") > 0, $sDlSettings)
+	Check("model download removes the cache folder", Not FileExists($sDlBase & "\.genp-model-cache"))
+	Local $aDlState = _TopazModelFilesState($aDlModel, $aDlInst)
+	Check("model download reports both detection files", _
+			$aDlState[0] And $aDlState[1] = 2 And $aDlState[2] = 2, $aDlState[1] & "/" & $aDlState[2])
+
+	; The early "already installed" path must refresh settings without network.
+	FileDelete($g_sTopazModelSettingsTestFile)
+	Local $aDlOfflineModel[11]
+	For $iDl = 0 To 10
+		$aDlOfflineModel[$iDl] = $aDlModel[$iDl]
+	Next
+	$aDlOfflineModel[$TOPAZ_MODEL_URL] = "http://127.0.0.1:1/unreachable.zip"
+	Local $aDlRefresh = _TopazModelDownload($aDlProduct, $aDlInst, $aDlOfflineModel, $sDlRoot & "\refresh-status.json")
+	Check("installed model refreshes registration without network", $aDlRefresh[0], $aDlRefresh[1])
+	Check("installed model refresh writes settings", FileExists($g_sTopazModelSettingsTestFile))
+
+	; A pre-existing partial file must resume from the local HTTP Range server.
+	Local $sDlResumeBase = $sDlRoot & "\resume"
+	DirCreate($sDlResumeBase)
+	EnvSet("GENP_TOPAZ_MODEL_DIR", $sDlResumeBase)
+	$g_sTopazModelSettingsTestFile = $sDlRoot & "\settings-resume.txt"
+	FileDelete($g_sTopazModelSettingsTestFile)
+	Local $sDlCacheKey = $aDlModel[$TOPAZ_MODEL_ID] & "-" & _
+			StringLeft(_TopazHashData("etag:" & $sDlEtag), 12)
+	Local $sDlPart = $sDlResumeBase & "\.genp-model-cache\" & $sDlCacheKey & "\" & _
+			$aDlModel[$TOPAZ_MODEL_FILE] & ".part"
+	DirCreate($sDlResumeBase & "\.genp-model-cache\" & $sDlCacheKey)
+	WriteTestBinary($sDlPart, BinaryMid(ReadTestBinary($sDlFixture), 1, 64))
+	Check("resume fixture starts as a partial package", _
+			FileExists($sDlPart) And FileGetSize($sDlPart) = 64, String(FileGetSize($sDlPart)))
+	Local $aDlResumeModel[11]
+	For $iDl = 0 To 10
+		$aDlResumeModel[$iDl] = $aDlModel[$iDl]
+	Next
+	$aDlResumeModel[$TOPAZ_MODEL_URL] = $sDlResumeUrl
+	Local $aDlResume = _TopazModelDownload($aDlProduct, $aDlInst, $aDlResumeModel, $sDlRoot & "\resume-status.json")
+	Check("model download resumes a partial package", $aDlResume[0], $aDlResume[1])
+	Check("resumed model download extracts both files", _
+			FileExists($sDlResumeBase & "\models\unit\blob.a") _
+			And FileExists($sDlResumeBase & "\models\unit\blob.b"))
+	Check("resumed model download removes the cache folder", _
+			Not FileExists($sDlResumeBase & "\.genp-model-cache"))
+EndIf
+$g_sTopazModelSettingsTestFile = ""
 EnvSet("GENP_TOPAZ_MODEL_DIR", "")
 
 If $sReport <> "" Then FileWriteLine($sReport, "FAILURES: " & $iFail)

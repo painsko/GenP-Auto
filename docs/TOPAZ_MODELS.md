@@ -104,8 +104,12 @@ the HEAD check fails without downloading or replacing files; update
 
 - `analysis/test_topaz_patch.au3` covers catalogue parsing, ETag/enables
   fields, invalid-row rejection, detection paths, and model JSON.
-- A local HTTP fixture test covered HEAD parsing, resumable curl download,
-  tar extraction and detection.
+- The automated local HTTP fixture (`test_topaz_patch.py`) covers HEAD
+  parsing, ETag/size mismatch rejection, fresh download, resumable curl
+  continuation, tar extraction, detection and the registration hook. The
+  harness captures the two settings (ETag key and manual-download flag)
+  through a file-backed test hook so it can run without registry access;
+  production still writes them to HKCU.
 - Live verification (2026-12-16): the production `_TopazCliDownloadModel`
   function was run from an elevated AutoIt interpreter and installed Starlight
   mini from the pinned `astra.zip` (3,020,624,263 bytes). The HEAD ETag/size

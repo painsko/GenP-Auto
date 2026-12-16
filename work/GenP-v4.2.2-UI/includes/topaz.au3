@@ -20,6 +20,9 @@ Global $g_sTopazLogFile = ""
 Global $g_sTopazRootCache = ""
 ; Test harnesses may point model registration at a disposable registry key.
 Global $g_sTopazModelSettingsKey = ""
+; Test harnesses may capture the exact settings that would be written to the
+; registry in a local key=value file (no registry access in that mode).
+Global $g_sTopazModelSettingsTestFile = ""
 
 ; Columns of a models.ini row, see _TopazLoadModels.
 Global Const $TOPAZ_MODEL_ID = 0
@@ -441,15 +444,33 @@ EndFunc
 ; flag. Without these, Topaz considers present files outdated or missing and
 ; refuses local export. GenP resolves packages itself, so it has to put the
 ; corresponding values into the app's settings.
+Func _TopazModelSettingsPairs($aModel)
+	Local $aOut[2][2]
+	$aOut[0][0] = $aModel[$TOPAZ_MODEL_ETAGKEY]
+	$aOut[0][1] = $aModel[$TOPAZ_MODEL_ETAG]
+	$aOut[1][0] = "starlightMiniManuallyDownloaded"
+	$aOut[1][1] = "true"
+	Return $aOut
+EndFunc
+
 Func _TopazModelSyncSettings($aModel)
+	Local $aPairs = _TopazModelSettingsPairs($aModel)
+	If $g_sTopazModelSettingsTestFile <> "" Then
+		Local $h = FileOpen($g_sTopazModelSettingsTestFile, 2)
+		If $h = -1 Then Return False
+		For $i = 0 To UBound($aPairs) - 1
+			FileWriteLine($h, $aPairs[$i][0] & "=" & $aPairs[$i][1])
+		Next
+		FileClose($h)
+		Return True
+	EndIf
 	Local $sKey = _TopazModelSettingsKey()
-	Local $sName = $aModel[$TOPAZ_MODEL_ETAGKEY]
-	Local $sEtag = $aModel[$TOPAZ_MODEL_ETAG]
 	If Not _TopazEnsureRegKey($sKey) Then Return False
-	If RegWrite($sKey, $sName, "REG_SZ", $sEtag) <> 1 Then Return False
-	Local $sGot = RegRead($sKey, $sName)
-	If @error Or $sGot <> $sEtag Then Return False
-	If RegWrite($sKey, "starlightMiniManuallyDownloaded", "REG_SZ", "true") <> 1 Then Return False
+	For $i = 0 To UBound($aPairs) - 1
+		If RegWrite($sKey, $aPairs[$i][0], "REG_SZ", $aPairs[$i][1]) <> 1 Then Return False
+		Local $sGot = RegRead($sKey, $aPairs[$i][0])
+		If @error Or $sGot <> $aPairs[$i][1] Then Return False
+	Next
 	Return True
 EndFunc
 Func _TopazDownloadsJson($sId)

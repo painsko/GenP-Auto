@@ -183,9 +183,14 @@ registered in `SCREENS`, `boot.js`, `events.js` and the sidebar.
   bytes and wrong replacement length, restore, state cleanup, JSON output,
   token expansion, download catalogue parsing and progress JSON.
 - The same harness covers the model catalogue, invalid-row rejection, model
-  detection paths and the model status JSON.
-- `analysis/test_topaz_patch.py` runs it with the AutoIt interpreter and is
-  part of `analysis/run_fast_checks.ps1`.
+  detection paths and the model status JSON. Its local HTTP fixture also
+  covers ETag/size mismatch rejection, fresh download, resumable `.part`
+  continuation, tar extraction, detection and the settings registration hook.
+- `analysis/test_topaz_patch.py` starts that local HTTP fixture server and
+  runs the harness with the AutoIt interpreter; both are part of
+  `analysis/run_fast_checks.ps1`.
+- `analysis/test_ui_topaz_models.mjs` covers the Topaz model download action
+  in the UI demo backend (start, progress, final result and installed state).
 
 ## Pending
 

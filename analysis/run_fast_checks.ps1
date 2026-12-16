@@ -9,9 +9,10 @@
       * analysis/verify_source_config.py
       * analysis/check_doc_links.py
       * analysis/test_patch_status.py      (status model, markers and no-pattern outcome; uses the AutoIt interpreter)
-      * analysis/test_topaz_patch.py       (Topaz catalogue/models, pack matching, apply/verify/restore; uses the AutoIt interpreter)
+      * analysis/test_topaz_patch.py       (Topaz catalogue/models, local-HTTP download flow, pack matching, apply/verify/restore; uses the AutoIt interpreter)
       * analysis/test_ui_status_model.mjs  (Home status counts and patch selection helpers; uses Node)
       * analysis/test_ui_motion_css.mjs    (loading spinner and reduced-motion guard; uses Node)
+      * analysis/test_ui_topaz_models.mjs  (Topaz model demo flow; uses Node)
       * analysis/verify_cc6111.py            (needs ignored extracted CC fixtures)
       * analysis/verify_matrix.py            (needs ignored extracted CC fixtures; report only)
       * analysis/test_manifest_parse.py      (needs ignored manifest snapshot + test EXE)
@@ -820,7 +821,7 @@ function Invoke-TopazPatchTest {
     $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
     $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
     if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
-        Add-CheckResult -Name 'test_topaz_patch.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'AutoIt regression checks for Topaz product/model catalogues, patch pack apply/verify/restore and rejection paths.'
+        Add-CheckResult -Name 'test_topaz_patch.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'AutoIt regression checks for Topaz product/model catalogues, local-HTTP download/resume/extract/register flow, patch pack apply/verify/restore and rejection paths.'
     } else {
         $detail = "exit $($r.ExitCode)"
         if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
@@ -858,6 +859,10 @@ function Invoke-UiStatusModel {
 
 function Invoke-UiMotionCss {
     Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_motion_css.mjs'
+}
+
+function Invoke-UiTopazModels {
+    Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_topaz_models.mjs'
 }
 
 function Invoke-VerifyCC6111 {
@@ -1111,6 +1116,7 @@ Invoke-PatchStatusTest
 Invoke-TopazPatchTest
 Invoke-UiStatusModel
 Invoke-UiMotionCss
+Invoke-UiTopazModels
 
 # 2) Fixture-dependent report checks (local-only unless the ignored extracts exist).
 Invoke-VerifyCC6111
