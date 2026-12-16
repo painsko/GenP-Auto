@@ -28,8 +28,9 @@ Maintainer / credits: Pyno (painsko)
 - Topaz tests are in `analysis/test_topaz_patch.py` (local HTTP fixture:
   ETag/size rejection, fresh/resume download, extraction, detection,
   registration hook, cache cleanup), `analysis/test_ui_topaz_models.mjs`
-  (demo model action) and the full-engine `Topaz CLI status` check. The full
-  fast-check set passes **17 / 0 / 0** in 57.1 s.
+  (demo model action), the full-engine `Topaz CLI status` check and the
+  full-engine `Topaz download action` check. The full fast-check set passes
+  **18 / 0 / 0** in 78.3 s.
 - Pre-publication UI testing found a status crash
   (`Variable used without being declared`, line 44851): the Topaz module's
   globals were declared after the early UI-CLI dispatch and therefore were not
@@ -38,6 +39,13 @@ Maintainer / credits: Pyno (painsko)
   Topaz was uninstalled locally on 2026-12-16 for the operator's fresh UI
   install/download test; the models/patches/settings were removed and the
   user's `Documents\Topaz Video Projects` folder was left in place.
+- Second pre-publication fix: the installer download action passed a 2D
+  catalogue row directly to the downloader and crashed (`Array variable has
+  incorrect number of subscripts`). `_TopazDownloadRow` now resolves the row;
+  the new full-engine download-action test returns a JSON failure for an
+  unreachable local URL. In the UI, **Download & install** now sits on the
+  Topaz Video product card when the app is not installed; the separate
+  Download & install section was removed.
 - Live Topaz checks: the real 1.8.0 patched app starts with
   `User_ - Floating License`; the pack applies/verifies 4 files. The direct
   Starlight mini install was tested through `_TopazCliDownloadModel` in an
@@ -46,15 +54,15 @@ Maintainer / credits: Pyno (painsko)
   `installed: true`, `app_ready: true`.
 - Release artifacts were built locally with `analysis\build_release.ps1`.
   They are untracked and ready for the next session to review/publish:
-  - `GenP-Auto-Setup-v4.2.2.10.exe`: 75,634,970 bytes, SHA-256
-    `0AD0D6D5BE01A08C0A65B32A6AF4BAB40BB289467DBD5A4AF2D0EB298AF3CF75`
-  - `GenP-Auto-v4.2.2.10.zip`: 74,734,786 bytes, SHA-256
-    `D83CAFF704FEB3AFE4245A4CB61049C8F9B27B30FF00B57803E6BD91E9E08E8C`
+  - `GenP-Auto-Setup-v4.2.2.10.exe`: 75,635,757 bytes, SHA-256
+    `59D663966F1C2F3292D5607F3F371D773C5329317E8416FBE3D1BA8252614BCC`
+  - `GenP-Auto-v4.2.2.10.zip`: 74,734,617 bytes, SHA-256
+    `04C329AE0890A0E91E06166C82E06D6FC15373E019740EC6BCDB2A6E4C92A953`
     (11 entries including `Topaz/`; `testzip` None)
   - `GenP-Auto/GenP-Auto.exe`: 9,571,840 bytes, SHA-256
-    `869ADEDDD3762A000DC4EDF0A4073E01273677837FE9A762EEFC40221A856BCA`
+    `5A14EDA8A6540C41CD0DC3080F1227B9ADCE9D1801563436A40703E1A02903B1`
   - `GenP-Auto/GenP-Auto-engine.exe`: 72,239,696 bytes, SHA-256
-    `65A4EFAB8A22F2E331E9C1DC45C111A2F710CA355A744E9AB834104460B4F4C2`
+    `DBC4A0743603EAEEF1FFD5A67FA4332A7C7B716540713931AD85C046AC7A2C3E`
 - Superseded: the earlier uncommitted **4.2.2.9.1** release draft (tracked
   patch, notes, installer/ZIP) was incorporated into 4.2.2.10. Its notes,
   artifacts and the removed obsolete Topaz activator scripts are preserved in

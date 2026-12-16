@@ -14,6 +14,7 @@
       * analysis/test_ui_motion_css.mjs    (loading spinner and reduced-motion guard; uses Node)
       * analysis/test_ui_topaz_models.mjs  (Topaz model demo flow; uses Node)
       * Topaz CLI status                   (full engine test EXE; catches module globals missing before the UI-CLI dispatch)
+      * Topaz download action              (full engine test EXE; catches 2D catalogue rows passed to actions)
       * analysis/verify_cc6111.py            (needs ignored extracted CC fixtures)
       * analysis/verify_matrix.py            (needs ignored extracted CC fixtures; report only)
       * analysis/test_manifest_parse.py      (needs ignored manifest snapshot + test EXE)
@@ -1001,6 +1002,79 @@ function Invoke-TopazCliStatus {
     }
 }
 
+function Invoke-TopazCliDownloadAction {
+    $name = 'Topaz download action'
+    if ($script:ClitestState -ne 'fresh') {
+        Add-CheckResult -Name $name -Status 'SKIP' -Detail ('test EXE unavailable: ' + $script:ClitestStateNote)
+        return
+    }
+    $tmpDir = Join-Path $Root 'work\ci-automation\tmp\topaz-download-action'
+    if (Test-Path -LiteralPath $tmpDir) { Remove-Item -LiteralPath $tmpDir -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
+    $catalog = @(
+        '[Info]'
+        'Schema=1'
+        ''
+        '[Product.video-ai]'
+        'Name=Topaz Video AI'
+        'Aliases=Topaz Video AI|Topaz Video'
+        'Exe=Topaz Video AI.exe|Topaz Video.exe'
+        'Folder=Topaz Video AI|Topaz Video'
+        'Models=Topaz Video AI|Topaz Video'
+        ''
+        '[Download.video-ai.1.0.0]'
+        'Url=https://127.0.0.1:65534/unit.msi'
+        'Sha256=0000000000000000000000000000000000000000000000000000000000000000'
+        'Size=1'
+        'File=unit.msi'
+    ) -join [Environment]::NewLine
+    Set-Content -LiteralPath (Join-Path $tmpDir 'catalog.ini') -Value $catalog -Encoding ASCII
+    $statusPath = Join-Path $tmpDir 'action.json'
+    $stdoutPath = Join-Path $tmpDir 'action.out'
+    $stderrPath = Join-Path $tmpDir 'action.err'
+    $hadTopazDir = Test-Path Env:GENP_TOPAZ_DIR
+    $oldTopazDir = $env:GENP_TOPAZ_DIR
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $output = @()
+    $detail = ''
+    $passed = $false
+    try {
+        $env:GENP_TOPAZ_DIR = $tmpDir
+        $proc = Start-Process -FilePath $script:ClitestExe -ArgumentList @('/ErrorStdOut', '-ui-topaz-download-install', 'video-ai', '1.0.0', $statusPath) -WorkingDirectory $script:ClitestDir -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+        if (-not $proc.WaitForExit(25000)) {
+            try { $proc.Kill() } catch {}
+            $detail = 'timed out waiting for the engine action'
+        } else {
+            $code = $proc.ExitCode
+            if (Test-Path -LiteralPath $stdoutPath) { $output += @(Get-Content -LiteralPath $stdoutPath) }
+            if (Test-Path -LiteralPath $stderrPath) { $output += @(Get-Content -LiteralPath $stderrPath) }
+            if (-not (Test-Path -LiteralPath $statusPath -PathType Leaf)) {
+                $detail = "engine exited $code without an action result"
+                if ($output.Count -gt 0) { $detail += '; ' + ($output | Select-Object -Last 1) }
+            } else {
+                $result = Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
+                if ($result.done -eq $true -and $result.action -eq 'download-install' -and $result.ok -eq $false) {
+                    $passed = $true
+                    $detail = 'action returned JSON; download failed as expected'
+                } else {
+                    $detail = 'unexpected action result: action=' + $result.action + '; ok=' + $result.ok + '; done=' + $result.done
+                }
+            }
+        }
+    } catch {
+        $detail = 'runner error: ' + $_.Exception.Message
+    } finally {
+        if ($hadTopazDir) { $env:GENP_TOPAZ_DIR = $oldTopazDir }
+        else { Remove-Item Env:GENP_TOPAZ_DIR -ErrorAction SilentlyContinue }
+        $sw.Stop()
+    }
+    if ($passed) {
+        Add-CheckResult -Name $name -Status 'PASS' -Detail $detail -Seconds $sw.Elapsed.TotalSeconds -Output $output -Command 'GenP-clitest.exe -ui-topaz-download-install video-ai 1.0.0 <out>' -Note 'Uses a local fixture catalog with an unreachable loopback URL so the download fails after the download row has been resolved; a JSON result proves the CLI action path works.'
+    } else {
+        Add-CheckResult -Name $name -Status 'FAIL' -Detail $detail -Seconds $sw.Elapsed.TotalSeconds -Output $output -Command 'GenP-clitest.exe -ui-topaz-download-install video-ai 1.0.0 <out>'
+    }
+}
+
 function Invoke-MigrationCheck {
     param([Parameter(Mandatory = $true)][string]$ScriptRelPath)
 
@@ -1185,6 +1259,7 @@ Invoke-VerifyMatrix
 Build-ClitestExe
 Invoke-TestManifestParse
 Invoke-TopazCliStatus
+Invoke-TopazCliDownloadAction
 Invoke-MigrationCheck -ScriptRelPath 'analysis\test_migration_fixture.py'
 Invoke-MigrationCheck -ScriptRelPath 'analysis\test_migration_extra.py'
 

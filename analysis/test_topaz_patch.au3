@@ -79,6 +79,11 @@ Check("download fields parsed", $aDownloads[0][0] = "video-ai" And $aDownloads[0
 		And $aDownloads[0][4] = 12345 And $aDownloads[0][5] = "TopazVideo-1.8.0.msi", $aDownloads[0][5])
 Check("download lookup matches", _TopazFindDownloadIndex($aDownloads, "video-ai", "1.8.0") = 0)
 Check("download lookup ignores other versions", _TopazFindDownloadIndex($aDownloads, "video-ai", "1.9.0") = -1)
+Local $aDownloadRow = _TopazDownloadRow($aDownloads, 0)
+Check("download row copy is one-dimensional", UBound($aDownloadRow) = 6 _
+		And $aDownloadRow[0] = "video-ai" And $aDownloadRow[1] = "1.8.0" _
+		And $aDownloadRow[2] = "https://downloads.example.invalid/TopazVideo-1.8.0.msi" _
+		And $aDownloadRow[4] = 12345 And $aDownloadRow[5] = "TopazVideo-1.8.0.msi")
 
 ; --- Fake install tree -----------------------------------------------------
 Local $sInstall = $sRoot & "\fake-install\Topaz Video AI"

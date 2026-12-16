@@ -79,7 +79,7 @@ v4.2.2.9.
 ## Verification
 
 - `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`:
-  **17 passed, 0 failed, 0 skipped** (57.1 s); source/config 4.2.2.10; Au3Check
+  **18 passed, 0 failed, 0 skipped** (78.3 s); source/config 4.2.2.10; Au3Check
   exit 0; documentation link check OK (30 files); test EXE
   72,239,184 bytes; source EXE 72,239,696 bytes, PE x64,
   `requireAdministrator`, self-hash OK, version 4.2.2.10.
@@ -91,6 +91,11 @@ v4.2.2.9.
 - The full-engine `Topaz CLI status` regression test returned valid JSON with
   only `video-ai` in the shipped product list (Topaz Photo AI and Gigapixel AI
   are not included).
+- The full-engine `Topaz download action` test resolves a catalogue download
+  row, reaches the downloader and returns a JSON failure for an unreachable
+  loopback URL; the former 2D-array subscript crash is fixed. In the UI the
+  **Download & install** button now sits on the Topaz Video card when the app
+  is not installed; the old separate installer download section is removed.
 - Topaz Video 1.8.0 live patch: the installed app starts as
   `User_ - Floating License`; the patch pack applies/verifies 4 files and skips
   the absent MediaCore copy. The direct Starlight mini model download was
@@ -111,15 +116,15 @@ v4.2.2.9.
 
 ## Checksums
 
-- `GenP-Auto-Setup-v4.2.2.10.exe`: 75,634,970 bytes, SHA-256
-  `0AD0D6D5BE01A08C0A65B32A6AF4BAB40BB289467DBD5A4AF2D0EB298AF3CF75`
-- `GenP-Auto-v4.2.2.10.zip`: 74,734,786 bytes, SHA-256
-  `D83CAFF704FEB3AFE4245A4CB61049C8F9B27B30FF00B57803E6BD91E9E08E8C`
+- `GenP-Auto-Setup-v4.2.2.10.exe`: 75,635,757 bytes, SHA-256
+  `59D663966F1C2F3292D5607F3F371D773C5329317E8416FBE3D1BA8252614BCC`
+- `GenP-Auto-v4.2.2.10.zip`: 74,734,617 bytes, SHA-256
+  `04C329AE0890A0E91E06166C82E06D6FC15373E019740EC6BCDB2A6E4C92A953`
 - `GenP-Auto.exe` (new UI, inside both packages): 9,571,840 bytes, SHA-256
-  `869ADEDDD3762A000DC4EDF0A4073E01273677837FE9A762EEFC40221A856BCA`
+  `5A14EDA8A6540C41CD0DC3080F1227B9ADCE9D1801563436A40703E1A02903B1`
 - `GenP-Auto-engine.exe` (engine/classic window, inside both packages):
   72,239,696 bytes, SHA-256
-  `65A4EFAB8A22F2E331E9C1DC45C111A2F710CA355A744E9AB834104460B4F4C2`
+  `DBC4A0743603EAEEF1FFD5A67FA4332A7C7B716540713931AD85C046AC7A2C3E`
 
 ## Install
 

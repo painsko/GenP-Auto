@@ -1390,6 +1390,15 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   check runs `-ui-topaz-status` and verifies a valid status with
   `products=video-ai`. Topaz was then removed locally (app, models, settings)
   for the operator's fresh install/download test.
+- A second pre-publication UI test, the installer Download button, exposed an
+  array-dimension crash in `_TopazCliDownloadInstall`: it passed a 2D
+  catalogue row directly to `_TopazDownloadFile` (`Array variable has
+  incorrect number of subscripts`, compiled line 31382). `_TopazDownloadRow`
+  now extracts the six-field row. The full-engine `Topaz download action` test
+  uses a local unreachable URL and verifies that the action returns JSON
+  instead of crashing. The UI now places **Download & install** on the Topaz
+  Video card when the app is not installed; the separate bottom download
+  section was removed.
 - Model downloader regression: the local HTTP fixture in
   `analysis/test_topaz_patch.py` verifies ETag/size mismatch rejection, a
   fresh download, `.part` resume against a Range-only endpoint, tar
@@ -1401,24 +1410,28 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   release UI. A headless Chrome demo render (`?screen=topaz`) showed the
   Topaz Video product card, six model rows and the Topaz nav/screen active. No live
   click-through of the Topaz buttons was performed.
+- Additional headless check of the uninstalled state: the Topaz Video card
+  rendered a primary **Download & install** button, and the obsolete separate
+  installer download section was absent.
 - `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`
-  passed **17 passed, 0 failed, 0 skipped** (57.1 s); source/config 4.2.2.10;
+  passed **18 passed, 0 failed, 0 skipped** (78.3 s); source/config 4.2.2.10;
   Au3Check exit 0; documentation links OK (30 files); test EXE 72,239,184
   bytes; source EXE 72,239,696 bytes, PE x64, `requireAdministrator`, self-hash
   OK. The check set included `test_patch_status.py`, `test_topaz_patch.py`,
-  all three Node UI tests, the full-engine Topaz CLI status check,
+  all three Node UI tests, the full-engine Topaz CLI status and download
+  action checks,
   `verify_cc6111.py`, `verify_matrix.py`, the manifest test, both migration
   tests and the GenP-clitest build.
 - Release build: `analysis\build_release.ps1` built the Tauri release UI
   (`GenP-Auto.exe`, 9,571,840 bytes, FileVersion string `4.2.2+10`), the
   engine (72,239,696 bytes, 4.2.2.10, valid self-hash, admin manifest), the
-  Inno Setup 7.1.1 installer (75,634,970 bytes) and the portable ZIP
-  (74,734,786 bytes, 11 entries including `Topaz/`, `testzip` None).
+  Inno Setup 7.1.1 installer (75,635,757 bytes) and the portable ZIP
+  (74,734,617 bytes, 11 entries including `Topaz/`, `testzip` None).
 - Local artifact hashes:
-  - Installer: `0AD0D6D5BE01A08C0A65B32A6AF4BAB40BB289467DBD5A4AF2D0EB298AF3CF75`
-  - Portable ZIP: `D83CAFF704FEB3AFE4245A4CB61049C8F9B27B30FF00B57803E6BD91E9E08E8C`
-  - UI: `869ADEDDD3762A000DC4EDF0A4073E01273677837FE9A762EEFC40221A856BCA`
-  - Engine: `65A4EFAB8A22F2E331E9C1DC45C111A2F710CA355A744E9AB834104460B4F4C2`
+  - Installer: `59D663966F1C2F3292D5607F3F371D773C5329317E8416FBE3D1BA8252614BCC`
+  - Portable ZIP: `04C329AE0890A0E91E06166C82E06D6FC15373E019740EC6BCDB2A6E4C92A953`
+  - UI: `5A14EDA8A6540C41CD0DC3080F1227B9ADCE9D1801563436A40703E1A02903B1`
+  - Engine: `DBC4A0743603EAEEF1FFD5A67FA4332A7C7B716540713931AD85C046AC7A2C3E`
 - Release build prepared locally; not pushed, tagged or published in this
   session. The next session must publish the artifacts, record the release ID,
   and finish the GitHub release/issue updates.

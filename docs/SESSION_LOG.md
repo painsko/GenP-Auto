@@ -1157,3 +1157,37 @@ that context.
   settings and AppData caches removed; `Documents\Topaz Video Projects` was
   left in place. The operator can now use the fixed Topaz page to install and
   test downloads. Release preparation remains unpublished.
+
+## 28. Topaz installer download action and card placement (2026-12-16)
+
+- Operator UI testing then exposed the next crash when pressing the installer
+  **Download & install** button: `Array variable has incorrect number of
+  subscripts or subscript dimension range exceeded.` (compiled line 31382).
+  Root cause: `_TopazCliDownloadInstall` passed `$aDownloads[$iDownload]`
+  (one subscript) to `_TopazDownloadFile`, but the downloads catalogue is a
+  2D array. The unit harness had only passed a 1D row directly to the
+  downloader, so this CLI path was not covered.
+- Fix: added `_TopazDownloadRow($aDownloads, $iRow)` and use it in the CLI.
+  The Topaz harness now checks the row copy; `run_fast_checks.ps1` adds a
+  full-engine `Topaz download action` check with a fixture catalogue pointing
+  at an unreachable loopback URL. The action returns a JSON failure instead of
+  crashing.
+- UI: per operator request, **Download & install** now appears directly on the
+  Topaz Video product card when it is not installed. The separate bottom
+  Download & install section, its DOM/event wiring and renderer were removed.
+  A headless check of the uninstalled state confirms the card button is present
+  and the old section is absent.
+- Final checks: **18 passed, 0 failed, 0 skipped** (78.3 s); source/config
+  4.2.2.10; Au3Check exit 0; documentation links OK (30 files); source EXE
+  72,239,696 bytes; test EXE 72,239,184 bytes.
+- Rebuilt release artifacts: installer 75,635,757 bytes
+  (`59D663966F1C2F3292D5607F3F371D773C5329317E8416FBE3D1BA8252614BCC`),
+  ZIP 74,734,617 bytes
+  (`04C329AE0890A0E91E06166C82E06D6FC15373E019740EC6BCDB2A6E4C92A953`),
+  UI 9,571,840 bytes
+  (`5A14EDA8A6540C41CD0DC3080F1227B9ADCE9D1801563436A40703E1A02903B1`),
+  engine 72,239,696 bytes
+  (`DBC4A0743603EAEEF1FFD5A67FA4332A7C7B716540713931AD85C046AC7A2C3E`).
+- Release still not published. Topaz Video remains uninstalled for the
+  operator's fresh download/install test; the fixed release artifacts and
+  installed local test copy were refreshed.

@@ -120,10 +120,11 @@ original hash and removes the state section. A missing backup or a failed
 verification aborts the restore and keeps the remaining state so it can be
 retried.
 
-The UI exposes **Download & install** for each catalogue installer, **Apply
-patch**, **Restore original**, **Install from file…** and an **AI models**
-section with **Download** / **Register** buttons, and shows the verified count
-for the pack. The result card stays on the page.
+The UI exposes **Download & install** on the product card for each catalogue
+installer when the product is not installed, **Apply patch**, **Restore
+original**, **Install from file…** and an **AI models** section with
+**Download** / **Register** buttons, and shows the verified count for the
+pack. The result card stays on the page.
 
 ## Installers and downloads
 
@@ -197,6 +198,9 @@ registered in `SCREENS`, `boot.js`, `events.js` and the sidebar.
   `-ui-topaz-status`; this catches missing Topaz module globals before the
   early UI-CLI dispatch and asserts that the shipped product list contains
   only `video-ai`.
+- The same runner also exercises `-ui-topaz-download-install` with a local
+  fixture download entry. The action resolves the 2D download row and returns
+  a JSON download failure for an unreachable loopback URL instead of crashing.
 
 ## Pending
 

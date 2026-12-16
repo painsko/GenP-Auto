@@ -88,20 +88,9 @@ export function bindEvents() {
       const product = button.dataset.product;
       if (!action || !product) return;
       if (action === "install") chooseTopazInstaller(product);
-      else startTopazAction(action, product);
-    });
-  }
-  const topazDownloadList = $("topazDownloadList");
-  if (topazDownloadList) {
-    topazDownloadList.addEventListener("click", (event) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const button = target.closest("button[data-topaz-download]");
-      if (!button || button.disabled) return;
-      const product = button.dataset.product;
-      const version = button.dataset.topazDownload;
-      if (!product || !version) return;
-      startTopazAction("download-install", product, null, version);
+      else if (action === "download-install") {
+        startTopazAction(action, product, null, button.dataset.topazDownload || null);
+      } else startTopazAction(action, product);
     });
   }
   const topazModelList = $("topazModelList");

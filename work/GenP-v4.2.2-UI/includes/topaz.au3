@@ -237,6 +237,14 @@ Func _TopazFindDownloadIndex($aDownloads, $sId, $sVersion)
 	Return -1
 EndFunc
 
+Func _TopazDownloadRow($aDownloads, $iRow)
+	Local $aOut[6]
+	For $c = 0 To 5
+		$aOut[$c] = $aDownloads[$iRow][$c]
+	Next
+	Return $aOut
+EndFunc
+
 ; ---------------------------------------------------------------------------
 ; Neuroserver model catalogue and model-store helpers
 ; ---------------------------------------------------------------------------
@@ -1757,7 +1765,7 @@ Func _TopazCliDownloadInstall($sId, $sVersion, $sOutFile)
 				"No Topaz installer source is configured for version " & $sVersion & ".", ""))
 		Return 2
 	EndIf
-	Local $aDownload = $aDownloads[$iDownload]
+	Local $aDownload = _TopazDownloadRow($aDownloads, $iDownload)
 	Local $aDl = _TopazDownloadFile($aDownload, $sOutFile, $aProduct[1])
 	If Not $aDl[0] Then
 		_TopazWriteText($sOutFile, _TopazActionResultJson("download-install", $sIdNorm, False, $aDl[2], ""))

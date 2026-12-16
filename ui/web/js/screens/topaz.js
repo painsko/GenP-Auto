@@ -136,7 +136,24 @@ function buildProductCard(product) {
       : samePackApplied(patch)
         ? "This patch pack is already applied."
         : "";
+
+  const downloadButtons = [];
+  if (!product.installed && Array.isArray(product.downloads)) {
+    for (const download of product.downloads) {
+      const button = el("button", "primary small", "Download & install");
+      button.type = "button";
+      button.dataset.topazAction = "download-install";
+      button.dataset.product = product.id;
+      button.dataset.topazDownload = download.version || "";
+      button.disabled = busy;
+      const meta = [product.name, download.version, formatSize(download.size)].filter(Boolean).join(" ");
+      button.title = `Download and install ${meta}. The SHA-256 is verified before the installer runs. Close Topaz first.`;
+      downloadButtons.push(button);
+    }
+  }
+
   actions.append(
+    ...downloadButtons,
     makeTopazButton("patch", product, "Apply patch", "primary small", !canPatch, patchTitle),
     makeTopazButton(
       "restore",
@@ -158,50 +175,6 @@ function buildProductCard(product) {
   card.append(actions);
 
   return card;
-}
-
-function renderDownloadArea() {
-  const note = $("topazDownloadNote");
-  const list = $("topazDownloadList");
-  if (!note || !list) return;
-  const data = topazData();
-  list.replaceChildren();
-  if (state.topaz.error) {
-    note.textContent = `Could not check Topaz installer sources: ${state.topaz.error}`;
-    return;
-  }
-  if (!data && state.topaz.loading) {
-    note.textContent = "Loading Topaz installer sources…";
-    return;
-  }
-  const downloads = [];
-  for (const product of topazProducts()) {
-    if (Array.isArray(product.downloads)) {
-      for (const download of product.downloads) downloads.push({ product, download });
-    }
-  }
-  if (downloads.length > 0) {
-    note.textContent =
-      "Downloads are verified against the pinned SHA-256, then installed silently. Close Topaz before starting a download.";
-    const busy = actionBusy();
-    for (const { product, download } of downloads) {
-      const row = el("div", "topaz-download-row");
-      const info = el("div", "topaz-download-copy");
-      info.append(el("strong", "", `${product.name} ${download.version || ""}`.trim()));
-      const meta = [formatSize(download.size), download.file].filter(Boolean).join(" · ");
-      info.append(el("span", "meta", meta));
-      const button = el("button", "primary small", "Download & install");
-      button.type = "button";
-      button.dataset.topazDownload = download.version || "";
-      button.dataset.product = product.id;
-      button.disabled = busy;
-      row.append(info, button);
-      list.append(row);
-    }
-    return;
-  }
-  note.textContent =
-    "Topaz download sources are not configured yet. Use Install from file on a product card to install a local Topaz .msi.";
 }
 
 function renderModelArea() {
@@ -291,7 +264,6 @@ function renderActionCard() {
 
 export function renderTopaz() {
   renderActionCard();
-  renderDownloadArea();
   renderModelArea();
   const meta = $("topazMeta");
   const grid = $("topazGrid");
