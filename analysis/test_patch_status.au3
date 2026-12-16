@@ -1,4 +1,5 @@
-; Portable regression harness for the patch-status model added for issue #4.
+; Portable regression harness for the patch-status model added for issue #4
+; and extended for issue #5 (Modified markers, UXP no-pattern vs error).
 ; It includes the real engine modules (no GUI/top-level engine startup) and
 ; checks block classification, status resolution, unverified markers, the
 ; config fingerprint, count aggregation and the no-pattern outcome marker.
@@ -159,6 +160,20 @@ Check("changed file with backup is Modified", $sModifiedBase = "Modified", $sMod
 _PatchMarkerSet($sModified, _PatchStatusMD5($sModified))
 Local $sModifiedMarked = _ResolvePatchStatus($sModified)
 Check("modified marker resolves to Unverified", $sModifiedMarked = "Unverified", $sModifiedMarked)
+Check("modified marker saved", _PatchMarkersSave())
+$g_bPatchUnverifiedLoaded = False
+$g_mPatchUnverified = ObjCreate("Scripting.Dictionary")
+Local $sModifiedReloaded = _ResolvePatchStatus($sModified)
+Check("modified marker persists after reload", $sModifiedReloaded = "Unverified", $sModifiedReloaded)
+$g_Version = "harness-next"
+$g_sPatchConfigFingerprint = ""
+Local $sModifiedVersionChanged = _ResolvePatchStatus($sModified)
+Check("modified marker invalidated by engine version", $sModifiedVersionChanged = "Modified", $sModifiedVersionChanged)
+$g_Version = "harness"
+$g_sPatchConfigFingerprint = ""
+_PatchMarkerClear($sModified)
+Local $sModifiedCleared = _ResolvePatchStatus($sModified)
+Check("cleared marker returns to Modified", $sModifiedCleared = "Modified", $sModifiedCleared)
 FileWrite($sDummy, "-changed")
 Local $sChanged = _ResolvePatchStatus($sDummy)
 Check("changed file invalidates marker", $sChanged = "Unknown", $sChanged)
@@ -205,6 +220,8 @@ Check("count skipped", $aCounts[5] = 1, String($aCounts[5]))
 Check("count unverified", $aCounts[4] = 1, String($aCounts[4]))
 Check("count unsupported", $aCounts[7] = 1, String($aCounts[7]))
 Check("Unpatched needs attempt", _PatchStatusNeedsAttempt("Unpatched"))
+Check("Modified needs attempt", _PatchStatusNeedsAttempt("Modified"))
+Check("Unverified does not need attempt", Not _PatchStatusNeedsAttempt("Unverified"))
 Check("Skipped is settled", _PatchStatusIsSettled("Skipped"))
 Check("Unverified is settled", _PatchStatusIsSettled("Unverified"))
 Check("Unsupported is settled", _PatchStatusIsSettled("Unsupported"))
@@ -232,6 +249,7 @@ Local $sUxpBefore = _PatchStatusMD5($sUxpShared)
 $g_sPatchAttemptOutcome = ""
 $g_bUxpHandledFile = False
 MyGlobalPatternSearch($sUxpShared)
+MyGlobalPatternPatch($sUxpShared, $aOutHexGlobalArray)
 Check("unmatched verified UXP input is no-pattern", $g_sPatchAttemptOutcome = "no-pattern", $g_sPatchAttemptOutcome)
 Check("unmatched verified UXP file unchanged", _PatchStatusMD5($sUxpShared) = $sUxpBefore)
 
@@ -239,13 +257,57 @@ Local $sMissingUxp = $sTestRoot & "\missing-uxp.js"
 $g_sPatchAttemptOutcome = ""
 $g_bUxpHandledFile = False
 MyGlobalPatternSearch($sMissingUxp)
+MyGlobalPatternPatch($sMissingUxp, $aOutHexGlobalArray)
 Check("missing UXP file stays an error", $g_sPatchAttemptOutcome = "error", $g_sPatchAttemptOutcome)
+Local $iMissingUxp = _PatchAdobeUXPComponent($sMissingUxp)
+Check("missing UXP file returns error code", $iMissingUxp = -1, String($iMissingUxp))
+
+Local $sPlainJs = $sTestRoot & "\plain.js"
+FileWrite($sPlainJs, "function nothing() {}")
+Local $iPlainJs = _PatchAdobeUXPComponent($sPlainJs)
+Check("generic UXP js with no change returns 0", $iPlainJs = 0, String($iPlainJs))
 
 Local $sPs143 = $sTestRoot & "\Adobe Photoshop 2027\Required\UXP\com.adobe.nfp.gallery\js\143.js"
 DirCreate(StringRegExpReplace($sPs143, "\\[^\\]+$", ""))
 FileWrite($sPs143, "unsupported UXP content")
+Local $sPs143Before = _PatchStatusMD5($sPs143)
 Local $iPs143 = _PatchAdobeUXPComponent($sPs143)
 Check("unsupported 143.js is no applicable UXP", $iPs143 = -2, String($iPs143))
+Check("unsupported 143.js file unchanged", _PatchStatusMD5($sPs143) = $sPs143Before)
+
+Local $sMissingPs143 = $sTestRoot & "\Adobe Photoshop 2027 (missing)\Required\UXP\com.adobe.nfp.gallery\js\143.js"
+Local $iMissingPs143 = _PatchAdobeUXPComponent($sMissingPs143)
+Check("missing 143.js stays an error", $iMissingPs143 = -1, String($iMissingPs143))
+
+; A verified exact-build profile whose expected output does not match the
+; computed UXP output is a profile/output failure (-1), not "no applicable".
+Local $sExactVersion = FileGetVersion(@SystemDir & "\version.dll")
+If StringRegExp($sExactVersion, "^\d+\.\d+\.\d+\.\d+$") And $sExactVersion <> "0.0.0.0" Then
+    Local $sA64 = "", $sB64 = ""
+    For $i = 1 To 64
+        $sA64 &= "A"
+        $sB64 &= "B"
+    Next
+    Local $sExactCfg = $sTestRoot & "\exact-uxp.ini"
+    FileWrite($sExactCfg, "[Info]" & @CRLF & "ConfigVer=test" & @CRLF & _
+        "[ExactBuilds]" & @CRLF & "uxp-exact-test.js|" & $sExactVersion & "=" & $sA64 & "|" & $sB64 & @CRLF & _
+        "[CustomPatterns]" & @CRLF & "uxp-exact-test.js|" & $sExactVersion & "=@uxp" & @CRLF)
+    Local $sAeDir = $sTestRoot & "\ExactUxp\Adobe\Adobe After Effects 2027\Support Files"
+    DirCreate($sAeDir)
+    FileCopy(@SystemDir & "\version.dll", $sAeDir & "\AfterFXLib.dll")
+    Check("exact-build fixture library copied", FileExists($sAeDir & "\AfterFXLib.dll"))
+    Local $sExactJs = $sAeDir & "\uxp-exact-test.js"
+    FileWrite($sExactJs, 'var x = "e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""";' & @CRLF)
+    Local $sExactToken = _ExactBuildVersionToken($sExactJs)
+    Check("exact-build fixture version token", $sExactToken = $sExactVersion, $sExactToken)
+    $sINIPath = $sExactCfg
+    Local $iExactUxp = _PatchAdobeUXPComponent($sExactJs)
+    Check("exact-build UXP output mismatch stays error", $iExactUxp = -1, String($iExactUxp))
+    Check("exact-build UXP output mismatch leaves no backup", Not FileExists($sExactJs & ".bak"))
+    $sINIPath = $sProdConfig
+Else
+    Check("exact-build UXP fixture needs version.dll", False, $sExactVersion)
+EndIf
 
 If $sReport <> "" Then FileWriteLine($sReport, "FAILURES: " & $iFail)
 DirRemove($sTestRoot, 1)

@@ -1317,27 +1317,51 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   marker is invalidated by a changed file MD5, patching configuration or engine
   version.
 - UXP outcome fix: `_PatchAdobeUXPComponent` now returns `-2` for "no
-  applicable verified UXP correction" instead of `-1`: unsupported `143.js`
-  without the neural profile, unrecognized verified UXP input hashes, a missing
-  expected pattern, unchanged expected output, a verified-output hash mismatch
-  and an exact-build output mismatch. `MyGlobalPatternSearch` maps `-2` to
-  `no-pattern` and logs
+  applicable verified UXP correction" instead of `-1` only for unsupported
+  `143.js` without the neural profile (after the file was read successfully)
+  and unrecognized verified UXP input hashes. `MyGlobalPatternSearch` maps
+  `-2` to `no-pattern` and logs
   `No verified UXP correction applies to this file; no changes made: <path>`.
-  Genuine read, backup, write, rollback and verification failures remain `-1`
-  and keep their files under **Needs patch**.
-- Tests: `analysis/test_patch_status.au3` now covers `Modified` + marker ->
-  `Unverified`, unmatched verified UXP input -> `no-pattern` with unchanged
-  file, missing UXP file -> `error`, and unsupported `143.js` -> `-2`.
+  Missing/unreadable files and post-transform consistency failures (missing
+  expected pattern, no net change, verified-output hash mismatch, exact-build
+  output mismatch), plus read, backup, write and rollback failures, remain
+  `-1` and keep their files under **Needs patch**.
+- Tests: `analysis/test_patch_status.au3` (49 assertions) covers `Modified` +
+  marker -> `Unverified` including ledger reload, engine-version invalidation
+  and marker clear; sequential search+patch outcome preservation for unmatched
+  verified UXP input (`no-pattern`, unchanged file) and a missing UXP file
+  (`error`, no overwrite); `_PatchAdobeUXPComponent` returning `-1` on a
+  missing file, `0` for a generic UXP file with no applicable change, `-2` for
+  an existing unsupported `143.js` with the file unchanged, `-1` for a missing
+  `143.js`, and an exact-build fixture (copied `version.dll` as
+  `AfterFXLib.dll` plus a text UXP file) confirming that a
+  profile/output-hash mismatch stays `-1` and creates no backup.
+  `analysis/test_ui_status_model.mjs` now models issue #5's 40-file
+  distribution (10 patched / 11 pending / 19 not verified) and expects 10
+  no-match files to become `Unverified` while one real failure stays pending
+  (1 pending / 29 not verified).
+- Independent review: a read-only review of the fix found that some
+  post-transform verification/profile mismatches had initially been
+  reclassified as `-2`; those branches were restored to `-1` and the
+  exact-build mismatch regression test was added. It also found that the
+  unsupported-`143.js` check ran before the file was read; it was moved after
+  the read/hash step, with a missing-`143.js` test added.
 - Docs updated: `docs/PATCH_STATUS.md`, `README.md` and `GenP-Auto/README.md`
   distinguish a real failed attempt (stays under **Needs patch**) from a
   no-match/Unverified result.
-- Verification run on 2026-12-16 with the full workspace access available in
-  this session (so the test EXE could be rebuilt normally):
+- Verification on the final working tree on 2026-12-16 (with the full
+  workspace access available in this session, so the test EXE could be rebuilt
+  normally):
   `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`: **14 passed,
-  0 failed, 0 skipped** (54.4 s); source/config 4.2.2.9; Au3Check exit 0;
+  0 failed, 0 skipped** (57.5 s); source/config 4.2.2.9; Au3Check exit 0;
   doc-link check OK (26 files); `verify_cc6111.py` PASS; `verify_matrix.py`
   exit 0; manifest/migration tests `FAILURES: 0`; test EXE 72,214,096 bytes;
   source EXE 72,214,608 bytes, PE x64, `requireAdministrator`, self-hash OK.
+- Additional verification: `analysis/test_patch_status.py` 49 PASS / 0 FAIL;
+  `node analysis/test_ui_status_model.mjs` PASS;
+  `node analysis/test_ui_motion_css.mjs` PASS; `python analysis/test_full_log.py`
+  PASS (classic Log tab displays the supplied full log); all 14 UI modules
+  passed `node --check`; `cargo build --release` for Tauri passed.
 - Not released yet: version remains 4.2.2.9; no installer/ZIP/GitHub release
   was rebuilt for this fix. The published v4.2.2.9 release still has the old
   behavior.

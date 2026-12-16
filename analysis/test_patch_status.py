@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the patch-status AutoIt harness (issue #4 regression checks).
+"""Run the patch-status AutoIt harness (issue #4/#5 regression checks).
 
 The AutoIt harness includes the real engine modules and checks the status
 classification, unverified-file markers and no-pattern outcomes with synthetic

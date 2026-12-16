@@ -19,13 +19,23 @@ Maintainer / credits: Pyno (painsko)
   pattern and 4 `Unpatched` files (three UXP failures and one Creative Cloud
   file restored to its original state).
 - Engine fix: `_ResolvePatchStatus` now also lets a matching `[Unverified]`
-  marker override `Modified`; `_PatchAdobeUXPComponent` returns `-2` for
-  no-applicable UXP cases and `MyGlobalPatternSearch` maps that to
-  `no-pattern`. Real read/backup/write/rollback/verification failures remain
-  `-1` and stay under **Needs patch**.
-- Tests: `analysis/test_patch_status.au3` covers Modified+marker, unmatched
-  verified UXP input, a missing UXP file and unsupported `143.js`. Strict fast
-  checks passed 14/0/0 (54.4 s) with the rebuilt test EXE and source EXE.
+  marker override `Modified`; `_PatchAdobeUXPComponent` returns `-2` only for
+  no-applicable UXP cases (existing unsupported `143.js`, unrecognized
+  verified UXP input hash) and `MyGlobalPatternSearch` maps that to
+  `no-pattern`. Missing/unreadable files, post-transform consistency failures
+  and read/backup/write/rollback/verification failures remain `-1` and stay
+  under **Needs patch**.
+- Tests: `analysis/test_patch_status.au3` (49 assertions) covers
+  Modified+marker including ledger reload, engine-version invalidation and
+  marker clear; sequential UXP no-pattern/error outcome preservation; missing
+  UXP file `-1`; generic UXP no-change `0`; unsupported `143.js` `-2` with
+  unchanged file; missing `143.js` `-1`; and an exact-build profile/output
+  mismatch staying `-1` with no backup. `analysis/test_ui_status_model.mjs` models issue #5's
+  40-file distribution and expects 1 pending / 29 not verified after the
+  no-match run. Full checks passed 14/0/0 (57.5 s) with rebuilt test EXE and
+  source EXE; `analysis/test_full_log.py` PASS; all 14 UI modules passed
+  `node --check`; Tauri `cargo build --release` PASS. Details:
+  `docs/VERIFICATION.md` section 21.
 - The source fix is on `main` but unreleased. Not done yet: version bump,
   release notes, installer/ZIP rebuild, GitHub release and issue #5
   comment/close. Version remains 4.2.2.9; the published v4.2.2.9 artifacts

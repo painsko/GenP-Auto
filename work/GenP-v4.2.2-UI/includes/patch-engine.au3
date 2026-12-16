@@ -1302,12 +1302,17 @@ Func _PatchLargeFileWithPatterns($sFilePath)
 	Return $iTotal
 EndFunc
 
+; Return codes:
+;   1 = patched, 2 = already patched, 3 = manifest.json restored from backup,
+;   0 = no UXP change applied (the caller may try generic patterns),
+;  -2 = no verified UXP input/correction applies, file untouched (no-pattern),
+;  -1 = failure that may need attention (read, backup, write, rollback,
+;       verification or profile/output mismatch).
 Func _PatchAdobeUXPComponent($sFilePath)
 	Local $bPhotoshopNeural = _IsPhotoshop2800Neural($sFilePath)
 	Local $bCcxSharedHome = StringRegExp($sFilePath, "(?i)\\Common Files\\Adobe\\UXP\\extensions\\com\.adobe\.ccx\.start-10\.16\.4\\js\\6\.js$")
 	Local $bCcxSixJs = StringRegExp($sFilePath, "(?i)\\com\.adobe\.ccx\.start\\js\\6\.js$")
 	Local $bPanelJs = StringRegExp($sFilePath, "(?i)\\com\.adobe\.unifiedpanel\\js\\524\.js$")
-	If StringRegExp($sFilePath, "(?i)\\Required\\UXP\\com\.adobe\.nfp\.gallery\\js\\143\.js$") And Not $bPhotoshopNeural Then Return -2
 	Local $sFileName = StringLower(StringRegExpReplace($sFilePath, "^.*\\", ""))
 	Local $bIsPremierePath = (StringInStr($sFilePath, "Premiere Pro") > 0)
 	If $sFileName = "manifest.json" Then
@@ -1324,6 +1329,7 @@ Func _PatchAdobeUXPComponent($sFilePath)
 	If $iInputSize <= 0 Or BinaryLen($bData) <> $iInputSize Then Return -1
 	Local $bInputHash = _Crypt_HashData($bData, $CALG_SHA_256)
 	If BinaryLen($bInputHash) <> 32 Then Return -1
+	If StringRegExp($sFilePath, "(?i)\\Required\\UXP\\com\.adobe\.nfp\.gallery\\js\\143\.js$") And Not $bPhotoshopNeural Then Return -2
 	Local $bIsJs = StringRegExp($sFileName, "(?i)\.js$")
 	Local $bIsJson = StringRegExp($sFileName, "(?i)\.json$")
 	Local $sData = BinaryToString($bData, 1)
@@ -1361,7 +1367,7 @@ Func _PatchAdobeUXPComponent($sFilePath)
 			Local $sHomeNeedle = 'e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""'
 			$sData = StringReplace($sData, $sHomeNeedle, 'e.AppLicenseMode="PAID"', 0, 1)
 		EndIf
-		If @extended <> 1 Then Return -2
+		If @extended <> 1 Then Return -1
 		$iApplied = 1
 		$iTotal = 1
 	EndIf
@@ -1487,14 +1493,13 @@ Func _PatchAdobeUXPComponent($sFilePath)
 	EndIf
 	Local $bExpectedData = Binary($sData)
 	Local $bExpectedHash = _Crypt_HashData($bExpectedData, $CALG_SHA_256)
-	If BinaryLen($bExpectedHash) <> 32 Then Return -1
-	If $bExpectedHash = $bInputHash Then Return -2
-	If $bVerifiedPhotoshopUXP And StringUpper(StringTrimLeft(String($bExpectedHash), 2)) <> $sVerifiedPatched Then Return -2
+	If BinaryLen($bExpectedHash) <> 32 Or $bExpectedHash = $bInputHash Then Return -1
+	If $bVerifiedPhotoshopUXP And StringUpper(StringTrimLeft(String($bExpectedHash), 2)) <> $sVerifiedPatched Then Return -1
 	Local $aExactUxp = _UpdatedBuildProfile($sFilePath)
 	If $aExactUxp[0] <> "" Then
 		If StringUpper(StringTrimLeft(String($bExpectedHash), 2)) <> $aExactUxp[2] Then
 			LogWrite(1, "UXP exact-build output differs from the verified profile; file preserved: " & $sFileName)
-			Return -2
+			Return -1
 		EndIf
 	EndIf
 	Local $sBak = $sFilePath & ".bak"
