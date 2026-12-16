@@ -1549,3 +1549,73 @@ click-through test also needs a visible interactive desktop where the test
 window can take the foreground (it performs real mouse clicks and terminates
 the test build afterwards). A full-screen foreground game holding mouse capture
 makes that test fail because the clicks go to the game, not to GenP.
+
+## 24. GitHub Actions hardening and release checksums (2026-12-16)
+
+- Hardened `.github/workflows/verify.yml` and pushed it to `main` in
+  `6e1646b` and `bfaae02`. The workflow remains read-only with
+  `permissions: contents: read`, runs on GitHub-hosted `windows-2025`, and
+  executes the same fast checks and EXE builds as before.
+- External Actions are pinned to verified, full-length commit SHAs:
+  `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1),
+  `actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` (v7.1.0),
+  and `actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9`
+  (v7.0.2). GitHub reports all three commits as verified. All three Actions
+  use Node 24.
+- `actions/checkout` now sets `persist-credentials: false`. Python is pinned
+  to `3.12.10`, the Windows build present in the Actions Python manifest and
+  the version used by the previous successful run. A first trial with
+  `3.12.16` failed in setup-python because that release has no Windows build;
+  run 49919163652 was the failed trial and was superseded.
+- Pull-request runs no longer upload log artifacts. The upload step is limited
+  to non-PR events (`if: always() && github.event_name != 'pull_request'`), so
+  contributor-controlled files are not offered as repository artifacts.
+- Added weekly grouped Dependabot updates for GitHub Actions in
+  `.github/dependabot.yml`. Dependabot immediately generated PR #7 with these
+  three updates; it was closed without merge after the same updates were
+  verified and committed directly to `main`. No open PRs remained.
+- GitHub settings read back after the change:
+  - Fork PR contributor approval: `all_external_contributors`.
+  - Actions permissions: `enabled=true`, `allowed_actions=selected`,
+    `sha_pinning_required=true`.
+  - Allowed Actions policy: `github_owned_allowed=false`,
+    `verified_allowed=false`, and only `actions/checkout@*`,
+    `actions/setup-python@*`, `actions/upload-artifact@*` allowed.
+  - Default workflow permissions remain `read`; GITHUB_TOKEN cannot approve
+    pull request reviews; repository secrets and environments remain unused.
+- Ruleset `Protect main (solo maintainer)` (id 29743423) applies to
+  `refs/heads/main` and blocks deletion and non-fast-forward updates, requires
+  a pull request with one approval, dismisses stale approvals, requires
+  resolved review threads, and requires the check `Fast checks` from GitHub
+  Actions app id 15368 with strict up-to-date checking. Repository admins
+  (the solo maintainer) have an `always` bypass, so direct pushes and
+  self-authored maintenance PRs are not locked out. Both hardening pushes
+  succeeded through this bypass and the remote reported the bypassed rules.
+- Ruleset `Protect release tags` (id 29743878) applies to `refs/tags/v*` and
+  blocks deletion and non-fast-forward updates, with the same admin bypass.
+- GitHub Immutable Releases is enabled (`{"enabled":true}`). Existing releases
+  were not republished, changed, or deleted: all 11 still report
+  `immutable=false`, including v4.2.2.10 (release id 485439386, assets
+  892391756 and 892391752 with unchanged SHA-256 digests and timestamps).
+  The protection applies to future releases.
+- Added `analysis/release_checksums.py`. It validates the source version, both
+  expected release packages, and the release-notes file; writes an untracked
+  `SHA256SUMS.txt` with two-space sha256sum-compatible entries; and supports
+  `--check`. Synthetic fixture tests covered generation, hashing, newline
+  format, tamper detection, and missing-package rejection. A read-only check
+  against the real v4.2.2.10 packages matched the digests returned by GitHub
+  for both assets. No `SHA256SUMS.txt` was generated or attached to an
+  existing release.
+- `docs/BUILD.md` and `HANDOFF.md` document generating the manifest and
+  publishing all assets in one `gh release create` call; the installed gh CLI
+  creates a draft, uploads the assets, then publishes, which is compatible
+  with immutable releases. The release workflow remains manual.
+- Validation after the restrictions were active: manual run 49920041891
+  completed `success` in 51 s, including checkout, Python 3.12.10 setup,
+  AutoIt provisioning, fast checks with test/source EXE builds, JavaScript
+  syntax checks, and non-PR artifact upload. Push run 49919509095 had already
+  completed `success` in 1m7s. The required check's actual name and app id
+  match the ruleset (`Fast checks`, 15368).
+- Not verified: a real external fork PR approval flow (no external PR was
+  submitted), an actual new immutable release publication (no release was
+  created, per scope), and account-level controls such as 2FA/passkeys.
