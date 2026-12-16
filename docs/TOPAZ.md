@@ -164,17 +164,26 @@ registered in `SCREENS`, `boot.js`, `events.js` and the sidebar.
 
 ## Pending
 
-1. Live test on an installed Topaz Video 1.8.0: does the main app accept the
-   licence, are local exports enabled without a watermark, and do the OFX /
-   MediaCore plugin copies work?
+1. Live launch on the real 1.8.0 install succeeded: the app started with
+   `User_ - Floating License` and v1.8.0, the pack applied/verified 4 files
+   (main rlm1611, OFX rlm1611, network.dll, license.lic) and skipped the absent
+   MediaCore copy. Still untested: processing/export with a real model and the
+   MediaCore plugin copy (it is not installed on this machine).
 2. The 1.8.0 pack applies the RLM 16.1.1 checkout patch (file offset 0x2A80E,
    `74` -> `EB`) to the main app and both plugin copies, writes
    `%ProgramData%\Topaz Labs LLC\Topaz Video\models\license.lic` and changes the
    TAuth tier helper in `network.dll` (offset 0x28691,
    `0C 8B 83 80` -> `0C 90 B8 02`). The two stale `E9` network patterns from
    the old activator are not carried over; see `docs/TOPAZ_1.8.0_ANALYSIS.md`.
-3. If the app still blocks after the pack, inspect `TAuth`/`AuthManager` flags,
-   consider the main EXE / `videoai.dll` and the old auth-file cleanup.
-4. Confirm the real product name/version strings reported by the installer and
-   update `Topaz/catalog.ini` if an alias is missing. Add more installer
-   versions to the catalogue only together with a matching pack.
+3. The app's own model download stalls at `Downloading Starlight Fast 3...
+   0%` after the first-run download dialog; no files are written and no TCP
+   connection opens. The CDN model files are public and directly fetchable,
+   but the app seems to wait for an authenticated account token (the install
+   has no `auth.tpz`). A custom model downloader in the Topaz page is a
+   possible fallback once the app's expected on-disk unpack/layout is known.
+4. The network tier helper patch may be unnecessary when the RLM licence is
+   accepted; test future builds without it. Detection with the real install
+   worked: the app was found via `Topaz Video` / version `1.8.0.0` and the
+   `Topaz Video` uninstall entry.
+5. Add more installer versions to the catalogue only together with a matching
+   pack.

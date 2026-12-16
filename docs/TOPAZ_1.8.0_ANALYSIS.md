@@ -134,13 +134,55 @@ Range requests against those files succeed **without a login or cookie**:
 
 The app's Model manager QML (`XModelManagerController`, download dialogs) does
 not reference `auth` or the login state; `XModelDownloader` in `tutils.dll`
-downloads the model zips using the paths/hashes from the model JSONs. So
-model downloads are expected to keep working as long as the app accepts the
-RLM licence; the CDN files themselves are not account-gated. Cloud-only
-models (for example Starlight 2.7 on 1.8.0) have no local model file and are
-processed on Topaz servers, so they cannot be enabled locally by a patch.
+downloads the model zips using the paths/hashes from the model JSONs. The CDN
+files themselves are not account-gated. Cloud-only models (for example
+Starlight 2.7 on 1.8.0) have no local model file and are processed on Topaz
+servers, so they cannot be enabled locally by a patch. The live test below
+shows that public file URLs alone are not enough for the app's own downloader.
 
 If the patched app still refuses to start downloads, a fallback is a model
 download helper in the GenP-Auto Topaz page that reads these model JSONs and
 fetches the public zips directly (with SHA-256 verification). That path is
 not implemented yet and needs a live test of the unpack/layout first.
+
+## Live test (2026-12-16)
+
+The patcher was applied to the real Topaz Video 1.8.0 install from an
+elevated AutoIt harness (UAC). Detection found version `1.8.0.0` at
+`C:\Program Files\Topaz Labs LLC\Topaz Video` and the model folder at
+`C:\ProgramData\Topaz Labs LLC\Topaz Video\models`. The pack applied and
+verified 4 files: `license.lic`, the main `rlm1611.dll`, the OFX-plugin
+`rlm1611.dll` and `network.dll`. The MediaCore plugin copy is not installed
+on this machine and was skipped by its `Optional=1` action. State reported
+`Patched` with `4/4` verified files.
+
+Starting `Topaz Video.exe` showed the normal main window ("Video 1 -
+Default"). The top bar displayed **"User_ - Floating License"** and
+`v1.8.0`, so the fake `tvai_floating` RLM licence was accepted and the app
+did not ask for a Topaz account to start.
+
+After dismissing the welcome overlay, the first-run **"Download AI models"**
+dialog listed Hyperion 2.5, Starlight Fast 3, Starlight HQ, Starlight mini,
+Starlight 2.6 and Starlight Sharp. Selecting Starlight Fast 3 and invoking
+**Download now** closed the dialog and changed the top-right indicator to
+**"Downloading Starlight Fast 3... 0%"**. It stayed at 0% for several
+minutes:
+
+- no new files appeared under the Topaz models folder (only the JSON
+  definitions, `tvai.tz` and our `license.lic` are present);
+- no new files appeared in LocalAppData/AppData/Temp;
+- no TCP connections were open for the Topaz process;
+- no `auth.tpz` or account auth file exists.
+
+The app stayed responsive, and File > Model manager and File > Neuroserver
+model manager both opened. The Neuroserver model manager shows the same
+"Download AI models" dialog and the selected model displayed a busy
+indicator. The model manager's regular view showed "(0/35)" selected models.
+
+Conclusion: the RLM patch is sufficient to start Topaz Video 1.8.0 with a
+Floating License, but the app's own model download does not start in that
+state. It appears to wait for an authenticated Topaz account/token (or an
+enterprise offline auth file) rather than using the public CDN URLs directly.
+A custom model downloader remains a possible fallback; the public URLs and
+SHA-256 hashes are known, but the on-disk layout/extraction expected by the
+app still needs to be established and verified before it can be implemented.

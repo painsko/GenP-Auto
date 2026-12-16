@@ -52,8 +52,13 @@ Maintainer / credits: Pyno (painsko)
   patch at 0x2A80E on the main app and both plugin copies, ProgramData RLM
   licence, TAuth tier-helper patch in network.dll at 0x28691). The official
   Topaz Video 1.8.0 MSI URL/hash/size is in the catalogue. The pack was
-  applied to copies of the real 1.8.0 binaries and restored in a harness, but
-  a live test against an installed Topaz Video 1.8.0 is still needed.
+  applied to copies of the real 1.8.0 binaries and restored in a harness, and
+  live-tested against an installed Topaz Video 1.8.0 on 2026-12-16: the app
+  starts with `User_ - Floating License` and v1.8.0, the pack applies/verifies
+  4 files, and the missing MediaCore plugin copy is skipped. The app's own
+  model download stalled at `Downloading Starlight Fast 3... 0%` (no files,
+  no TCP connection); the CDN model files are public but a custom downloader
+  would still need the app's expected unpack/layout.
 - Details: `docs/TOPAZ.md` and `docs/TOPAZ_1.8.0_ANALYSIS.md`.
 
 - **v4.2.2.8.1 is published** (2026-12-16): fixes the two latest GitHub
