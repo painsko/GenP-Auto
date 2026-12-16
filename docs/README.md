@@ -1,9 +1,13 @@
 # Documentation index
 
-Entry point and handoff: [../HANDOFF.md](../HANDOFF.md).
+Start with [../AGENTS.md](../AGENTS.md) for how to work in the repo,
+[ARCHITECTURE.md](ARCHITECTURE.md) for the component map, and
+[../HANDOFF.md](../HANDOFF.md) for the current state. Older handoff snapshots are
+in [handoff-log.md](handoff-log.md).
 
 | Document | Contents |
 |---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Component map, UI-to-engine data flow, runtime layout, dependencies, and boundaries. |
 | [WORKSPACE_MAP.md](WORKSPACE_MAP.md) | What exists where, source provenance, large downloads, how to tell final release from scratch. |
 | [BUILD.md](BUILD.md) | AutoIt toolchain, compile command, metadata/self-hash, validation, and every build/environment trap encountered. |
 | [UI.md](UI.md) | UI redesign details, code map, preview/test workflow, screenshots. |
@@ -17,6 +21,7 @@ Entry point and handoff: [../HANDOFF.md](../HANDOFF.md).
 | [TOPAZ_1.8.0_ANALYSIS.md](TOPAZ_1.8.0_ANALYSIS.md) | Analysis of the old Topaz activators against the official 1.8.0 installer, which offsets/patterns survive, the shipped 1.8.0 pack and the model-manager QML findings. |
 | [VERIFICATION.md](VERIFICATION.md) | Commands, outputs, test evidence and known unverified areas. |
 | [SESSION_LOG.md](SESSION_LOG.md) | Chronological record of the work, discoveries and dead ends. |
+| [handoff-log.md](handoff-log.md) | Archive of the detailed handoff that preceded the short living `HANDOFF.md`. |
 | [RELEASE_NOTES_v4.2.2.10.md](RELEASE_NOTES_v4.2.2.10.md) | v4.2.2.10 release notes (Topaz page and direct AI model downloads; issue #5 status fix). |
 | [RELEASE_NOTES_v4.2.2.9.md](RELEASE_NOTES_v4.2.2.9.md) | Previous v4.2.2.9 release notes (issue #4 status display and reduced-motion spinner fix). |
 | [RELEASE_NOTES_v4.2.2.8.1.md](RELEASE_NOTES_v4.2.2.8.1.md) | Previous published v4.2.2.8.1 release notes (patch-result/full-log fixes, portable ZIP, longer version). |
