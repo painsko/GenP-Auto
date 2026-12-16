@@ -32,7 +32,9 @@ $Required = @(
     'GenP-Auto\GenP-Auto.exe',
     'GenP-Auto\GenP-Auto-engine.exe',
     'GenP-Auto\config.ini',
-    'GenP-Auto\README.md'
+    'GenP-Auto\README.md',
+    'GenP-Auto\Topaz\catalog.ini'
+    'GenP-Auto\Topaz\models.ini'
 )
 foreach ($rel in $Required) {
     $path = Join-Path $RepoRoot $rel

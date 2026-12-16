@@ -1927,5 +1927,6 @@ WEnd
 #include "includes\popup-ags.au3"
 #include "includes\update-check.au3"
 #include "includes\download-install.au3"
-#include "includes\migration.au3"
-#include "includes\ui-cli.au3"
+#include "includes\migration.au3"       
+#include "includes\ui-cli.au3"          
+#include "includes\topaz.au3"

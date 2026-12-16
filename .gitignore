@@ -61,3 +61,10 @@ __pycache__/
 
 # Local private notes (never commit)
 /.private/
+
+# Topaz runtime data (installed apps, downloads, backups, logs and state)
+/Topaz/downloads/
+/Topaz/backups/
+/Topaz/logs/
+/Topaz/topaz_state.ini
+/GenP-Auto/Topaz/

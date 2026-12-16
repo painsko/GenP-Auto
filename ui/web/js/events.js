@@ -5,6 +5,7 @@ import { POPUP_TOOLS, state, patchableGroups, selectedApp } from "./state.js";
 import { invoke } from "./api.js";
 import { loadLogs } from "./screens/logs.js";
 import { loadManifest, startInstall, resetInstallState } from "./screens/install.js";
+import { loadTopazStatus, startTopazAction, chooseTopazInstaller } from "./screens/topaz.js";
 import { popupActionArgs, popupNeedsCatalog, loadPopupStatus, loadPopupCatalog, loadProxyLog, setProxyModeUI, chooseWinTrustPath, runPopupAction, openPopupTool, closePopupTool } from "./screens/popups.js";
 import { renderSelectionState, setAppSelected, startScan, startPatch } from "./screens/home.js";
 import { renderUpdateState, checkForUpdates } from "./update.js";
@@ -74,6 +75,48 @@ export function bindEvents() {
     state.manifest = null;
     loadManifest();
   });
+  const topazRefreshBtn = $("topazRefreshBtn");
+  if (topazRefreshBtn) topazRefreshBtn.addEventListener("click", () => loadTopazStatus());
+  const topazGrid = $("topazGrid");
+  if (topazGrid) {
+    topazGrid.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest("button[data-topaz-action]");
+      if (!button || button.disabled) return;
+      const action = button.dataset.topazAction;
+      const product = button.dataset.product;
+      if (!action || !product) return;
+      if (action === "install") chooseTopazInstaller(product);
+      else startTopazAction(action, product);
+    });
+  }
+  const topazDownloadList = $("topazDownloadList");
+  if (topazDownloadList) {
+    topazDownloadList.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest("button[data-topaz-download]");
+      if (!button || button.disabled) return;
+      const product = button.dataset.product;
+      const version = button.dataset.topazDownload;
+      if (!product || !version) return;
+      startTopazAction("download-install", product, null, version);
+    });
+  }
+  const topazModelList = $("topazModelList");
+  if (topazModelList) {
+    topazModelList.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest("button[data-topaz-model]");
+      if (!button || button.disabled) return;
+      const product = button.dataset.product;
+      const model = button.dataset.topazModel;
+      if (!product || !model) return;
+      startTopazAction("download-model", product, null, null, model);
+    });
+  }
   document.querySelectorAll("input[data-option]").forEach((input) => {
     input.addEventListener("change", () => {
       if (!state.options) return;

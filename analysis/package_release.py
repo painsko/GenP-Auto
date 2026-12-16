@@ -25,6 +25,24 @@ for rel in RUNTIME_FILES:
         raise SystemExit(f"missing release file: {rel}")
     entries.append((full, rel))
 
+def add_topaz_files() -> None:
+    base = os.path.join(FOLDER, "Topaz")
+    if not os.path.isdir(base):
+        return
+    skip_dirs = {"downloads", "backups", "logs"}
+    skip_files = {"topaz_state.ini"}
+    for dirpath, dirnames, filenames in os.walk(base):
+        dirnames[:] = sorted(name for name in dirnames if name not in skip_dirs)
+        for name in sorted(filenames):
+            if name in skip_files:
+                continue
+            full = os.path.join(dirpath, name)
+            rel = os.path.relpath(full, FOLDER).replace(os.sep, "/")
+            entries.append((full, rel))
+
+
+add_topaz_files()
+
 entries.sort(key=lambda x: x[1])
 with zipfile.ZipFile(OUT, "w", compression=zipfile.ZIP_DEFLATED) as z:
     for full, rel in entries:

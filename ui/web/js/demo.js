@@ -107,6 +107,161 @@ export const demoCatalog = {
 export let demoPatchedApps = new Set();
 export let demoInstall = null;
 export let demoLogs = ["[demo] GenP-Auto interface preview."];
+export const demoTopaz = {
+  schema: 1,
+  done: true,
+  ok: true,
+  phase: "DONE",
+  topaz_dir: "Topaz",
+  catalog_found: true,
+  installed_count: 1,
+  message: "1 installed Topaz product(s) found.",
+  products: [
+    {
+      id: "video-ai",
+      name: "Topaz Video AI",
+      installed: true,
+      version: "1.8.0",
+      file_version: "1.8.0.0",
+      install_path: "C:\\Program Files\\Topaz Labs LLC\\Topaz Video",
+      exe_path: "C:\\Program Files\\Topaz Labs LLC\\Topaz Video\\Topaz Video.exe",
+      models_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Video\\models",
+      data_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Video",
+      patch: {
+        state: "Not patched",
+        verified: 0,
+        total: 0,
+        applied: "",
+        applied_pack_name: "",
+        applied_pack_version: "",
+        pack_available: true,
+        pack_version: "1.8.0",
+        pack_name: "Topaz Video 1.8.0 custom patch",
+        pack_path: "Topaz\\patches\\video-ai\\1.8.0",
+      },
+      downloads: [
+        {
+          version: "1.8.0",
+          url: "https://downloads.topazlabs.com/deploy/TopazVideoStudio/1.8.0/TopazVideo-1.8.0.msi",
+          sha256: "9ffda35fab0f7755300cd642462040ee51faee66eac602785d2eae28339d067e",
+          size: 322076672,
+          file: "TopazVideo-1.8.0.msi",
+        },
+      ],
+      models: [
+        {
+          id: "slm",
+          name: "Starlight mini",
+          size: 3020624263,
+          installed: false,
+          app_ready: false,
+          present: 0,
+          expected: 3,
+          status: "Not installed",
+        },
+        {
+          id: "slm-rtx",
+          name: "Starlight mini (RTX 20 GB+)",
+          size: 3089532204,
+          installed: false,
+          app_ready: false,
+          present: 0,
+          expected: 4,
+          status: "Not installed",
+        },
+        {
+          id: "slp",
+          name: "Starlight 2.6 + Starlight Fast 3",
+          size: 8144817442,
+          installed: false,
+          app_ready: false,
+          present: 0,
+          expected: 47,
+          status: "Not installed",
+        },
+        {
+          id: "hdr",
+          name: "Hyperion 2.5",
+          size: 7324577842,
+          installed: false,
+          app_ready: false,
+          present: 0,
+          expected: 42,
+          status: "Not installed",
+        },
+        {
+          id: "sls",
+          name: "Starlight Sharp",
+          size: 3096502241,
+          installed: false,
+          app_ready: false,
+          present: 0,
+          expected: 3,
+          status: "Not installed",
+        },
+        {
+          id: "slhq",
+          name: "Starlight HQ",
+          size: 3028372048,
+          installed: true,
+          app_ready: true,
+          present: 3,
+          expected: 3,
+          status: "Installed",
+        },
+      ],
+    },
+    {
+      id: "photo-ai",
+      name: "Topaz Photo AI",
+      installed: false,
+      version: "",
+      file_version: "",
+      install_path: "",
+      exe_path: "",
+      models_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Photo AI\\models",
+      data_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Photo AI",
+      patch: {
+        state: "Not installed",
+        verified: 0,
+        total: 0,
+        applied: "",
+        applied_pack_name: "",
+        applied_pack_version: "",
+        pack_available: false,
+        pack_version: "",
+        pack_name: "",
+        pack_path: "",
+      },
+      downloads: [],
+    },
+    {
+      id: "gigapixel-ai",
+      name: "Topaz Gigapixel AI",
+      installed: false,
+      version: "",
+      file_version: "",
+      install_path: "",
+      exe_path: "",
+      models_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Gigapixel AI\\models",
+      data_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Gigapixel AI",
+      patch: {
+        state: "Not installed",
+        verified: 0,
+        total: 0,
+        applied: "",
+        applied_pack_name: "",
+        applied_pack_version: "",
+        pack_available: false,
+        pack_version: "",
+        pack_name: "",
+        pack_path: "",
+      },
+      downloads: [],
+    },
+  ],
+};
+export let demoTopazAction = null;
 
 export function demoLog(message) {
   demoLogs.push(`[${new Date().toLocaleTimeString()}] ${message}`);
@@ -265,6 +420,122 @@ export async function demoInvoke(cmd, args = {}) {
       demoLog(`${status.phase}: ${status.message}`);
     }
     return status;
+  }
+  if (cmd === "topaz_status") {
+    await sleep(220);
+    return JSON.parse(JSON.stringify(demoTopaz));
+  }
+  if (cmd === "start_topaz_action") {
+    const action = String(args.action || "");
+    const product = String(args.product || "");
+    if (!["patch", "restore", "install", "download-install", "download-model"].includes(action)) {
+      throw new Error("Unknown Topaz action.");
+    }
+    demoTopazAction = {
+      started: Date.now(),
+      finished: false,
+      action,
+      product,
+      installer: args.installer || null,
+      version: args.version || null,
+      model: args.model || null,
+    };
+    demoLog(`=== Topaz ${action} ${product} ===`);
+    return true;
+  }
+  if (cmd === "topaz_action_status") {
+    if (!demoTopazAction) return null;
+    const t = (Date.now() - demoTopazAction.started) / 1000;
+    if (t < 1.2) {
+      return {
+        done: false,
+        ok: false,
+        phase: "WORKING",
+        message:
+          demoTopazAction.action === "download-model"
+            ? "Installing a Topaz model…"
+            : `${demoTopazAction.action === "download-install" ? "Downloading and installing" : demoTopazAction.action === "install" ? "Installing" : "Working on"} ${demoTopazAction.product}…`,
+        detail: "",
+      };
+    }
+    if (!demoTopazAction.finished) {
+      demoTopazAction.finished = true;
+      const product = demoTopaz.products.find((item) => item.id === demoTopazAction.product);
+      const action = demoTopazAction.action;
+      demoTopazAction.ok = true;
+      demoTopazAction.message = "";
+      if (!product) {
+        demoTopazAction.ok = false;
+        demoTopazAction.message = "Unknown Topaz product.";
+      } else if (action === "patch") {
+        if (!product.installed) {
+          demoTopazAction.ok = false;
+          demoTopazAction.message = `${product.name} is not installed.`;
+        } else if (!product.patch.pack_available) {
+          demoTopazAction.ok = false;
+          demoTopazAction.message = `No custom patch pack matches ${product.name} ${product.version}.`;
+        } else {
+          product.patch.state = "Patched";
+          product.patch.verified = 1;
+          product.patch.total = 1;
+          product.patch.applied = new Date().toLocaleString();
+          product.patch.applied_pack_name = product.patch.pack_name;
+          product.patch.applied_pack_version = product.patch.pack_version;
+          demoTopazAction.message = "Applied the custom patch (1 file(s)).";
+        }
+      } else if (action === "restore") {
+        product.patch.state = "Not patched";
+        product.patch.verified = 0;
+        product.patch.total = 0;
+        product.patch.applied = "";
+        product.patch.applied_pack_name = "";
+        product.patch.applied_pack_version = "";
+        demoTopazAction.message = "Restored 1 file(s) from the patch backup.";
+      } else if (action === "install" || action === "download-install") {
+        product.installed = true;
+        product.version = "1.8.0";
+        product.file_version = "1.8.0.0";
+        product.install_path = `C:\\Program Files\\Topaz Labs LLC\\${product.name}`;
+        product.exe_path = `${product.install_path}\\${product.name}.exe`;
+        product.patch.state = "Not patched";
+        demoTopaz.installed_count = demoTopaz.products.filter((item) => item.installed).length;
+        demoTopaz.message = `${demoTopaz.installed_count} installed Topaz product(s) found.`;
+        demoTopazAction.message = `Installed ${product.name} 1.8.0.`;
+      } else if (action === "download-model") {
+        const model = Array.isArray(product.models)
+          ? product.models.find((entry) => entry.id === demoTopazAction.model)
+          : null;
+        if (!product.installed) {
+          demoTopazAction.ok = false;
+          demoTopazAction.message = `${product.name} is not installed.`;
+        } else if (!model) {
+          demoTopazAction.ok = false;
+          demoTopazAction.message = "Unknown Topaz model.";
+        } else {
+          model.installed = true;
+          model.app_ready = true;
+          model.present = model.expected;
+          model.status = "Installed";
+          demoTopazAction.message = `Installed the ${model.name} model.`;
+        }
+      }
+      if (demoTopazAction.ok) {
+        demoTopaz.installed_count = demoTopaz.products.filter((item) => item.installed).length;
+        demoTopaz.message = `${demoTopaz.installed_count} installed Topaz product(s) found.`;
+      }
+      demoLog(`Topaz ${action}: ${demoTopazAction.message}`);
+    }
+    return {
+      done: true,
+      ok: demoTopazAction.ok,
+      phase: demoTopazAction.ok ? "DONE" : "FAILED",
+      action: demoTopazAction.action,
+      product: demoTopazAction.product,
+      model: demoTopazAction.model,
+      message: demoTopazAction.message,
+      detail: "",
+      status: JSON.parse(JSON.stringify(demoTopaz)),
+    };
   }
   if (cmd === "read_options") {
     return { config_path: "demo-config.ini", options: { ...demoOptions } };
@@ -521,6 +792,9 @@ export async function demoInvoke(cmd, args = {}) {
   }
   if (cmd === "pick_folder") {
     return demoCatalog.wintrust.path;
+  }
+  if (cmd === "pick_installer") {
+    return "C:\\Users\\pyno\\Downloads\\TopazVideo-1.8.0.msi";
   }
   if (cmd === "open_classic" || cmd === "open_downloads") return true;
   throw new Error(`Unknown command: ${cmd}`);

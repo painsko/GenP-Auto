@@ -32,6 +32,30 @@ if (-not $SkipUi) {
     if ($LASTEXITCODE -ne 0) { throw "UI build failed (exit $LASTEXITCODE)." }
 }
 
+# Ship the Topaz catalogue and patch packs next to the engine. Only the source
+# assets are copied; runtime downloads, backups, logs and state stay behind.
+$TopazSrc = Join-Path $RepoRoot 'Topaz'
+if (Test-Path -LiteralPath $TopazSrc) {
+    $TopazDst = Join-Path $ReleaseDir 'Topaz'
+    if (Test-Path -LiteralPath $TopazDst) {
+        Remove-Item -LiteralPath $TopazDst -Recurse -Force
+    }
+    New-Item -ItemType Directory -Force -Path $TopazDst | Out-Null
+    foreach ($name in @('catalog.ini', 'models.ini', 'README.md')) {
+        $srcFile = Join-Path $TopazSrc $name
+        if (Test-Path -LiteralPath $srcFile) {
+            Copy-Item -LiteralPath $srcFile -Destination (Join-Path $TopazDst $name) -Force
+        }
+    }
+    foreach ($name in @('patches', 'examples')) {
+        $srcDir = Join-Path $TopazSrc $name
+        if (Test-Path -LiteralPath $srcDir) {
+            Copy-Item -LiteralPath $srcDir -Destination (Join-Path $TopazDst $name) -Recurse -Force
+        }
+    }
+    Write-Host "Topaz assets: $TopazDst"
+}
+
 if (-not $SkipInstaller) {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build_installer.ps1')
     if ($LASTEXITCODE -ne 0) { throw "Installer build failed (exit $LASTEXITCODE)." }

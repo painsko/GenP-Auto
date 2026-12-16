@@ -55,7 +55,7 @@ export const OPTION_KEYS = [
   "DeleteSourcesAfterInstall",
 ];
 export const RING_CIRCUMFERENCE = 2 * Math.PI * 21;
-export const SCREENS = ["home", "install", "options", "popups", "help", "log"];
+export const SCREENS = ["home", "install", "topaz", "options", "popups", "help", "log"];
 export const THEME_KEY = "genp-auto-theme";
 export const THEME_CHOICES = ["system", "light", "dark"];
 export const systemDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -197,6 +197,23 @@ export const state = {
     lang: "",
     pollTimer: null,
     maxPhase: 0,
+  },
+  topaz: {
+    loading: false,
+    loaded: false,
+    error: null,
+    data: null,
+    action: {
+      running: false,
+      starting: false,
+      status: null,
+      error: null,
+      pollTimer: null,
+      action: "",
+      product: "",
+      productName: "",
+      model: "",
+    },
   },
 };
 export const requestedScreen = new URLSearchParams(window.location.search).get("screen");
