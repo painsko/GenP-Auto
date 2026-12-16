@@ -27,7 +27,11 @@ export const LANGUAGES = [
   ["ALL", "All languages"],
 ];
 
-export const NEEDS_PATCH = new Set(["Unpatched", "Modified", "Unknown"]);
+// Confirmed states that the patch engine can work on, and states that still
+// need a verification attempt. Patch all attempts both groups.
+export const NEEDS_PATCH = new Set(["Unpatched", "Modified"]);
+export const NEEDS_CHECK = new Set(["Unknown"]);
+export const NEEDS_ATTEMPT = new Set([...NEEDS_PATCH, ...NEEDS_CHECK]);
 export const STEP_NAMES = ["Download", "Installer data", "Install", "Migrate", "Patch"];
 export const PHASE_INDEX = {
   PREPARE: 0,
@@ -217,14 +221,34 @@ export function initialThemePreference() {
 /* ------------------------------------------------------------------ */
 
 export function scanCounts(scan) {
-  const counts = { total: 0, patched: 0, needed: 0, other: 0 };
+  const counts = {
+    total: 0,
+    patched: 0,
+    needed: 0,
+    unknown: 0,
+    unverified: 0,
+    skipped: 0,
+    notRequired: 0,
+    unsupported: 0,
+    other: 0,
+    notVerified: 0,
+    leftUnchanged: 0,
+  };
   if (!scan || !Array.isArray(scan.files)) return counts;
   for (const file of scan.files) {
     counts.total += 1;
-    if (file.status === "Patched") counts.patched += 1;
-    else if (NEEDS_PATCH.has(file.status)) counts.needed += 1;
+    const status = file.status;
+    if (status === "Patched") counts.patched += 1;
+    else if (NEEDS_PATCH.has(status)) counts.needed += 1;
+    else if (NEEDS_CHECK.has(status)) counts.unknown += 1;
+    else if (status === "Unverified") counts.unverified += 1;
+    else if (status === "Skipped") counts.skipped += 1;
+    else if (status === "Not required") counts.notRequired += 1;
+    else if (status === "Unsupported") counts.unsupported += 1;
     else counts.other += 1;
   }
+  counts.notVerified = counts.unknown + counts.unverified + counts.skipped + counts.unsupported;
+  counts.leftUnchanged = counts.notVerified + counts.notRequired + counts.other;
   return counts;
 }
 
@@ -244,13 +268,36 @@ export function appGroups(scan) {
     const app = friendlyGroupName(file.app || "Adobe");
     let group = groups.get(app);
     if (!group) {
-      group = { app, total: 0, patched: 0, needed: 0, other: 0 };
+      group = {
+        app,
+        total: 0,
+        patched: 0,
+        needed: 0,
+        unknown: 0,
+        unverified: 0,
+        skipped: 0,
+        notRequired: 0,
+        unsupported: 0,
+        other: 0,
+        actionable: 0,
+        notVerified: 0,
+      };
       groups.set(app, group);
     }
     group.total += 1;
-    if (file.status === "Patched") group.patched += 1;
-    else if (NEEDS_PATCH.has(file.status)) group.needed += 1;
+    const status = file.status;
+    if (status === "Patched") group.patched += 1;
+    else if (NEEDS_PATCH.has(status)) group.needed += 1;
+    else if (NEEDS_CHECK.has(status)) group.unknown += 1;
+    else if (status === "Unverified") group.unverified += 1;
+    else if (status === "Skipped") group.skipped += 1;
+    else if (status === "Not required") group.notRequired += 1;
+    else if (status === "Unsupported") group.unsupported += 1;
     else group.other += 1;
+  }
+  for (const group of groups.values()) {
+    group.actionable = group.needed + group.unknown;
+    group.notVerified = group.unknown + group.unverified + group.skipped + group.unsupported;
   }
   return [...groups.values()].sort((a, b) => a.app.localeCompare(b.app));
 }
@@ -300,7 +347,7 @@ export function appIcon(name) {
 }
 
 export function patchableGroups(scan) {
-  return appGroups(scan).filter((group) => group.needed > 0);
+  return appGroups(scan).filter((group) => group.actionable > 0);
 }
 
 export function selectedPatchGroups() {
@@ -343,7 +390,7 @@ export function mergeScanWithPatch(base, patch) {
     ...base,
     files,
     counts,
-    ok: counts.needed === 0,
+    ok: counts.needed + counts.unknown === 0,
     message: patch.message || base.message,
   };
 }

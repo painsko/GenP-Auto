@@ -20,6 +20,7 @@
     })();
   </script>
   <link rel="stylesheet" href="styles.css">
+  <link rel="icon" type="image/x-icon" href="logo.ico">
 </head>
 <body>
   <div class="app-shell">
@@ -124,6 +125,12 @@
             <div>
               <span class="stat-label">Needs patching</span>
               <strong id="statOpen">–</strong>
+            </div>
+          </article>
+          <article class="stat stat-unverified" title="Files that still need a patch check or have no verified patch for this build.">
+            <div>
+              <span class="stat-label">Not verified</span>
+              <strong id="statUnverified">–</strong>
             </div>
           </article>
         </section>
@@ -419,7 +426,7 @@
           </article>
           <article class="card help-card">
             <h3>What the statuses mean</h3>
-            <p><strong>Up to date</strong> and <strong>No patch needed</strong> both mean nothing is waiting for a patch; Up to date means patched files were found, No patch needed means none were found. <strong>Needs patch</strong> means at least one file still needs patching.</p>
+            <p><strong>Up to date</strong> and <strong>No action needed</strong> mean the verified files for that app are patched. <strong>Needs patch</strong> means a verified original or changed file is waiting for the patch engine. <strong>Not verified</strong> means no verified patch matches this build yet, or the file still needs a first check; Patch all tries those files once and leaves files without a verified patch unchanged. <strong>Unsupported build</strong> means no verified profile exists for that app version yet.</p>
           </article>
           <article class="card help-card">
             <h3>Options and theme</h3>

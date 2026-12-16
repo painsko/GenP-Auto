@@ -3,15 +3,22 @@
 Date: 2026-12-16
 Workspace: `F:\Projekte\Apps\AfterEffectsTry` (only worktree, on `main`)
 Repository: https://github.com/painsko/GenP-Auto
-Published stable release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8.1
+Published stable release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.9
 Maintainer / credits: Pyno (painsko)
 
 ## Branch state (2026-12-16)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | post-release docs/test commits; tag `v4.2.2.8.1` at `dc13f91` | `origin/main` | v4.2.2.8.1 published as installer + portable ZIP under `painsko/GenP-Auto`; previous release v4.2.2.8 |
+| `main` (this worktree) | release/tag `v4.2.2.9` | `origin/main` | v4.2.2.9 published as installer + portable ZIP under `painsko/GenP-Auto`; previous release v4.2.2.8.1 |
 
+- **v4.2.2.9 is published** (2026-12-16): fixes GitHub issue #4 (Home
+  separates needed patches from not-verified files; new `Skipped`,
+  `Unverified` and `Unsupported` statuses; no-match attempts are remembered;
+  new **Not verified** stat) and the reduced-motion loading-spinner fix. Both
+  `GenP-Auto-Setup-v4.2.2.9.exe` and `GenP-Auto-v4.2.2.9.zip` are on the
+  release page. Details: `docs/RELEASE_NOTES_v4.2.2.9.md` and
+  `docs/evidence/`.
 - **v4.2.2.8.1 is published** (2026-12-16): fixes the two latest GitHub
   issues (#3 patch-result/full-log, #2 portable ZIP) and adds five-part
   version support. Both `GenP-Auto-Setup-v4.2.2.8.1.exe` and
@@ -63,6 +70,35 @@ Maintainer / credits: Pyno (painsko)
 
 ## Current state
 
+### v4.2.2.9 (2026-12-16)
+
+- GitHub issue #4 is addressed: the Home dashboard no longer counts files
+  without a verified patch for the installed build as pending work.
+- Engine: `_ResolvePatchStatus` classifies startup blocks after the base state.
+  Support helpers for an unverified/unidentified app build are `Skipped`; core
+  builds without a profile are `Unsupported`. A patch attempt that finds no
+  applicable pattern or UXP correction is recorded as `Unverified` in
+  `[Unverified]` in `patch_states.ini`, keyed by the current file MD5 plus a
+  fingerprint of the patching configuration and engine version. File, config
+  or version changes invalidate the entry and retry on the next Patch all.
+- UI: **Needs patching** counts only `Unpatched` + `Modified`. A fourth
+  **Not verified** stat shows `Unknown` + `Skipped` + `Unverified` +
+  `Unsupported`. Cards use Up to date / No action needed / Needs patch / Not
+  verified / Unsupported build / No patch needed. Patch all still checks
+  `Unknown` files once; the result card has an info state for no-op runs.
+- Spinner: both `@media (prefers-reduced-motion: reduce)` CSS blocks now set
+  `animation-iteration-count: 1` (and `animation-delay: 0ms`), so a machine
+  with Windows "Animation effects" disabled no longer loops infinite spinners
+  at 1 ms. Normal spinners remain 700 ms.
+- Version is `4.2.2.9` (`g_Version`/`ConfigVer`/installer AppVersion). It is a
+  four-part release: `tauri.conf.json` is `4.2.2+9` (Windows numeric
+  FileVersion 4.2.2.9), Cargo package stays 4.2.2, and engine/installer
+  metadata are 4.2.2.9.
+- Tests: `analysis/test_patch_status.py`,
+  `analysis/test_ui_status_model.mjs` and
+  `analysis/test_ui_motion_css.mjs` are part of `run_fast_checks.ps1`; see
+  `docs/SESSION_LOG.md` section 23 and `docs/VERIFICATION.md` section 20.
+
 ### v4.2.2.8.1 (2026-12-16)
 
 - GitHub issues #2 and #3 are implemented:
@@ -91,7 +127,7 @@ Maintainer / credits: Pyno (painsko)
   Buzzheavier / Team V.R / VFXmed / Download Pirate source check
   (2026-12-16).
 
-### Default UI (v4.2.2.8.1)
+### Default UI (v4.2.2.9)
 
 - `GenP-Auto.exe` is the Tauri 2 UI (Home, Install, Options, Pop-up fixes,
   Help, Log), the default window since v4.2.2.6. It embeds
@@ -117,12 +153,12 @@ Maintainer / credits: Pyno (painsko)
    Non-admin test builds use
   `GENP_UI_NO_ADMIN=1` and `GENP_UI_CACHE_DIR` / `GENP_ENGINE` for
   workspace-local results.
-- Tauri/Windows mapping: `tauri.conf.json` version `4.2.2+8` gives Windows
-  numeric FileVersion 4.2.2.8 (string `4.2.2+8`); Cargo package version is
-  4.2.2. Tauri/Windows accept only four parts, so for the five-part 4.2.2.8.1
-  release the visible version comes from `ConfigVer`/`g_Version` while the
-  binary resources stay at 4.2.2.8. Use `4.2.2+N` for a normal four-part
-  release; do not put a five-part string into `tauri.conf.json`.
+- Tauri/Windows mapping: `tauri.conf.json` version `4.2.2+9` gives Windows
+  numeric FileVersion 4.2.2.9 (string `4.2.2+9`); Cargo package version is
+  4.2.2. Tauri/Windows accept only four parts. Use `4.2.2+N` for a normal
+  four-part release; a five-part release keeps the four-part base in the
+  binary metadata and carries the visible version in `ConfigVer`/`g_Version`.
+  Do not put a five-part string into `tauri.conf.json`.
 - Installer (`installer/GenP-Auto.iss`, Inno Setup 7.1.1 at
   `tools\InnoSetup7\ISCC.exe`): installs `GenP-Auto.exe`,
   `GenP-Auto-engine.exe`, `config.ini` per-user to
@@ -148,7 +184,7 @@ Maintainer / credits: Pyno (painsko)
   published release is downloaded to Downloads, so this is a local
   test/launch-location restriction, not an installer bug.
 
-### Engine (v4.2.2.8.1, all on `main`)
+### Engine (v4.2.2.9, all on `main`)
 
 Everything from the v4.2.2.4 candidate:
 
@@ -208,7 +244,7 @@ Engine bridge and fixes already on `main` (also in the Tauri UI redesign branch)
   repo-relative test scripts; `analysis/package_release.py` now derives ROOT
   from its own location.
 
-### Redesigned UI (`ui/`, v4.2.2.8.1, merged into `main`)
+### Redesigned UI (`ui/`, v4.2.2.9, merged into `main`)
 
 Tauri 2 frontend with a thin Rust bridge in `ui/`; the AutoIt engine keeps
 owning patching, downloads, installers, migration and state. See
@@ -243,6 +279,47 @@ owning patching, downloads, installers, migration and state. See
   the final elevated build; no real system-changing UI action was run.
 
 ## Artifacts and verification
+
+Local v4.2.2.9 artifacts (published under `painsko/GenP-Auto`; untracked
+binaries in this worktree):
+
+- `GenP-Auto-Setup-v4.2.2.9.exe`: 75,589,084 bytes, SHA-256
+  `65062C30A7BCE5B4CB2AEC3FCFFD9A1B8022B82075366D9A2138BEF02FAB5153`
+  (installer; text version 4.2.2.9, numeric metadata 4.2.2.9).
+- `GenP-Auto-v4.2.2.9.zip`: 74,673,536 bytes, SHA-256
+  `66E4943B89353383B1374947EF51FB6F3643DF270CFD4A41E400F1A7B421CDFE`
+  (portable ZIP: UI, engine, config, README at root; `testzip` clean).
+- `GenP-Auto/GenP-Auto.exe` (new UI, inside both packages): 9,498,624 bytes,
+  SHA-256
+  `1E2406424CCC4A9AAEAA94F2A6617B6058B0BED6ADCC18F26CDD2C481378BDF2`
+  (x64, `requireAdministrator`, FileVersion string `4.2.2+9` / numeric
+  4.2.2.9).
+- `GenP-Auto/GenP-Auto-engine.exe` (engine/classic window, inside both
+  packages): 72,214,608 bytes, SHA-256
+  `057F4B1F53CD220409D31302862D53BEAE3B5D422418939408F8ABBFAD6FC7D0`
+  (x64, admin manifest, valid self-hash, numeric metadata 4.2.2.9).
+- GitHub release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.9
+  (release and asset IDs to be filled after publication).
+
+Checks on the v4.2.2.9 `main` tree:
+
+- `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`:
+  **14 passed / 0 failed / 0 skipped**, 44.2 s; source/config 4.2.2.9;
+  Au3Check exit 0; doc links (26 files) no missing links;
+  `verify_cc6111.py` PASS; `verify_matrix.py` exit 0; manifest and migration
+  tests `FAILURES: 0`; test EXE 72,214,096 bytes after self-hash trailer;
+  source EXE 72,214,608 bytes, PE x64, `requireAdministrator`, self-hash OK.
+- Issue #4 runners `test_patch_status.py`, `test_ui_status_model.mjs` and
+  `test_ui_motion_css.mjs` passed; all UI JS modules passed `node --check`.
+- `build_release.ps1` produced engine, UI, installer and portable ZIP; Inno
+  Setup 7.1.1 compile succeeded, ZIP `testzip` clean, Tauri cargo release
+  build passed.
+- Environment note: the Defender-flagged `mitmdump.exe` could not be
+  hardlinked for the test EXE in this session; `analysis/make_clitest.py` was
+  temporarily changed to copy that resource for the test build and reverted.
+  No released code or committed test tooling includes that workaround.
+- No fresh multi-GB E2E, live elevated UI clicks or silent installer
+  install/uninstall run was repeated for this release.
 
 Local v4.2.2.8.1 artifacts (published under `painsko/GenP-Auto`; untracked
 binaries in this worktree):
@@ -400,7 +477,7 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 ## What remains (not verified / possible next work)
 
 1. **Fresh E2E for the current build.** Run the full download -> install ->
-   migrate -> patch chain with v4.2.2.8.1; the last full run was v4.2.2.3 and
+   migrate -> patch chain with v4.2.2.9; the last full run was v4.2.2.3 and
    patched only `AfterFXLib.dll`, while the later profiles cover the five
    support files left behind.
 2. **Manual fallback in a real elevated run.** The automatic continuation
@@ -431,9 +508,9 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 
 ## Versioning notes
 
-- Current release: `4.2.2.8.1` (installer + portable ZIP, published
+- Current release: `4.2.2.9` (installer + portable ZIP, published
   2026-12-16 under `painsko/GenP-Auto`). Previous published stable:
-  `4.2.2.8`; `4.2.2.4` was never published.
+  `4.2.2.8.1` (five-part), `4.2.2.8`; `4.2.2.4` was never published.
 - Version bumps must update `g_Version` in the source, `[Info] ConfigVer` in
   both source and release config, the wrapper `#AutoIt3Wrapper_Res_*Version`
   lines, `$g_aExpectedCounts`, `verify_source_config.py`, the source
@@ -442,7 +519,9 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
   `ui/web/js/demo.js`, `ui/web/js/update.js` and test fallbacks also carry the
   version. For a five-part release Windows/AutoIt/Tauri four-part metadata
   uses the first four parts; `build_compile.ps1`, `run_fast_checks.ps1` and
-  `installer/GenP-Auto.iss` (`AppFileVersion`) handle that mapping.
+  `installer/GenP-Auto.iss` (`AppFileVersion`) handle that mapping. The current
+  four-part 4.2.2.9 release uses `tauri.conf.json` `4.2.2+9` and
+  `AppFileVersion` 4.2.2.9. For a five-part release keep that four-part base.
   For the Tauri UI set `ui/src-tauri/tauri.conf.json` to `4.2.2+N` only for a
   four-part release (semver build metadata maps to Windows numeric version
   4.2.2.N) and the Cargo package to `4.2.2`; `build_ui.ps1` copies the release
@@ -575,7 +654,8 @@ docs/release notes. The GitHub release can be created with
 
 - `README.md` - user/visitor entry point; `GenP-Auto/README.md` - quick start
   installed as `docs\README.md` by the installer.
-- `docs/RELEASE_NOTES_v4.2.2.8.1.md` - current published release notes;
+- `docs/RELEASE_NOTES_v4.2.2.9.md` - current published release notes;
+  `docs/RELEASE_NOTES_v4.2.2.8.1.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.8.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.7.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.6.md` - previous published notes;
@@ -593,13 +673,14 @@ docs/release notes. The GitHub release can be created with
   that require restoring a `.bak`.
 - `docs/PLUGIN_DOWNLOADS.md` - curated third-party plugin download store:
   feasibility, catalogue/package format, engine/UI plan and limits.
-- `docs/VERIFICATION.md` - full evidence, tests, limits (section 19 for
-  v4.2.2.8.1, section 18 for v4.2.2.8, section 17 for v4.2.2.7, section 16 for
+- `docs/VERIFICATION.md` - full evidence, tests, limits (section 20 for
+  v4.2.2.9, section 19 for v4.2.2.8.1, section 18 for v4.2.2.8, section 17 for v4.2.2.7, section 16 for
   v4.2.2.6, section 15 for v4.2.2.5, section 14 for v4.2.2.4, section 13 for
   v4.2.2.3).
 - `docs/SESSION_LOG.md` - chronological work log.
 - `docs/WORKSPACE_MAP.md` - file/directory inventory.
 - `docs/evidence/` - generated evidence;
+  `docs/evidence/release-v4.2.2.9-2026-12-16.txt` - v4.2.2.9 release record;
   `docs/evidence/release-v4.2.2.8.1-2026-12-16.txt` - v4.2.2.8.1 release record;
   `docs/evidence/release-v4.2.2.8-2026-12-15.txt` - v4.2.2.8 release record;
   `docs/evidence/release-v4.2.2.7-2026-12-15.txt` - v4.2.2.7 release record.

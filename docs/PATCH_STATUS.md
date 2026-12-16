@@ -1,37 +1,58 @@
 # Patch statuses, skipped files and log checks
 
-Last checked against the engine source: GenP-Auto v4.2.2.8.1, 2026-12-16.
+Last checked against the engine source in GenP-Auto v4.2.2.9, 2026-12-16.
 
 This page explains what the Home status labels mean, why a file can be left
 unpatched without breaking the app, and which engine log lines need action.
 The wording comes from the engine code: `_ResolvePatchStatus`,
-`_StartupPatchBlockReason`, `_UpdatedBuildVerifyOutput` and the app-specific
-`*VerifyOutput` / `*BlockReason` helpers in
+`_PatchBlockKind`, `_StartupPatchBlockReason`, `_UpdatedBuildVerifyOutput` and
+the app-specific `*VerifyOutput` / `*BlockReason` helpers in
 `work/GenP-v4.2.2-UI/includes/patch-profiles.au3`, plus the normal and
 large-file patch paths in `patch-engine.au3`.
 
 ## Status labels
 
-The UI counts a file as needing a patch when its status is `Unpatched`,
-`Modified` or `Unknown`. The per-app card is:
+The engine reports one status per scanned file:
 
-- **Up to date** — at least one file was confirmed patched and no file in that
-  app needs patching.
-- **Needs patch** — at least one file is `Unpatched`, `Modified` or `Unknown`.
-- **No patch needed** — nothing in that app needs patching and no patched file
-  was counted (for example every file is `Not required` or `Other`).
+| Engine status | Meaning |
+|---|---|
+| `Patched` | A verified patched file. |
+| `Unpatched` | A recognized original file that the engine can patch now. |
+| `Modified` | The file or its `.bak` does not match a known original/patched pair. Review the log before patching. |
+| `Unknown` | No verified state is known yet. **Patch all** checks this file once. |
+| `Not required` | The engine knows the file needs no additional patch. |
+| `Skipped` | An optional support/feature helper for an app build that has no verified helper profile. No file was changed. |
+| `Unverified` | A patch attempt found no applicable verified patch for this build. It is remembered for the current file, patching configuration and engine version. |
+| `Unsupported` | A core licensing file whose Adobe build has no verified profile yet. |
+| `Missing` | The scanned path no longer exists. |
 
-`Not required` is a real engine status. `_StartupPatchBlockReason` returns
-`No additional patch required for <App> <version>.` for a file the engine
-knows needs no extra patch; `_ResolvePatchStatus` maps that to `Not required`,
-and `_UiScanAndPatch` does not count it as needed. Some of these files may
-already be handled by a built-in content-aware handler.
+The Home cards condense these statuses:
+
+- **Up to date** — at least one file is `Patched`, and every file is settled.
+- **No action needed** — verified files are patched, and the remaining files
+  are `Skipped` or `Unverified`. They stay unchanged because no verified patch
+  matches this build.
+- **Needs patch** — at least one file is `Unpatched` or `Modified`.
+  **Patch all** can try it.
+- **Not verified** — at least one file still needs a first check (`Unknown`),
+  or the app has no confirmed patched file and only skipped/unverified files
+  remain.
+- **Unsupported build** — a core file's Adobe build has no verified profile
+  yet. **Patch all** cannot resolve this until a profile is added.
+- **No patch needed** — the app only has `Not required` files.
+
+The summary row counts **Needs patching** as `Unpatched` + `Modified` only.
+**Not verified** counts `Unknown` + `Skipped` + `Unverified` + `Unsupported`, so
+optional or unmatched helpers are visible without being treated as pending
+work. **Patch all** still tries `Unknown` files once; files that produce no
+verified change become `Unverified` and are not retried until the app file,
+the patching configuration or GenP-Auto's engine version changes.
 
 **Needs patch is a file-state label, not an error message.** It does not say
 that the app is corrupted or that the current patch failed. It says at least
-one scanned file is not in a confirmed patched state.
+one scanned file is in a confirmed state the patch engine can work on.
 
-## Why some unpatched files are harmless
+## Why some unmatched files are harmless
 
 The scan mixes two kinds of files:
 
@@ -42,17 +63,18 @@ The scan mixes two kinds of files:
   Cloud components such as `HDpim.dll` and `ContainerBL.dll`.
 - **Support and feature helpers** — additional DLLs and UXP scripts. Examples
   in After Effects: `dvaappsupport.dll`, `SweetPeaSupport.dll`,
-  `RuntimeInstaller.dll`, `5.js` and `desktop.js`.
+  `RuntimeInstaller.dll`, `dynamic-torqnative.dll`, `5.js` and `desktop.js`.
 
 Adobe changes the helper files frequently. If a helper build has no verified
-profile, `_StartupPatchBlockReason` leaves it alone and the scan counts it
-conservatively. The main app can still run when its core file is patched;
-the unpatched helper may only affect an optional feature. That is why a card
-can say **Needs patch** while the app works normally.
+profile, `_StartupPatchBlockReason` leaves it alone and the engine reports it
+as `Skipped` (or `Unverified` when a patch attempt found no matching change).
+The main app can still run when its core file is patched; the unpatched helper
+may only affect an optional feature.
 
-The same reasoning does not apply to a skipped core file. When the log says
-the build needs a compatibility check, the licensing patch was not applied.
-The file is intact, but the app may still show activation prompts.
+The same reasoning does not apply to a skipped or unsupported core file. When
+the log says the build needs a compatibility check, the licensing patch was
+not applied. The file is intact, but the app may still show activation
+prompts.
 
 **Close all Adobe apps before using Patch selected / Patch all from the new
 UI.** That path does not prompt to stop Adobe processes. A file in use is
@@ -69,24 +91,47 @@ SKIPPED: <path> - <reason>
 RESULT: <summary>
 [Patched] <path>
 [Unpatched] <path>
+[Skipped] <path>
+[Unverified] <path>
+[Unsupported] <path>
 ```
 
 The `SKIPPED` reason is the important part. The `RESULT:` line alone only
-says how many files still need patching.
+gives the summary. After a scan or patch run, `Skipped`, `Unverified` and
+`Unsupported` files are also logged with their reason, so optional helpers are
+not silent in the full log.
 
-Read the full log from the **Last patch run** card or the **Log** screen's
-**Open full log** button. The classic Log tab receives the combined log.
+The full log is available from the **Last patch run** card or the **Log**
+screen's **Open full log** button. The classic Log tab receives the combined
+log.
+
+## How unverified files are remembered
+
+When a patch attempt changes nothing and no error occurred, the engine records
+the file in `patch_states.ini` under `[Unverified]`. The value is the current
+file MD5 plus a fingerprint of the patching configuration and engine version.
+The next scan reports that file as `Unverified` instead of repeatedly treating
+it as pending.
+
+- An Adobe update changes the file MD5 and retries the file.
+- A changed patching configuration or a new GenP-Auto version changes the
+  fingerprint and retries the file.
+- If you need to force a retry without changing anything, remove that file's
+  line from the `[Unverified]` section (keep the rest of
+  `patch_states.ini` and all `.bak` files). The old GenP-Auto option **Reset
+  Patch States** deletes the whole ledger, including the backup history, so it
+  is a last resort.
 
 ## Log messages that are safe or expected
 
-These do not indicate data corruption. They mean the engine did not change
-the file, or it put the original back.
+These do not indicate data corruption. They mean the engine did not change the
+file, or it put the original back.
 
 | Engine message (as written to the log) | Meaning |
 |---|---|
 | `No additional patch required for <App> <version>.` | The file is intentionally not patched and is normally reported as `Not required`. No action. |
-| `<App> support files belong to an unverified newer build; no changes made.` | Helper files were left alone because their exact build is not in the profile. The core file may already be patched. No file was changed. |
-| `No patterns were found or file already patched.` | No patch bytes were applied. Common for already-patched files. If the core file is also skipped as an unsupported build, the app may still ask for activation. |
+| `<App> support files belong to an unverified newer build; no changes made.` | Helper files were left alone because their exact build is not in the profile. The core file may already be patched. No file was changed. Reported as `Skipped`. |
+| `No patterns were found or file already patched.` / `No patterns resolved for this file - skipping.` | No patch bytes were applied. Common for already-patched files or a build with no matching profile. The headless UI marks it `Unverified` after the attempt. |
 | `Patch ABORTED - ... File left unchanged.` / `... File left unpatched.` / `... Backup preserved.` | The tool aborted before changing the live file. For `could not create .bak (file in use?)` close all Adobe apps and retry. |
 | `... output verification failed; verified original restored.` | The patch did not verify, so the original was restored. Retry after closing Adobe apps. A repeated failure needs a profile update. |
 | `Large-file output is incomplete; restoring the preserved original.` | Same safe abort for a large file. Check that no `Rollback failed` line follows it. |
@@ -165,9 +210,11 @@ change.
    clear. Deleting `.bak` files hides the only revert path and makes a later
    restore impossible.
 
-## When a newer profile arrives
+## When a newer release arrives
 
-If only optional support files are left unpatched, you can ignore them. When a
-new GenP-Auto release adds a verified profile for that Adobe build, **Check
-again** and patch normally. Existing `.bak` files from previous attempts must
-still match the verified original; do not replace them with a random copy.
+If only optional support files are left unpatched, you can ignore them. A new
+GenP-Auto version changes the unverified-file fingerprint, so **Check again**
+or **Patch all** after updating retries those files. If a new release adds a
+verified profile for that Adobe build, patch normally. Existing `.bak` files
+from previous attempts must still match the verified original; do not replace
+them with a random copy.

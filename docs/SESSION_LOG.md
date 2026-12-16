@@ -912,3 +912,100 @@ that context.
   feeds, prefer an operator-controlled mirror with pinned hashes for
   unattended downloads; browser-based Cloudflare resolution is fragile and
   belongs in a link-out/import fallback, not the main headless backend.
+
+## 23. Issue #4 status-display rework (2026-12-16)
+
+- Root cause: Home counted every file that was not a confirmed patched build
+  as "Needs patching". That included support helpers the engine deliberately
+  leaves alone and files for which no verified pattern or UXP correction
+  applies. **Patch all** attempted them, changed 0 files, and the dashboard
+  stayed at 30 pending. The v4.2.2.5 engine and config are unchanged in the
+  relevant paths, so the core files still patch; the new UI was presenting the
+  leftovers as pending work.
+- Engine: `_ResolvePatchStatus` now classifies startup blocks after the base
+  state. Support helpers for an unverified/unidentified app build become
+  `Skipped`; core builds without a profile become `Unsupported`. Both are kept
+  out of the pending-patch set. A patch attempt that finds no applicable
+  pattern or UXP correction is recorded as `Unverified` in `[Unverified]` in
+  `patch_states.ini`, keyed by the current file MD5 plus a fingerprint of the
+  patching configuration and engine version. File, config or version changes
+  invalidate the entry and retry it on the next Patch all.
+- `MyGlobalPatternSearch/Patch` and the large-file path now expose a per-file
+  attempt outcome. `_UiScanAndPatch` emits `changed` and the new counts
+  (`unknown`, `unverified`, `skipped`, `not_required`, `unsupported`), and its
+  messages distinguish still-needed files, files that were not verified yet
+  and files with no verified patch for this build. The final per-file log also
+  contains the SKIPPED reason for Skipped/Unsupported/Unverified entries.
+- UI: the **Needs patching** stat is now `Unpatched` + `Modified` only. A
+  fourth **Not verified** stat shows `Unknown` + `Skipped` + `Unverified` +
+  `Unsupported`. Cards use Up to date / No action needed / Needs patch / Not
+  verified / Unsupported build / No patch needed. Patch all is still offered
+  for `Unknown` files; the result card has an info state for runs that only
+  leave files unchanged.
+- Follow-up spinner investigation: a machine with Windows "Animation
+  effects" off reports `prefers-reduced-motion: reduce`; the global
+  reduced-motion CSS shortened every infinite animation to 1 ms, so loading
+  spinners looped at 1000 rotations/s. Both reduced-motion blocks now also set
+  `animation-iteration-count: 1`, so spinners stay static and the visible
+  status text carries the busy state; normal builds remain at 700 ms. Added
+  `analysis/test_ui_motion_css.mjs` as a CSS guard. Chromium emulation
+  confirmed 0.7 s/infinite normally and one iteration/stopped under reduced
+  motion.
+- Tests: added `analysis/test_patch_status.au3` and
+  `analysis/test_patch_status.py` (AutoIt interpreter; block classification,
+  synthetic core/helper statuses, marker reload/invalidation, config and
+  engine-version fingerprint, counts, no-pattern outcome) and wired it into
+  `run_fast_checks.ps1`. Added `analysis/test_ui_status_model.mjs` (Node) for
+  the Home count/selection helpers and wired it into the same runner. A local
+  fixture E2E with a copied AE 27.0.1.10 core and an Acrobat dummy produced:
+  scan `Unknown` / `Patched` / `Skipped`; patch `Unverified` with 0 changed,
+  0 pending; next scan kept `Unverified`. A headless Chrome preview of issue
+  #4's 40-file distribution shows 10 patched, 0 needs patching and 30 not
+  verified, with no JS errors (screenshots:
+  `work/screenshots/ui-home-status-issue4-dark.png` and
+  `work/screenshots/ui-home-status-issue4-light.png`).
+- Verification: `run_fast_checks.ps1 -Strict -BuildTestExe -BuildSourceExe`
+  passed 13/0/0; Tauri `cargo build --release` passed; Chromium with
+  `prefers-reduced-motion: reduce` showed the spinner stopped after one
+  iteration (normal context: 0.7 s, infinite).
+- Released in v4.2.2.9 (2026-12-16); see section 24.
+
+## 24. v4.2.2.9 (2026-12-16): issue #4 and reduced-motion spinner release
+
+- The operator approved a small release without the unfinished Topaz work.
+  The Topaz scaffold was kept separately on a local WIP branch and is not in
+  this release; the release tree has no Topaz page, patches, bridge commands
+  or asset-copy changes.
+- Version bumped to `4.2.2.9` (four-part): `g_Version`, both `config.ini`
+  files, wrapper metadata, installer `AppVersion`/`AppFileVersion`, Tauri
+  `tauri.conf.json` `4.2.2+9`, Cargo package stays `4.2.2`, and the
+  `build_compile.ps1` / `test_ui_clickthrough.py` fallbacks were updated.
+  README, `GenP-Auto/README.md`, docs, `ui/README.md` and
+  `docs/PATCH_STATUS.md` now name 4.2.2.9. Release notes:
+  `docs/RELEASE_NOTES_v4.2.2.9.md`.
+- Included: the issue #4 status-display rework (new `Skipped`, `Unverified`,
+  `Unsupported` statuses, `[Unverified]` ledger, **Not verified** stat, card
+  labels, info result state) and the reduced-motion spinner fix.
+- Verification: `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`
+  **14 passed / 0 failed / 0 skipped** (44.2 s); source/config 4.2.2.9;
+  Au3Check exit 0; doc links OK (26 files); `verify_cc6111.py` PASS;
+  `verify_matrix.py` exit 0; manifest/migration tests `FAILURES: 0`;
+  test EXE 72,214,096 bytes; source EXE 72,214,608 bytes, PE x64,
+  `requireAdministrator`, self-hash OK. `build_release.ps1` produced the
+  engine, UI, installer and portable ZIP; Inno Setup 7.1.1 compile, Tauri
+  cargo release build and ZIP `testzip` succeeded.
+- Environment note: the Defender-flagged `mitmdump.exe` could not be
+  hardlinked for the test EXE in this session. `analysis/make_clitest.py` was
+  temporarily changed to copy that resource for the test build and reverted
+  afterward; no released code or committed test tooling includes that change.
+- Artifacts (published under `painsko/GenP-Auto`): installer
+  `75,589,084` bytes SHA-256
+  `65062C30A7BCE5B4CB2AEC3FCFFD9A1B8022B82075366D9A2138BEF02FAB5153`;
+  ZIP `74,673,536` bytes SHA-256
+  `66E4943B89353383B1374947EF51FB6F3643DF270CFD4A41E400F1A7B421CDFE`;
+  UI `9,498,624` bytes SHA-256
+  `1E2406424CCC4A9AAEAA94F2A6617B6058B0BED6ADCC18F26CDD2C481378BDF2`;
+  engine `72,214,608` bytes SHA-256
+  `057F4B1F53CD220409D31302862D53BEAE3B5D422418939408F8ABBFAD6FC7D0`.
+- Not run for this release: fresh multi-GB Adobe download/install/patch E2E,
+  live elevated UI click tests and a silent installer install/uninstall run.

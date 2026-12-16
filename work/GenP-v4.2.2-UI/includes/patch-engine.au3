@@ -243,8 +243,10 @@ Func _PatchStatusMD5($sPath)
 	Return StringLower(StringTrimLeft(String($bHash), 2))
 EndFunc
 
-Func _ResolvePatchStatus($sPath)
-    If Not FileExists($sPath) Then Return "Missing"
+; The base state is the file's verified hash/profile state. Startup blocks are
+; applied on top of it by _ResolvePatchStatus so a helper file that the engine
+; intentionally leaves alone is not reported as a pending patch.
+Func _ResolvePatchStatusBase($sPath)
     Local $sUpdatedState = _UpdatedBuildStatus($sPath)
     If $sUpdatedState <> "" Then Return $sUpdatedState
     Local $sLR16State = _LightroomClassic160Status($sPath)
@@ -287,7 +289,6 @@ Func _ResolvePatchStatus($sPath)
 	EndIf
 	If $sPatched <> "" And $sPatched <> $sOriginal And $sCurrent = $sPatched Then Return "Patched"
 	If $iUXP = 1 Then Return "Patched"
-	If StringLeft(_StartupPatchBlockReason($sPath), 28) = "No additional patch required" Then Return "Not required"
 	If $sOriginal <> "" And $sCurrent = $sOriginal Then Return "Unpatched"
 	If FileExists($sPath & ".bak") Then
 		Local $sBackup = _PatchStatusMD5($sPath & ".bak")
@@ -298,6 +299,114 @@ Func _ResolvePatchStatus($sPath)
 	Return "Unknown"
 EndFunc
 
+Func _ResolvePatchStatus($sPath)
+    If Not FileExists($sPath) Then Return "Missing"
+    Local $sBase = _ResolvePatchStatusBase($sPath)
+    If $sBase = "Missing" Or $sBase = "Patched" Then Return $sBase
+    Local $sBlock = _StartupPatchBlockReason($sPath)
+    Local $sKind = _PatchBlockKind($sBlock)
+    If $sKind = "not-required" Then Return "Not required"
+    If $sKind = "support-skipped" Then Return "Skipped"
+    If $sKind = "unsupported-build" Then Return "Unsupported"
+    If ($sBase = "Unknown" Or $sBase = "Unpatched") And _PatchMarkerMatches($sPath) Then Return "Unverified"
+    Return $sBase
+EndFunc
+
+Func _PatchStatusNeedsAttempt($sStatus)
+    Return $sStatus = "Unpatched" Or $sStatus = "Modified" Or $sStatus = "Unknown"
+EndFunc
+
+Func _PatchStatusIsSettled($sStatus)
+    Return $sStatus = "Patched" Or $sStatus = "Not required" Or $sStatus = "Skipped" Or $sStatus = "Unverified" Or $sStatus = "Unsupported"
+EndFunc
+
+; Files whose content-aware or byte-pattern patch found no applicable change
+; are remembered against the current file hash and config. This keeps the
+; dashboard from reporting the same unpatchable files as pending forever,
+; while a file update or a patching-config change retries them automatically.
+Func _PatchUnverifiedLoad()
+    If $g_bPatchUnverifiedLoaded Then Return
+    If Not IsObj($g_mPatchUnverified) Then $g_mPatchUnverified = ObjCreate("Scripting.Dictionary")
+    $g_mPatchUnverified.CompareMode = 1
+    $g_bPatchUnverifiedLoaded = True
+    If Not FileExists($patchStatesINI) Then Return
+    Local $mSections = _StateReadSections($patchStatesINI)
+    If Not IsObj($mSections) Or Not $mSections.Exists("Unverified") Then Return
+    Local $mSection = $mSections.Item("Unverified")
+    For $sKey In $mSection.Keys()
+        $g_mPatchUnverified.Item($sKey) = $mSection.Item($sKey)
+    Next
+EndFunc
+
+Func _PatchConfigFingerprint()
+    If $g_sPatchConfigFingerprint <> "" Then Return $g_sPatchConfigFingerprint
+    If Not FileExists($sINIPath) Then Return ""
+    Local $sText = FileRead($sINIPath)
+    If @error Or $sText = "" Then Return ""
+    Local $aLines = StringSplit(StringReplace($sText, @CR, ""), @LF, 2)
+    Local $bSkip = False, $sKeep = ""
+    For $sLine In $aLines
+        Local $sTrim = StringStripWS($sLine, 3)
+        If StringLeft($sTrim, 1) = "[" Then
+            $bSkip = (StringRegExp($sTrim, "(?i)^\[info\]$") = 1)
+            If $bSkip Then ContinueLoop
+        EndIf
+        If Not $bSkip Then $sKeep &= $sLine & @LF
+    Next
+    Local $bCryptStarted = False
+    If Not $g_bCryptActive Then
+        _Crypt_Startup()
+        $bCryptStarted = True
+    EndIf
+    Local $bHash = _Crypt_HashData(StringToBinary($sKeep & @LF & "EngineVersion=" & $g_Version & @LF, 4), $CALG_SHA_256)
+    If $bCryptStarted Then _Crypt_Shutdown()
+    If BinaryLen($bHash) = 32 Then $g_sPatchConfigFingerprint = StringUpper(StringTrimLeft(String($bHash), 2))
+    Return $g_sPatchConfigFingerprint
+EndFunc
+
+Func _PatchMarkerMatches($sPath, $sMD5 = "")
+    _PatchUnverifiedLoad()
+    If Not $g_mPatchUnverified.Exists($sPath) Then Return False
+    Local $sFP = _PatchConfigFingerprint()
+    If $sFP = "" Then Return False
+    Local $aParts = StringSplit($g_mPatchUnverified.Item($sPath), "|", 2)
+    If UBound($aParts) <> 2 Then Return False
+    If StringUpper($aParts[1]) <> StringUpper($sFP) Then Return False
+    If $sMD5 = "" Then $sMD5 = _PatchStatusMD5($sPath)
+    Return $sMD5 <> "" And StringLower($aParts[0]) = StringLower($sMD5)
+EndFunc
+
+Func _PatchMarkerSet($sPath, $sMD5)
+    _PatchUnverifiedLoad()
+    Local $sFP = _PatchConfigFingerprint()
+    If $sFP = "" Or $sMD5 = "" Then Return
+    $g_mPatchUnverified.Item($sPath) = StringLower($sMD5) & "|" & $sFP
+EndFunc
+
+Func _PatchMarkerClear($sPath)
+    _PatchUnverifiedLoad()
+    If $g_mPatchUnverified.Exists($sPath) Then $g_mPatchUnverified.Remove($sPath)
+EndFunc
+
+Func _PatchMarkersSave()
+    _PatchUnverifiedLoad()
+    If Not FileExists($patchStatesINI) Then Return False
+    Local $sFP = _PatchConfigFingerprint()
+    Local $mSections = _StateReadSections($patchStatesINI)
+    If Not IsObj($mSections) Then Return False
+    Local $aKeys = $g_mPatchUnverified.Keys()
+    For $sPath In $aKeys
+        Local $aParts = StringSplit($g_mPatchUnverified.Item($sPath), "|", 2)
+        If UBound($aParts) <> 2 Or $sFP = "" Or StringUpper($aParts[1]) <> StringUpper($sFP) Then $g_mPatchUnverified.Remove($sPath)
+    Next
+    If $g_mPatchUnverified.Count = 0 Then
+        If $mSections.Exists("Unverified") Then $mSections.Remove("Unverified")
+    Else
+        $mSections.Item("Unverified") = $g_mPatchUnverified
+    EndIf
+    Return _StateCommitText($patchStatesINI, _StateSectionsText($mSections))
+EndFunc
+
 Func _VerifyListedFiles($bSilent = False)
 	Local $iCount = _GUICtrlListView_GetItemCount($idListview)
 	If $iCount = 0 Or Not $g_bSearchCompleted Then Return
@@ -306,7 +415,7 @@ Func _VerifyListedFiles($bSilent = False)
 		MemoWrite(@CRLF & "Verifying " & $iCount & " file(s) against their current contents...")
 	EndIf
 	Local $mCounts = ObjCreate("Scripting.Dictionary")
-	Local $aStatuses[6] = ["Patched", "Unpatched", "Modified", "Unknown", "Missing", "Not required"]
+	Local $aStatuses[10] = ["Patched", "Unpatched", "Modified", "Unknown", "Missing", "Not required", "Skipped", "Unverified", "Unsupported", "Other"]
 	For $sStatus In $aStatuses
 		$mCounts.Item($sStatus) = 0
 	Next
@@ -314,7 +423,11 @@ Func _VerifyListedFiles($bSilent = False)
 		Local $sPath = _GUICtrlListView_GetItemText($idListview, $i, 1)
 		Local $sStatus = _ResolvePatchStatus($sPath)
 		_GUICtrlListView_SetItemText($idListview, $i, $sStatus, 2)
-		$mCounts.Item($sStatus) += 1
+		If $mCounts.Exists($sStatus) Then
+			$mCounts.Item($sStatus) += 1
+		Else
+			$mCounts.Item("Other") += 1
+		EndIf
 		ProgressWrite(Round(($i + 1) / $iCount * 100))
 	Next
 	ProgressWrite(0)
@@ -382,9 +495,11 @@ Func MyGlobalPatternSearch($MyFileToParse)
 	$aOutHexGlobalArray = $aNullArray
 	ReDim $g_aHitPatternsThisFile[0]
 	$g_bUxpHandledFile = False
+	$g_sPatchAttemptOutcome = ""
 	Local $sStartupBlock = _StartupPatchBlockReason($MyFileToParse)
 	If $sStartupBlock <> "" Then
 		LogWrite(1, $sStartupBlock)
+		$g_sPatchAttemptOutcome = "blocked"
 		Return
 	EndIf
 	_SubProgressWrite(0)
@@ -406,11 +521,13 @@ Func MyGlobalPatternSearch($MyFileToParse)
 	If StringInStr($sLowerPathToVerify, "adobe premiere pro") > 0 Then
 		If $sLowerBaseName = "lec.dll" Or $sLowerBaseName = "dynamic-torqnative.dll" Or StringRight($sLowerBaseName, 3) = ".js" Or (StringRight($sLowerBaseName, 5) = ".json" And $sLowerBaseName <> "manifest.json") Then
 			$g_bUxpHandledFile = True
+			$g_sPatchAttemptOutcome = "no-pattern"
 			Return
 		EndIf
 	Else
 		If $sLowerBaseName = "manifest.json" Then
 			$g_bUxpHandledFile = True
+			$g_sPatchAttemptOutcome = "no-pattern"
 			Return
 		EndIf
 	EndIf
@@ -422,6 +539,7 @@ Func MyGlobalPatternSearch($MyFileToParse)
 	If StringLower($sFileName) = "runtimeinstaller.dll" Then
 		If Not _AutoUnpackIfRuntimeInstaller($MyFileToParse) Then
 			MemoWrite(@CRLF & $MyFileToParse & @CRLF & "---" & @CRLF & "Auto-unpack failed, skipping file." & @CRLF)
+			$g_sPatchAttemptOutcome = "error"
 			Return
 		EndIf
 	EndIf
@@ -435,15 +553,18 @@ Func MyGlobalPatternSearch($MyFileToParse)
 				LogWrite(1, "MD5 Checksum: " & $sUxpMD5 & @CRLF)
 			EndIf
 			$g_bUxpHandledFile = True
+			$g_sPatchAttemptOutcome = "patched"
 			Return
 		ElseIf $iUxpResult = 2 Then
 			LogWrite(1, $MyFileToParse)
 			LogWrite(1, "File already patched by GenP" & @CRLF)
 			$g_bUxpHandledFile = True
+			$g_sPatchAttemptOutcome = "no-pattern"
 			Return
 		ElseIf $iUxpResult = -1 Then
 			LogWrite(1, "UXP correction rejected or failed; generic patterns were not applied: " & $MyFileToParse)
 			$g_bUxpHandledFile = True
+			$g_sPatchAttemptOutcome = "error"
 			Return
 		EndIf
 	EndIf
@@ -698,12 +819,14 @@ Func MyGlobalPatternPatch($MyFileToPatch, $MyArrayToPatch)
 	Local $sStartupBlock = _StartupPatchBlockReason($MyFileToPatch)
 	If $sStartupBlock <> "" Then
 		LogWrite(1, $sStartupBlock)
+		$g_sPatchAttemptOutcome = "blocked"
 		Return
 	EndIf
 	Local $aUpdatedWriterProfile = _UpdatedBuildProfile($MyFileToPatch)
 	_SubProgressWrite(50)
 	Local $iRows = UBound($MyArrayToPatch)
 	If $iRows > 0 Then
+		$g_sPatchAttemptOutcome = "error"
 		If Mod($iRows, 2) <> 0 Then
 			LogWrite(1, "Patch ABORTED - incomplete replacement pair.")
 			Return
@@ -736,7 +859,11 @@ Func MyGlobalPatternPatch($MyFileToPatch, $MyArrayToPatch)
 			Return
 		EndIf
 		Local $bExpectedHash = _Crypt_HashData($bPatchedData, $CALG_SHA_256)
-		If BinaryLen($bExpectedHash) <> 32 Or $bExpectedHash = $bOriginalHash Then Return
+		If BinaryLen($bExpectedHash) <> 32 Then Return
+		If $bExpectedHash = $bOriginalHash Then
+			$g_sPatchAttemptOutcome = "no-pattern"
+			Return
+		EndIf
 
 		Local $sBak = $MyFileToPatch & ".bak"
 		If FileExists($sBak) Then
@@ -777,6 +904,7 @@ Func MyGlobalPatternPatch($MyFileToPatch, $MyArrayToPatch)
 			EndIf
 			Return
 		EndIf
+		$g_sPatchAttemptOutcome = "error"
 		If Not _UpdatedBuildVerifyOutput($MyFileToPatch, $aUpdatedWriterProfile) Then Return
 		If Not _CreativeCloudNativeVerifyOutput($MyFileToPatch) Then Return
 		If Not _Photoshop2711VerifyOutput($MyFileToPatch) Then Return
@@ -806,6 +934,7 @@ Func MyGlobalPatternPatch($MyFileToPatch, $MyArrayToPatch)
 		EndIf
 
 		_QueueStateWrite($MyFileToPatch, _GetAppGroupName($MyFileToPatch), $sMD5Orig, $sMD5Patched, "Patched")
+		$g_sPatchAttemptOutcome = "patched"
 
 	Else
 		If Not $g_bUxpHandledFile Then
@@ -814,6 +943,7 @@ Func MyGlobalPatternPatch($MyFileToPatch, $MyArrayToPatch)
 			LogWrite(1, "No patterns were found or file already patched." & @CRLF)
 
 		EndIf
+		If $g_sPatchAttemptOutcome = "" Then $g_sPatchAttemptOutcome = "no-pattern"
 	EndIf
 EndFunc
 

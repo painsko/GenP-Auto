@@ -8,6 +8,9 @@
       * Au3Check (syntax) on work/GenP-v4.2.2-UI/GenP-v4.2.2.au3
       * analysis/verify_source_config.py
       * analysis/check_doc_links.py
+      * analysis/test_patch_status.py      (status model, markers and no-pattern outcome; uses the AutoIt interpreter)
+      * analysis/test_ui_status_model.mjs  (Home status counts and patch selection helpers; uses Node)
+      * analysis/test_ui_motion_css.mjs    (loading spinner and reduced-motion guard; uses Node)
       * analysis/verify_cc6111.py            (needs ignored extracted CC fixtures)
       * analysis/verify_matrix.py            (needs ignored extracted CC fixtures; report only)
       * analysis/test_manifest_parse.py      (needs ignored manifest snapshot + test EXE)
@@ -790,6 +793,55 @@ function Invoke-CheckDocLinks {
     }
 }
 
+function Invoke-PatchStatusTest {
+    if (-not $script:PythonExe) {
+        Add-CheckResult -Name 'test_patch_status.py' -Status 'SKIP' -Detail 'Python not available'
+        return
+    }
+    $r = Invoke-PythonFile -ScriptPath (Join-Path $Root 'analysis\test_patch_status.py') -DisplayPath 'analysis/test_patch_status.py'
+    $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
+    $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
+    if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name 'test_patch_status.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'AutoIt regression checks for the patch status model, unverified markers and no-pattern outcomes.'
+    } else {
+        $detail = "exit $($r.ExitCode)"
+        if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
+        Add-CheckResult -Name 'test_patch_status.py' -Status 'FAIL' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
+    }
+}
+
+function Invoke-NodeTest {
+    param(
+        [Parameter(Mandatory = $true)][string]$ScriptRelPath,
+        [string]$DisplayName = ''
+    )
+    if (-not $DisplayName) { $DisplayName = Split-Path -Leaf $ScriptRelPath }
+    $node = Get-Command 'node' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $node) {
+        Add-CheckResult -Name $DisplayName -Status 'SKIP' -Detail 'node not available'
+        return
+    }
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $scriptPath = Join-Path $Root $ScriptRelPath
+    $res = Invoke-Native -FilePath $node.Source -ArgumentList @($scriptPath) -WorkingDirectory $Root
+    $resLine = Find-OutputLine -Output $res.Output -Pattern '^RESULT:'
+    if ($res.ExitCode -eq 0 -and $resLine -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name $DisplayName -Status 'PASS' -Detail 'RESULT: PASS' -Seconds $sw.Elapsed.TotalSeconds -Output $res.Output -Command ('node ' + $ScriptRelPath)
+    } else {
+        $detail = "exit $($res.ExitCode)"
+        if ($res.Output.Count -gt 0) { $detail += '; last line: ' + $res.Output[$res.Output.Count - 1] }
+        Add-CheckResult -Name $DisplayName -Status 'FAIL' -Detail $detail -Seconds $sw.Elapsed.TotalSeconds -Output $res.Output -Command ('node ' + $ScriptRelPath)
+    }
+}
+
+function Invoke-UiStatusModel {
+    Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_status_model.mjs'
+}
+
+function Invoke-UiMotionCss {
+    Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_motion_css.mjs'
+}
+
 function Invoke-VerifyCC6111 {
     if (-not $script:PythonExe) {
         Add-CheckResult -Name 'verify_cc6111.py' -Status 'SKIP' -Detail 'Python not available'
@@ -1037,6 +1089,9 @@ Write-Host ''
 Invoke-Au3Check
 Invoke-VerifySourceConfig
 Invoke-CheckDocLinks
+Invoke-PatchStatusTest
+Invoke-UiStatusModel
+Invoke-UiMotionCss
 
 # 2) Fixture-dependent report checks (local-only unless the ignored extracts exist).
 Invoke-VerifyCC6111

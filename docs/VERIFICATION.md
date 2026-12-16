@@ -1246,6 +1246,63 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   were skipped is not known without their per-file log; the new log now makes
   those reasons visible.
 
+## 20. v4.2.2.9 (2026-12-16): issue #4 status display and reduced-motion spinner
+
+- GitHub issue #4 addressed: the Home dashboard counted every file that was
+  not a confirmed patched build as **Needs patching**, including support
+  helpers the engine deliberately leaves alone and files with no verified
+  patch. **Needs patching** now counts only `Unpatched` + `Modified`; a new
+  **Not verified** stat shows `Unknown` + `Skipped` + `Unverified` +
+  `Unsupported`.
+- Engine: `_ResolvePatchStatus` applies startup blocks on top of the base
+  status. Support helpers for an unverified/unidentified build become
+  `Skipped`; core builds without a profile become `Unsupported`. A patch
+  attempt with no applicable pattern or UXP correction is recorded as
+  `Unverified` in `[Unverified]` in `patch_states.ini` by file MD5 plus a
+  patching-config/engine-version fingerprint. File, config or version changes
+  retry the file.
+- UI: the result card has an info state for no-op runs; card labels use Up to
+  date / No action needed / Needs patch / Not verified / Unsupported build /
+  No patch needed. Both reduced-motion CSS blocks now set
+  `animation-iteration-count: 1` and `animation-delay: 0ms`, so infinite
+  loading spinners no longer loop at 1 ms when Windows animations are off;
+  normal spinners remain 700 ms.
+- Tests: added `analysis/test_patch_status.au3` /
+  `analysis/test_patch_status.py`, `analysis/test_ui_status_model.mjs` and
+  `analysis/test_ui_motion_css.mjs`; all are wired into
+  `analysis/run_fast_checks.ps1`.
+- Verification run on 2026-12-16:
+  - `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`: **14
+    passed, 0 failed, 0 skipped** (44.2 s); source/config 4.2.2.9; Au3Check 0
+    warnings/errors; doc-link check OK (26 files); verify_cc6111 PASS;
+    verify_matrix exit 0; manifest/migration tests `FAILURES: 0`; test EXE
+    72,214,096 bytes after self-hash trailer; source EXE 72,214,608 bytes,
+    PE x64, `requireAdministrator`, self-hash OK, version 4.2.2.9.
+  - Targeted issue #4 runners passed (`test_patch_status.py`,
+    `test_ui_status_model.mjs`, `test_ui_motion_css.mjs`); all UI JS modules
+    passed `node --check`.
+  - `cargo build --release` for Tauri, Inno Setup 7.1.1 compile and portable
+    ZIP `testzip` succeeded. UI EXE FileVersion string `4.2.2+9` / numeric
+    4.2.2.9; engine metadata 4.2.2.9; installer 4.2.2.9.
+  - Environment note: in this session the Defender-flagged
+    `resources\mitmproxy\mitmdump.exe` could not be hardlinked for the test
+    EXE build. `analysis/make_clitest.py` was temporarily changed to copy that
+    resource for the test build and then reverted; no release code or
+    committed test tooling was affected.
+- Artifacts:
+  - `GenP-Auto-Setup-v4.2.2.9.exe`: 75,589,084 bytes, SHA-256
+    `65062C30A7BCE5B4CB2AEC3FCFFD9A1B8022B82075366D9A2138BEF02FAB5153`.
+  - `GenP-Auto-v4.2.2.9.zip`: 74,673,536 bytes, SHA-256
+    `66E4943B89353383B1374947EF51FB6F3643DF270CFD4A41E400F1A7B421CDFE`.
+  - `GenP-Auto/GenP-Auto.exe`: 9,498,624 bytes, SHA-256
+    `1E2406424CCC4A9AAEAA94F2A6617B6058B0BED6ADCC18F26CDD2C481378BDF2`.
+  - `GenP-Auto/GenP-Auto-engine.exe`: 72,214,608 bytes, SHA-256
+    `057F4B1F53CD220409D31302862D53BEAE3B5D422418939408F8ABBFAD6FC7D0`.
+- Not run for this release: fresh multi-GB Adobe download/install/patch E2E,
+  live elevated UI click tests against installed Adobe files, and a silent
+  installer install/uninstall run. No new compatibility profiles were added
+  for the builds reported in issue #4.
+
 ## Reproduce the checks (minimal)
 
 ```powershell
@@ -1263,7 +1320,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_installer
 python -c "import hashlib,struct;b=open(r'GenP-Auto/GenP-Auto-engine.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
 ```
 
-Expected final line for the v4.2.2.8.1 build: `72210512 0x8664 True True`. The UI EXE
+Expected final line for the v4.2.2.9 build: `72214608 0x8664 True True`. The UI EXE
 (`GenP-Auto/GenP-Auto.exe`) is the Tauri 2 shell and also has
 `requireAdministrator`; the engine has the self-hash trailer. The manifest and migration
 tests need the ignored test build at `work/GenP-clitest/`; rebuild it with

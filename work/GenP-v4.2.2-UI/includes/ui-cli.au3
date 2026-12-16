@@ -91,9 +91,41 @@ Func _UiWriteFile($sPath, $sText)
 	Return True
 EndFunc
 
-Func _UiBuildResultJson($sKind, $aFiles, $aRoots, $iNeeded, $iPatched, $iOther, $bOk, $sMessage)
+Func _UiTallyStatus(ByRef $aCounts, $sStatus)
+	; 0 total, 1 patched, 2 needed, 3 unknown, 4 unverified,
+	; 5 skipped, 6 not_required, 7 unsupported, 8 other
+	$aCounts[0] += 1
+	Switch $sStatus
+		Case "Patched"
+			$aCounts[1] += 1
+		Case "Unpatched", "Modified"
+			$aCounts[2] += 1
+		Case "Unknown"
+			$aCounts[3] += 1
+		Case "Unverified"
+			$aCounts[4] += 1
+		Case "Skipped"
+			$aCounts[5] += 1
+		Case "Not required"
+			$aCounts[6] += 1
+		Case "Unsupported"
+			$aCounts[7] += 1
+		Case Else
+			$aCounts[8] += 1
+	EndSwitch
+EndFunc
+
+Func _UiCountFiles($aFiles)
+	Local $aCounts[9] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+	For $i = 0 To UBound($aFiles) - 1
+		_UiTallyStatus($aCounts, $aFiles[$i][2])
+	Next
+	Return $aCounts
+EndFunc
+
+Func _UiBuildResultJson($sKind, $aFiles, $aRoots, $aCounts, $iChanged, $bOk, $sMessage)
 	Local $s = '{"kind":"' & _UiJsonEscape($sKind) & '","done":true,"ok":' & ($bOk ? "true" : "false") & _
-			',"phase":"DONE","message":"' & _UiJsonEscape($sMessage) & '","roots":['
+			',"phase":"DONE","message":"' & _UiJsonEscape($sMessage) & '","changed":' & $iChanged & ',"roots":['
 	For $i = 0 To UBound($aRoots) - 1
 		If $i > 0 Then $s &= ","
 		$s &= '"' & _UiJsonEscape($aRoots[$i]) & '"'
@@ -104,7 +136,9 @@ Func _UiBuildResultJson($sKind, $aFiles, $aRoots, $iNeeded, $iPatched, $iOther, 
 		$s &= '{"path":"' & _UiJsonEscape($aFiles[$i][0]) & '","app":"' & _UiJsonEscape($aFiles[$i][1]) & _
 				'","status":"' & _UiJsonEscape($aFiles[$i][2]) & '"}'
 	Next
-	$s &= '],"counts":{"total":' & UBound($aFiles) & ',"patched":' & $iPatched & ',"needed":' & $iNeeded & ',"other":' & $iOther & '}}'
+	$s &= '],"counts":{"total":' & $aCounts[0] & ',"patched":' & $aCounts[1] & ',"needed":' & $aCounts[2] & _
+			',"unknown":' & $aCounts[3] & ',"unverified":' & $aCounts[4] & ',"skipped":' & $aCounts[5] & _
+			',"not_required":' & $aCounts[6] & ',"unsupported":' & $aCounts[7] & ',"other":' & $aCounts[8] & '}}'
 	Return $s
 EndFunc
 
@@ -129,7 +163,6 @@ Func _UiScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "", $aFilterApps = 0)
 		RecursiveFileSearch($aRoots[$iRoot], 0, 1)
 	Next
 	Local $aFiles[0][3]
-	Local $iNeeded = 0, $iPatched = 0, $iOther = 0
 	For $i = 0 To UBound($g_aAllFiles) - 1
 		Local $sPath = $g_aAllFiles[$i][0]
 		Local $sApp = _GetAppGroupName($sPath)
@@ -140,18 +173,12 @@ Func _UiScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "", $aFilterApps = 0)
 		$aFiles[$iRow][0] = $sPath
 		$aFiles[$iRow][1] = $sApp
 		$aFiles[$iRow][2] = $sStatus
-		If $sStatus = "Unpatched" Or $sStatus = "Modified" Or $sStatus = "Unknown" Then
-			$iNeeded += 1
-		ElseIf $sStatus = "Patched" Then
-			$iPatched += 1
-		Else
-			$iOther += 1
-		EndIf
 	Next
+	Local $aCounts = _UiCountFiles($aFiles)
 	Local $iPatchedThisRun = 0
-	If $bDoPatch And $iNeeded > 0 Then
+	If $bDoPatch And ($aCounts[2] + $aCounts[3]) > 0 Then
 		$g_sUiPhase = "PATCH"
-		$g_sUiMessage = "Patching " & $iNeeded & " file(s)..."
+		$g_sUiMessage = "Patching " & ($aCounts[2] + $aCounts[3]) & " file(s)..."
 		$g_sUiDetail = "Applying verified patches..."
 		_UiWriteStatus()
 		Local $bStartedCrypto = False
@@ -160,8 +187,9 @@ Func _UiScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "", $aFilterApps = 0)
 			$g_bCryptActive = True
 			$bStartedCrypto = True
 		EndIf
+		Local $bMarkersTouched = False
 		For $i = 0 To UBound($aFiles) - 1
-			If Not ($aFiles[$i][2] = "Unpatched" Or $aFiles[$i][2] = "Modified" Or $aFiles[$i][2] = "Unknown") Then ContinueLoop
+			If Not _PatchStatusNeedsAttempt($aFiles[$i][2]) Then ContinueLoop
 			Local $sPath = $aFiles[$i][0]
 			Local $sBlock = _StartupPatchBlockReason($sPath)
 			If $sBlock <> "" Then
@@ -173,53 +201,87 @@ Func _UiScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "", $aFilterApps = 0)
 			$g_sUiDetail = "Patching " & _MigrateBaseName($sPath) & " (" & ($i + 1) & "/" & UBound($aFiles) & ")"
 			_UiAppendLog("PATCHING: " & $sPath)
 			_UiWriteStatus()
+			$g_sPatchAttemptOutcome = ""
 			If FileGetSize($sPath) > 200 * 1024 * 1024 Then
-				_PatchLargeFileWithPatterns($sPath)
+				Local $iLargeResult = _PatchLargeFileWithPatterns($sPath)
+				If $iLargeResult > 0 Then
+					$g_sPatchAttemptOutcome = "patched"
+				ElseIf $iLargeResult = 0 Then
+					$g_sPatchAttemptOutcome = "no-pattern"
+				Else
+					$g_sPatchAttemptOutcome = "error"
+				EndIf
 			Else
 				MyGlobalPatternSearch($sPath)
 				MyGlobalPatternPatch($sPath, $aOutHexGlobalArray)
 			EndIf
+			If $g_sPatchAttemptOutcome = "patched" Then
+				_PatchMarkerClear($sPath)
+				$bMarkersTouched = True
+			ElseIf $g_sPatchAttemptOutcome = "no-pattern" Then
+				Local $sMD5 = _PatchStatusMD5($sPath)
+				If $sMD5 <> "" Then
+					_PatchMarkerSet($sPath, $sMD5)
+					$bMarkersTouched = True
+				EndIf
+			EndIf
 		Next
 		_FlushStateQueue()
+		If $bMarkersTouched And FileExists($patchStatesINI) Then
+			If Not _PatchMarkersSave() Then
+				_UiAppendLog("WARN: Could not save the unverified-file list; these files will be checked again next time.")
+			EndIf
+		EndIf
 		If $bClearLicCaches = 1 Then _ClearLicenseCachesLight()
 		If $bStartedCrypto And $g_bCryptActive Then
 			_Crypt_Shutdown()
 			$g_bCryptActive = False
 		EndIf
 		; Re-check every file after the patch run.
-		$iNeeded = 0
-		$iPatched = 0
-		$iOther = 0
 		For $i = 0 To UBound($aFiles) - 1
 			Local $sStatus2 = _ResolvePatchStatus($aFiles[$i][0])
 			If $aFiles[$i][2] <> "Patched" And $sStatus2 = "Patched" Then $iPatchedThisRun += 1
 			$aFiles[$i][2] = $sStatus2
-			If $sStatus2 = "Unpatched" Or $sStatus2 = "Modified" Or $sStatus2 = "Unknown" Then
-				$iNeeded += 1
-			ElseIf $sStatus2 = "Patched" Then
-				$iPatched += 1
-			Else
-				$iOther += 1
-			EndIf
 		Next
+		$aCounts = _UiCountFiles($aFiles)
 	EndIf
 	$g_bIsPatching = False
-	Local $bOk = ($iNeeded = 0)
+	Local $iPending = $aCounts[2] + $aCounts[3]
+	Local $iNoVerifiedPatch = $aCounts[4] + $aCounts[5] + $aCounts[7]
+	Local $bOk = ($iPending = 0)
 	Local $sMessage
-	If UBound($aFiles) = 0 Then
+	If $aCounts[0] = 0 Then
 		$sMessage = "No patchable Adobe files were found."
 	ElseIf $bDoPatch And $iPatchedThisRun > 0 Then
-		If $bOk Then
-			$sMessage = "Done. " & $iPatchedThisRun & " file(s) patched; all found files are up to date."
+		If $aCounts[2] > 0 Then
+			$sMessage = "Patched " & $iPatchedThisRun & " file(s), but " & $aCounts[2] & " file(s) still need patching."
+		ElseIf $aCounts[3] > 0 Then
+			$sMessage = "Patched " & $iPatchedThisRun & " file(s); " & $aCounts[3] & " file(s) still need verification."
+		ElseIf $iNoVerifiedPatch > 0 Then
+			$sMessage = "Patched " & $iPatchedThisRun & " file(s); " & $iNoVerifiedPatch & " file(s) have no verified patch for this build."
 		Else
-			$sMessage = "Patched " & $iPatchedThisRun & " file(s), but " & $iNeeded & " file(s) still need patching."
+			$sMessage = "Done. " & $iPatchedThisRun & " file(s) patched; no further verified patches are needed."
 		EndIf
-	ElseIf $bDoPatch And $iNeeded > 0 Then
-		$sMessage = "Patch finished; no files were changed and " & $iNeeded & " file(s) still need patching."
-	ElseIf $bOk Then
-		$sMessage = "Done. All " & $iPatched & " found file(s) are already patched."
+	ElseIf $bDoPatch And $aCounts[2] > 0 Then
+		$sMessage = "Patch finished; no files were changed and " & $aCounts[2] & " file(s) still need patching."
+	ElseIf $bDoPatch And $aCounts[3] > 0 Then
+		$sMessage = "Patch finished; no files were changed and " & $aCounts[3] & " file(s) could not be verified."
+	ElseIf $bDoPatch And $iNoVerifiedPatch > 0 Then
+		$sMessage = "No files were changed; " & $iNoVerifiedPatch & " file(s) have no verified patch for this build."
+	ElseIf $bDoPatch Then
+		$sMessage = "Patch finished; no files were changed."
+	ElseIf $aCounts[2] > 0 Then
+		$sMessage = $aCounts[2] & " file(s) need patching."
+	ElseIf $aCounts[3] > 0 Then
+		$sMessage = $aCounts[3] & " file(s) are not verified yet."
+	ElseIf $aCounts[1] > 0 And $iNoVerifiedPatch > 0 Then
+		$sMessage = "Done. " & $aCounts[1] & " file(s) are patched; " & $iNoVerifiedPatch & " file(s) have no verified patch for this build."
+	ElseIf $aCounts[1] > 0 Then
+		$sMessage = "Done. All " & $aCounts[1] & " found file(s) are already patched."
+	ElseIf $iNoVerifiedPatch > 0 Then
+		$sMessage = "No verified patch is available for this build; " & $iNoVerifiedPatch & " file(s) were left unchanged."
 	Else
-		$sMessage = $iNeeded & " file(s) need patching."
+		$sMessage = "No verified patches are needed for the found files."
 	EndIf
 	$g_sUiPatchSummary = $sMessage
 	$g_bUiPatchOk = $bOk
@@ -228,10 +290,17 @@ Func _UiScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "", $aFilterApps = 0)
 	$g_sUiDetail = $sMessage
 	_UiAppendLog("RESULT: " & $sMessage)
 	For $i = 0 To UBound($aFiles) - 1
-		_UiAppendLog("[" & $aFiles[$i][2] & "] " & $aFiles[$i][0])
+		Local $sFinalStatus = $aFiles[$i][2]
+		_UiAppendLog("[" & $sFinalStatus & "] " & $aFiles[$i][0])
+		If $sFinalStatus = "Skipped" Or $sFinalStatus = "Unsupported" Then
+			Local $sFinalBlock = _StartupPatchBlockReason($aFiles[$i][0])
+			If $sFinalBlock <> "" Then _UiAppendLog("SKIPPED: " & $aFiles[$i][0] & " - " & $sFinalBlock)
+		ElseIf $sFinalStatus = "Unverified" Then
+			_UiAppendLog("SKIPPED: " & $aFiles[$i][0] & " - No verified patch for this build.")
+		EndIf
 	Next
 	If $sOutFile <> "" Then
-		_UiWriteFile($sOutFile, _UiBuildResultJson($bDoPatch ? "patch" : "scan", $aFiles, $aRoots, $iNeeded, $iPatched, $iOther, $bOk, $sMessage))
+		_UiWriteFile($sOutFile, _UiBuildResultJson($bDoPatch ? "patch" : "scan", $aFiles, $aRoots, $aCounts, $iPatchedThisRun, $bOk, $sMessage))
 	Else
 		_UiWriteStatus()
 	EndIf

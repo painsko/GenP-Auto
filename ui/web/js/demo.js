@@ -1,6 +1,6 @@
 /* GenP-Auto UI - demo backend, lets the UI be previewed in a plain browser. */
 
-import { NEEDS_PATCH, OPTION_KEYS } from "./state.js";
+import { NEEDS_ATTEMPT, OPTION_KEYS, scanCounts } from "./state.js";
 
 
 /* ------------------------------------------------------------------ */
@@ -9,14 +9,30 @@ import { NEEDS_PATCH, OPTION_KEYS } from "./state.js";
 
 export const DEMO_BASE_FILES = [
   ["After Effects 2027", "AfterFXLib.dll", "Patched"],
-  ["After Effects 2027", "dvaappsupport.dll", "Unpatched"],
-  ["After Effects 2027", "SweetPeaSupport.dll", "Unpatched"],
-  ["After Effects 2027", "RuntimeInstaller.dll", "Unpatched"],
-  ["After Effects 2027", "5.js", "Unpatched"],
-  ["Photoshop 2028", "Photoshop.exe", "Patched"],
-  ["Photoshop 2028", "5.js", "Patched"],
-  ["Photoshop 2028", "desktop.js", "Patched"],
-  ["Creative Cloud", "HDPIM.dll", "Unpatched"],
+  ["After Effects 2027", "dvaappsupport.dll", "Skipped"],
+  ["After Effects 2027", "SweetPeaSupport.dll", "Skipped"],
+  ["After Effects 2027", "RuntimeInstaller.dll", "Unknown"],
+  ["After Effects 2027", "5.js", "Patched"],
+  ["After Effects 2027", "dynamic-torqnative.dll", "Skipped"],
+  ["Photoshop 2027", "Photoshop.exe", "Patched"],
+  ["Photoshop 2027", "dvaappsupport.dll", "Skipped"],
+  ["Photoshop 2027", "RuntimeInstaller.dll", "Skipped"],
+  ["Photoshop 2027", "SweetPeaSupport.dll", "Skipped"],
+  ["Photoshop 2027", "5.js", "Patched"],
+  ["Photoshop 2027", "143.js", "Skipped"],
+  ["Creative Cloud", "HDPIM.dll", "Patched"],
+  ["Creative Cloud", "ContainerBL.dll", "Patched"],
+  ["Creative Cloud", "AppsPanelBL.dll", "Patched"],
+  ["Creative Cloud", "5.js", "Unverified"],
+  ["Creative Cloud", "desktop.js", "Unverified"],
+  ["Acrobat", "Acrobat.dll", "Unverified"],
+  ["Acrobat", "AcroDistDll.dll", "Unverified"],
+  ["Acrobat", "AcroTray.exe", "Unverified"],
+  ["Acrobat", "adobe_licensing_wf_acro.exe", "Unverified"],
+  ["Media Encoder 2027", "Adobe Media Encoder.exe", "Patched"],
+  ["Premiere Pro 2027", "Adobe Premiere Pro.exe", "Patched"],
+  ["Premiere Pro 2027", "manifest.json", "Skipped"],
+  ["Premiere Pro 2027", "5.js", "Skipped"],
 ];
 
 export const DEMO_APP_NAMES = {
@@ -106,20 +122,20 @@ export function demoScan(patchedApps = demoPatchedApps, filterApps = null) {
     .map(([app, file, status]) => ({
       app,
       path: `C:\\Program Files\\Adobe\\${app}\\Support Files\\${file}`,
-      status: patchedApps.has(app) ? "Patched" : status,
+      status: patchedApps.has(app) && NEEDS_ATTEMPT.has(status) ? "Patched" : status,
     }));
-  const counts = { total: files.length, patched: 0, needed: 0, other: 0 };
-  for (const file of files) {
-    if (file.status === "Patched") counts.patched += 1;
-    else if (NEEDS_PATCH.has(file.status)) counts.needed += 1;
-    else counts.other += 1;
-  }
+  const counts = scanCounts({ files });
+  const pending = counts.needed + counts.unknown;
+  let message = "Done. All found files are already patched.";
+  if (pending > 0) message = `${pending} file(s) need patching or verification.`;
+  else if (counts.notVerified > 0) message = `No verified patches are pending; ${counts.notVerified} file(s) are not verified for this build.`;
   return {
     kind: "scan",
     done: true,
-    ok: counts.needed === 0,
+    ok: pending === 0,
     phase: "DONE",
-    message: counts.needed ? `${counts.needed} file(s) need patching.` : "Done. All found files are already patched.",
+    message,
+    changed: 0,
     roots: ["C:\\Program Files\\Adobe", "C:\\Program Files\\Common Files\\Adobe"],
     files,
     counts,
@@ -136,15 +152,15 @@ export async function demoInvoke(cmd, args = {}) {
       cached_scan: null,
       scan_mtime: null,
       system_language: "de_DE",
-      config_version: "4.2.2.8.1",
+      config_version: "4.2.2.9",
       check_for_updates: true,
     };
   }
   if (cmd === "check_update") {
     await sleep(700);
     return {
-      tag: "v4.2.2.9",
-      url: "https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.9",
+      tag: "v4.2.2.10",
+      url: "https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.10",
     };
   }
   if (cmd === "run_scan") {
@@ -156,10 +172,18 @@ export async function demoInvoke(cmd, args = {}) {
   }
   if (cmd === "run_patch") {
     await sleep(1700);
+    const before = new Map(demoScan().files.map((file) => [file.path, file.status]));
     for (const [app] of DEMO_BASE_FILES) demoPatchedApps.add(app);
     const result = demoScan();
-    result.ok = true;
-    result.message = "Done. All found files are patched.";
+    result.kind = "patch";
+    result.changed = result.files.filter(
+      (file) => file.status === "Patched" && before.get(file.path) !== "Patched",
+    ).length;
+    result.message = result.changed
+      ? `Patched ${result.changed} file(s).`
+      : result.counts.notVerified
+        ? `No files were changed; ${result.counts.notVerified} file(s) have no verified patch for this build.`
+        : "No files were changed; no verified patches were needed.";
     demoLog("=== patch ===");
     demoLog(result.message);
     return result;
@@ -167,10 +191,18 @@ export async function demoInvoke(cmd, args = {}) {
   if (cmd === "run_patch_selected") {
     await sleep(1200);
     const apps = new Set(Array.isArray(args.apps) ? args.apps : []);
+    const before = new Map(demoScan().files.map((file) => [file.path, file.status]));
     for (const app of apps) demoPatchedApps.add(app);
     const result = demoScan(demoPatchedApps, apps);
-    result.ok = true;
-    result.message = "Done. Selected app files are patched.";
+    result.kind = "patch";
+    result.changed = result.files.filter(
+      (file) => file.status === "Patched" && before.get(file.path) !== "Patched",
+    ).length;
+    result.message = result.changed
+      ? `Patched ${result.changed} file(s) in the selected apps.`
+      : result.counts.notVerified
+        ? `No files were changed; ${result.counts.notVerified} file(s) have no verified patch for this build.`
+        : "No files were changed; no verified patches were needed.";
     demoLog("=== patch selected ===");
     demoLog(result.message);
     return result;

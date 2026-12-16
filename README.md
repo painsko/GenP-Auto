@@ -15,12 +15,12 @@ Get the newest package from the
 [Releases page](https://github.com/painsko/GenP-Auto/releases).
 
 The current published stable release is
-[v4.2.2.8.1](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8.1).
+[v4.2.2.9](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.9).
 It ships as two packages built from the same version:
 
-- `GenP-Auto-Setup-v4.2.2.8.1.exe` — the installer (UI, engine, configuration,
+- `GenP-Auto-Setup-v4.2.2.9.exe` — the installer (UI, engine, configuration,
   AGB/Credits pages)
-- `GenP-Auto-v4.2.2.8.1.zip` — portable runtime (UI, engine, `config.ini` and
+- `GenP-Auto-v4.2.2.9.zip` — portable runtime (UI, engine, `config.ini` and
   README; no install, Start Menu entries or uninstaller)
 
 The installer installs per-user to `%LOCALAPPDATA%\Programs\GenP-Auto`
@@ -31,17 +31,19 @@ administrator rights when it starts. The portable ZIP is extracted to any
 writable folder and started with `GenP-Auto.exe`; keep its files together.
 
 Release notes:
-[docs/RELEASE_NOTES_v4.2.2.8.1.md](docs/RELEASE_NOTES_v4.2.2.8.1.md). The
-previous v4.2.2.8 release remains available.
+[docs/RELEASE_NOTES_v4.2.2.9.md](docs/RELEASE_NOTES_v4.2.2.9.md). The
+previous v4.2.2.8.1 release remains available.
 
-v4.2.2.8.1 is a follow-up to two GitHub issues: Home keeps the result of the
-last patch run, **Open full log** loads the real combined log, skipped files
-are logged with their exact reason, and the portable ZIP is published next to
-the installer again. The five-part version also works in the engine and UI
-update checks.
+v4.2.2.9 fixes GitHub issue #4: Home now separates files that actually need a
+patch from files that have no verified patch for this build. **Needs patch**
+counts only `Unpatched` and `Modified`; the new **Not verified** stat shows
+`Unknown`, `Skipped`, `Unverified` and `Unsupported` files. **Patch all** still
+checks `Unknown` files once and remembers files with no matching verified
+patch, so they stop appearing as pending work. The release also fixes loading
+spinners that spun far too fast when Windows animations were disabled.
 
-Windows file-version resources are limited to four parts, so the EXE
-properties still show 4.2.2.8 while the app and release version is 4.2.2.8.1.
+The four-part release version 4.2.2.9 is also used for the Windows file-version
+metadata.
 
 Installing a newer GenP-Auto over an existing copy keeps your settings: the
 installer backs up `config.ini` and merges the saved `[Options]` values and the
@@ -55,24 +57,30 @@ Windows/Edge). The EXEs and installer are unsigned.
 
 ## Patch statuses and logs
 
-**Needs patch does not automatically mean the app is broken.** The scan is
-conservative: it counts every file whose current contents are not a confirmed
-patched build. Some of those files are optional feature/support helpers, not
-the main licence-checking executable. Adobe changes those helpers often, and
-the engine deliberately leaves them unchanged when their build is not in a
-verified profile.
+**Home separates confirmed work from files the engine cannot verify.** A file
+is only counted under **Needs patching** when it is a verified original
+(`Unpatched`) or a changed file (`Modified`) that the patch engine can try.
+Optional helpers the engine intentionally leaves alone are not pending
+patches.
 
 The Home labels mean:
 
 | Label | Meaning |
 |---|---|
-| **Up to date** | At least one file was confirmed patched, and none need patching. |
-| **Needs patch** | At least one file is `Unpatched`, `Modified` or `Unknown`. |
-| **No patch needed** | No file in that app needs patching (for example all files are `Not required` or no patchable files were found). |
+| **Up to date** | All verified files for that app are patched and nothing is pending. |
+| **No action needed** | Verified files are patched; remaining files are `Skipped` or `Unverified` (no verified patch matches this build). |
+| **Needs patch** | At least one file is `Unpatched` or `Modified`. |
+| **Not verified** | At least one file is `Unknown` (still to check) or was left unchanged (`Skipped`, `Unverified`, `Unsupported`). Patch all checks `Unknown` files once. |
+| **Unsupported build** | A core file's Adobe build has no verified profile yet. |
+| **No patch needed** | Only `Not required` files were found for that app. |
 
-`Not required` exists internally too: when the engine knows a file needs no
-additional patch (for example an already-patched UXP helper), it is not
-counted under Needs patching.
+The engine statuses behind those labels are `Patched`, `Unpatched`, `Modified`,
+`Unknown`, `Not required`, `Skipped`, `Unverified`, `Unsupported` and
+`Missing`. A support helper for an app build without a verified helper profile
+is `Skipped`. A file that a patch attempt could not change because no verified
+pattern or UXP correction matched becomes `Unverified`. The engine remembers
+that against the current file hash, patching configuration and engine version,
+so Patch all does not retry it until one of those changes.
 
 Examples of files that can often remain unpatched without stopping the app:
 
@@ -85,8 +93,9 @@ Examples of files that can often remain unpatched without stopping the app:
 The main application file is different. If `AfterFXLib.dll`, `Photoshop.exe`,
 `Adobe Premiere Pro.exe`, `Adobe Media Encoder.exe`, `Illustrator.exe`,
 `Public.dll`/`InDesign.exe`, `Lightroom Classic.exe`, or a shared Creative
-Cloud component is skipped as an unsupported build, the licensing patch did
-not apply. The file is left intact, but the app may still ask for activation.
+Cloud component has no verified profile for its build, the engine reports it
+as `Unsupported` and the licensing patch did not apply. The file is left
+intact, but the app may still ask for activation.
 
 ### What the log says
 
@@ -104,7 +113,7 @@ The reason — not the raw count — tells you whether anything needs action:
 |---|---|
 | `No additional patch required for ...` | No action. The file is intentionally not patched. |
 | `... support files belong to an unverified newer build; no changes made.` | No action is needed for the file. The main app file may already be patched; only those extra helpers stayed unchanged. |
-| `No patterns were found or file already patched.` | The file was not changed. If the main file is patched, this is harmless. |
+| `No patterns were found or file already patched.` | The file was not changed. The headless UI records it as `Unverified` rather than repeatedly counting it as pending. If the main file is patched, this is harmless. |
 | `Patch ABORTED ... File left unchanged.` / `... File left unpatched.` / `... Backup preserved.` | Safe abort; no bytes were changed. Close all Adobe apps and retry. If it repeats, wait for a profile update or restore the clean backup. |
 | `... output verification failed; verified original restored.` | The patch did not stick, but the original was restored safely. Retry; if it repeats, the build needs a profile update. |
 | `... this build requires a separate compatibility check; only ... has a verified profile.` | The file is intact, but this Adobe build is not supported yet. The app may keep asking for activation until a profile is added. |
@@ -116,6 +125,11 @@ The important rule: messages that say **left unchanged**, **both preserved**,
 a file it could not verify. Messages about a **failed rollback/restore** or a
 **changed backup** mean the file is in an unknown state and must be repaired
 before use.
+
+The `[Unverified]` section of `patch_states.ini` stores those remembered
+no-match results. Deleting a file's entry there (or changing the app,
+patching configuration or GenP-Auto version) makes the next **Patch all**
+retry it. Keep the rest of `patch_states.ini` and all `.bak` files.
 
 The log is the source of truth for the per-file reason. The full explanation,
 including the exact code paths, is in
@@ -220,7 +234,7 @@ patches Adobe apps. It does **not** provide a plugin download store or crack
 third-party plugins. A catalogue-driven plugin installer is technically
 possible; the feasibility, package format, integration plan and limits are
 written up in [docs/PLUGIN_DOWNLOADS.md](docs/PLUGIN_DOWNLOADS.md). It is a
-design proposal, not part of v4.2.2.8.1.
+design proposal, not part of v4.2.2.9.
 
 ## Requirements
 
@@ -248,7 +262,7 @@ design proposal, not part of v4.2.2.8.1.
   completion, silent install, migration and automatic patch. `AfterFXLib.dll`
   matched the expected patched hash, its `.bak` matched the original, and
   After Effects 27.0.1 started successfully on the normal desktop. The
-  v4.2.2.4–v4.2.2.8.1 builds include verified exact-build profiles for the
+  v4.2.2.4–v4.2.2.9 builds include verified exact-build profiles for the
   five support files that earlier builds left unchanged.
 - The real CC 6.11.1.1.9 package was identified and its ContainerBL/HDPIM
   6.11.1.6 profiles were added and verified against the official binaries. A
@@ -263,9 +277,9 @@ design proposal, not part of v4.2.2.8.1.
 - `config.ini` must stay next to `GenP-Auto-engine.exe`. Keep your `.bak`
   backups when upgrading from older GenP versions; do not delete them to
   silence a warning.
-- The current v4.2.2.8.1 release was not subjected to a fresh multi-GB Adobe
+- The current v4.2.2.9 release was not subjected to a fresh multi-GB Adobe
   E2E, live elevated UI clicks, or a silent installer install/uninstall test.
-  See [docs/VERIFICATION.md](docs/VERIFICATION.md) section 19.
+  See [docs/VERIFICATION.md](docs/VERIFICATION.md) section 20.
 
 ## Terms and credits
 

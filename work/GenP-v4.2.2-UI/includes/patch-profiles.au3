@@ -2,6 +2,16 @@
 ; GenP-Auto engine module: version-specific exact-build profiles.
 ; Moved 1:1 from the former monolith; behavior unchanged.
 
+; Classify a startup block reason for status display. A support helper that is
+; intentionally left alone is different from a file whose user must act.
+Func _PatchBlockKind($sReason)
+    If $sReason = "" Then Return "none"
+    If StringLeft($sReason, 28) = "No additional patch required" Then Return "not-required"
+    If StringRegExp($sReason, "(?i)support files belong to an (?:unverified newer|unidentified) build; no changes made\.$") Then Return "support-skipped"
+    If StringRegExp($sReason, "(?i)(?:this build requires a separate compatibility check|version could not be identified|newer builds require a separate compatibility check)") Then Return "unsupported-build"
+    Return "attention"
+EndFunc
+
 Func _IsPhotoshop2711Home($sFilePath)
 	Local $aRoot = StringRegExp($sFilePath, "(?i)^(.*\\Adobe Photoshop [^\\]+\\)Required\\UXP\\com\.adobe\.ccx\.start\\js\\6\.js$", 1)
 	If Not IsArray($aRoot) Then Return False

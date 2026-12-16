@@ -6,6 +6,9 @@ import { invoke } from "../api.js";
 import { loadLogs } from "./logs.js";
 import { render } from "../boot.js";
 
+function countLabel(count, one, many) {
+  return `${count} ${count === 1 ? one : many}`;
+}
 
 export async function startScan(silent = false) {
   if (state.scanning || state.patching) return;
@@ -53,6 +56,7 @@ export async function startPatch(target = "all") {
         ok: Boolean(patch.ok),
         message: patch.message || "",
         counts: scanCounts(patch),
+        changed: Number(patch.changed) || 0,
       };
       if (patch.message) toast(patch.message, !patch.ok);
     } else {
@@ -65,6 +69,7 @@ export async function startPatch(target = "all") {
         ok: Boolean(scan.ok),
         message: scan.message || "",
         counts: scanCounts(scan),
+        changed: Number(scan.changed) || 0,
       };
       if (!scan.ok) toast(scan.message || "Some files still need patching.", true);
     }
@@ -76,6 +81,7 @@ export async function startPatch(target = "all") {
       ok: false,
       message: `Patch failed: ${String(error)}`,
       counts: state.scan ? scanCounts(state.scan) : null,
+      changed: 0,
     };
   } finally {
     state.patching = false;
@@ -122,8 +128,8 @@ export function renderHero() {
       title: "Patching…",
       detail:
         state.patchTarget === "selected"
-          ? "Applying patches to the apps you selected."
-          : "Applying patches to every unpatched Adobe file.",
+          ? "Applying verified patches to the apps you selected."
+          : "Checking unverified files and applying verified patches.",
       actions: [],
     };
   } else if (state.scanning) {
@@ -146,6 +152,16 @@ export function renderHero() {
     };
   } else {
     const counts = scanCounts(state.scan);
+    const groups = appGroups(state.scan);
+    const selected = selectedPatchGroups();
+    const patchActions = () =>
+      selected.length > 0
+        ? [
+            heroAction(`Patch selected (${selected.length})`, "patch-selected", true),
+            heroAction("Patch all", "patch-all", false),
+          ]
+        : [heroAction("Patch all", "patch-all", true)];
+    const progress = counts.patched + counts.needed + counts.unknown + counts.unsupported;
     if (counts.total === 0) {
       view = {
         state: "warning",
@@ -155,36 +171,90 @@ export function renderHero() {
         actions: [heroAction("Install an app", "install", true)],
       };
     } else if (counts.needed > 0) {
-      const needing = appGroups(state.scan).filter((group) => group.needed > 0);
-      const selected = selectedPatchGroups();
-      const names = needing.map((group) => group.app).join(", ");
+      const needing = groups.filter((group) => group.needed > 0);
       view = {
         state: "warning",
         icon: "!",
-        title: `${counts.needed} file${counts.needed === 1 ? "" : "s"} need patching`,
-        detail: `${names} — not patched yet.`,
-        actions:
-          selected.length > 0
-            ? [
-                heroAction(`Patch selected (${selected.length})`, "patch-selected", true),
-                heroAction("Patch all", "patch-all", false),
-              ]
-            : [heroAction("Patch all", "patch-all", true)],
+        title: counts.needed === 1 ? "1 file needs patching" : `${counts.needed} files need patching`,
+        detail: `${needing.map((group) => group.app).join(", ")} — not patched yet.`,
+        actions: patchActions(),
       };
       showRing = true;
-      ringRatio = counts.total > 0 ? counts.patched / counts.total : 0;
-      ringLabel = `${counts.patched}/${counts.total}`;
-    } else {
+      ringRatio = progress > 0 ? counts.patched / progress : 0;
+      ringLabel = `${counts.patched}/${progress}`;
+    } else if (counts.unknown > 0) {
+      const pending = groups.filter((group) => group.unknown > 0);
       view = {
-        state: "success",
-        icon: "✓",
-        title: "All set — everything is patched",
-        detail: `Last checked ${relativeTime(state.scanAt)}.`,
+        state: "info",
+        icon: "?",
+        title: counts.unknown === 1 ? "1 file is not verified yet" : `${counts.unknown} files are not verified yet`,
+        detail: `${pending.map((group) => group.app).join(", ")} — Patch all checks them; files without a verified patch stay unchanged.`,
+        actions: patchActions(),
+      };
+      showRing = true;
+      ringRatio = progress > 0 ? counts.patched / progress : 0;
+      ringLabel = `${counts.patched}/${progress}`;
+    } else if (counts.unsupported > 0) {
+      const unsupported = groups.filter((group) => group.unsupported > 0);
+      view = {
+        state: "warning",
+        icon: "!",
+        title:
+          counts.unsupported === 1
+            ? "1 file needs a newer compatibility profile"
+            : `${counts.unsupported} files need a newer compatibility profile`,
+        detail: `${unsupported.map((group) => group.app).join(", ")} — no verified patch is available for this build.`,
         actions: [heroAction("Check again", "check", false)],
       };
-      showRing = true;
-      ringRatio = 1;
-      ringLabel = `${counts.patched}/${counts.total}`;
+    } else {
+      const unbacked = groups.filter(
+        (group) => group.patched === 0 && group.needed === 0 && group.unknown === 0 && group.notVerified > 0,
+      );
+      if (unbacked.length > 0) {
+        const names = unbacked.map((group) => group.app).join(", ");
+        const problem =
+          unbacked.length === 1
+            ? "No verified patch matches this build. Files were left unchanged."
+            : `${names} — no verified patch matches this build. Files were left unchanged.`;
+        view = {
+          state: "info",
+          icon: "?",
+          title: unbacked.length === 1 ? `${unbacked[0].app} has no verified patch` : `${unbacked.length} apps have no verified patch`,
+          detail: problem,
+          actions: [heroAction("Check again", "check", false)],
+        };
+      } else if (counts.patched > 0) {
+        const extra =
+          counts.notVerified > 0
+            ? ` ${countLabel(counts.notVerified, "file", "files")} not verified for this build were left unchanged.`
+            : "";
+        view = {
+          state: "success",
+          icon: "✓",
+          title: "No verified patches pending",
+          detail: `${countLabel(counts.patched, "file", "files")} patched.${extra} Last checked ${relativeTime(state.scanAt)}.`,
+          actions: [heroAction("Check again", "check", false)],
+        };
+        showRing = true;
+        ringRatio = progress > 0 ? counts.patched / progress : 1;
+        ringLabel = `${counts.patched}/${progress}`;
+      } else if (counts.leftUnchanged > 0) {
+        view = {
+          state: "success",
+          icon: "✓",
+          title: "No verified patch needed",
+          detail: "These files do not need an additional patch for this build.",
+          actions: [heroAction("Check again", "check", false)],
+        };
+      } else {
+        view = {
+          state: "success",
+          icon: "✓",
+          title: "All set — nothing left to patch",
+          detail: `Last checked ${relativeTime(state.scanAt)}.`,
+          actions: [heroAction("Check again", "check", false)],
+        };
+      }
     }
   }
 
@@ -229,13 +299,28 @@ export function renderPatchResult() {
     return;
   }
   card.hidden = false;
-  card.dataset.state = result.ok ? "success" : "warning";
+  const counts = result.counts;
+  const changed = Number(result.changed) || 0;
+  let tone = result.ok ? "success" : "warning";
+  if (counts) {
+    if (counts.needed + counts.unknown > 0) tone = "warning";
+    else if (changed > 0) tone = "success";
+    else if (counts.notVerified > 0) tone = "info";
+    else if (!result.ok) tone = "warning";
+    else tone = "success";
+  }
+  card.dataset.state = tone;
   const icon = $("patchResultIcon");
-  if (icon) icon.textContent = result.ok ? "✓" : "!";
+  if (icon) icon.textContent = tone === "warning" ? "!" : tone === "info" ? "i" : "✓";
   const title = $("patchResultTitle");
   if (title) {
+    const openFiles = counts ? counts.needed + counts.unknown : 0;
     title.textContent =
-      result.target === "selected" ? "Selected patch finished" : "Patch run finished";
+      counts && changed === 0 && openFiles === 0 && counts.notVerified > 0
+        ? "No verified patch was applied"
+        : result.target === "selected"
+          ? "Selected patch finished"
+          : "Patch run finished";
   }
   const message = $("patchResultMessage");
   if (message) {
@@ -245,15 +330,30 @@ export function renderPatchResult() {
   }
   const meta = $("patchResultMeta");
   if (meta) {
-    const counts = result.counts;
     if (!counts || counts.total === 0) {
       meta.textContent = "";
-    } else if (counts.needed > 0) {
-      const verb = counts.needed === 1 ? "file still needs" : "files still need";
-      meta.textContent = `${counts.needed} ${verb} patching. Open the full log to see each file and why it was skipped.`;
     } else {
-      const verb = counts.total === 1 ? "file is" : "files are";
-      meta.textContent = `All ${counts.total} checked ${verb} patched.`;
+      const parts = [];
+      if (counts.patched > 0) parts.push(countLabel(counts.patched, "file", "files") + " patched");
+      if (counts.needed > 0) {
+        parts.push(counts.needed === 1 ? "1 file still needs patching" : `${counts.needed} files still need patching`);
+      }
+      if (counts.unknown > 0) {
+        parts.push(counts.unknown === 1 ? "1 file is not verified yet" : `${counts.unknown} files are not verified yet`);
+      }
+      const unresolved = counts.notVerified - counts.unknown;
+      if (unresolved > 0) {
+        parts.push(
+          unresolved === 1
+            ? "1 file has no verified patch for this build"
+            : `${unresolved} files have no verified patch for this build`,
+        );
+      }
+      let text = parts.length > 0 ? `${parts.join(" · ")}.` : "No files were changed.";
+      if (counts.needed > 0 || counts.unknown > 0 || counts.notVerified > 0) {
+        text += " Open the full log to see each file and why it was left unchanged.";
+      }
+      meta.textContent = text;
     }
   }
 }
@@ -264,17 +364,20 @@ export function renderStats() {
   const appNode = $("statApps");
   const patchedNode = $("statPatched");
   const openNode = $("statOpen");
-  if (!appNode || !patchedNode || !openNode) return;
+  const unverifiedNode = $("statUnverified");
+  if (!appNode || !patchedNode || !openNode || !unverifiedNode) return;
   if (!state.scan) {
     clearNumber(appNode);
     clearNumber(patchedNode);
     clearNumber(openNode);
+    clearNumber(unverifiedNode);
     return;
   }
   const counts = scanCounts(state.scan);
   animateNumber(appNode, appGroups(state.scan).length);
   animateNumber(patchedNode, counts.patched);
   animateNumber(openNode, counts.needed);
+  animateNumber(unverifiedNode, counts.notVerified);
 }
 
 export function renderAppToolbar() {
@@ -364,8 +467,15 @@ export function renderApps() {
     const card = document.createElement("article");
     card.className = "app-card";
     card.style.setProperty("--i", String(index));
-    card.dataset.tone = group.needed > 0 ? "warn" : group.patched > 0 ? "ok" : "neutral";
-    const selectable = group.needed > 0 && !state.scanning && !state.patching;
+    card.dataset.tone =
+      group.needed > 0 || group.unsupported > 0
+        ? "warn"
+        : group.unknown > 0
+          ? "neutral"
+          : group.patched > 0
+            ? "ok"
+            : "neutral";
+    const selectable = group.actionable > 0 && !state.scanning && !state.patching;
     const selected = state.selectedApps.has(group.app);
     card.dataset.selectable = selectable ? "true" : "false";
     card.dataset.selected = selected ? "true" : "false";
@@ -380,7 +490,7 @@ export function renderApps() {
     select.className = "app-select";
     select.title = selectable
       ? `Select ${group.app} for patching`
-      : "Nothing to patch for this app";
+      : "Nothing to check for this app";
     const check = document.createElement("input");
     check.type = "checkbox";
     check.className = "app-check";
@@ -410,16 +520,32 @@ export function renderApps() {
     const detail = document.createElement("div");
     detail.className = "app-detail";
     if (group.needed > 0) {
-      detail.textContent = `${group.needed} file${group.needed === 1 ? "" : "s"} need patching`;
+      detail.textContent = group.needed === 1 ? "1 file needs patching" : `${group.needed} files need patching`;
+    } else if (group.unknown > 0) {
+      detail.textContent =
+        group.unknown === 1 ? "1 file is not verified yet" : `${group.unknown} files are not verified yet`;
+    } else if (group.unsupported > 0) {
+      detail.textContent =
+        group.unsupported === 1
+          ? "1 file needs a newer profile"
+          : `${group.unsupported} files need a newer profile`;
     } else if (group.patched > 0) {
-      detail.textContent = `${group.patched} file${group.patched === 1 ? "" : "s"} checked`;
+      detail.textContent = `${group.patched} patched`;
+      const leftover = group.unverified + group.skipped;
+      if (leftover > 0) detail.textContent += ` · ${leftover} left unchanged`;
+    } else if (group.notVerified > 0) {
+      detail.textContent =
+        group.notVerified === 1
+          ? "1 file has no verified patch for this build"
+          : `${group.notVerified} files have no verified patch for this build`;
     } else {
       detail.textContent = "No patch needed";
     }
     const bar = document.createElement("div");
     bar.className = "app-bar";
     const fill = document.createElement("span");
-    fill.style.width = `${group.total > 0 ? (group.patched / group.total) * 100 : 0}%`;
+    const progressTotal = group.patched + group.needed + group.unknown + group.unsupported;
+    fill.style.width = `${progressTotal > 0 ? (group.patched / progressTotal) * 100 : 0}%`;
     bar.appendChild(fill);
     copy.append(name, detail, bar);
 
@@ -427,9 +553,18 @@ export function renderApps() {
     if (group.needed > 0) {
       chip.className = "chip warn";
       chip.textContent = "Needs patch";
+    } else if (group.unknown > 0) {
+      chip.className = "chip neutral";
+      chip.textContent = "Not verified";
+    } else if (group.unsupported > 0) {
+      chip.className = "chip warn";
+      chip.textContent = "Unsupported build";
     } else if (group.patched > 0) {
       chip.className = "chip ok";
-      chip.textContent = "Up to date";
+      chip.textContent = group.unverified + group.skipped > 0 ? "No action needed" : "Up to date";
+    } else if (group.notVerified > 0) {
+      chip.className = "chip neutral";
+      chip.textContent = "Not verified";
     } else {
       chip.className = "chip neutral";
       chip.textContent = "No patch needed";

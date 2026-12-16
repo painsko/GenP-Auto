@@ -5,11 +5,11 @@
 #AutoIt3Wrapper_Res_Comment=GenP
 #AutoIt3Wrapper_Res_CompanyName=GenP
 #AutoIt3Wrapper_Res_Description=GenP
-#AutoIt3Wrapper_Res_Fileversion=4.2.2.8
+#AutoIt3Wrapper_Res_Fileversion=4.2.2.9
 #AutoIt3Wrapper_Res_LegalCopyright=GenP 2026
 #AutoIt3Wrapper_Res_LegalTradeMarks=GenP 2026
 #AutoIt3Wrapper_Res_ProductName=GenP
-#AutoIt3Wrapper_Res_ProductVersion=4.2.2.8
+#AutoIt3Wrapper_Res_ProductVersion=4.2.2.9
 #AutoIt3Wrapper_Res_Field=ID|GenP-%date%-%time%
 #AutoIt3Wrapper_Run_Au3Stripper=y
 #AutoIt3Wrapper_Run_Tidy=n
@@ -48,7 +48,7 @@
 
 AutoItSetOption("GUICloseOnESC", 0)
 
-Global $g_Version = "4.2.2.8.1"
+Global $g_Version = "4.2.2.9"
 Global $g_bUiHeadless = False
 Global $g_aUiTrustSelection = 0
 Global $g_aUiFirewallSelection = 0
@@ -64,6 +64,10 @@ Global $g_sUiInstallVersion = ""
 Global $g_sUiInstallLang = ""
 Global $g_sUiPatchSummary = ""
 Global $g_bUiPatchOk = False
+Global $g_sPatchAttemptOutcome = ""
+Global $g_sPatchConfigFingerprint = ""
+Global $g_mPatchUnverified = 0
+Global $g_bPatchUnverifiedLoaded = False
 Global Const $g_sRepositoryURL = "https://github.com/painsko/GenP-Auto"
 Global Const $g_cUiBackground = 0xFBF8F6
 Global Const $g_cUiCard = 0xFFFFFF
@@ -693,7 +697,7 @@ While 1
 			Local $iChecked = 0
 			For $i = 0 To $iCt - 1
 				Local $sStatus = _GUICtrlListView_GetItemText($idListview, $i, 2)
-				If $sStatus = "Unpatched" Or $sStatus = "Modified" Or $sStatus = "Unknown" Then
+				If _PatchStatusNeedsAttempt($sStatus) Then
 					_GUICtrlListView_SetItemChecked($idListview, $i, 1)
 					$iChecked += 1
 				Else
@@ -877,7 +881,10 @@ While 1
 					If $sStartupBlock <> "" Then
 						MemoWrite(@CRLF & $sStartupBlock & @CRLF & "No files changed: " & $ItemFromList)
 						LogWrite(1, $sStartupBlock & " - " & $ItemFromList)
-						_GUICtrlListView_SetItemText($idListview, $i, StringLeft($sStartupBlock, 28) = "No additional patch required" ? "Skipped" : "Unsupported", 2)
+						Local $sBlockKind = _PatchBlockKind($sStartupBlock)
+						Local $sBlockStatus = "Unsupported"
+						If $sBlockKind = "not-required" Or $sBlockKind = "support-skipped" Then $sBlockStatus = "Skipped"
+						_GUICtrlListView_SetItemText($idListview, $i, $sBlockStatus, 2)
 						_GUICtrlListView_SetItemChecked($idListview, $i, False)
 						$iDone += 1
 						ContinueLoop
@@ -941,7 +948,7 @@ While 1
 					$sAutoStatus = _GUICtrlListView_GetItemText($idListview, $iAuto, 2)
 					If $sAutoStatus = "Patched" Then
 						$iAutoPatched += 1
-					ElseIf $sAutoStatus = "Unpatched" Or $sAutoStatus = "Unknown" Or $sAutoStatus = "Modified" Then
+					ElseIf _PatchStatusNeedsAttempt($sAutoStatus) Then
 						$iAutoLeft += 1
 					EndIf
 				Next

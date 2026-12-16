@@ -22,11 +22,12 @@ This is the build knowledge that was expensive to rediscover. Use
 - Rust/Cargo (1.100.1 in this workspace) with the MSVC toolchain builds the
   Tauri 2 UI; Microsoft Edge WebView2 Runtime runs it. The UI is built with
   `cargo build --release` (no Tauri CLI/bundler is needed for the EXE). Tauri
-  semver and Windows resources accept four version parts: for the 4.2.2.8.1
-  release the UI config version stays `4.2.2+8` (Windows numeric FileVersion
-  4.2.2.8, FileVersion string `4.2.2+8`), while the visible version comes
-  from `ConfigVer`/`g_Version` (`4.2.2.8.1`). For a normal four-part release
-  use `4.2.2+N`.
+  semver and Windows resources accept four version parts: for the 4.2.2.9
+  release the UI config version is `4.2.2+9` (Windows numeric FileVersion
+  4.2.2.9, FileVersion string `4.2.2+9`), matching `ConfigVer`/`g_Version`
+  (`4.2.2.9`). A five-part release such as 4.2.2.8.1 has to keep the numeric
+  metadata at its four-part base (`4.2.2.8` / `4.2.2+8`) while the visible
+  version comes from `ConfigVer`.
 - Inno Setup **7.1.1** compiles the installer. ISCC.exe is installed under
   `tools\InnoSetup7\ISCC.exe` (git-ignored; the installer itself was installed
   elevated and is not part of the repo). `analysis\build_installer.ps1` also
@@ -156,6 +157,15 @@ Set-Location ..\..
 
 # Config/source consistency; expected: RESULT: PASS
 python analysis\verify_source_config.py
+
+# Patch status classification, unverified markers and no-pattern outcomes
+python analysis\test_patch_status.py
+
+# Home status counts and patch-selection helpers (Node)
+node analysis\test_ui_status_model.mjs
+
+# Loading spinner / reduced-motion CSS guard (Node)
+node analysis\test_ui_motion_css.mjs
 
 # Pattern matching against extracted CC packages
 python analysis\verify_matrix.py
@@ -380,6 +390,27 @@ installer-script bug. The 4.2.2.7 installer was additionally switched to a
 per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
+
+Published release (v4.2.2.9, installer + portable ZIP, published 2026-12-16
+under `painsko/GenP-Auto`; fixes GitHub issue #4 and the reduced-motion
+loading spinner):
+- `GenP-Auto-Setup-v4.2.2.9.exe`: 75,589,084 bytes, SHA-256
+  `65062C30A7BCE5B4CB2AEC3FCFFD9A1B8022B82075366D9A2138BEF02FAB5153`;
+  text version 4.2.2.9, numeric metadata 4.2.2.9.
+- `GenP-Auto-v4.2.2.9.zip`: 74,673,536 bytes, SHA-256
+  `66E4943B89353383B1374947EF51FB6F3643DF270CFD4A41E400F1A7B421CDFE`;
+  UI, engine, config and README at the ZIP root; `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,498,624 bytes, SHA-256
+  `1E2406424CCC4A9AAEAA94F2A6617B6058B0BED6ADCC18F26CDD2C481378BDF2`;
+  FileVersion string `4.2.2+9` / numeric 4.2.2.9.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,214,608 bytes, SHA-256
+  `057F4B1F53CD220409D31302862D53BEAE3B5D422418939408F8ABBFAD6FC7D0`;
+  FileVersion/ProductVersion 4.2.2.9, valid self-hash, admin manifest.
+- Built with `analysis\build_release.ps1`; strict fast checks 14 passed /
+  0 failed / 0 skipped (44.2 s). Issue #4 tests, Tauri release build, Inno
+  Setup 7.1.1 compile and portable ZIP `testzip` passed. No fresh multi-GB
+  E2E, live elevated UI click test or silent installer install/uninstall test
+  was run.
 
 Published release (v4.2.2.8.1, installer + portable ZIP, published 2026-12-16
 under `painsko/GenP-Auto`; fixes GitHub issues #2 and #3):
