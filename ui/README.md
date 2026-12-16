@@ -65,11 +65,11 @@ The release UI embeds a `requireAdministrator` manifest
 (`src-tauri/manifest.xml`) so the engine it starts for scan/patch/install
 inherits elevation. For automated UI tests build with `GENP_UI_NO_ADMIN=1` to
 get the non-elevated test manifest (`manifest-nonadmin.xml`); the release build
-uses the administrator manifest. Tauri's semver version `4.2.2+9` maps the
-Windows four-part base version 4.2.2.9 to the Windows numeric file version
-4.2.2.9 (the FileVersion string is `4.2.2+9`). Tauri and Windows accept only
+uses the administrator manifest. Tauri's semver version `4.2.2+10` maps the
+Windows four-part base version 4.2.2.10 to the Windows numeric file version
+4.2.2.10 (the FileVersion string is `4.2.2+10`). Tauri and Windows accept only
 four parts; the visible app version comes from `config.ini`
-(`ConfigVer=4.2.2.9`).
+(`ConfigVer=4.2.2.10`).
 
 ## What is in this slice
 
@@ -88,6 +88,10 @@ four parts; the visible app version comes from `config.ini`
   Choose app → Install → Done, with an overall progress bar, numbered
   sub-steps, a clear success/failure state, Try again and Open full window
   actions on failure.
+- **Topaz:** separate Topaz page with official Topaz Video 1.8.0 download/install,
+  custom patch/restore, and the Neuroserver AI model list with Download /
+  Register actions. Model downloads use the engine's `-ui-topaz-download-model`
+  CLI and progress status.
 - **Options:** Windows-style toggle rows for the supported `config.ini`
   options (scan, patch, update/pop-up cleanup settings). Changes save
   immediately to the engine's `config.ini`. The Appearance group switches the

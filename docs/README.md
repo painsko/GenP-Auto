@@ -17,7 +17,8 @@ Entry point and handoff: [../HANDOFF.md](../HANDOFF.md).
 | [TOPAZ_1.8.0_ANALYSIS.md](TOPAZ_1.8.0_ANALYSIS.md) | Analysis of the old Topaz activators against the official 1.8.0 installer, which offsets/patterns survive, the shipped 1.8.0 pack and the model-manager QML findings. |
 | [VERIFICATION.md](VERIFICATION.md) | Commands, outputs, test evidence and known unverified areas. |
 | [SESSION_LOG.md](SESSION_LOG.md) | Chronological record of the work, discoveries and dead ends. |
-| [RELEASE_NOTES_v4.2.2.9.md](RELEASE_NOTES_v4.2.2.9.md) | Current published v4.2.2.9 release notes (issue #4 status display and reduced-motion spinner fix). |
+| [RELEASE_NOTES_v4.2.2.10.md](RELEASE_NOTES_v4.2.2.10.md) | v4.2.2.10 release notes (Topaz page and direct AI model downloads; issue #5 status fix). |
+| [RELEASE_NOTES_v4.2.2.9.md](RELEASE_NOTES_v4.2.2.9.md) | Previous v4.2.2.9 release notes (issue #4 status display and reduced-motion spinner fix). |
 | [RELEASE_NOTES_v4.2.2.8.1.md](RELEASE_NOTES_v4.2.2.8.1.md) | Previous published v4.2.2.8.1 release notes (patch-result/full-log fixes, portable ZIP, longer version). |
 | [RELEASE_NOTES_v4.2.2.8.md](RELEASE_NOTES_v4.2.2.8.md) | Previous published v4.2.2.8 release notes (maintenance: modularization, UI rename, repo cleanup). |
 | [RELEASE_NOTES_v4.2.2.7.md](RELEASE_NOTES_v4.2.2.7.md) | Previous published v4.2.2.7 release notes (Windows installer, UI and engine updates). |
@@ -31,23 +32,29 @@ Current state (2026-12-16): `main` is the integration branch. v4.2.2.8 split
 the AutoIt engine into `includes/*.au3`, split the Tauri frontend/Rust into
 modules and renamed the UI folder `clara/` -> `ui/` (CLI flags `-ui-*`); see
 [MODULARIZATION_PLAN.md](MODULARIZATION_PLAN.md). The current
-**published** stable release is **GenP-Auto v4.2.2.9**
-(`GenP-Auto-Setup-v4.2.2.9.exe` plus `GenP-Auto-v4.2.2.9.zip`, both from
+release is **GenP-Auto v4.2.2.10**
+(`GenP-Auto-Setup-v4.2.2.10.exe` plus `GenP-Auto-v4.2.2.10.zip`, both from
 the same `g_Version`). The installer does a per-user installation to
 `%LOCALAPPDATA%\Programs\GenP-Auto` with no UAC needed; the portable ZIP holds
-the same UI, engine, config and README at its root. v4.2.2.9 fixes GitHub
-issue #4: Home counts only `Unpatched`/`Modified` files under **Needs
+the same UI, engine, config, Topaz assets and README at its root. v4.2.2.10
+adds the Topaz page (official Topaz Video 1.8.0 install/patch/restore and
+direct Neuroserver AI model downloads) and includes the issue #5 status fix:
+a no-match `Modified` file or an inapplicable UXP correction becomes
+`Unverified`, while real read/backup/write/verification failures stay under
+**Needs patch**. It also includes the v4.2.2.9 fixes: for GitHub issue #4,
+Home counts only `Unpatched`/`Modified` files under **Needs
 patching** and shows `Unknown`/`Skipped`/`Unverified`/`Unsupported` files in a
 separate **Not verified** stat. The engine remembers no-match patch attempts
 by file hash and configuration/engine fingerprint, and the loading spinner
 stays static when Windows animations are disabled. The four-part version
-4.2.2.9 is also used for the Tauri and Windows binary metadata. The
+4.2.2.10 is also used for the Tauri and Windows binary metadata
+(`tauri.conf.json` 4.2.2+10). The
 installer bundles the new Tauri 2 UI (`GenP-Auto.exe`), the AutoIt engine/
-classic window (`GenP-Auto-engine.exe`), `config.ini` and the documentation
+classic window (`GenP-Auto-engine.exe`), `config.ini`, the Topaz assets and the documentation
 (`docs\README.md`, `docs\AGB.txt`, `docs\CREDITS.txt`); the README is
 installed into `docs` and linked from the Start Menu, not placed next to the
-EXEs. The previous v4.2.2.8.1 release remains available. The new UI is the
-default window (Home, Install, Options, Pop-up fixes, Help, Log); Home has
+EXEs. The previous v4.2.2.9 release remains available. The new UI is the
+default window (Home, Install, Topaz, Options, Pop-up fixes, Help, Log); Home has
 checkable app cards with Adobe app icons for **Patch selected** / **Patch all**;
 the new UI also runs the GitHub update check and shows an Update available
 banner; the classic tabbed
@@ -66,11 +73,5 @@ An in-place installer update keeps `config.ini` options and custom Adobe/
 WinTrust paths; the UI theme and separate state files are not overwritten.
 See VERIFICATION.md section 20 for v4.2.2.9 evidence, section 19 for
 v4.2.2.8.1, section 18 for v4.2.2.8, section 17 for v4.2.2.7, section 16 for
-v4.2.2.6, section 15 for v4.2.2.5 and section 14 for v4.2.2.4.
-
-Unreleased main work (2026-12-16): the issue #5 status fix makes a no-match
-`Modified` file resolve to `Unverified` and distinguishes no-applicable UXP
-corrections (`Unverified`) from real failed attempts (still **Needs patch**).
-See [SESSION_LOG.md](SESSION_LOG.md) section 25 and
-[VERIFICATION.md](VERIFICATION.md) section 21. No new release was built; the
-published v4.2.2.9 artifacts still have the old behavior.
+v4.2.2.6, section 15 for v4.2.2.5 and section 14 for v4.2.2.4. Section 22
+records v4.2.2.10; section 21 records the issue #5 fix details.

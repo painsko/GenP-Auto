@@ -4,8 +4,9 @@ Inputs inspected:
 
 - `Topaz/downloads/TopazVideo-1.8.0.msi` (322,076,672 bytes) - official installer,
   product version 1.8.0.0.
-- Old activator scripts in
-  `Topaz/patches/Old Patches (dunno what worked and what not)/`.
+- Old activator scripts (`TopazVideo-Activator.cmd`,
+  `TopazVideo-Activator-Complete.cmd`) from the initial research scaffold.
+  These obsolete `.cmd` files are not part of the 4.2.2.10 release tree.
 - Official 1.7.2 MSI (`TopazVideo-1.7.2.msi`, 336,953,344 bytes) and 1.3.0 MSI
   (314,634,240 bytes) were also pulled from
   `https://downloads.topazlabs.com/deploy/TopazVideoStudio/<version>/TopazVideo-<version>.msi`

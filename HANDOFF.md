@@ -1,18 +1,65 @@
 # Handoff - GenP-Auto (AfterEffectsTry)
 
 Date: 2026-12-16
-Workspace: `F:\Projekte\Apps\AfterEffectsTry` (only worktree, on `main`)
+Workspace: `F:\Projekte\Apps\AfterEffectsTry` (main worktree; `work/wt-topaz-180` holds the merged feature branch)
 Repository: https://github.com/painsko/GenP-Auto
 Published stable release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.9
+Prepared release (not yet pushed, tagged or published): v4.2.2.10
 Maintainer / credits: Pyno (painsko)
 
 ## Branch state (2026-12-16)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | post-release docs commit + unreleased issue #5 fix; tag `v4.2.2.9` at `a13b901` | `origin/main` | v4.2.2.9 published as installer + portable ZIP under `painsko/GenP-Auto`; previous release v4.2.2.8.1 |
+| `main` (this worktree) | merge `ef9f17f` + v4.2.2.10 release-prep commit(s); tag `v4.2.2.9` at `a13b901` | `origin/main` is older; not pushed | v4.2.2.10 prepared locally with the Topaz page, direct model downloads and the issue #5 fix; artifacts in the workspace root; previous release v4.2.2.9 |
+| `wip/topaz-1.8.0` (`work/wt-topaz-180`) | `a5fa866` | merged into `main` | Topaz feature branch; can be deleted after the release |
 
-### Unreleased main work (issue #5 status fix, 2026-12-16)
+### v4.2.2.10 prepared on main (not yet pushed, tagged or published)
+
+- The release version is `4.2.2.10` (four-part): `g_Version`, both `config.ini`
+  files, engine/installer metadata 4.2.2.10 and `tauri.conf.json` `4.2.2+10`.
+- The release adds the separate **Topaz** page: Topaz Video 1.8.0 installer
+  download/install, the custom RLM/TAuth patch pack and restore, and direct
+  Neuroserver model downloads (resumable curl, pinned ETag/size, tar
+  extraction, detection verification, ETag/manual-mode registration). It also
+  includes the issue #5 status fix and all v4.2.2.9 features.
+- Topaz tests are in `analysis/test_topaz_patch.py` (local HTTP fixture:
+  ETag/size rejection, fresh/resume download, extraction, detection,
+  registration hook, cache cleanup) and `analysis/test_ui_topaz_models.mjs`
+  (demo model action). The full fast-check set passes **16 / 0 / 0** in 56 s.
+- Live Topaz checks: the real 1.8.0 patched app starts with
+  `User_ - Floating License`; the pack applies/verifies 4 files. The direct
+  Starlight mini install was tested through `_TopazCliDownloadModel` in an
+  elevated AutoIt interpreter: 3,020,624,263 bytes, 3/3 detection files,
+  `astraModelsETag` and `starlightMiniManuallyDownloaded=true`, status
+  `installed: true`, `app_ready: true`.
+- Release artifacts were built locally with `analysis\build_release.ps1`.
+  They are untracked and ready for the next session to review/publish:
+  - `GenP-Auto-Setup-v4.2.2.10.exe`: 75,635,589 bytes, SHA-256
+    `E0367C1C20E22881EAB1E6D639895B9D0B56C4C726821FE2A6DE6CAD1BD918EA`
+  - `GenP-Auto-v4.2.2.10.zip`: 74,734,727 bytes, SHA-256
+    `39428A4867937FA6D55A7CB2172C95FDA08F465F495AB0B3EFD0B5D126D8C477`
+    (11 entries including `Topaz/`; `testzip` None)
+  - `GenP-Auto/GenP-Auto.exe`: 9,571,840 bytes, SHA-256
+    `36346948F5482DCC76ADE908B41F1DB8FB8C95E3EC5C6E32F02689720165D752`
+  - `GenP-Auto/GenP-Auto-engine.exe`: 72,239,696 bytes, SHA-256
+    `403D61DEC8BEFD5688AD5F5E3CF57859FA6F7F501A5FC316CB3F057A2A45B8AF`
+- Superseded: the earlier uncommitted **4.2.2.9.1** release draft (tracked
+  patch, notes, installer/ZIP) was incorporated into 4.2.2.10. Its notes,
+  artifacts and the removed obsolete Topaz activator scripts are preserved in
+  the ignored `work/topaz-analysis/release-prep-4.2.2.9.1-20261216/` backup.
+- Next session: (1) review the release-prep diff and artifacts; (2) push
+  `main`, create and push tag `v4.2.2.10`, and create the GitHub release with
+  both assets and the text from `docs/RELEASE_NOTES_v4.2.2.10.md`; (3) record
+  the release/tag/asset IDs in `HANDOFF.md` and `docs/evidence/`, update the
+  publication wording if required, and comment on/close GitHub issue #5.
+  Publishing was not done in this session.
+- Still unverified: a live click-through of the Topaz page in the built UI,
+  processing/export with the installed Topaz model, the app's own Topaz
+  downloader in a normal desktop session, a fresh multi-GB Adobe E2E, live
+  elevated UI clicks and a silent installer install/uninstall run.
+
+### Issue #5 status fix (included in v4.2.2.10, 2026-12-16)
 
 - GitHub issue #5 reported that after v4.2.2.9 **Patch all** left 11 files under
   **Needs patch** with no changes: 7 `Modified` files that logged no matching
@@ -36,10 +83,9 @@ Maintainer / credits: Pyno (painsko)
   source EXE; `analysis/test_full_log.py` PASS; all 14 UI modules passed
   `node --check`; Tauri `cargo build --release` PASS. Details:
   `docs/VERIFICATION.md` section 21.
-- The source fix is on `main` but unreleased. Not done yet: version bump,
-  release notes, installer/ZIP rebuild, GitHub release and issue #5
-  comment/close. Version remains 4.2.2.9; the published v4.2.2.9 artifacts
-  still have the old behavior.
+- Included in the v4.2.2.10 release build; the published v4.2.2.9 artifacts
+  still have the old behavior. Publication of v4.2.2.10 and the issue #5
+  comment/close remain for the next session.
 
 - **v4.2.2.9 is published** (2026-12-16): fixes GitHub issue #4 (Home
   separates needed patches from not-verified files; new `Skipped`,
@@ -508,7 +554,7 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 ## What remains (not verified / possible next work)
 
 1. **Fresh E2E for the current build.** Run the full download -> install ->
-   migrate -> patch chain with v4.2.2.9; the last full run was v4.2.2.3 and
+   migrate -> patch chain with v4.2.2.10; the last full run was v4.2.2.3 and
    patched only `AfterFXLib.dll`, while the later profiles cover the five
    support files left behind.
 2. **Manual fallback in a real elevated run.** The automatic continuation
@@ -524,9 +570,9 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
    exercised by filling a real disk.
 6. **Other apps with a real install.** Only After Effects 27.0.1 was installed
    end to end; the manifest-driven completion is app-agnostic.
-7. **Tauri UI / installer follow-ups.** Exercise patch, install, options,
-   pop-up-fix and classic-window buttons from the new UI on the elevated
-   release build; click through the installer AGB/Credits pages interactively
+7. **Tauri UI / installer follow-ups.** Exercise patch, install, Topaz,
+   options, pop-up-fix and classic-window buttons from the new UI on the
+   elevated release build; click through the installer AGB/Credits pages interactively
    (the silent install/uninstall path was tested). The installer is present
    and unsigned. Home per-app selection / Patch selected was previewed in the
    demo and tested at the engine CLI level, but the new selection UI still
@@ -536,12 +582,18 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 9. **Third-party plugin download store.** Design only; see
    `docs/PLUGIN_DOWNLOADS.md`. Needs a decision on first plugins, package host,
    copy-only vs installer recipes, and catalogue visibility.
+10. **Topaz follow-ups.** Click through the Topaz page in the built release UI,
+    test the app's own Topaz model downloader in a normal desktop session,
+    process/export a video with the installed Starlight mini model, and test the
+    MediaCore plugin copy on a machine that has it. Topaz Photo AI and
+    Gigapixel AI are detected but have no patch pack yet.
 
 ## Versioning notes
 
-- Current release: `4.2.2.9` (installer + portable ZIP, published
-  2026-12-16 under `painsko/GenP-Auto`). Previous published stable:
-  `4.2.2.8.1` (five-part), `4.2.2.8`; `4.2.2.4` was never published.
+- Prepared release: `4.2.2.10` (installer + portable ZIP built locally on
+  2026-12-16; not yet pushed or published). Previous published stable:
+  `4.2.2.9`; earlier `4.2.2.8.1` (five-part), `4.2.2.8`; `4.2.2.4` was never
+  published. The uncommitted 4.2.2.9.1 draft was folded into 4.2.2.10.
 - Version bumps must update `g_Version` in the source, `[Info] ConfigVer` in
   both source and release config, the wrapper `#AutoIt3Wrapper_Res_*Version`
   lines, `$g_aExpectedCounts`, `verify_source_config.py`, the source
@@ -551,8 +603,8 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
   version. For a five-part release Windows/AutoIt/Tauri four-part metadata
   uses the first four parts; `build_compile.ps1`, `run_fast_checks.ps1` and
   `installer/GenP-Auto.iss` (`AppFileVersion`) handle that mapping. The current
-  four-part 4.2.2.9 release uses `tauri.conf.json` `4.2.2+9` and
-  `AppFileVersion` 4.2.2.9. For a five-part release keep that four-part base.
+  current four-part 4.2.2.10 release uses `tauri.conf.json` `4.2.2+10` and
+  `AppFileVersion` 4.2.2.10. For a five-part release keep that four-part base.
   For the Tauri UI set `ui/src-tauri/tauri.conf.json` to `4.2.2+N` only for a
   four-part release (semver build metadata maps to Windows numeric version
   4.2.2.N) and the Cargo package to `4.2.2`; `build_ui.ps1` copies the release
@@ -685,7 +737,8 @@ docs/release notes. The GitHub release can be created with
 
 - `README.md` - user/visitor entry point; `GenP-Auto/README.md` - quick start
   installed as `docs\README.md` by the installer.
-- `docs/RELEASE_NOTES_v4.2.2.9.md` - current published release notes;
+- `docs/RELEASE_NOTES_v4.2.2.10.md` - v4.2.2.10 prepared release notes;
+  `docs/RELEASE_NOTES_v4.2.2.9.md` - previous published release notes;
   `docs/RELEASE_NOTES_v4.2.2.8.1.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.8.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.7.md` - previous published notes;
@@ -704,8 +757,11 @@ docs/release notes. The GitHub release can be created with
   that require restoring a `.bak`.
 - `docs/PLUGIN_DOWNLOADS.md` - curated third-party plugin download store:
   feasibility, catalogue/package format, engine/UI plan and limits.
-- `docs/VERIFICATION.md` - full evidence, tests, limits (section 21 for the
-  unreleased issue #5 fix, section 20 for v4.2.2.9, section 19 for v4.2.2.8.1, section 18 for v4.2.2.8, section 17 for v4.2.2.7, section 16 for
+- `docs/TOPAZ.md`, `docs/TOPAZ_MODELS.md` and `docs/TOPAZ_1.8.0_ANALYSIS.md` -
+  Topaz page, model catalogue/downloader and 1.8.0 patch analysis.
+- `docs/VERIFICATION.md` - full evidence, tests, limits (section 22 for
+  v4.2.2.10, section 21 for the issue #5 fix details, section 20 for
+  v4.2.2.9, section 19 for v4.2.2.8.1, section 18 for v4.2.2.8, section 17 for v4.2.2.7, section 16 for
   v4.2.2.6, section 15 for v4.2.2.5, section 14 for v4.2.2.4, section 13 for
   v4.2.2.3).
 - `docs/SESSION_LOG.md` - chronological work log.

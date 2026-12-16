@@ -22,10 +22,10 @@ This is the build knowledge that was expensive to rediscover. Use
 - Rust/Cargo (1.100.1 in this workspace) with the MSVC toolchain builds the
   Tauri 2 UI; Microsoft Edge WebView2 Runtime runs it. The UI is built with
   `cargo build --release` (no Tauri CLI/bundler is needed for the EXE). Tauri
-  semver and Windows resources accept four version parts: for the 4.2.2.9
-  release the UI config version is `4.2.2+9` (Windows numeric FileVersion
-  4.2.2.9, FileVersion string `4.2.2+9`), matching `ConfigVer`/`g_Version`
-  (`4.2.2.9`). A five-part release such as 4.2.2.8.1 has to keep the numeric
+  semver and Windows resources accept four version parts: for the 4.2.2.10
+  release the UI config version is `4.2.2+10` (Windows numeric FileVersion
+  4.2.2.10, FileVersion string `4.2.2+10`), matching `ConfigVer`/`g_Version`
+  (`4.2.2.10`). A five-part release such as 4.2.2.8.1 has to keep the numeric
   metadata at its four-part base (`4.2.2.8` / `4.2.2+8`) while the visible
   version comes from `ConfigVer`.
 - Inno Setup **7.1.1** compiles the installer. ISCC.exe is installed under
@@ -390,6 +390,33 @@ installer-script bug. The 4.2.2.7 installer was additionally switched to a
 per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
+
+Release build (v4.2.2.10, installer + portable ZIP, built 2026-12-16 on
+`main`; not yet pushed or published at handoff; adds the Topaz page and the
+issue #5 status fix):
+- `GenP-Auto-Setup-v4.2.2.10.exe`: 75,635,589 bytes, SHA-256
+  `E0367C1C20E22881EAB1E6D639895B9D0B56C4C726821FE2A6DE6CAD1BD918EA`;
+  text version 4.2.2.10, numeric metadata 4.2.2.10.
+- `GenP-Auto-v4.2.2.10.zip`: 74,734,727 bytes, SHA-256
+  `39428A4867937FA6D55A7CB2172C95FDA08F465F495AB0B3EFD0B5D126D8C477`;
+  11 entries including the Topaz assets; `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,571,840 bytes, SHA-256
+  `36346948F5482DCC76ADE908B41F1DB8FB8C95E3EC5C6E32F02689720165D752`;
+  FileVersion string `4.2.2+10` / numeric 4.2.2.10.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,239,696 bytes, SHA-256
+  `403D61DEC8BEFD5688AD5F5E3CF57859FA6F7F501A5FC316CB3F057A2A45B8AF`;
+  FileVersion/ProductVersion 4.2.2.10, valid self-hash, admin manifest.
+- Built with `analysis\build_release.ps1`; strict fast checks 16 passed /
+  0 failed / 0 skipped (56 s); source/config 4.2.2.10; Au3Check exit 0; doc
+  links OK; Topaz model download (local HTTP), Topaz demo/UI, issue #5,
+  Tauri release build, Inno Setup 7.1.1 compile and portable ZIP `testzip`
+  passed. No fresh multi-GB E2E, live elevated UI click test or silent
+  installer install/uninstall test was run. Topaz live model test: Starlight
+  mini (3,020,624,263 bytes, 3/3 detection files, ETag/manual flag).
+- Topaz assets: `build_release.ps1` copies `Topaz/catalog.ini`, `models.ini`,
+  `README.md`, `patches/` and `examples/` into `GenP-Auto/Topaz`; the
+  installer and portable ZIP include them. Only the 1.8.0 custom pack ships;
+  the obsolete activator `.cmd` files are not in the release tree.
 
 Published release (v4.2.2.9, installer + portable ZIP, published 2026-12-16
 under `painsko/GenP-Auto`; fixes GitHub issue #4 and the reduced-motion

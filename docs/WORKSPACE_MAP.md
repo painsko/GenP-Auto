@@ -2,9 +2,9 @@
 
 Last checked: 2026-12-16.
 
-Approximate sizes are volatile. At this snapshot the published installer
-`GenP-Auto-Setup-v4.2.2.9.exe` is 75,589,084 bytes and the portable
-ZIP `GenP-Auto-v4.2.2.9.zip` is 74,673,536 bytes; research/test
+Approximate sizes are volatile. At this snapshot the v4.2.2.10 release
+installer `GenP-Auto-Setup-v4.2.2.10.exe` is 75,635,589 bytes and the portable
+ZIP `GenP-Auto-v4.2.2.10.zip` is 74,734,727 bytes; research/test
 downloads under `analysis/` and `work/` are untracked. On 2026-12-15 large
 re-downloadable archives, duplicate Adobe installer trees, build caches and
 scratch screenshots were removed; the strict-check fixtures
@@ -22,6 +22,7 @@ remain.
 | `GenP-Auto/` | Final release folder - runtime files only (new UI EXE, engine EXE, `config.ini`, `README.md`). |
 | `ui/` | Tauri 2 desktop UI (Home, Install, Options, Pop-up fixes, Help, Log): `ui/web/` HTML/CSS/JS ES modules, `ui/src-tauri/` Rust bridge; built with Cargo and shipped as `GenP-Auto/GenP-Auto.exe`. |
 | `installer/` | Inno Setup 7 installer script, `MergeSettings.iss` (upgrade settings merge) and the AGB/Credits texts (German and English). |
+| `Topaz/` | Topaz product/model catalogues and the custom Topaz Video 1.8.0 patch pack. |
 | `work/GenP-v4.2.2-UI/` | Buildable source and resources used to produce the release. |
 | `config.ini` | Removed from the repository in the 2026-12-15 cleanup (4.2.1 runtime leftover; still in Git history). |
 | `patch_states.ini` | Removed from the repository in the 2026-12-15 cleanup (old patch state; still in Git history). |
@@ -33,8 +34,10 @@ remain.
 A local git repository now exists (`.git`, branch `main`). The baseline commit
 `bce97ae` contains the pre-follow-up state; later commits add the 6.11.1
 fallback, automated downloads/installs, migration, the v4.2.2.4 candidate and
-the merged Tauri 2 redesign. The repository now has a single worktree:
-`F:\Projekte\Apps\AfterEffectsTry` on `main`. `beta` and the Tauri UI redesign branch were
+the merged Tauri 2 redesign. The main worktree is
+`F:\Projekte\Apps\AfterEffectsTry` on `main`; the temporary
+`work/wt-topaz-180` worktree holds the merged `wip/topaz-1.8.0` branch and can
+be removed once no longer needed. `beta` and the Tauri UI redesign branch were
 merged into `main` for v4.2.2.5 and their local branches/worktrees were removed
 after the release (`origin/beta` still exists as a stale remote branch).
 Reproducible downloads, extracted packages, compiler tools and test
@@ -42,33 +45,43 @@ The `GenP-Auto/` folder holds the installer inputs; `installer/GenP-Auto.iss`
 packages them and installs the README/AGB/Credits into `docs\` in the install
 folder. The final release binaries
 (`GenP-Auto/GenP-Auto.exe`, `GenP-Auto/GenP-Auto-engine.exe`,
-root `GenP-Auto-Setup-v4.2.2.9.exe` / `GenP-Auto-v4.2.2.9.zip`) and build outputs
+root `GenP-Auto-Setup-v4.2.2.10.exe` / `GenP-Auto-v4.2.2.10.zip`) and build outputs
 are untracked/git-ignored; the release binaries are published as GitHub
-Release assets. `GenP-Auto/` keeps the four runtime files (UI, engine,
-`config.ini`, short user README). Older release ZIPs are published on GitHub.
+Release assets. `GenP-Auto/` keeps the runtime files (UI, engine, `config.ini`,
+short user README and the `Topaz/` assets). Older release ZIPs are published
+on GitHub.
 The latest raw sandbox E2E
 results are in `work/e2e-results/` (untracked); committed evidence is in
 `docs/evidence/`.
 
 ## Release folder
 
-`GenP-Auto/` (runtime files + short user README). The local folder is the
-published v4.2.2.9 release build (built 2026-12-16).
+`GenP-Auto/` (runtime files + short user README + Topaz assets). The local
+folder is the v4.2.2.10 release build (built 2026-12-16; not pushed/published
+at handoff).
 
-- `GenP-Auto.exe` - 9,498,624 bytes, v4.2.2.9 (resource version 4.2.2+9), Tauri 2
+- `GenP-Auto.exe` - 9,571,840 bytes, v4.2.2.10 (resource version 4.2.2+10), Tauri 2
   default UI, x64, `requireAdministrator`; the Skull icon is embedded.
-- `GenP-Auto-engine.exe` - 72,214,608 bytes, v4.2.2.9 (resource version 4.2.2.9),
+- `GenP-Auto-engine.exe` - 72,239,696 bytes, v4.2.2.10 (resource version 4.2.2.10),
   x64, admin manifest, self-hash trailer; the AutoIt engine and classic window.
-- `config.ini` - 4.2.2.9 config (57,949 bytes) with 91 custom patterns,
+- `config.ini` - 4.2.2.10 config (57,950 bytes) with 91 custom patterns,
   16 exact builds and 241 patches.
 - `README.md` - quick start, notes and credits for end users.
+- `Topaz/` - `catalog.ini`, `models.ini`, README, the shipped 1.8.0 custom pack
+  and the example manifest.
 
 Developer documentation, checksums and screenshots are not part of the release;
 they stay in the repository (`docs/`, `work/screenshots/`).
 Current UI preview: `work/screenshots/update-detected-preview.png` (simulated
 newer release in the demo backend).
 
-Hashes of the v4.2.2.9 release assets:
+Hashes of the v4.2.2.10 release assets:
+- Installer: `E0367C1C20E22881EAB1E6D639895B9D0B56C4C726821FE2A6DE6CAD1BD918EA`
+- Portable ZIP: `39428A4867937FA6D55A7CB2172C95FDA08F465F495AB0B3EFD0B5D126D8C477`
+- UI: `36346948F5482DCC76ADE908B41F1DB8FB8C95E3EC5C6E32F02689720165D752`
+- Engine: `403D61DEC8BEFD5688AD5F5E3CF57859FA6F7F501A5FC316CB3F057A2A45B8AF`
+
+Previous v4.2.2.9 release assets (GitHub):
 - Installer: `65062C30A7BCE5B4CB2AEC3FCFFD9A1B8022B82075366D9A2138BEF02FAB5153`
 - Portable ZIP: `66E4943B89353383B1374947EF51FB6F3643DF270CFD4A41E400F1A7B421CDFE`
 - UI: `1E2406424CCC4A9AAEAA94F2A6617B6058B0BED6ADCC18F26CDD2C481378BDF2`

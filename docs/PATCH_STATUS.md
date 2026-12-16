@@ -1,7 +1,6 @@
 # Patch statuses, skipped files and log checks
 
-Last checked against the engine source in GenP-Auto v4.2.2.9 plus the
-unreleased issue #5 status fix, 2026-12-16.
+Last checked against the engine source in GenP-Auto v4.2.2.10, 2026-12-16.
 
 This page explains what the Home status labels mean, why a file can be left
 unpatched without breaking the app, and which engine log lines need action.

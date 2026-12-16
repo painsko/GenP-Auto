@@ -307,7 +307,7 @@ export async function demoInvoke(cmd, args = {}) {
       cached_scan: null,
       scan_mtime: null,
       system_language: "de_DE",
-      config_version: "4.2.2.9",
+      config_version: "4.2.2.10",
       check_for_updates: true,
     };
   }

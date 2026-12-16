@@ -413,6 +413,27 @@ launch still requires a normal user-run release test.
   lookup order (`GenP-Auto-engine.exe` next to the UI or `GENP_ENGINE`),
   build instructions and the current limits.
 
+## Topaz page (v4.2.2.10)
+
+- The default UI now has a separate **Topaz** screen
+  (`ui/web/js/screens/topaz.js`). It is registered in `state.js`, `boot.js`,
+  `index.html`, `events.js` and `styles.css`; the Rust bridge is
+  `ui/src-tauri/src/commands/topaz.rs` (`topaz_status`, `start_topaz_action`,
+  `topaz_action_status`, `pick_installer`).
+- The screen loads `topaz_status` and renders product cards (install state,
+  patch state, official installer downloads, Apply/ Restore / Install from
+  file), an **AI models** list with size and installed/app-ready state, and
+  one action card with progress for long-running work.
+- Model rows call `start_topaz_action` with `action="download-model"` plus the
+  product and model id. Their labels are **Installed**, **Register** (files
+  present, settings missing) and **Download**. The engine does the ETag/size
+  checks, resumable curl transfer, extraction, detection and Topaz registry
+  updates; the UI never writes the Topaz model folder itself.
+- Tests: `analysis/test_ui_topaz_models.mjs` covers the Topaz model action in
+  the demo backend; `analysis/test_topaz_patch.py` covers the engine download
+  flow. The Rust command surface is checked by the Tauri build; a live
+  click-through of the built Topaz page is still pending.
+
 ## Ideas / not done
 
 - The tool tabs have a lot of vertical whitespace; a future UI pass could add

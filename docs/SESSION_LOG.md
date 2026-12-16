@@ -1016,7 +1016,7 @@ that context.
   "yoooooooo, small fix from the issues. do ya'll know what topaz is? might
   add it later on (something big for 4.2.3)".
 
-## 25. Issue #5 status fix (2026-12-16, unreleased)
+## 25. Issue #5 status fix (2026-12-16, included in v4.2.2.10)
 
 - GitHub issue #5: after v4.2.2.9, **Patch all** left 11 files under **Needs
   patch**: 7 `Modified` files that logged "No patterns were found or file
@@ -1071,6 +1071,51 @@ that context.
   `node analysis/test_ui_status_model.mjs` PASS;
   `python analysis/test_full_log.py` PASS; all 14 UI modules passed
   `node --check`; `cargo build --release` for Tauri passed.
-- Not released yet: the version remains 4.2.2.9 and no new installer, ZIP or
-  GitHub release was produced. The published v4.2.2.9 release still has the old
-  behavior.
+- Included in the v4.2.2.10 release build; the published v4.2.2.9 release still
+  has the old behavior. See section 26 for the Topaz integration and release
+  verification.
+
+## 26. v4.2.2.10 (2026-12-16): Topaz page, direct model downloads and release prep
+
+- Merged `wip/topaz-1.8.0` into `main` (merge commit `ef9f17f`). The merge kept
+  the v4.2.2.9/issue #5 engine, test and documentation versions of overlapping
+  files and added the Topaz assets, engine module, Rust commands, Topaz UI
+  screen, demo flow and tests. The obsolete Topaz activator `.cmd` files were
+  excluded from main/release.
+- Topaz page: official Topaz Video 1.8.0 installer download, custom RLM/TAuth
+  patch + restore, and direct Neuroserver model downloads (Starlight mini
+  standard/RTX, shared Starlight 2.6 + Fast 3, Hyperion 2.5, Starlight Sharp,
+  Starlight HQ). Models use pinned ETag/size checks, resumable curl transfer,
+  tar extraction into the nested Topaz store, detection-path verification and
+  Topaz ETag/manual-mode registration.
+- Tests added: local HTTP fixture for the complete model download flow
+  (`analysis/test_topaz_patch.py`), including wrong ETag/size rejection,
+  resumable `.part` against a Range-only endpoint, extraction, detection,
+  settings hook and cache cleanup; `analysis/test_ui_topaz_models.mjs` for the
+  Topaz download action in the demo backend; both wired into
+  `analysis/run_fast_checks.ps1`. `test_topaz_patch.py` now runs 19 additional
+  download checks and the full fast-check set is 16 checks.
+- Live verification: Topaz Video 1.8.0 starts with `User_ - Floating License`;
+  the 1.8.0 pack applies/verifies 4 files. The direct Starlight mini install
+  was tested through `_TopazCliDownloadModel` in an elevated AutoIt
+  interpreter: 3,020,624,263 bytes, 3/3 detection files, ETag and manual flag
+  set, status `installed: true`, `app_ready: true`. The built UI click-through
+  and the app's own Topaz downloader in a normal session remain untested.
+- Version bump to `4.2.2.10` (four-part): `g_Version`, engine/installer
+  metadata 4.2.2.10, Tauri config `4.2.2+10`, both `config.ini` files, README,
+  installer and docs. The uncommitted 4.2.2.9.1 draft was superseded and its
+  notes/artifacts were kept in the ignored release backup.
+- Release build: `analysis\build_release.ps1` produced
+  `GenP-Auto-Setup-v4.2.2.10.exe` (75,635,589 bytes,
+  SHA-256 `E0367C1C20E22881EAB1E6D639895B9D0B56C4C726821FE2A6DE6CAD1BD918EA`),
+  `GenP-Auto-v4.2.2.10.zip` (74,734,727 bytes,
+  SHA-256 `39428A4867937FA6D55A7CB2172C95FDA08F465F495AB0B3EFD0B5D126D8C477`,
+  11 entries including Topaz assets, `testzip` None), UI 9,571,840 bytes
+  (4.2.2+10), and engine 72,239,696 bytes (4.2.2.10, self-hash/admin manifest).
+- Checks: `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`
+  **16 passed, 0 failed, 0 skipped** (56 s); source/config 4.2.2.10; Au3Check
+  exit 0; doc links OK (30 files); Tauri release build and Inno Setup 7.1.1
+  compile succeeded.
+- Not published in this session: main is left with the prepared release
+  commits/artifacts for the next session to push/tag/upload. No fresh multi-GB
+  Adobe E2E or live elevated UI click test was run.

@@ -1,18 +1,21 @@
-# GenP-Auto v4.2.2.9
+# GenP-Auto v4.2.2.10
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
-plugins and presets, then patch the new app**.
+plugins and presets, then patch the new app**. A separate optional **Topaz**
+page handles Topaz Video 1.8.0 and its AI models.
 
-> **v4.2.2.9:** GenP-Auto is installed with a Windows installer, and the same
+> **v4.2.2.10:** GenP-Auto is installed with a Windows installer, and the same
 > release also ships as a portable ZIP. The default
-> window is the redesigned **Tauri 2 UI** (Home, Install, Options, Pop-up
-> fixes, Help, Log). It uses the included AutoIt engine for all patching,
-> downloading, installation, migration and state. The classic tabbed window
-> is still included as **Open full window** in `GenP-Auto-engine.exe`.
+> window is the redesigned **Tauri 2 UI** (Home, Install, Topaz, Options,
+> Pop-up fixes, Help, Log). It uses the included AutoIt engine for all
+> patching, downloading, installation, migration and state. The classic
+> tabbed window is still included as **Open full window** in
+> `GenP-Auto-engine.exe`.
 
 > **For educational and research purposes only.**
-> This is an unofficial community project and is not affiliated with Adobe.
+> This is an unofficial community project and is not affiliated with Adobe or
+> Topaz Labs.
 > Use it at your own risk and only with software you are allowed to modify.
 
 ## Installed files
@@ -29,6 +32,8 @@ them).
   `GenP-Auto.exe` starts it automatically; start it directly only when you
   want the classic window on its own.
 - `config.ini` - patch configuration. Keep it next to `GenP-Auto-engine.exe`.
+- `Topaz\` - Topaz product/model catalogues and the custom Topaz Video 1.8.0
+  pack. It is used only by the Topaz page.
 - `docs\README.md` - this guide (also available from the Start Menu).
 - `docs\AGB.txt` - the terms and conditions shown by the installer.
 - `docs\CREDITS.txt` - the credits shown by the installer.
@@ -36,7 +41,7 @@ them).
 The window/tray icon is embedded in the EXEs; no separate icon file is
 needed.
 
-Copy `GenP-Auto-Setup-v4.2.2.9.exe` to a normal writeable folder such as
+Copy `GenP-Auto-Setup-v4.2.2.10.exe` to a normal writeable folder such as
 Downloads and start it. The installer needs no administrator rights. Accept
 the terms and conditions,
 review the credits and follow the installer. It creates the Start Menu
@@ -44,12 +49,13 @@ entries for GenP-Auto, README, AGB and Credits; a desktop shortcut is
 optional. No separate ZIP extraction is needed. Keep `GenP-Auto.exe`,
 `GenP-Auto-engine.exe` and `config.ini` together in the install folder.
 
-Prefer no installation? Download `GenP-Auto-v4.2.2.9.zip` from the same
+Prefer no installation? Download `GenP-Auto-v4.2.2.10.zip` from the same
 release page, extract it to a normal writeable folder and start
 `GenP-Auto.exe` as administrator. The ZIP contains `GenP-Auto.exe`,
-`GenP-Auto-engine.exe`, `config.ini` and this README. It creates no Start Menu
-entries or uninstaller; keep those four files together. The release version is
-4.2.2.9, and the Windows file-version metadata uses the same four-part number.
+`GenP-Auto-engine.exe`, `config.ini`, the `Topaz\` assets and this README. It
+creates no Start Menu entries or uninstaller; keep those files together. The
+release version is 4.2.2.10, and the Windows file-version metadata uses the
+same four-part number.
 
 When you install a newer version over an existing copy, your settings stay:
 the installer backs up `config.ini` and merges the saved `[Options]` values and
@@ -136,6 +142,22 @@ as `patch_states.ini` or custom hosts lists are kept.
   downloader controls (**Download only**, **Run installer manually**,
   **Console**, **Migrate plugins && presets**, **Open migration log**,
   **Clean up downloads**). All engine logic is the same.
+
+## Topaz
+
+The **Topaz** page is optional and separate from the Adobe workflow. It detects
+Topaz Video 1.8.0 (formerly Topaz Video AI), Photo AI and Gigapixel AI, with
+the custom patch pack targeting Topaz Video 1.8.0. It can download/install the
+official Topaz Video 1.8.0 MSI, apply the patch, restore originals and
+download the AI model packages used by Topaz 1.8.0 (Starlight mini standard
+and RTX, Starlight 2.6 + Starlight Fast 3, Hyperion 2.5, Starlight Sharp,
+Starlight HQ).
+
+Model downloads are checked against pinned ETags/sizes, resumed when possible
+and installed into the Topaz model folder. Close Topaz before patching it or
+installing models. Model packages can be several GB; registering one switches
+Topaz to manual model mode, so Topaz's own model update checks are skipped.
+Only the custom 1.8.0 pack ships; the old activator scripts are not included.
 
 ## Patch statuses and logs
 
@@ -253,6 +275,9 @@ https://github.com/painsko/GenP-Auto/blob/main/docs/PATCH_STATUS.md
 - The legacy startup "System Notice" self-hash popup and the spoofed
   "Not Official" window title are removed; GenP-Auto starts directly with its
   normal title.
+- Topaz integration targets Topaz Video 1.8.0. Close Topaz before patching or
+  installing a model. The Topaz page's direct model installer enables Topaz's
+  manual model mode; Topaz's built-in downloader remains available separately.
 - Creative Cloud Desktop 6.11.0 and 6.11.1 are supported. The v4.2.2 update set
   also includes the 2027 app profiles. v4.2.2.8 includes exact profiles for the
   real CC 6.11.1.1.9 package (ContainerBL/HDPIM 6.11.1.6), verified against

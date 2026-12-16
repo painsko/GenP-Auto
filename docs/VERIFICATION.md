@@ -1303,7 +1303,7 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   installer install/uninstall run. No new compatibility profiles were added
   for the builds reported in issue #4.
 
-## 21. Issue #5 status fix (2026-12-16, unreleased)
+## 21. Issue #5 status fix (2026-12-16, included in v4.2.2.10)
 
 - GitHub issue #5: after v4.2.2.9, **Patch all** changed no files and left 11
   files under **Needs patch**. Seven were `Modified` files whose attempt logged
@@ -1362,9 +1362,60 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   `node analysis/test_ui_motion_css.mjs` PASS; `python analysis/test_full_log.py`
   PASS (classic Log tab displays the supplied full log); all 14 UI modules
   passed `node --check`; `cargo build --release` for Tauri passed.
-- Not released yet: version remains 4.2.2.9; no installer/ZIP/GitHub release
-  was rebuilt for this fix. The published v4.2.2.9 release still has the old
-  behavior.
+- Included in the v4.2.2.10 release build; the published v4.2.2.9 artifacts
+  still have the old behavior. See section 22 for the release verification.
+
+## 22. v4.2.2.10 (2026-12-16): Topaz page and issue #5 release
+
+- Release version: 4.2.2.10 (four-part); engine/installer numeric metadata
+  4.2.2.10, Tauri config `4.2.2+10`, visible `config.ini` version 4.2.2.10.
+- Topaz: merged the Topaz integration (`wip/topaz-1.8.0` at `a5fa866`) into
+  `main` (merge commit `ef9f17f`); the obsolete Topaz activator `.cmd` files
+  were excluded from the release tree. The page covers the official Topaz
+  Video 1.8.0 installer, the custom 1.8.0 patch/restore and direct Neuroserver
+  model downloads.
+- Topaz live checks: a real Topaz Video 1.8.0 installation starts as
+  `User_ - Floating License`; the pack applies/verifies 4 files and skips the
+  absent MediaCore copy. The direct Starlight mini model download was run
+  through `_TopazCliDownloadModel` in an elevated AutoIt interpreter:
+  3,020,624,263 bytes downloaded, 3/3 detection files, `astraModelsETag` and
+  `starlightMiniManuallyDownloaded=true` verified, status
+  `installed: true`, `app_ready: true`.
+- Model downloader regression: the local HTTP fixture in
+  `analysis/test_topaz_patch.py` verifies ETag/size mismatch rejection, a
+  fresh download, `.part` resume against a Range-only endpoint, tar
+  extraction, detection, the registration hook and cache cleanup. The harness
+  uses the file-backed settings hook; the live test above covers the real
+  HKCU writes.
+- UI regression: `analysis/test_ui_topaz_models.mjs` covers the Topaz model
+  action in the demo backend; the Topaz screen itself was built into the
+  release UI. A headless Chrome demo render (`?screen=topaz`) showed the
+  product cards, six model rows and the Topaz nav/screen active. No live
+  click-through of the Topaz buttons was performed.
+- `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`
+  passed **16 passed, 0 failed, 0 skipped** (56 s); source/config 4.2.2.10;
+  Au3Check exit 0; documentation links OK (30 files); test EXE 72,239,184
+  bytes; source EXE 72,239,696 bytes, PE x64, `requireAdministrator`, self-hash
+  OK. The check set included `test_patch_status.py`, `test_topaz_patch.py`,
+  all three Node UI tests, `verify_cc6111.py`, `verify_matrix.py`, the
+  manifest test, both migration tests and the GenP-clitest build.
+- Release build: `analysis\build_release.ps1` built the Tauri release UI
+  (`GenP-Auto.exe`, 9,571,840 bytes, FileVersion string `4.2.2+10`), the
+  engine (72,239,696 bytes, 4.2.2.10, valid self-hash, admin manifest), the
+  Inno Setup 7.1.1 installer (75,635,589 bytes) and the portable ZIP
+  (74,734,727 bytes, 11 entries including `Topaz/`, `testzip` None).
+- Local artifact hashes:
+  - Installer: `E0367C1C20E22881EAB1E6D639895B9D0B56C4C726821FE2A6DE6CAD1BD918EA`
+  - Portable ZIP: `39428A4867937FA6D55A7CB2172C95FDA08F465F495AB0B3EFD0B5D126D8C477`
+  - UI: `36346948F5482DCC76ADE908B41F1DB8FB8C95E3EC5C6E32F02689720165D752`
+  - Engine: `403D61DEC8BEFD5688AD5F5E3CF57859FA6F7F501A5FC316CB3F057A2A45B8AF`
+- Release build prepared locally; not pushed, tagged or published in this
+  session. The next session must publish the artifacts, record the release ID,
+  and finish the GitHub release/issue updates.
+- Not verified for this release: fresh multi-GB Adobe download/install/patch
+  E2E, live elevated UI click tests, a silent installer install/uninstall,
+  a live Topaz UI click-through, and the app's own Topaz downloader in a
+  normal desktop session.
 
 ## Reproduce the checks (minimal)
 
@@ -1377,13 +1428,15 @@ python analysis\test_manifest_parse.py
 python analysis\test_migration_fixture.py
 python analysis\test_migration_extra.py
 python analysis\test_ui_clickthrough.py
+python analysis\test_topaz_patch.py
+node analysis\test_ui_topaz_models.mjs
 Get-ChildItem ui\web -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }
 cargo build --release --manifest-path ui\src-tauri\Cargo.toml
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_installer.ps1
 python -c "import hashlib,struct;b=open(r'GenP-Auto/GenP-Auto-engine.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
 ```
 
-Expected final line for the v4.2.2.9 build: `72214608 0x8664 True True`. The UI EXE
+Expected final line for the v4.2.2.10 build: `72239696 0x8664 True True`. The UI EXE
 (`GenP-Auto/GenP-Auto.exe`) is the Tauri 2 shell and also has
 `requireAdministrator`; the engine has the self-hash trailer. The manifest and migration
 tests need the ignored test build at `work/GenP-clitest/`; rebuild it with

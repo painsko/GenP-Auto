@@ -1,6 +1,6 @@
 # Third-party plugin downloads: feasibility and design
 
-Status: design draft, not implemented in v4.2.2.9.
+Status: design draft, not implemented in v4.2.2.10.
 
 The short version: **yes, selectable and automatically downloadable plugin
 packs fit the current architecture.** The hard part is not the download

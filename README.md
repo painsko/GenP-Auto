@@ -3,10 +3,12 @@
 GenP-Auto is a Windows community build of GenP with a redesigned Tauri 2
 interface. It handles one automated Adobe workflow: **download, install,
 migrate existing plugins and presets, then patch the new app**. The classic
-tabbed patching window remains included as **Open full window**.
+tabbed patching window remains included as **Open full window**. A separate
+optional **Topaz** page handles Topaz Video 1.8.0 and its AI models.
 
 > **For educational and research purposes only.**
-> This is an unofficial community project and is not affiliated with Adobe.
+> This is an unofficial community project and is not affiliated with Adobe or
+> Topaz Labs.
 > Use it at your own risk and only with software you are allowed to modify.
 
 ## Download
@@ -14,14 +16,14 @@ tabbed patching window remains included as **Open full window**.
 Get the newest package from the
 [Releases page](https://github.com/painsko/GenP-Auto/releases).
 
-The current published stable release is
-[v4.2.2.9](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.9).
+The current release is
+[v4.2.2.10](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.10).
 It ships as two packages built from the same version:
 
-- `GenP-Auto-Setup-v4.2.2.9.exe` — the installer (UI, engine, configuration,
-  AGB/Credits pages)
-- `GenP-Auto-v4.2.2.9.zip` — portable runtime (UI, engine, `config.ini` and
-  README; no install, Start Menu entries or uninstaller)
+- `GenP-Auto-Setup-v4.2.2.10.exe` — the installer (UI, engine, configuration,
+  Topaz assets, AGB/Credits pages)
+- `GenP-Auto-v4.2.2.10.zip` — portable runtime (UI, engine, `config.ini`,
+  Topaz assets and README; no install, Start Menu entries or uninstaller)
 
 The installer installs per-user to `%LOCALAPPDATA%\Programs\GenP-Auto`
 (changeable in the wizard; it needs no administrator rights), installs
@@ -31,19 +33,22 @@ administrator rights when it starts. The portable ZIP is extracted to any
 writable folder and started with `GenP-Auto.exe`; keep its files together.
 
 Release notes:
-[docs/RELEASE_NOTES_v4.2.2.9.md](docs/RELEASE_NOTES_v4.2.2.9.md). The
-previous v4.2.2.8.1 release remains available.
+[docs/RELEASE_NOTES_v4.2.2.10.md](docs/RELEASE_NOTES_v4.2.2.10.md). The
+previous v4.2.2.9 release remains available.
 
-v4.2.2.9 fixes GitHub issue #4: Home now separates files that actually need a
-patch from files that have no verified patch for this build. **Needs patch**
-counts only `Unpatched` and `Modified`; the new **Not verified** stat shows
-`Unknown`, `Skipped`, `Unverified` and `Unsupported` files. **Patch all** still
-checks `Unknown` files once and remembers files with no matching verified
-patch, so they stop appearing as pending work. The release also fixes loading
-spinners that spun far too fast when Windows animations were disabled.
+v4.2.2.10 adds the **Topaz** page: it downloads and installs the official
+Topaz Video 1.8.0 package, applies the custom RLM/TAuth patch (with restore),
+and downloads the Neuroserver AI models directly. Model packages are verified
+by pinned ETag and size, resumable, extracted into the Topaz model store and
+registered there. The release also includes the issue #5 fix: a `Modified`
+file whose attempt finds no matching pattern, or an inapplicable UXP
+correction, becomes **Not verified** instead of staying under **Needs patch**;
+real read, backup, write and verification failures still stay pending. The
+issue #4 status display and reduced-motion spinner fix from v4.2.2.9 are
+included.
 
-The four-part release version 4.2.2.9 is also used for the Windows file-version
-metadata.
+The four-part release version 4.2.2.10 is also used for the Windows
+file-version metadata (Tauri config `4.2.2+10`).
 
 Installing a newer GenP-Auto over an existing copy keeps your settings: the
 installer backs up `config.ini` and merges the saved `[Options]` values and the
@@ -221,16 +226,39 @@ its screenshots (`main.png`, `downloads.png`, `options.png`, ...) are in
   `SweetPeaSupport.dll`, and UXP `5.js` / `desktop.js`.
 - In-app update check, Adobe Downloads cleanup, pre-download free-space check,
   hardened installer-set mirrors and a download timeout.
-- **Default Tauri 2 UI** (Home, Install, Options, Pop-up fixes, Help, Log) with
+- **Default Tauri 2 UI** (Home, Install, Topaz, Options, Pop-up fixes, Help, Log) with
   theme switcher, install wizard, pop-up fix panels, live engine status and
   animated loading states. The AutoIt engine exposes the headless `-ui-*` CLI,
   engine logs, `-tab` routing and `-nosplash` for it.
+- **Topaz page** (separate from the Adobe workflow): download/install Topaz
+  Video 1.8.0, apply the custom patch or restore originals, and download the
+  Neuroserver AI models directly with pinned ETag/size checks and resuming.
 - Persistent **Last patch run** result card and full per-file engine logs,
   including skipped-file reasons.
 - Classic tabbed window in `GenP-Auto-engine.exe` for advanced options and the
   full downloader controls.
 - External links open in your normal desktop browser, not from the elevated
   process.
+
+## Topaz
+
+The **Topaz** page is separate from Adobe patching. It detects Topaz Video
+1.8.0 (formerly Topaz Video AI) plus Photo AI and Gigapixel AI, with the custom
+patch pack targeting Topaz Video 1.8.0. It can download and install the
+official Topaz Video 1.8.0 MSI, apply the custom RLM/TAuth patch, restore the
+originals, and download the AI models used by the Topaz 1.8.0 model manager.
+
+The model packages (Starlight mini standard and RTX, the shared Starlight 2.6 /
+Starlight Fast 3 package, Hyperion 2.5, Starlight Sharp and Starlight HQ)
+are fetched from Topaz's public CDN with pinned ETag/size checks, resumed when
+possible, extracted into the Topaz model store and registered for local use.
+Close Topaz before patching it or installing models. Model downloads can be
+several GB. Registering them switches Topaz to manual model mode, so Topaz's
+own model update checks are skipped. The release ships only the 1.8.0 custom
+patch pack; obsolete activator scripts are not included.
+
+See [docs/TOPAZ.md](docs/TOPAZ.md) and
+[docs/TOPAZ_MODELS.md](docs/TOPAZ_MODELS.md).
 
 ## Third-party plugins
 
@@ -239,7 +267,7 @@ patches Adobe apps. It does **not** provide a plugin download store or crack
 third-party plugins. A catalogue-driven plugin installer is technically
 possible; the feasibility, package format, integration plan and limits are
 written up in [docs/PLUGIN_DOWNLOADS.md](docs/PLUGIN_DOWNLOADS.md). It is a
-design proposal, not part of v4.2.2.9.
+design proposal, not part of v4.2.2.10.
 
 ## Requirements
 
@@ -267,7 +295,7 @@ design proposal, not part of v4.2.2.9.
   completion, silent install, migration and automatic patch. `AfterFXLib.dll`
   matched the expected patched hash, its `.bak` matched the original, and
   After Effects 27.0.1 started successfully on the normal desktop. The
-  v4.2.2.4–v4.2.2.9 builds include verified exact-build profiles for the
+  v4.2.2.4–v4.2.2.10 builds include verified exact-build profiles for the
   five support files that earlier builds left unchanged.
 - The real CC 6.11.1.1.9 package was identified and its ContainerBL/HDPIM
   6.11.1.6 profiles were added and verified against the official binaries. A
@@ -282,9 +310,9 @@ design proposal, not part of v4.2.2.9.
 - `config.ini` must stay next to `GenP-Auto-engine.exe`. Keep your `.bak`
   backups when upgrading from older GenP versions; do not delete them to
   silence a warning.
-- The current v4.2.2.9 release was not subjected to a fresh multi-GB Adobe
+- The current v4.2.2.10 release was not subjected to a fresh multi-GB Adobe
   E2E, live elevated UI clicks, or a silent installer install/uninstall test.
-  See [docs/VERIFICATION.md](docs/VERIFICATION.md) section 20.
+  See [docs/VERIFICATION.md](docs/VERIFICATION.md) section 22.
 
 ## Terms and credits
 
@@ -302,9 +330,10 @@ source texts are in the repository:
 | `work/GenP-v4.2.2-UI/` | Buildable AutoIt engine: `GenP-v4.2.2.au3` (entry, globals, main loop), `includes/` modules and embedded resources. |
 | `ui/` | Tauri 2 desktop UI: `ui/web/` (HTML/CSS/JS modules) and `ui/src-tauri/` (Rust bridge); built as `GenP-Auto.exe` and bundled by the installer. |
 | `installer/` | Inno Setup installer script, AGB texts and Credits texts. |
+| `Topaz/` | Topaz product/model catalogues and custom patch packs (not needed for Adobe patching). |
 | `work/screenshots/` | UI screenshots (embedded in this README). |
 | `analysis/` | Research, verification scripts and test helpers. |
-| `docs/` | Build, compatibility, downloader, patch-status, plugin feasibility, UI and verification notes. |
+| `docs/` | Build, compatibility, downloader, patch-status, plugin feasibility, UI, Topaz and verification notes. |
 | `GenP-Auto/` | Local release folder (runtime files only). |
 
 The release binaries and archives are not tracked in Git; they are published
