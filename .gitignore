@@ -58,3 +58,6 @@ __pycache__/
 /ui/src-tauri/engine/
 /ui/node_modules/
 /ui/web/node_modules/
+
+# Local private notes (never commit)
+/.private/

@@ -2,9 +2,13 @@ param(
     [switch]$SkipEngine,
     [switch]$SkipUi,
     [switch]$SkipInstaller,
-    [switch]$PortableZip
+    [switch]$PortableZip,
+    [switch]$NoPortableZip
 )
 $ErrorActionPreference = 'Stop'
+if ($PortableZip -and $NoPortableZip) {
+    throw "Use either -PortableZip or -NoPortableZip, not both."
+}
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $SourceDir = Join-Path $RepoRoot 'work\GenP-v4.2.2-UI'
 $ReleaseDir = Join-Path $RepoRoot 'GenP-Auto'
@@ -33,7 +37,9 @@ if (-not $SkipInstaller) {
     if ($LASTEXITCODE -ne 0) { throw "Installer build failed (exit $LASTEXITCODE)." }
 }
 
-if ($PortableZip) {
+# Releases ship both the Windows installer and the portable ZIP.
+# -PortableZip is kept as a compatible no-op; use -NoPortableZip to skip the ZIP.
+if (-not $NoPortableZip) {
     & python (Join-Path $PSScriptRoot 'package_release.py')
     if ($LASTEXITCODE -ne 0) { throw "Packaging failed (exit $LASTEXITCODE)." }
 }

@@ -6,7 +6,7 @@ import { state } from "./state.js";
 
 
 export function currentVersion() {
-  return (state.boot && state.boot.config_version) || "4.2.2.8";
+  return (state.boot && state.boot.config_version) || "4.2.2.8.1";
 }
 
 export function versionParts(value) {
@@ -15,7 +15,7 @@ export function versionParts(value) {
     .replace(/^v/i, "")
     .replace(/[-+].*$/, "")
     .split(".")
-    .slice(0, 4)
+    .filter(Boolean)
     .map((part) => {
       const number = Number.parseInt(part, 10);
       return Number.isFinite(number) ? number : 0;
@@ -25,8 +25,9 @@ export function versionParts(value) {
 export function isNewerVersion(candidate, current) {
   const candidateParts = versionParts(candidate);
   const currentParts = versionParts(current);
-  if (candidateParts.length === 0) return false;
-  for (let index = 0; index < 4; index += 1) {
+  if (candidateParts.length === 0 || currentParts.length === 0) return false;
+  const length = Math.max(candidateParts.length, currentParts.length);
+  for (let index = 0; index < length; index += 1) {
     const next = candidateParts[index] || 0;
     const old = currentParts[index] || 0;
     if (next > old) return true;

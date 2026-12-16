@@ -1181,6 +1181,71 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   multi-GB Adobe download/install/patch E2E, interactive elevated UI clicks
   against live Adobe files (same limits as v4.2.2.7).
 
+## 19. v4.2.2.8.1 (2026-12-16): issues #2 and #3
+
+- GitHub issues handled: #3 (patch status unchanged and full log did not open)
+  and #2 (portable ZIP next to the installer). Release notes:
+  `docs/RELEASE_NOTES_v4.2.2.8.1.md`.
+- Issue #3 changes:
+  - Home keeps a "Last patch run" result card (`#patchResult`); it shows the
+    engine message, still-needed counts, and an **Open full log** button for
+    both success and failure.
+  - `_UiScanAndPatch` now appends `PATCHING: <path>` and
+    `SKIPPED: <path> - <reason>` lines to the headless UI log. Before, files
+    blocked by `_StartupPatchBlockReason` were skipped without any log entry.
+  - The no-change result message is now
+    `Patch finished; no files were changed and N file(s) still need patching.`
+  - `open_classic(tab="log")` writes the combined UI log to
+    `<cache>/ui-full-log.txt` and passes `-uilog <path>`; the classic Log tab
+    loads it with UTF-8 (no BOM) and calls `ToggleLog(1)`. Before, the classic
+    Activity log only showed its empty in-memory placeholder.
+  - UI log files are now written as UTF-8 without BOM, and the UI log reader
+    decodes lossily so one non-UTF-8 path cannot hide the whole log.
+- Issue #2 changes:
+  - `analysis/build_release.ps1` builds both the installer and the portable
+    ZIP by default; `-NoPortableZip` skips the ZIP. `-PortableZip` remains a
+    compatible flag. Both artifacts derive their version from `g_Version`.
+  - `analysis/package_release.py` prints the ZIP size and SHA-256.
+- Version handling:
+  - `g_Version` / `ConfigVer` are `4.2.2.8.1`; the GitHub tag and both asset
+    names use that string.
+  - AutoIt `_VersionParts` and UI `versionParts` now compare numeric parts
+    without a four-part limit. Cases: v4.2.2.8.1 > v4.2.2.8, v4.2.2.9 >
+    v4.2.2.8.1, v4.2.2.8 < v4.2.2.8.1, v4.2.2.8.1.0 == v4.2.2.8.1.
+  - Tauri config stays `4.2.2+8` (Windows numeric 4.2.2.8; Tauri's resource
+    parser only accepts a numeric build metadata value). Engine and installer
+    numeric metadata use 4.2.2.8; the installer displays 4.2.2.8.1 as text.
+- Verification run on 2026-12-16:
+  - `run_fast_checks.ps1 -BuildTestExe -BuildSourceExe`: **11 passed, 0 failed,
+    0 skipped** (50.6 s); source/config 4.2.2.8.1; Au3Check 0 warnings/errors;
+    doc-link check OK (22 files); verify_cc6111 PASS; verify_matrix exit 0;
+    manifest/migration tests `FAILURES: 0`; source EXE version 4.2.2.8.1.
+  - Headless Chrome regression with a mocked Tauri invoke: failed patch shows
+    warning card, `Patch finished; no files were changed...`, meta counts and
+    `Open full log` invokes `open_classic` with `tab: "log"`; successful
+    patch shows the success card. Browser version comparison cases pass.
+  - Engine regression (`work/test_full_log.py` against the no-admin
+    `GenP-clitest.exe`): the classic window launched with
+    `-tab log -uilog <file>` displays the supplied markers in its real Log edit
+    control. AutoIt version comparison test: PASS.
+  - `cargo build --release` for Tauri, Inno Setup 7.1.1 compile, and portable
+    ZIP `testzip` all succeeded. Installer AppVersion is 4.2.2.8.1 with
+    four-part numeric version info 4.2.2.8.
+- Artifacts:
+  - `GenP-Auto-v4.2.2.8.1.zip`: 74,665,965 bytes, SHA-256
+    `99EEDCCBE68D58D9A53712076F63D66FE06A395C789DF3ABB847EB0E2A3998DE`.
+  - `GenP-Auto-Setup-v4.2.2.8.1.exe`: 75,582,332 bytes, SHA-256
+    `A39E10B10738BA8CE7C586073D9320BE743D412719BB7496545286506B12355C`.
+  - `GenP-Auto/GenP-Auto.exe`: 9,497,088 bytes, SHA-256
+    `F80F8E3D88E1A4D01F9CFD1CAA90B3696B8883866DBDFE57A11C6D99557A2623`.
+  - `GenP-Auto/GenP-Auto-engine.exe`: 72,210,512 bytes, SHA-256
+    `68A23136FFEA43083593C9F2B8BBD4525607E649F2C6276540B85B8206FDD7D8`.
+- Not run for this release: fresh multi-GB Adobe download/install/patch E2E,
+  live elevated UI click tests against installed Adobe files, and a silent
+  installer install/uninstall run. The actual reason the reporter's 30 files
+  were skipped is not known without their per-file log; the new log now makes
+  those reasons visible.
+
 ## Reproduce the checks (minimal)
 
 ```powershell
@@ -1198,7 +1263,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_installer
 python -c "import hashlib,struct;b=open(r'GenP-Auto/GenP-Auto-engine.exe','rb').read();pe=struct.unpack_from('<I',b,0x3c)[0];print(len(b),hex(struct.unpack_from('<H',b,pe+4)[0]),b'requireAdministrator' in b, b[-64:]==hashlib.sha256(b[:-80]).hexdigest().upper().encode())"
 ```
 
-Expected final line for the v4.2.2.8 build: `72210000 0x8664 True True`. The UI EXE
+Expected final line for the v4.2.2.8.1 build: `72210512 0x8664 True True`. The UI EXE
 (`GenP-Auto/GenP-Auto.exe`) is the Tauri 2 shell and also has
 `requireAdministrator`; the engine has the self-hash trailer. The manifest and migration
 tests need the ignored test build at `work/GenP-clitest/`; rebuild it with

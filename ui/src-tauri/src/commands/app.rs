@@ -6,7 +6,7 @@ use tauri::State;
 
 use crate::engine::engine_command;
 use crate::ini::ini_get;
-use crate::state::{config_path, AppState};
+use crate::state::{config_path, read_ui_logs, AppState};
 use crate::util::{file_mtime_ms, read_json};
 
 #[cfg(windows)]
@@ -66,6 +66,19 @@ pub(crate) fn open_classic(state: State<AppState>, tab: Option<String>) -> Resul
         .engine
         .clone()
         .ok_or_else(|| "GenP-Auto engine not found.".to_string())?;
+    let ui_log = if tab.as_deref() == Some("log") {
+        let combined = read_ui_logs(&state.cache_dir);
+        if combined.trim().is_empty() {
+            None
+        } else {
+            let path = state.cache_dir.join("ui-full-log.txt");
+            fs::write(&path, &combined)
+                .map_err(|error| format!("Could not prepare the full log: {error}"))?;
+            Some(path)
+        }
+    } else {
+        None
+    };
     let mut command = engine_command(&engine);
     if let Some(tab) = tab {
         let allowed = [
@@ -84,6 +97,11 @@ pub(crate) fn open_classic(state: State<AppState>, tab: Option<String>) -> Resul
         if allowed.contains(&tab.as_str()) {
             command.arg("-tab").arg(tab);
         }
+    }
+    if let Some(path) = ui_log {
+        command
+            .arg("-uilog")
+            .arg(path.display().to_string());
     }
     command.arg("-nosplash");
     command

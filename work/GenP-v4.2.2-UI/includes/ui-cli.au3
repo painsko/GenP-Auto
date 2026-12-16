@@ -15,7 +15,7 @@ EndFunc
 Func _UiAppendLog($sText)
 	If $g_sUiLogFile = "" Then Return
 	If $sText = "" Then Return
-	Local $h = FileOpen($g_sUiLogFile, $FO_APPEND)
+	Local $h = FileOpen($g_sUiLogFile, BitOR($FO_APPEND, $FO_UTF8_NOBOM))
 	If $h = -1 Then Return
 	FileWrite($h, "[" & @HOUR & ":" & @MIN & ":" & @SEC & "] " & $sText & @CRLF)
 	FileClose($h)
@@ -166,10 +166,12 @@ Func _UiScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "", $aFilterApps = 0)
 			Local $sBlock = _StartupPatchBlockReason($sPath)
 			If $sBlock <> "" Then
 				$g_sUiDetail = $sBlock
+				_UiAppendLog("SKIPPED: " & $sPath & " - " & $sBlock)
 				_UiWriteStatus()
 				ContinueLoop
 			EndIf
 			$g_sUiDetail = "Patching " & _MigrateBaseName($sPath) & " (" & ($i + 1) & "/" & UBound($aFiles) & ")"
+			_UiAppendLog("PATCHING: " & $sPath)
 			_UiWriteStatus()
 			If FileGetSize($sPath) > 200 * 1024 * 1024 Then
 				_PatchLargeFileWithPatterns($sPath)
@@ -212,6 +214,8 @@ Func _UiScanAndPatch($sNewRoot, $bDoPatch, $sOutFile = "", $aFilterApps = 0)
 		Else
 			$sMessage = "Patched " & $iPatchedThisRun & " file(s), but " & $iNeeded & " file(s) still need patching."
 		EndIf
+	ElseIf $bDoPatch And $iNeeded > 0 Then
+		$sMessage = "Patch finished; no files were changed and " & $iNeeded & " file(s) still need patching."
 	ElseIf $bOk Then
 		$sMessage = "Done. All " & $iPatched & " found file(s) are already patched."
 	Else

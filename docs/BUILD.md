@@ -22,9 +22,11 @@ This is the build knowledge that was expensive to rediscover. Use
 - Rust/Cargo (1.100.1 in this workspace) with the MSVC toolchain builds the
   Tauri 2 UI; Microsoft Edge WebView2 Runtime runs it. The UI is built with
   `cargo build --release` (no Tauri CLI/bundler is needed for the EXE). Tauri
-  semver constraint: the UI config version is `4.2.2+7`, which maps the
-  four-part release 4.2.2.7 to Windows numeric file version 4.2.2.7
-  (FileVersion string `4.2.2+7`).
+  semver and Windows resources accept four version parts: for the 4.2.2.8.1
+  release the UI config version stays `4.2.2+8` (Windows numeric FileVersion
+  4.2.2.8, FileVersion string `4.2.2+8`), while the visible version comes
+  from `ConfigVer`/`g_Version` (`4.2.2.8.1`). For a normal four-part release
+  use `4.2.2+N`.
 - Inno Setup **7.1.1** compiles the installer. ISCC.exe is installed under
   `tools\InnoSetup7\ISCC.exe` (git-ignored; the installer itself was installed
   elevated and is not part of the repo). `analysis\build_installer.ps1` also
@@ -74,13 +76,15 @@ binary is copied to `GenP-Auto/GenP-Auto.exe`; the engine is
 Run from the workspace root `F:\Projekte\Apps\AfterEffectsTry`:
 
 ```powershell
-# engine + new UI + Windows installer (recommended)
+# engine + new UI + Windows installer + portable ZIP (recommended)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_release.ps1
 
 # build only the installer (engine/UI must already be in GenP-Auto\)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_installer.ps1
 
-# optional portable ZIP instead of / in addition to the installer
+# installer only, without the portable ZIP
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_release.ps1 -NoPortableZip
+# legacy flag, still accepted; the portable ZIP is built by default
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_release.ps1 -PortableZip
 
 # or individually: engine
@@ -188,9 +192,11 @@ count mismatch by itself, so run the verifier manually.
    `installer/CREDITS.en.txt` in sync with the release version and the
    engine source. `build_installer.ps1` verifies that the `AppVersion` in the
    installer script matches `g_Version`.
-4. Build the installer (`analysis\build_installer.ps1` or
-   `analysis\build_release.ps1`), producing
-   `GenP-Auto-Setup-v<g_Version>.exe` at the repository root.
+4. Build the installer and portable ZIP (`analysis\build_installer.ps1` for
+   the installer; `analysis\build_release.ps1` for both), producing
+   `GenP-Auto-Setup-v<g_Version>.exe` and `GenP-Auto-v<g_Version>.zip` at the
+   repository root from the same `g_Version`. Both belong on the same GitHub
+   release.
 5. Confirm the original root files (`config.ini`, `patch_states.ini`) were not
    modified.
 6. Update `docs/VERIFICATION.md` and the handoff.

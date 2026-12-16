@@ -383,6 +383,10 @@ launch still requires a normal user-run release test.
   patched individually with
   **Patch selected** (the engine filters `-ui-patch` by the selected app
   groups), and **Patch all** still patches the full scope.
+- **Patch selected** / **Patch all** leave a persistent result card on Home.
+  It shows the engine's summary (including when no files were changed) and a
+  link to **Open full log**; the Log screen reads the combined engine logs and
+  the classic Log tab receives the same text with `-tab log -uilog <path>`.
 - The UI embeds `requireAdministrator` (`ui/src-tauri/manifest.xml`) so
   its engine children inherit elevation; the classic tabs remain available
   via **Open full window** (including Download only, Run installer manually,

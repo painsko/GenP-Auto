@@ -92,6 +92,33 @@ Func _ApplyStartupTab()
 	If $iIndex >= 0 Then _GUICtrlTab_SetCurFocus($hTab, $iIndex)
 EndFunc
 
+; Load the Tauri UI's combined activity log into the classic Log tab:
+; GenP-Auto.exe -tab log -uilog <path>
+Func _UiApplyExternalLog()
+	If $CmdLine[0] < 2 Then Return
+	Local $sLogFile = ""
+	For $i = 1 To $CmdLine[0] - 1
+		If StringLower(StringStripWS($CmdLine[$i], 3)) = "-uilog" Then
+			$sLogFile = StringStripWS($CmdLine[$i + 1], 3)
+			ExitLoop
+		EndIf
+	Next
+	If $sLogFile = "" Or Not FileExists($sLogFile) Then Return
+	Local $hLog = FileOpen($sLogFile, BitOR($FO_READ, $FO_UTF8_NOBOM))
+	If $hLog = -1 Then Return
+	Local $sLogText = FileRead($hLog)
+	Local $iLogReadError = @error
+	FileClose($hLog)
+	If $iLogReadError Or $sLogText = "" Then Return
+	$sLogText = StringReplace($sLogText, @CRLF, @LF)
+	$sLogText = StringReplace($sLogText, @CR, @LF)
+	$sLogText = StringReplace($sLogText, @LF, @CRLF)
+	Local $sHeader = "Activity Log" & @CRLF & "- - - - - - - - - - -" & @CRLF & @CRLF & _
+			"GenP-Auto Version: " & $g_Version & @CRLF & "Config Version: " & $ConfigVerVar & @CRLF & @CRLF
+	GUICtrlSetData($idLog, $sHeader & $sLogText)
+	ToggleLog(1)
+EndFunc
+
 Func _UiSetEmbeddedWindowIcon($hWnd)
 	If @Compiled And IsHWnd($hWnd) Then GUISetIcon(@AutoItExe, 0, $hWnd)
 EndFunc

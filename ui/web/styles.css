@@ -495,6 +495,74 @@ h1 {
   gap: 6px;
 }
 
+/* Last patch run ---------------------------------------------------- */
+
+.patch-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--hero-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.patch-result[data-state="success"] {
+  border-color: var(--hero-success-line);
+  background: var(--hero-success-bg);
+}
+
+.patch-result[data-state="warning"] {
+  border-color: var(--hero-warn-line);
+  background: var(--hero-warn-bg);
+}
+
+.patch-result-icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.patch-result[data-state="success"] .patch-result-icon,
+.patch-result[data-state="success"] .patch-result-copy strong,
+.patch-result[data-state="success"] .patch-result-copy p {
+  color: var(--success-ink);
+}
+
+.patch-result[data-state="warning"] .patch-result-icon,
+.patch-result[data-state="warning"] .patch-result-copy strong,
+.patch-result[data-state="warning"] .patch-result-copy p {
+  color: var(--warn-ink);
+}
+
+.patch-result-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.patch-result-copy strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.patch-result-copy p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.patch-result .ghost {
+  flex: 0 0 auto;
+}
+
 /* Buttons ---------------------------------------------------------- */
 
 .primary,
@@ -3049,6 +3117,15 @@ html:not(.has-view-transitions) .fix-advanced > * {
 
   .update-actions {
     flex-wrap: wrap;
+  }
+
+  .patch-result {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .patch-result .ghost {
+    margin-left: 40px;
   }
 }
 

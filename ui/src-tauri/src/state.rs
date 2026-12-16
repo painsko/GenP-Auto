@@ -60,3 +60,23 @@ pub(crate) fn config_path(engine: &Path) -> PathBuf {
         .unwrap_or_else(|| Path::new("."))
         .join("config.ini")
 }
+
+/// Combine the logs written by the headless engine into the text shown on the
+/// UI Log screen and in the classic full-log window. Files are decoded lossily
+/// so one non-UTF-8 path cannot hide the whole log.
+pub(crate) fn read_ui_logs(cache_dir: &Path) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    for (label, file) in [
+        ("Scan / patch log", "scan.json.log"),
+        ("Selected patch log", "patch-selected.json.log"),
+        ("Install log", "install-status.json.log"),
+    ] {
+        let text = fs::read(cache_dir.join(file))
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+            .unwrap_or_default();
+        if !text.trim().is_empty() {
+            parts.push(format!("===== {label} =====\n{}", text.trim_end()));
+        }
+    }
+    parts.join("\n\n")
+}

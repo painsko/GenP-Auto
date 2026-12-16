@@ -57,7 +57,7 @@ workspace.
 ```powershell
 # release UI -> GenP-Auto\GenP-Auto.exe (requires Cargo/MSVC)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_ui.ps1
-# full release: engine + UI + Windows installer
+# full release: engine + UI + Windows installer + portable ZIP
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_release.ps1
 ```
 
@@ -66,8 +66,10 @@ The release UI embeds a `requireAdministrator` manifest
 inherits elevation. For automated UI tests build with `GENP_UI_NO_ADMIN=1` to
 get the non-elevated test manifest (`manifest-nonadmin.xml`); the release build
 uses the administrator manifest. Tauri's semver version `4.2.2+8` maps the
-four-part release version 4.2.2.8 to the Windows numeric file version
-4.2.2.8 (the FileVersion string is `4.2.2+8`).
+Windows four-part base version 4.2.2.8 to the Windows numeric file version
+4.2.2.8 (the FileVersion string is `4.2.2+8`). The 4.2.2.8.1 release keeps that
+four-part resource version because Tauri and Windows reject a fifth part; the
+visible app version comes from `config.ini` (`ConfigVer=4.2.2.8.1`).
 
 ## What is in this slice
 

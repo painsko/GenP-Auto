@@ -137,6 +137,7 @@ export const state = {
   scanning: false,
   patching: false,
   patchTarget: null,
+  patchResult: null,
   selectedApps: new Set(),
   scanError: null,
   screen: "home",

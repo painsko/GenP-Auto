@@ -21,6 +21,7 @@ export function bindEvents() {
     button.addEventListener("click", () => setScreen(button.dataset.screen));
   });
   $("homeCheckBtn").addEventListener("click", () => startScan(false));
+  $("patchResultLogBtn").addEventListener("click", () => openClassic("log"));
   $("heroActions").addEventListener("click", (event) => {
     const button = event.target.closest("button[data-action]");
     if (!button) return;

@@ -3,7 +3,7 @@ use std::fs;
 use tauri::State;
 
 use crate::ini::{option_enabled, options_json, set_ini_options, OPTION_KEYS};
-use crate::state::{config_path, AppState};
+use crate::state::{config_path, read_ui_logs, AppState};
 
 #[tauri::command]
 pub(crate) fn read_options(state: State<AppState>) -> Result<Value, String> {
@@ -57,16 +57,5 @@ pub(crate) fn write_options(state: State<AppState>, options: Value) -> Result<Va
 
 #[tauri::command]
 pub(crate) fn read_logs(state: State<AppState>) -> Value {
-    let mut parts: Vec<String> = Vec::new();
-    for (label, file) in [
-        ("Scan / patch log", "scan.json.log"),
-        ("Selected patch log", "patch-selected.json.log"),
-        ("Install log", "install-status.json.log"),
-    ] {
-        let text = fs::read_to_string(state.cache_dir.join(file)).unwrap_or_default();
-        if !text.trim().is_empty() {
-            parts.push(format!("===== {label} =====\n{}", text.trim_end()));
-        }
-    }
-    json!({ "text": parts.join("\n\n") })
+    json!({ "text": read_ui_logs(&state.cache_dir) })
 }

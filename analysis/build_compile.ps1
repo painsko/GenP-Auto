@@ -29,14 +29,19 @@ if (Test-Path -LiteralPath $mitm) {
 try {
     $metadata = ''
     if ($WithMetadata) {
-        $version = '4.2.2.8'
+        $version = '4.2.2.8.1'
         $srcPath = Join-Path $SourceDir $SourceFile
         if (Test-Path -LiteralPath $srcPath) {
             $srcText = Get-Content -LiteralPath $srcPath -Raw
             if ($srcText -match 'Global \$g_Version\s*=\s*"([^"]+)"') { $version = $Matches[1] }
         }
         $fileVersion = $version
-        if ($fileVersion -match '^\d+\.\d+\.\d+$') { $fileVersion = $fileVersion + '.0' }
+        $vParts = @($version -split '\.')
+        if ($vParts.Count -ge 3) {
+            $take = [Math]::Min(4, $vParts.Count)
+            $fileVersion = ($vParts[0..($take - 1)] -join '.')
+            if ($take -eq 3) { $fileVersion = $fileVersion + '.0' }
+        }
         if ($fileVersion -notmatch '^\d+\.\d+\.\d+\.\d+$') { $fileVersion = '0.0.0.0' }
         $metadata = '/execlevel REQUIREADMINISTRATOR /companyname "GenP-Auto" /filedescription "GenP-Auto - Adobe download, install, migrate and patch" /productname "GenP-Auto" /fileversion "' + $fileVersion + '" /productversion "' + $fileVersion + '" /legalcopyright "GenP-Auto 2026 (community)" /comments "GenP-Auto v' + $version + ' community build by Pyno"'
     }

@@ -36,8 +36,10 @@ export async function startPatch(target = "all") {
   }
   state.patching = true;
   state.patchTarget = target;
+  state.patchResult = null;
   state.scanError = null;
   render();
+  let patchResult = null;
   try {
     if (target === "selected") {
       const apps = rawAppNamesForSelection(new Set(selected.map((group) => group.app)));
@@ -46,20 +48,42 @@ export async function startPatch(target = "all") {
       state.scan = mergeScanWithPatch(state.scan, patch);
       state.scanAt = Date.now();
       pruneSelectedApps();
+      patchResult = {
+        target,
+        ok: Boolean(patch.ok),
+        message: patch.message || "",
+        counts: scanCounts(patch),
+      };
       if (patch.message) toast(patch.message, !patch.ok);
     } else {
       const scan = await invoke("run_patch");
       state.scan = scan;
       state.scanAt = Date.now();
       pruneSelectedApps();
+      patchResult = {
+        target,
+        ok: Boolean(scan.ok),
+        message: scan.message || "",
+        counts: scanCounts(scan),
+      };
       if (!scan.ok) toast(scan.message || "Some files still need patching.", true);
     }
   } catch (error) {
     state.scanError = String(error);
     toast(`Patch failed: ${error}`, true);
+    patchResult = {
+      target,
+      ok: false,
+      message: `Patch failed: ${String(error)}`,
+      counts: state.scan ? scanCounts(state.scan) : null,
+    };
   } finally {
     state.patching = false;
     state.patchTarget = null;
+    if (patchResult) {
+      patchResult.at = Date.now();
+      state.patchResult = patchResult;
+    }
     render();
     if (state.screen === "log") loadLogs();
   }
@@ -193,6 +217,44 @@ export function renderHero() {
   if (checkButton) {
     setButtonLoading(checkButton, state.scanning, "Checking…");
     if (!state.scanning) checkButton.disabled = state.patching;
+  }
+}
+
+export function renderPatchResult() {
+  const card = $("patchResult");
+  if (!card) return;
+  const result = state.patchResult;
+  if (!result) {
+    card.hidden = true;
+    return;
+  }
+  card.hidden = false;
+  card.dataset.state = result.ok ? "success" : "warning";
+  const icon = $("patchResultIcon");
+  if (icon) icon.textContent = result.ok ? "✓" : "!";
+  const title = $("patchResultTitle");
+  if (title) {
+    title.textContent =
+      result.target === "selected" ? "Selected patch finished" : "Patch run finished";
+  }
+  const message = $("patchResultMessage");
+  if (message) {
+    message.textContent =
+      result.message ||
+      (result.ok ? "The patch run finished." : "The patch run finished with files still needing a patch.");
+  }
+  const meta = $("patchResultMeta");
+  if (meta) {
+    const counts = result.counts;
+    if (!counts || counts.total === 0) {
+      meta.textContent = "";
+    } else if (counts.needed > 0) {
+      const verb = counts.needed === 1 ? "file still needs" : "files still need";
+      meta.textContent = `${counts.needed} ${verb} patching. Open the full log to see each file and why it was skipped.`;
+    } else {
+      const verb = counts.total === 1 ? "file is" : "files are";
+      meta.textContent = `All ${counts.total} checked ${verb} patched.`;
+    }
   }
 }
 

@@ -1,17 +1,22 @@
 # Handoff - GenP-Auto (AfterEffectsTry)
 
-Date: 2026-12-15
+Date: 2026-12-16
 Workspace: `F:\Projekte\Apps\AfterEffectsTry` (only worktree, on `main`)
 Repository: https://github.com/painsko/GenP-Auto
-Published stable release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8
+Published stable release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8.1
 Maintainer / credits: Pyno (painsko)
 
-## Branch state (2026-12-15)
+## Branch state (2026-12-16)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | v4.2.2.8 release commit, tagged and pushed | `origin/main` | v4.2.2.8 published as a Windows installer under `painsko/GenP-Auto`; previous release v4.2.2.7 |
+| `main` (this worktree) | v4.2.2.8.1 release commit, tagged and pushed | `origin/main` | v4.2.2.8.1 published as installer + portable ZIP under `painsko/GenP-Auto`; previous release v4.2.2.8 |
 
+- **v4.2.2.8.1 is published** (2026-12-16): fixes the two latest GitHub
+  issues (#3 patch-result/full-log, #2 portable ZIP) and adds five-part
+  version support. Both `GenP-Auto-Setup-v4.2.2.8.1.exe` and
+  `GenP-Auto-v4.2.2.8.1.zip` are on the release page. Details:
+  `docs/RELEASE_NOTES_v4.2.2.8.1.md` and `docs/evidence/`.
 - `main` now contains the full history/content of both other branches; the
   duplicated engine cherry-picks (`main` vs the Tauri UI redesign branch) had identical
   file content, and `beta`'s docs cleanup matched `main`'s `a08f068`. Both
@@ -58,7 +63,27 @@ Maintainer / credits: Pyno (painsko)
 
 ## Current state
 
-### Default UI (v4.2.2.7)
+### v4.2.2.8.1 (2026-12-16)
+
+- GitHub issues #2 and #3 are implemented:
+  - Home keeps a **Last patch run** result card (success/warning, counts,
+    engine message) with **Open full log**. A zero-change run reports
+    `Patch finished; no files were changed and N file(s) still need patching.`
+  - `_UiScanAndPatch` appends `PATCHING: <path>` and
+    `SKIPPED: <path> - <reason>` lines; files blocked by profile/backup checks
+    are no longer silent in the UI log.
+  - **Open full log** writes the combined UI log to `<cache>/ui-full-log.txt`,
+    passes `-tab log -uilog <path>`, and the classic window loads it into the
+    real Log edit control. Empty classic placeholder bug fixed.
+  - UI logs are UTF-8 (no BOM); the Rust log reader decodes lossily.
+  - `build_release.ps1` now builds both installer and portable ZIP by default;
+    `-NoPortableZip` skips the ZIP, `-PortableZip` remains a no-op alias.
+- Version is `4.2.2.8.1` (`g_Version`/`ConfigVer`/installer AppVersion).
+  AutoIt and UI update checks compare arbitrary numeric parts; Tauri/Windows
+  four-part resource metadata stays at 4.2.2.8 (`tauri.conf.json` remains
+  `4.2.2+8`).
+
+### Default UI (v4.2.2.8.1)
 
 - `GenP-Auto.exe` is the Tauri 2 UI (Home, Install, Options, Pop-up fixes,
   Help, Log), the default window since v4.2.2.6. It embeds
@@ -78,14 +103,18 @@ Maintainer / credits: Pyno (painsko)
   all** keeps the full scope. The partial selected-patch result is merged into
   the cached scan.
 - Build: `analysis/build_ui.ps1` (`cargo build --release`) copies the UI to
-  `GenP-Auto/GenP-Auto.exe`; `analysis/build_release.ps1` builds engine + UI
-  and the Windows installer (`analysis/build_installer.ps1`; `-PortableZip`
-  creates the old portable ZIP). Non-admin test builds use
+   `GenP-Auto/GenP-Auto.exe`; `analysis/build_release.ps1` builds engine + UI
+   and both the Windows installer (`analysis/build_installer.ps1`) and the
+   portable ZIP (`-NoPortableZip` skips it; `-PortableZip` is a legacy no-op).
+   Non-admin test builds use
   `GENP_UI_NO_ADMIN=1` and `GENP_UI_CACHE_DIR` / `GENP_ENGINE` for
   workspace-local results.
-- Tauri semver mapping: `tauri.conf.json` version `4.2.2+8` gives Windows
+- Tauri/Windows mapping: `tauri.conf.json` version `4.2.2+8` gives Windows
   numeric FileVersion 4.2.2.8 (string `4.2.2+8`); Cargo package version is
-  4.2.2. Use `4.2.2+N` for the next four-part release.
+  4.2.2. Tauri/Windows accept only four parts, so for the five-part 4.2.2.8.1
+  release the visible version comes from `ConfigVer`/`g_Version` while the
+  binary resources stay at 4.2.2.8. Use `4.2.2+N` for a normal four-part
+  release; do not put a five-part string into `tauri.conf.json`.
 - Installer (`installer/GenP-Auto.iss`, Inno Setup 7.1.1 at
   `tools\InnoSetup7\ISCC.exe`): installs `GenP-Auto.exe`,
   `GenP-Auto-engine.exe`, `config.ini` per-user to
@@ -111,7 +140,7 @@ Maintainer / credits: Pyno (painsko)
   published release is downloaded to Downloads, so this is a local
   test/launch-location restriction, not an installer bug.
 
-### Engine (v4.2.2.7, all on `main`)
+### Engine (v4.2.2.8.1, all on `main`)
 
 Everything from the v4.2.2.4 candidate:
 
@@ -171,7 +200,7 @@ Engine bridge and fixes already on `main` (also in the Tauri UI redesign branch)
   repo-relative test scripts; `analysis/package_release.py` now derives ROOT
   from its own location.
 
-### Redesigned UI (`ui/`, merged into `main`)
+### Redesigned UI (`ui/`, v4.2.2.8.1, merged into `main`)
 
 Tauri 2 frontend with a thin Rust bridge in `ui/`; the AutoIt engine keeps
 owning patching, downloads, installers, migration and state. See
@@ -207,7 +236,44 @@ owning patching, downloads, installers, migration and state. See
 
 ## Artifacts and verification
 
-Local v4.2.2.8 artifacts (published under `painsko/GenP-Auto`; untracked
+Local v4.2.2.8.1 artifacts (published under `painsko/GenP-Auto`; untracked
+binaries in this worktree):
+
+- `GenP-Auto-Setup-v4.2.2.8.1.exe`: 75,582,332 bytes, SHA-256
+  `A39E10B10738BA8CE7C586073D9320BE743D412719BB7496545286506B12355C`
+  (installer; text version 4.2.2.8.1, numeric metadata 4.2.2.8).
+- `GenP-Auto-v4.2.2.8.1.zip`: 74,665,965 bytes, SHA-256
+  `99EEDCCBE68D58D9A53712076F63D66FE06A395C789DF3ABB847EB0E2A3998DE`
+  (portable ZIP: UI, engine, config, README at root; `testzip` clean).
+- `GenP-Auto/GenP-Auto.exe` (new UI, inside both packages): 9,497,088 bytes,
+  SHA-256
+  `F80F8E3D88E1A4D01F9CFD1CAA90B3696B8883866DBDFE57A11C6D99557A2623`
+  (x64, `requireAdministrator`, FileVersion string `4.2.2+8` / numeric
+  4.2.2.8).
+- `GenP-Auto/GenP-Auto-engine.exe` (engine/classic window, inside both
+  packages): 72,210,512 bytes, SHA-256
+  `68A23136FFEA43083593C9F2B8BBD4525607E649F2C6276540B85B8206FDD7D8`
+  (x64, admin manifest, valid self-hash, numeric metadata 4.2.2.8).
+- GitHub release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8.1
+  (release/asset IDs recorded in the evidence file after publication).
+
+Checks on the v4.2.2.8.1 `main` tree:
+
+- `run_fast_checks.ps1 -BuildTestExe -BuildSourceExe`: **11 passed / 0 failed /
+  0 skipped**, 50.6 s; source/config 4.2.2.8.1; Au3Check exit 0;
+  `verify_cc6111.py` PASS; doc links (23 files) no missing links; manifest
+  and migration tests `FAILURES: 0`.
+- Headless Chrome regression: failed and successful patch runs render the
+  result card; **Open full log** invokes `open_classic(tab="log")`; five-part
+  version comparisons pass. Engine test: classic Log tab shows the supplied
+  combined log (`work/test_full_log.py`); AutoIt version comparison test PASS.
+- `build_release.ps1` produced engine, UI, installer and portable ZIP; Inno
+  Setup 7.1.1 compile succeeded, ZIP `testzip` clean, Tauri cargo release
+  build passed.
+- No fresh multi-GB E2E, live elevated UI clicks or silent installer
+  install/uninstall run was repeated for this release.
+
+Previous v4.2.2.8 artifacts (published under `painsko/GenP-Auto`; untracked
 binaries in this worktree):
 
 - `GenP-Auto-Setup-v4.2.2.8.exe`: 75,573,443 bytes, SHA-256
@@ -324,9 +390,10 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 
 ## What remains (not verified / possible next work)
 
-1. **Fresh v4.2.2.7 E2E.** Run the full download -> install -> migrate -> patch
-   chain with the merged build; the v4.2.2.3 run patched only `AfterFXLib.dll`
-   and the v4.2.2.4 profiles cover the five support files left behind.
+1. **Fresh E2E for the current build.** Run the full download -> install ->
+   migrate -> patch chain with v4.2.2.8.1; the last full run was v4.2.2.3 and
+   patched only `AfterFXLib.dll`, while the later profiles cover the five
+   support files left behind.
 2. **Manual fallback in a real elevated run.** The automatic continuation
    after a manually started installer was exercised earlier on the
    `main`/Tauri UI redesign work, but not on a live elevated Adobe install in
@@ -352,20 +419,24 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 
 ## Versioning notes
 
-- Current release: `4.2.2.8` (Windows installer, published 2026-12-15 under
-  `painsko/GenP-Auto`). Previous published stable: `4.2.2.7`; `4.2.2.4` was
-  never published.
+- Current release: `4.2.2.8.1` (installer + portable ZIP, published
+  2026-12-16 under `painsko/GenP-Auto`). Previous published stable:
+  `4.2.2.8`; `4.2.2.4` was never published.
 - Version bumps must update `g_Version` in the source, `[Info] ConfigVer` in
   both source and release config, the wrapper `#AutoIt3Wrapper_Res_*Version`
   lines, `$g_aExpectedCounts`, `verify_source_config.py`, the source
   `ConfigVer`, release README, release notes, docs and checksums.
   `build_compile.ps1` / `package_release.py` read the version from `g_Version`.
-  `ui/web/app.js` demo config and test fallbacks also carry the version.
-  For the Tauri UI set `ui/src-tauri/tauri.conf.json` to `4.2.2+N` (semver
-  build metadata maps to Windows numeric version 4.2.2.N) and the Cargo
-  package to `4.2.2`; `build_ui.ps1` copies the release binary.
-  `installer/GenP-Auto.iss` has `#define AppVersion`; `build_installer.ps1`
-  fails if it differs from `g_Version`.
+  `ui/web/js/demo.js`, `ui/web/js/update.js` and test fallbacks also carry the
+  version. For a five-part release Windows/AutoIt/Tauri four-part metadata
+  uses the first four parts; `build_compile.ps1`, `run_fast_checks.ps1` and
+  `installer/GenP-Auto.iss` (`AppFileVersion`) handle that mapping.
+  For the Tauri UI set `ui/src-tauri/tauri.conf.json` to `4.2.2+N` only for a
+  four-part release (semver build metadata maps to Windows numeric version
+  4.2.2.N) and the Cargo package to `4.2.2`; `build_ui.ps1` copies the release
+  binary. `installer/GenP-Auto.iss` has `#define AppVersion` and
+  `#define AppFileVersion`; `build_installer.ps1` fails if AppVersion differs
+  from `g_Version` or AppFileVersion differs from its four-part mapping.
 - The engine source is `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3` plus the
   `includes/*.au3` modules (split 2026-12-15); `GenP-adobeApps.au3` no longer
   exists. The Tauri UI lives in `ui/` (`ui/web/` ES modules and
@@ -373,8 +444,8 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 - Publish checklist for the next release (ONLY after explicit operator
   approval): run `build_release.ps1`, update
   README/release notes/evidence, commit, tag, push main + tag, create the
-  GitHub release with `GenP-Auto-Setup-v<version>.exe`, update README links
-  and HANDOFF.
+  GitHub release with both `GenP-Auto-Setup-v<version>.exe` and
+  `GenP-Auto-v<version>.zip`, update README links, evidence and HANDOFF.
 
 ## Critical traps
 
@@ -448,14 +519,14 @@ python analysis\verify_source_config.py
 python analysis\verify_cc6111.py
 python analysis\verify_matrix.py
 
-# build engine + UI + Windows installer (recommended)
+# build engine + UI + Windows installer + portable ZIP (recommended)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_release.ps1
 
 # build only the installer (GenP-Auto/ inputs must already be built)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_installer.ps1
 
-# optional portable ZIP instead of / in addition to the installer
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_release.ps1 -PortableZip
+# installer only, without the portable ZIP
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_release.ps1 -NoPortableZip
 
 # or rebuild just the engine EXE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_compile.ps1 `
@@ -492,7 +563,8 @@ docs/release notes. The GitHub release can be created with
 
 - `README.md` - user/visitor entry point; `GenP-Auto/README.md` - quick start
   installed as `docs\README.md` by the installer.
-- `docs/RELEASE_NOTES_v4.2.2.8.md` - current published release notes;
+- `docs/RELEASE_NOTES_v4.2.2.8.1.md` - current published release notes;
+  `docs/RELEASE_NOTES_v4.2.2.8.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.7.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.6.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.5.md` - previous published notes;
@@ -505,9 +577,10 @@ docs/release notes. The GitHub release can be created with
 - `docs/DOWNLOADER.md` - OVD mechanics, application-data/installer completion,
   migration rules.
 - `docs/COMPATIBILITY.md` - Creative Cloud pattern evidence.
-- `docs/VERIFICATION.md` - full evidence, tests, limits (section 13 for
-  v4.2.2.3, section 14 for v4.2.2.4, section 15 for v4.2.2.5, section 16 for
-  v4.2.2.6, section 17 for v4.2.2.7).
+- `docs/VERIFICATION.md` - full evidence, tests, limits (section 19 for
+  v4.2.2.8.1, section 18 for v4.2.2.8, section 17 for v4.2.2.7, section 16 for
+  v4.2.2.6, section 15 for v4.2.2.5, section 14 for v4.2.2.4, section 13 for
+  v4.2.2.3).
 - `docs/SESSION_LOG.md` - chronological work log.
 - `docs/WORKSPACE_MAP.md` - file/directory inventory.
 - `docs/evidence/` - generated evidence;

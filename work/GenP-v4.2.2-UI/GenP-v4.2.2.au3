@@ -48,7 +48,7 @@
 
 AutoItSetOption("GUICloseOnESC", 0)
 
-Global $g_Version = "4.2.2.8"
+Global $g_Version = "4.2.2.8.1"
 Global $g_bUiHeadless = False
 Global $g_aUiTrustSelection = 0
 Global $g_aUiFirewallSelection = 0
@@ -439,6 +439,7 @@ GUIRegisterMsg($WM_COMMAND, "WM_COMMAND")
 
 MainGui()
 _ApplyStartupTab()
+_UiApplyExternalLog()
 
 Local $bHostsbakExists = False
 If FileExists(@WindowsDir & "\System32\drivers\etc\hosts.bak") Then

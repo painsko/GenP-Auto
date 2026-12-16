@@ -188,7 +188,11 @@ the rest of the full tool.
 ## Screen 5: Log
 
 Reads `<scan>.log` and `<install-status>.log` written by the headless engine,
-shows them in a monospace viewer and offers Refresh / Open full log.
+shows them in a monospace viewer and offers Refresh / Open full log. Open full
+log writes the combined text to the cache and starts the classic window with
+`-tab log -uilog <path>`, so the classic Log tab contains the same full result
+(skipped-file reasons included) for Copy or Diagnostics instead of its empty
+in-memory placeholder.
 
 ## Screen 6: Help
 

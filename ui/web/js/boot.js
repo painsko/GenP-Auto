@@ -8,7 +8,7 @@ import { closePopupTool } from "./screens/popups.js";
 import { invoke } from "./api.js";
 import { loadLogs, renderLogs } from "./screens/logs.js";
 import { loadOptions, renderOptions } from "./screens/options.js";
-import { renderHero, renderStats, renderAppToolbar, renderApps, renderScanMeta, startScan } from "./screens/home.js";
+import { renderHero, renderPatchResult, renderStats, renderAppToolbar, renderApps, renderScanMeta, startScan } from "./screens/home.js";
 import { renderInstall, loadManifest, startInstall } from "./screens/install.js";
 import { renderUpdateState, checkForUpdates } from "./update.js";
 
@@ -42,6 +42,7 @@ export function render() {
   renderBrand();
   renderHelp();
   renderHero();
+  renderPatchResult();
   renderStats();
   renderApps();
   renderAppToolbar();

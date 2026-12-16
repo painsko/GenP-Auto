@@ -16,6 +16,17 @@ $IssVersion = $Matches[1]
 if ($IssVersion -ne $Version) {
     throw "Installer AppVersion $IssVersion does not match engine g_Version $Version. Update installer\GenP-Auto.iss."
 }
+$issFileVersion = ''
+if ($iss -match '#define AppFileVersion "([^"]+)"') { $issFileVersion = $Matches[1] }
+$expectedParts = @($Version -split '\.')
+$expectedFileVersion = if ($expectedParts.Count -ge 3) {
+    $take = [Math]::Min(4, $expectedParts.Count)
+    $value = ($expectedParts[0..($take - 1)] -join '.')
+    if ($take -eq 3) { $value + '.0' } else { $value }
+} else { '' }
+if ($issFileVersion -ne $expectedFileVersion) {
+    throw "Installer AppFileVersion $issFileVersion does not match the Windows version $expectedFileVersion for engine g_Version $Version."
+}
 
 $Required = @(
     'GenP-Auto\GenP-Auto.exe',

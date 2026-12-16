@@ -337,7 +337,12 @@ function Get-SourceMetadata {
     $m = [regex]::Match($text, 'Global \$g_Version\s*=\s*"([^"]+)"')
     if ($m.Success) { $version = $m.Groups[1].Value }
     $fileVersion = $version
-    if ($fileVersion -match '^\d+\.\d+\.\d+$') { $fileVersion = $fileVersion + '.0' }
+    $vParts = @($version -split '\.')
+    if ($vParts.Count -ge 3) {
+        $take = [Math]::Min(4, $vParts.Count)
+        $fileVersion = ($vParts[0..($take - 1)] -join '.')
+        if ($take -eq 3) { $fileVersion = $fileVersion + '.0' }
+    }
     if ($fileVersion -notmatch '^\d+\.\d+\.\d+\.\d+$') { $fileVersion = '0.0.0.0' }
     $metadata = '/execlevel REQUIREADMINISTRATOR /companyname "GenP-Auto" /filedescription "GenP-Auto - Adobe download, install, migrate and patch" /productname "GenP-Auto" /fileversion "' + $fileVersion + '" /productversion "' + $fileVersion + '" /legalcopyright "GenP-Auto 2026 (community)" /comments "GenP-Auto v' + $version + ' community build by Pyno"'
     return [pscustomobject]@{ Version = $version; FileVersion = $fileVersion; Args = $metadata }
@@ -408,8 +413,14 @@ function Get-ExeFacts {
     $facts.FileVersion = [string]$vi.FileVersion
     $facts.ProductVersion = [string]$vi.ProductVersion
     if ($ExpectedVersion) {
-        $wanted = @($ExpectedVersion)
-        if ($ExpectedVersion -match '^\d+\.\d+\.\d+$') { $wanted += ($ExpectedVersion + '.0') }
+        $wantedVersion = $ExpectedVersion
+        $vParts = @($ExpectedVersion -split '\.')
+        if ($vParts.Count -ge 3) {
+            $take = [Math]::Min(4, $vParts.Count)
+            $wantedVersion = ($vParts[0..($take - 1)] -join '.')
+            if ($take -eq 3) { $wantedVersion = $wantedVersion + '.0' }
+        }
+        $wanted = @($wantedVersion, $ExpectedVersion)
         $facts.VersionMatches = ($wanted -contains $facts.FileVersion.Trim()) -and ($wanted -contains $facts.ProductVersion.Trim())
     }
     $facts.Sha256 = (Get-FileHash -LiteralPath $ExePath -Algorithm SHA256).Hash

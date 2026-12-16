@@ -1,4 +1,5 @@
 """Package the GenP-Auto runtime files as a root-level ZIP and validate it."""
+import hashlib
 import os
 import re
 import zipfile
@@ -31,6 +32,9 @@ with zipfile.ZipFile(OUT, "w", compression=zipfile.ZIP_DEFLATED) as z:
 
 bad = zipfile.ZipFile(OUT).testzip()
 print("zip", OUT)
+data = open(OUT, "rb").read()
+print("size", len(data))
+print("sha256", hashlib.sha256(data).hexdigest().upper())
 print("entries", len(entries), "testzip", bad)
 for _, rel in entries:
     print(" ", rel)

@@ -96,16 +96,18 @@ Func _UpdateCheckParse($sFile, ByRef $sTag, ByRef $sUrl, ByRef $sErr)
 EndFunc
 
 Func _VersionParts($sVersion)
-	Local $aResult[4] = [0, 0, 0, 0]
+	Local $aResult[0]
 	Local $s = StringRegExpReplace(StringStripWS(String($sVersion), 3), "(?i)^v", "")
 	$s = StringRegExpReplace($s, "[-+].*$", "")
 	If $s = "" Then Return $aResult
 	Local $aParts = StringSplit($s, ".")
 	If @error Or Not IsArray($aParts) Then Return $aResult
+	Local $aEmpty[0]
 	For $i = 1 To UBound($aParts) - 1
-		If $i > 4 Then ExitLoop
-		If Not StringRegExp($aParts[$i], "^\d+$") Then Return $aResult
-		$aResult[$i - 1] = Number($aParts[$i])
+		If Not StringRegExp($aParts[$i], "^\d+$") Then
+			Return $aEmpty
+		EndIf
+		_ArrayAdd($aResult, Number($aParts[$i]))
 	Next
 	Return $aResult
 EndFunc
@@ -113,11 +115,15 @@ EndFunc
 Func _IsVersionNewer($sCandidate, $sCurrent)
 	Local $aCand = _VersionParts($sCandidate)
 	Local $aCur = _VersionParts($sCurrent)
-	If ($aCand[0] + $aCand[1] + $aCand[2] + $aCand[3]) = 0 Then Return False
-	If ($aCur[0] + $aCur[1] + $aCur[2] + $aCur[3]) = 0 Then Return False
-	For $i = 0 To 3
-		If $aCand[$i] > $aCur[$i] Then Return True
-		If $aCand[$i] < $aCur[$i] Then Return False
+	If UBound($aCand) = 0 Or UBound($aCur) = 0 Then Return False
+	Local $iCount = UBound($aCand)
+	If UBound($aCur) > $iCount Then $iCount = UBound($aCur)
+	For $i = 0 To $iCount - 1
+		Local $iCand = 0, $iCur = 0
+		If $i < UBound($aCand) Then $iCand = $aCand[$i]
+		If $i < UBound($aCur) Then $iCur = $aCur[$i]
+		If $iCand > $iCur Then Return True
+		If $iCand < $iCur Then Return False
 	Next
 	Return False
 EndFunc

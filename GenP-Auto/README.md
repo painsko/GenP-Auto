@@ -1,10 +1,11 @@
-# GenP-Auto v4.2.2.8
+# GenP-Auto v4.2.2.8.1
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
 plugins and presets, then patch the new app**.
 
-> **v4.2.2.8:** GenP-Auto is installed with a Windows installer. The default
+> **v4.2.2.8.1:** GenP-Auto is installed with a Windows installer, and the same
+> release also ships as a portable ZIP. The default
 > window is the redesigned **Tauri 2 UI** (Home, Install, Options, Pop-up
 > fixes, Help, Log). It uses the included AutoIt engine for all patching,
 > downloading, installation, migration and state. The classic tabbed window
@@ -35,13 +36,21 @@ them).
 The window/tray icon is embedded in the EXEs; no separate icon file is
 needed.
 
-Copy `GenP-Auto-Setup-v4.2.2.8.exe` to a normal writeable folder such as
+Copy `GenP-Auto-Setup-v4.2.2.8.1.exe` to a normal writeable folder such as
 Downloads and start it. The installer needs no administrator rights. Accept
 the terms and conditions,
 review the credits and follow the installer. It creates the Start Menu
 entries for GenP-Auto, README, AGB and Credits; a desktop shortcut is
 optional. No separate ZIP extraction is needed. Keep `GenP-Auto.exe`,
 `GenP-Auto-engine.exe` and `config.ini` together in the install folder.
+
+Prefer no installation? Download `GenP-Auto-v4.2.2.8.1.zip` from the same
+release page, extract it to a normal writeable folder and start
+`GenP-Auto.exe` as administrator. The ZIP contains `GenP-Auto.exe`,
+`GenP-Auto-engine.exe`, `config.ini` and this README. It creates no Start Menu
+entries or uninstaller; keep those four files together. Windows file-version
+properties are limited to four parts, so the binary metadata stays at 4.2.2.8
+while the app and release version is 4.2.2.8.1.
 
 When you install a newer version over an existing copy, your settings stay:
 the installer backs up `config.ini` and merges the saved `[Options]` values and
@@ -72,8 +81,10 @@ as `patch_states.ini` or custom hosts lists are kept.
    use **Select all** / **Clear selection** for every patchable app. Press
    **Patch selected**, or press **Patch all** to patch everything that needs
    it. **Check again** rescans the installed apps.
-3. A `.bak` backup is created before a file is changed. The result stays
-   visible on Home and in **Log**.
+3. A `.bak` backup is created before a file is changed. The last patch run
+   stays visible on Home with the number of files still needing a patch and
+   an **Open full log** button. If nothing was changed, the log lists every
+   skipped file and the reason it was skipped.
 
 ### Install - download, install, migrate and patch
 
@@ -113,6 +124,8 @@ as `patch_states.ini` or custom hosts lists are kept.
   When a newer release exists, an **Update available** banner appears above
   the screen with a View release button.
 - **Log** shows the latest scan, patch and install activity from the engine.
+  **Open full log** opens the classic Log tab with the same entries loaded,
+  ready for Copy or Diagnostics.
 
 ### Classic full window
 
