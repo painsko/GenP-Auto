@@ -110,3 +110,37 @@ Still open:
    before calling the helper).
 4. The two stale `E9` network patches from the old activator are not carried
    over.
+
+## Model downloads (checked 2026-12-16)
+
+Local model definitions are installed into
+`C:\ProgramData\Topaz Labs LLC\Topaz Video\models` (the MSI root is
+`CommonAppDataFolder`): `astra.json`, `astrafast.json`, `astrahq.json`,
+`astrasharp.json`, `hyp-2.json`, `neuroserver.json`, `slm-1.json` and
+`slp-2.5.json`. Each definition contains a `validate_install` block with a
+`zipHash` and, for some, a `modelFilePath` relative to the public model host
+`https://video-models.topazlabs.com`.
+
+Range requests against those files succeed **without a login or cookie**:
+
+| URL path | Size (bytes) |
+|---|---|
+| `/slp-2.5/20260731.0/slp26.zip` | 7,890,418,435 |
+| `/hyp-2/20260506.0/windows/hyp-2.zip` | 7,287,770,262 |
+| `/astrafast/astrafast.zip` | 6,439,256,676 |
+| `/astrasharp/astrasharp.zip` | 3,096,502,241 |
+| `/astrahq/astrahq.zip` | 3,028,372,048 |
+| `/astra/astra.zip` | 3,020,624,263 |
+
+The app's Model manager QML (`XModelManagerController`, download dialogs) does
+not reference `auth` or the login state; `XModelDownloader` in `tutils.dll`
+downloads the model zips using the paths/hashes from the model JSONs. So
+model downloads are expected to keep working as long as the app accepts the
+RLM licence; the CDN files themselves are not account-gated. Cloud-only
+models (for example Starlight 2.7 on 1.8.0) have no local model file and are
+processed on Topaz servers, so they cannot be enabled locally by a patch.
+
+If the patched app still refuses to start downloads, a fallback is a model
+download helper in the GenP-Auto Topaz page that reads these model JSONs and
+fetches the public zips directly (with SHA-256 verification). That path is
+not implemented yet and needs a live test of the unpack/layout first.
