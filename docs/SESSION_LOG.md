@@ -886,3 +886,29 @@ that context.
   auto-downloaded third-party plugin packs. Recommended a curated catalogue of
   prepatched packages with origin/hash-pinning and copy/installer recipes;
   generic local cracking of arbitrary plugins is not realistic.
+
+## 22. Plugin source research (2026-12-16)
+
+- Checked `keyfla.me`: it is a catalogue/index, not a host. The Windows HTML is
+  server-rendered and parseable; 312 of 381 URLs pointed to `bzzhr.to`
+  (Buzzheavier). Plugin entries include Element 3D, Optical Flares, Deep Glow,
+  Sapphire, Mocha Pro, Red Giant, Twixtor, Rowbyte, etc. Keyflame does not
+  store size/hash in the catalogue.
+- Tested the Element 3D link: plain HTTP and headless Chrome hit a Cloudflare
+  challenge; visible Chrome passed and showed filename, 309.0 MB size, MD5 and
+  SHA-256. The download button uses an HTMX `hx-get` to a signed URL, returns
+  `204` + `hx-redirect` to a signed `ts.bzzhr.to/d/<id>?v=...` URL; a 16-byte
+  Range request from plain curl returned `206` with the 7z header.
+- Keyflame FAQ: Buzzheavier is its primary host and it is affiliated; mirrors
+  `bzzhr.co` and `fuckingfast.net` use the same file ID. Buzzheavier's
+  developer page documents upload/account/file-manager APIs but no public
+  download API.
+- Other sources: Team V.R `codec.kyiv.ua/ad0be.html` (185 external links,
+  mostly DepositFiles/Clicknupload), VFXmed AE Plugins (send.now links; one
+  Sapphire page was "REMOVED ON DMCA"), Download Pirate AE Plugins (multi-host
+  mirrors; tested pixeldrain direct API works with Range, one Buzzheavier
+  mirror 404), AudioZ and FMHY's VFX sites list.
+- Conclusion recorded in `docs/PLUGIN_DOWNLOADS.md`: use these as discovery
+  feeds, prefer an operator-controlled mirror with pinned hashes for
+  unattended downloads; browser-based Cloudflare resolution is fragile and
+  belongs in a link-out/import fallback, not the main headless backend.

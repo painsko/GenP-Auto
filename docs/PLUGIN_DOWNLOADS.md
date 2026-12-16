@@ -39,6 +39,138 @@ Missing pieces: a plugin catalogue, a package format, a host/version
 compatibility table, install recipes, uninstall/rollback, a download queue and
 a UI screen.
 
+## Source check: keyfla.me, Buzzheavier and alternatives (2026-12-16)
+
+### Keyflame
+
+[Keyflame](https://keyfla.me/) is a curated index, not a file host: its pages
+say "We don't host any downloads". It lists Windows/macOS software and has a
+large plugin section. Examples from the Windows catalogue on 2026-12-16:
+
+- Video Copilot: Element 3D 2.2.3, Optical Flares 1.3.8, Twitch, ...
+- Plugin Everything: Deep Glow 2, AutoFill, Displace, ...
+- Maxon: Red Giant v2026.5.1, Magic Bullet/Trapcode/Universe, ...
+- BorisFX: Sapphire AE/OFX, Mocha Pro, Silhouette, Continuum, ...
+- RE:VisionFX: Twixtor, RSMB, Effections, ...
+- Rowbyte, BAO, Mettle, Crossphere, ProductionCrate, FilmConvert, ...
+
+The catalogue is server-rendered and parseable without a browser: the
+`/windows` HTML contains the entries, names and outbound URLs as data. On the
+checked page, 312 of the 381 extracted URLs pointed at `bzzhr.to`; the rest
+were official vendor links, Discord, or Keyflame's own pages. Each catalogue
+entry has one primary `href`; Keyflame itself does not store a file size or
+SHA-256 in the catalogue.
+
+Keyflame's FAQ gives the mechanics:
+
+- Buzzheavier is its primary file host and Keyflame is affiliated with it.
+- If `buzzheavier.com` is down, use the proxy domains `bzzhr.co` or
+  `f*ckingfast.net` with the same 12-character file ID.
+- Only files served by the file host are real downloads. Ads/redirects and
+  random `.exe` files are not from the host.
+
+### The Bzzhr/Buzzheavier download flow
+
+Tested on 2026-12-16 with the Element 3D 2.2.3 link
+(`bzzhr.to/uf4ynrdgmczj`):
+
+1. Plain HTTP clients and headless Chrome receive a **Cloudflare managed
+   challenge** (`HTTP 403` / "Just a moment..."). A normal, visible Chrome
+   session passes it and shows the file page.
+2. The file page exposes the filename, size (309.0 MB here), MD5 and SHA-256.
+   That is better metadata than Keyflame's catalogue has.
+3. The page's **Download File** action uses an HTMX request to
+   `/<id>/download?t=<signed-token>`. The response is `204` with an
+   `hx-redirect` header pointing at a signed direct URL on
+   `ts.bzzhr.to/d/<id>?v=<long-token>`.
+4. That direct URL supports Range requests. A plain `curl` request with
+   `Range: bytes=0-15` returned `206 Partial Content` and the correct 7z
+   header even outside the browser, once the signed URL was issued.
+5. The signed direct URL is time-limited and issued only after the
+   Cloudflare-gated page/session exists. The developer page lists upload,
+   account and file-manager APIs, not a public download API.
+
+So Keyflame + Buzzheavier is technically usable, but **the catalogue is not
+the hard part; the Cloudflare gate is**. A fully automatic GenP-Auto plugin
+store cannot simply issue `Invoke-WebRequest` against a `bzzhr.to` URL. It
+would need either:
+
+- a real browser/WebView session that solves the challenge and then resolves
+  each file's signed link (fragile, interactive, and sensitive to host
+  anti-bot changes);
+- a previously resolved/mirrored package on storage controlled by the
+  operator; or
+- a link-out flow where the user opens the Keyflame/Bzzhr page in the normal
+  browser and GenP-Auto only guides/imports the downloaded package.
+
+The browser-assisted path is a reasonable manual fallback, not a dependable
+headless backend for a desktop app. Also note that Keyflame tracks download
+counts through `/api/click`; an automated catalogue should not silently
+bypass that if the project wants to stay on good terms with the site.
+
+### Other sources checked
+
+- **Team V.R / codec.kyiv.ua** — `https://codec.kyiv.ua/ad0be.html` is a
+  directly fetchable HTML list of CE plugin releases. On 2026-12-16 it had
+  185 external links: 105 `depositfiles.com`, 25 `clicknupload.click`, 11
+  `dfiles.ru`, 8 `filefactory.com`, 5 `rg.to`, plus smaller clicknupload
+  mirrors, `katfile.com`, `mega.nz`, `mediafire.com` and two
+  `fuckingfast.net` links. It is a useful discovery/mirror list, but each
+  host has its own download flow. DepositFiles' guest page advertised a
+  ~110-minute wait for that file and Clicknupload mostly showed premium
+  options/ads, so this is worse than Buzzheavier for unattended downloads.
+- **VFXmed** (`vfxmed.com`) — WordPress catalogue with an AE Plugins category
+  and article pages that expose a "Downloads Section Below" (for example the
+  Real Lenses page used a `send.now` link). The category counts on 2026-12-16
+  included AE Plugins, AEScripts, Red Giant, Video Copilot, Rowbyte,
+  RE:Vision, etc. Pages are scrapeable HTML, but links change per article. The
+  checked Sapphire 2027 page had been replaced with **REMOVED ON DMCA**.
+- **Download Pirate** (`downloadpirate.com`) — WordPress catalogue with a
+  large After Effects → Plugins category; an article page listed six mirrors
+  (zeroupload, pixeldrain, bowfile, Buzzheavier, filekeeper, 1cloudfile).
+  Ads/redirects are common; one Buzzheavier mirror checked on 2026-12-16
+  returned 404 while the pixeldrain API returned the file.
+- **AudioZ** (`audioz.download`) — live plugin release feed with a
+  V.R/R2R-style scene mix and Rapidgator/Nitroflare links plus an active
+  forum. Strong for audio tools, less central for AE visual plugins.
+- **FMHY VFX index** (`fmhy.net/video-tools#vfx-sites`) lists VFXmed,
+  Download Pirate, AeBlender, HunterAE, AEDownloadPro, Intro HD, Telegram
+  channels and the Team V.R releases entry. This is a good discovery list
+  but not a uniform download API.
+- Keyflame's own About page points to `m0nkrus.ws`, `audioz.download`,
+  `codec.kyiv.ua`, `macserialjunkie.com`, `appstorrent.ru` and others as
+  sources it cross-references.
+
+### Host behaviour summary
+
+| Host / source | Catalogue fetch | Download access | Notes |
+|---|---|---|---|
+| `keyfla.me` | Plain HTTPS, server-rendered HTML | Links out to Bzzhr | No file host itself; no hashes/sizes in catalogue |
+| `bzzhr.to` / Buzzheavier | Cloudflare challenge | Visible browser resolves signed URL | File page has size, MD5, SHA-256; signed direct URL supports Range |
+| Team V.R / `codec.kyiv.ua` | Plain HTTPS HTML | Mixed hosts | 185 links on the checked page; no hashes/sizes |
+| `pixeldrain.com` | File ID from article | Direct API, Range works | Good fallback when a mirror exists |
+| `depositfiles.com` | Plain page | Guest wait (~110 min for the checked file) | Poor for unattended downloads |
+| `clicknupload.*` | Plain page | Free path unclear in checked page | Ads/premium emphasis |
+| `send.now` | Cloudflare HTML page | Requires a page flow | Used by VFXmed articles |
+| VFXmed / Download Pirate | Plain HTTPS HTML | External mirrors | DMCA removals and dead mirrors observed |
+
+### What this means for the design
+
+The best automatic-download architecture is still **own or controlled
+storage**: use Keyflame and Team V.R as discovery/version feeds, choose and
+review packages, resolve the real download through a normal browser once if
+needed, verify the file host's SHA-256, and publish the pack to a controlled
+location for GenP-Auto to download over plain HTTPS. The in-app downloader
+then has no Cloudflare interaction, and the catalogue can carry exact
+size/hash/version/install metadata itself.
+
+If the project cannot host packs, the practical fallback is a **link-out +
+import** flow (open Keyflame/Team V.R in the browser, verify the package, then
+add/install it from a local file), not a promise of unattended downloads from
+third-party hosts. A truly automatic download mode through the Bzzhr
+Cloudflare gate would require a browser-based solver and should be treated as
+a separate, fragile experiment.
+
 ## What "cracked" means here
 
 There is no single third-party plugin licence check. Packages will fall into
@@ -254,6 +386,10 @@ than in the source tree.
 - **Size**: plugin packs can be hundreds of MB to several GB. Reuse the
   download progress, free-space and cleanup patterns already in the installer
   flow.
+- **Link rot / takedowns**: source articles and mirrors disappear (a VFXmed
+  page was already marked "REMOVED ON DMCA"; a Buzzheavier mirror for Volject
+  was 404 while other mirrors remained). A catalogue entry without a local or
+  controlled mirror will break eventually.
 - **Support load**: every runtime change produces support questions. A clear
   "Unsupported host build" state and a per-plugin log line are cheaper than
   debugging user reports after the fact.

@@ -87,7 +87,9 @@ Maintainer / credits: Pyno (painsko)
   error, to list harmless skip reasons and the log lines that require a
   restore, and to point at the new `docs/PATCH_STATUS.md`; the current release
   binaries were not rebuilt. `docs/PLUGIN_DOWNLOADS.md` records the
-  third-party plugin-store feasibility/design draft.
+  third-party plugin-store feasibility/design draft, including the Keyflame /
+  Buzzheavier / Team V.R / VFXmed / Download Pirate source check
+  (2026-12-16).
 
 ### Default UI (v4.2.2.8.1)
 
