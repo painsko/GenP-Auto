@@ -20,6 +20,7 @@
     })();
   </script>
   <link rel="stylesheet" href="styles.css">
+  <link rel="icon" type="image/x-icon" href="logo.ico">
 </head>
 <body>
   <div class="app-shell">
@@ -36,6 +37,7 @@
         <div class="nav-caption">Workspace</div>
         <button class="nav-item active" data-screen="home"><span class="nav-icon" aria-hidden="true"></span>Home</button>
         <button class="nav-item" data-screen="install"><span class="nav-icon" aria-hidden="true"></span>Install</button>
+        <button class="nav-item" data-screen="topaz"><span class="nav-icon" aria-hidden="true"></span>Topaz</button>
 
         <div class="nav-separator"></div>
         <div class="nav-caption">Settings</div>
@@ -126,6 +128,12 @@
               <strong id="statOpen">–</strong>
             </div>
           </article>
+          <article class="stat stat-unverified" title="Files that still need a patch check or have no verified patch for this build.">
+            <div>
+              <span class="stat-label">Not verified</span>
+              <strong id="statUnverified">–</strong>
+            </div>
+          </article>
         </section>
 
         <div class="section-head">
@@ -204,6 +212,42 @@
             <button class="primary" id="installHomeBtn" hidden>Back to Home</button>
             <button class="secondary" id="installAgainBtn" hidden>Install another</button>
           </div>
+        </section>
+      </section>
+
+      <section class="screen" id="screen-topaz" aria-label="Topaz">
+        <header class="screen-head">
+          <div>
+            <p class="eyebrow">Topaz</p>
+            <h1>Topaz apps</h1>
+            <p class="sub">Download a Topaz app, apply its custom patch, and restore the originals when needed.</p>
+          </div>
+          <button class="ghost" id="topazRefreshBtn" type="button">Refresh</button>
+        </header>
+
+        <section class="card topaz-action" id="topazAction" role="status" aria-live="polite" hidden>
+          <span class="spinner" id="topazActionSpinner" aria-hidden="true"></span>
+          <span class="status-glyph" id="topazActionGlyph" aria-hidden="true" hidden></span>
+          <div class="topaz-action-copy">
+            <strong id="topazActionTitle">Topaz</strong>
+            <p id="topazActionMessage"></p>
+            <p class="meta" id="topazActionDetail"></p>
+          </div>
+        </section>
+
+        <div class="section-head">
+          <h3>Topaz products</h3>
+          <span class="meta" id="topazMeta">Loading…</span>
+        </div>
+        <div class="topaz-grid" id="topazGrid"></div>
+        <p class="empty" id="topazEmpty" hidden></p>
+
+        <div class="section-head">
+          <h3>Download &amp; install</h3>
+        </div>
+        <section class="card topaz-download-card">
+          <p class="form-note" id="topazDownloadNote">Loading Topaz installer sources…</p>
+          <div class="topaz-download-list" id="topazDownloadList"></div>
         </section>
       </section>
 
@@ -419,7 +463,7 @@
           </article>
           <article class="card help-card">
             <h3>What the statuses mean</h3>
-            <p><strong>Up to date</strong> and <strong>No patch needed</strong> both mean nothing is waiting for a patch; Up to date means patched files were found, No patch needed means none were found. <strong>Needs patch</strong> means at least one file still needs patching.</p>
+            <p><strong>Up to date</strong> and <strong>No action needed</strong> mean the verified files for that app are patched. <strong>Needs patch</strong> means a verified original or changed file is waiting for the patch engine. <strong>Not verified</strong> means no verified patch matches this build yet, or the file still needs a first check; Patch all tries those files once and leaves files without a verified patch unchanged. <strong>Unsupported build</strong> means no verified profile exists for that app version yet.</p>
           </article>
           <article class="card help-card">
             <h3>Options and theme</h3>

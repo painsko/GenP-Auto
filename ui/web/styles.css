@@ -411,7 +411,8 @@ h1 {
 }
 
 .hero[data-state="loading"],
-.hero[data-state="active"] {
+.hero[data-state="active"],
+.hero[data-state="info"] {
   border-color: var(--hero-info-line);
   background: var(--hero-info-bg);
 }
@@ -517,6 +518,11 @@ h1 {
 .patch-result[data-state="warning"] {
   border-color: var(--hero-warn-line);
   background: var(--hero-warn-bg);
+}
+
+.patch-result[data-state="info"] {
+  border-color: var(--hero-info-line);
+  background: var(--hero-info-bg);
 }
 
 .patch-result-icon {
@@ -1214,6 +1220,10 @@ select:disabled {
     padding: 26px 24px 32px;
   }
 
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .app-grid {
     grid-template-columns: 1fr;
   }
@@ -1233,6 +1243,8 @@ select:disabled {
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 1ms !important;
   }
 }
@@ -1384,7 +1396,8 @@ body {
 }
 
 .hero[data-state="loading"],
-.hero[data-state="active"] {
+.hero[data-state="active"],
+.hero[data-state="info"] {
   background: var(--hero-info-bg);
 }
 
@@ -1506,7 +1519,7 @@ body {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-top: 12px;
 }
@@ -3134,6 +3147,7 @@ html:not(.has-view-transitions) .fix-advanced > * {
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
     animation-delay: 0ms !important;
     transition-duration: 1ms !important;
   }
@@ -3141,5 +3155,183 @@ html:not(.has-view-transitions) .fix-advanced > * {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+/* Topaz ------------------------------------------------------------- */
+
+.topaz-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 16px;
+}
+
+.topaz-action-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.topaz-action-copy strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.topaz-action-copy p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.topaz-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.topaz-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow-card-soft);
+}
+
+.topaz-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.topaz-mark {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+.topaz-card-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.topaz-card-copy h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.topaz-card-copy .meta {
+  margin: 2px 0 0;
+}
+
+.topaz-chip {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--chip-neutral-bg);
+  color: var(--chip-neutral-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.topaz-chip.is-installed {
+  background: var(--success-soft);
+  color: var(--success-ink);
+}
+
+.topaz-patchline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.topaz-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: var(--chip-neutral-ink);
+}
+
+.topaz-dot.is-ok {
+  background: var(--success);
+}
+
+.topaz-dot.is-warn {
+  background: var(--warn);
+}
+
+.topaz-dot.is-info {
+  background: var(--accent);
+}
+
+.topaz-path {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topaz-pack {
+  margin: 0;
+}
+
+.topaz-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+.topaz-card-actions .primary,
+.topaz-card-actions .secondary {
+  min-height: 30px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.topaz-download-card {
+  padding: 16px 18px;
+}
+
+.topaz-download-card .form-note {
+  margin: 0;
+}
+
+.topaz-download-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.topaz-download-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 700px) {
+  .topaz-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

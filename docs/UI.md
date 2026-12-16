@@ -387,9 +387,21 @@ launch still requires a normal user-run release test.
   It shows the engine's summary (including when no files were changed) and a
   link to **Open full log**; the Log screen reads the combined engine logs and
   the classic Log tab receives the same text with `-tab log -uilog <path>`.
-  A "Needs patch" count can include optional support helpers; the per-file
-  `SKIPPED` reasons and the log lines that do require restoring a `.bak` are
-  documented in `docs/PATCH_STATUS.md`.
+  The result card uses an info state when a run only leaves files unchanged.
+- Home separates confirmed work from unverified files: **Needs patching**
+  counts only `Unpatched` / `Modified`; a fourth **Not verified** stat counts
+  `Unknown` / `Skipped` / `Unverified` / `Unsupported`. App cards use
+  **Up to date**, **No action needed**, **Needs patch**, **Not verified**,
+  **Unsupported build** and **No patch needed**. **Patch all** still checks
+  `Unknown` files once; the engine remembers no-match attempts as `Unverified`
+  in `[Unverified]` in `patch_states.ini` (file MD5 + patching-config/engine
+  fingerprint). The per-file `SKIPPED` reasons and the log lines that do
+  require restoring a `.bak` are documented in `docs/PATCH_STATUS.md`.
+- Reduced-motion handling: both `@media (prefers-reduced-motion: reduce)`
+  blocks limit animation iterations to one. A machine with Windows
+  "Animation effects" disabled previously turned the infinite 700 ms spinner
+  into a 1 ms loop (1000 rotations/s); it is now a static indicator while the
+  adjacent status text carries the busy state.
 - The UI embeds `requireAdministrator` (`ui/src-tauri/manifest.xml`) so
   its engine children inherit elevation; the classic tabs remain available
   via **Open full window** (including Download only, Run installer manually,

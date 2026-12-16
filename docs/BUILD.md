@@ -157,6 +157,15 @@ Set-Location ..\..
 # Config/source consistency; expected: RESULT: PASS
 python analysis\verify_source_config.py
 
+# Patch status classification, unverified markers and no-pattern outcomes
+python analysis\test_patch_status.py
+
+# Home status counts and patch-selection helpers (Node)
+node analysis\test_ui_status_model.mjs
+
+# Loading spinner / reduced-motion CSS guard (Node)
+node analysis\test_ui_motion_css.mjs
+
 # Pattern matching against extracted CC packages
 python analysis\verify_matrix.py
 

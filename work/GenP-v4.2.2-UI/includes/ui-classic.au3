@@ -991,7 +991,7 @@ Func _ApplyModifiedFilter()
 	_SendMessageL($g_idListview, $WM_SETREDRAW, False, 0)
 	While $iRow >= 0
 		Local $sStatus = _GUICtrlListView_GetItemText($g_idListview, $iRow, 2)
-		If $sStatus = "Patched" Or $sStatus = "Not required" Then
+		If _PatchStatusIsSettled($sStatus) Then
 			_GUICtrlListView_DeleteItem($g_idListview, $iRow)
 			$iRemoved += 1
 		Else

@@ -72,6 +72,10 @@ Source: "..\GenP-Auto\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\GenP-Auto\{#EngineExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\GenP-Auto\config.ini"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\GenP-Auto\README.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "..\GenP-Auto\Topaz\catalog.ini"; DestDir: "{app}\Topaz"; Flags: ignoreversion
+Source: "..\GenP-Auto\Topaz\README.md"; DestDir: "{app}\Topaz"; Flags: ignoreversion
+Source: "..\GenP-Auto\Topaz\patches\*"; DestDir: "{app}\Topaz\patches"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\GenP-Auto\Topaz\examples\*"; DestDir: "{app}\Topaz\examples"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "AGB.de.txt"; DestDir: "{app}\docs"; DestName: "AGB.txt"; Flags: ignoreversion; Languages: de
 Source: "AGB.en.txt"; DestDir: "{app}\docs"; DestName: "AGB.txt"; Flags: ignoreversion; Languages: en
 Source: "CREDITS.de.txt"; DestDir: "{app}\docs"; DestName: "CREDITS.txt"; Flags: ignoreversion; Languages: de

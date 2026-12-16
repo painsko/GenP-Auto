@@ -12,6 +12,7 @@ Entry point and handoff: [../HANDOFF.md](../HANDOFF.md).
 | [DOWNLOADER.md](DOWNLOADER.md) | The embedded Adobe app downloader, the new human-friendly automated download/install flow, migration rules and open limits. |
 | [PATCH_STATUS.md](PATCH_STATUS.md) | Patch status labels, harmless skipped files, and the log messages that require restoring a backup. |
 | [PLUGIN_DOWNLOADS.md](PLUGIN_DOWNLOADS.md) | Feasibility/design for a curated third-party plugin store, including the 2026-12-16 Keyflame/Buzzheavier/Team V.R source check (idea only, not implemented). |
+| [TOPAZ.md](TOPAZ.md) | Topaz page, product detection, custom patch packs, local MSI install and the pending downloader/patch-asset integration. |
 | [VERIFICATION.md](VERIFICATION.md) | Commands, outputs, test evidence and known unverified areas. |
 | [SESSION_LOG.md](SESSION_LOG.md) | Chronological record of the work, discoveries and dead ends. |
 | [RELEASE_NOTES_v4.2.2.8.1.md](RELEASE_NOTES_v4.2.2.8.1.md) | Current published v4.2.2.8.1 release notes (patch-result/full-log fixes, portable ZIP, longer version). |
@@ -63,3 +64,15 @@ WinTrust paths; the UI theme and separate state files are not overwritten.
 See VERIFICATION.md section 19 for v4.2.2.8.1 evidence, section 18 for v4.2.2.8,
 section 17 for v4.2.2.7,
 section 16 for v4.2.2.6, section 15 for v4.2.2.5 and section 14 for v4.2.2.4.
+
+Unreleased local work (2026-12-16, awaiting operator approval): the issue #4
+status-display rework adds `Skipped` / `Unsupported` / `Unverified` engine
+statuses, separates **Needs patching** from **Not verified** on Home, and adds
+`analysis/test_patch_status.py`. The version is still 4.2.2.8.1; see
+[SESSION_LOG.md](SESSION_LOG.md) section 23 and
+[PATCH_STATUS.md](PATCH_STATUS.md).
+
+Additional unreleased work on 2026-12-16: the Topaz integration scaffold
+(`Topaz/` assets, `includes/topaz.au3`, Tauri bridge, Topaz screen and
+`analysis/test_topaz_patch.py`) is in the working tree. The Topaz downloader
+and the real patch files are still to be supplied; see [TOPAZ.md](TOPAZ.md).

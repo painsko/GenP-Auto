@@ -1867,7 +1867,7 @@ Func _DlPrepareAutoPatch($sNewRoot)
 	If $g_bSearchCompleted And $iCount > 0 Then
 		For $i = 0 To $iCount - 1
 			Local $sStatus = _GUICtrlListView_GetItemText($idListview, $i, 2)
-			If $sStatus = "Unpatched" Or $sStatus = "Modified" Or $sStatus = "Unknown" Then
+			If _PatchStatusNeedsAttempt($sStatus) Then
 				_GUICtrlListView_SetItemChecked($idListview, $i, 1)
 				$iQueued += 1
 			Else

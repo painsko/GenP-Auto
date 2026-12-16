@@ -10,6 +10,7 @@ import { loadLogs, renderLogs } from "./screens/logs.js";
 import { loadOptions, renderOptions } from "./screens/options.js";
 import { renderHero, renderPatchResult, renderStats, renderAppToolbar, renderApps, renderScanMeta, startScan } from "./screens/home.js";
 import { renderInstall, loadManifest, startInstall } from "./screens/install.js";
+import { renderTopaz, loadTopazStatus } from "./screens/topaz.js";
 import { renderUpdateState, checkForUpdates } from "./update.js";
 
 
@@ -28,6 +29,9 @@ export function setScreen(name) {
   });
   if (name === "install" && !state.manifest && !state.manifestLoading && !state.manifestError) {
     loadManifest();
+  }
+  if (name === "topaz" && !state.topaz.loaded && !state.topaz.loading && !state.topaz.error) {
+    loadTopazStatus();
   }
   if (name === "options" && !state.optionsLoaded && !state.optionsLoading) {
     loadOptions();
@@ -48,6 +52,7 @@ export function render() {
   renderAppToolbar();
   renderScanMeta();
   renderInstall();
+  renderTopaz();
   renderOptions();
   if (state.screen === "log") renderLogs();
 }

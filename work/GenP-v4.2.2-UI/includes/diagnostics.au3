@@ -119,11 +119,11 @@ Func _BuildDiagnosticReport(ByRef $aRows, $bSearchCompleted)
 			"Search completed: " & $bSearchCompleted & @CRLF & _
 			"Visible file results: " & UBound($aRows) & @CRLF & _
 			"Snapshot of displayed results; no new scan or compatibility test was performed." & @CRLF
-	Local $aStatuses[7] = ["Patched", "Unpatched", "Modified", "Unknown", "Missing", "Not required", "Other"]
-	Local $aCounts[7] = [0, 0, 0, 0, 0, 0, 0], $sRows = ""
+	Local $aStatuses[10] = ["Patched", "Unpatched", "Modified", "Unknown", "Missing", "Not required", "Skipped", "Unverified", "Unsupported", "Other"]
+	Local $aCounts[10] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], $sRows = ""
 	For $i = 0 To UBound($aRows) - 1
-		Local $iStatus = 6
-		For $j = 0 To 5
+		Local $iStatus = 9
+		For $j = 0 To 8
 			If $aRows[$i][1] = $aStatuses[$j] Then
 				$iStatus = $j
 				ExitLoop
@@ -133,15 +133,17 @@ Func _BuildDiagnosticReport(ByRef $aRows, $bSearchCompleted)
 		If $i < 500 Then $sRows &= $aRows[$i][1] & " | " & $aRows[$i][0] & _
 				" | version: " & $aRows[$i][2] & " | backup present: " & $aRows[$i][3] & @CRLF
 	Next
-	For $i = 0 To 6
+	For $i = 0 To 9
 		$sReport &= $aStatuses[$i] & ": " & $aCounts[$i] & @CRLF
 	Next
 	$sReport &= @CRLF & "[Findings and next steps]" & @CRLF
 	If $sHealth <> "" Or $sCounts <> "" Then $sReport &= "- Replace config.ini with the configuration shipped with this GenP build." & @CRLF
 	If Not $bSearchCompleted Then $sReport &= "- Run Search to include application file results." & @CRLF
 	If $bSearchCompleted And UBound($aRows) = 0 Then $sReport &= "- No files are displayed. Check the search folder and visibility options." & @CRLF
-	If $aCounts[2] + $aCounts[3] + $aCounts[4] + $aCounts[6] > 0 Then _
-			$sReport &= "- Review Modified, Unknown, Missing, and other unrecognized results. Refresh after resolving file or installation changes." & @CRLF
+	If $aCounts[2] + $aCounts[3] + $aCounts[4] + $aCounts[8] + $aCounts[9] > 0 Then _
+			$sReport &= "- Review Modified, Unknown, Missing, unsupported and other unrecognized results. Refresh after resolving file or installation changes." & @CRLF
+	If $aCounts[6] + $aCounts[7] > 0 Then _
+			$sReport &= "- Skipped and unverified files have no verified patch for the current build; they are left unchanged until the app or the patch configuration changes." & @CRLF
 	If $bProxyEnabled And Not $bProxyRunning Then _
 			$sReport &= "- The Windows manual proxy is enabled without a mitmdump process. If connectivity fails, check whether another proxy is intended." & @CRLF
 	$sReport &= "- File status and backup presence do not establish application compatibility or backup validity." & @CRLF & _

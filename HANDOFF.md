@@ -12,6 +12,43 @@ Maintainer / credits: Pyno (painsko)
 |---|---|---|---|
 | `main` (this worktree) | post-release docs/test commits; tag `v4.2.2.8.1` at `dc13f91` | `origin/main` | v4.2.2.8.1 published as installer + portable ZIP under `painsko/GenP-Auto`; previous release v4.2.2.8 |
 
+### Unreleased local work (issue #4, awaiting operator approval)
+
+- The Home status-display rework is implemented in the working tree but not
+  committed or published; the source/config version is still 4.2.2.8.1.
+- Engine: new `Skipped`, `Unsupported` and `Unverified` statuses; no-match
+  attempts are remembered in `patch_states.ini` under `[Unverified]` by file
+  MD5 plus a patching-config/engine-version fingerprint. Support helpers with
+  no verified profile and core builds without a profile are no longer counted
+  as pending patches.
+- UI: **Needs patching** now counts only `Unpatched`/`Modified`; the new
+  **Not verified** stat and card labels show the rest. Patch all still checks
+  `Unknown` files once. The result card has an info state for no-op runs.
+  Reduced-motion CSS now limits infinite animations to one iteration (the
+  extremely fast spinner seen on a PC with Windows animations disabled);
+  normal spinners stay at 700 ms.
+- Tests: `analysis/test_patch_status.py`,
+  `analysis/test_ui_status_model.mjs` and
+  `analysis/test_ui_motion_css.mjs` are part of `run_fast_checks.ps1`.
+  Strict fast checks passed 13/0/0 with the source EXE build; the Tauri
+  release build passed; a local fixture E2E and a headless Chrome scenario of
+  issue #4 passed. Details are in `docs/SESSION_LOG.md` section 23.
+- Deliberately not done before approval: version bump, release notes,
+  installer/ZIP rebuild, commit/push, GitHub release, issue comment/close.
+
+### Unreleased local work (Topaz integration scaffold, 2026-12-16)
+
+- A new Topaz page/asset pipeline is being prepared, separate from the Adobe
+  workflow: `Topaz/catalog.ini` (product detection), patch packs under
+  `Topaz/patches/<id>/<folder>/pack.ini`, `includes/topaz.au3` (detect, apply
+  copy+backup+verify, restore, local MSI install, `-ui-topaz-*` CLI), Tauri
+  commands in `commands/topaz.rs`, the Topaz screen in `ui/web`, and
+  `analysis/test_topaz_patch.py` (wired into `run_fast_checks.ps1`).
+- Waiting on the operator's Topaz downloader and real patch files. The page
+  currently supports local `.msi` install, **Apply patch** and **Restore
+  original**; the download catalogue and the first real pack are added once
+  those assets arrive. Details: `docs/TOPAZ.md`.
+
 - **v4.2.2.8.1 is published** (2026-12-16): fixes the two latest GitHub
   issues (#3 patch-result/full-log, #2 portable ZIP) and adds five-part
   version support. Both `GenP-Auto-Setup-v4.2.2.8.1.exe` and

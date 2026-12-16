@@ -140,17 +140,31 @@ as `patch_states.ini` or custom hosts lists are kept.
 
 ## Patch statuses and logs
 
-**Needs patch does not automatically mean the app is broken.** Home counts
-every file whose contents are not a confirmed patched build. Some of those
-files are optional feature/support helpers, not the main licence-checking
-executable. Adobe changes those helpers often; GenP-Auto deliberately leaves
-them unchanged when their exact build has no verified profile.
+**Home separates confirmed work from files the engine cannot verify.** Home
+only counts a file as **Needs patching** when it is a verified original
+(`Unpatched`) or a changed file (`Modified`) that the patch engine can try.
+Optional helpers the engine intentionally leaves alone are not pending
+patches.
 
-- **Up to date** - at least one file was confirmed patched and none need
-  patching.
-- **Needs patch** - at least one file is `Unpatched`, `Modified` or `Unknown`.
-- **No patch needed** - no file in that app needs patching (for example all
-  files are `Not required`).
+- **Up to date** - all verified files for that app are patched and nothing is
+  pending.
+- **No action needed** - verified files are patched; remaining files are
+  `Skipped` or `Unverified` because no verified patch matches this build.
+- **Needs patch** - at least one file is `Unpatched` or `Modified`.
+- **Not verified** - at least one file is `Unknown` (still to check) or was
+  left unchanged (`Skipped`, `Unverified`, `Unsupported`). **Patch all** checks
+  `Unknown` files once.
+- **Unsupported build** - a core file's Adobe build has no verified profile
+  yet.
+- **No patch needed** - only `Not required` files were found for that app.
+
+The engine statuses are `Patched`, `Unpatched`, `Modified`, `Unknown`,
+`Not required`, `Skipped`, `Unverified`, `Unsupported` and `Missing`. A
+support helper for an app build without a verified helper profile is
+`Skipped`. If a patch attempt finds no applicable verified pattern or UXP
+correction, the file becomes `Unverified` and is remembered against the file
+hash, patching configuration and engine version. **Patch all** does not retry
+it until one of those changes.
 
 Typical harmless examples are After Effects support helpers
 (`dvaappsupport.dll`, `SweetPeaSupport.dll`, `RuntimeInstaller.dll`, UXP
@@ -161,12 +175,18 @@ main app can still run, although an optional feature may stay unavailable.
 If a **core** file such as `AfterFXLib.dll`, `Photoshop.exe`,
 `Adobe Premiere Pro.exe`, `Adobe Media Encoder.exe`, `Illustrator.exe`,
 `Public.dll`/`InDesign.exe`, `Lightroom Classic.exe` or a shared Creative
-Cloud component is skipped as an unsupported build, the licensing patch did
-not apply. The file is intact, but the app may still ask for activation.
+Cloud component has no verified profile for its build, the engine reports it
+as `Unsupported` and the licensing patch did not apply. The file is intact,
+but the app may still ask for activation.
 
 After a patch run open **Open full log**. The important per-file lines are
 `SKIPPED: <path> - <reason>` and `PATCHING: <path>`. The `RESULT:` count alone
 does not tell you whether anything is wrong.
+
+The `[Unverified]` section of `patch_states.ini` stores the remembered
+no-match results. Deleting a file's entry there (or changing the app, patching
+configuration or GenP-Auto version) makes the next **Patch all** retry it.
+Keep the rest of `patch_states.ini` and all `.bak` files.
 
 **Usually harmless (no file left in an unknown state):**
 

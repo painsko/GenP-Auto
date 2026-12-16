@@ -912,3 +912,61 @@ that context.
   feeds, prefer an operator-controlled mirror with pinned hashes for
   unattended downloads; browser-based Cloudflare resolution is fragile and
   belongs in a link-out/import fallback, not the main headless backend.
+
+## 23. Issue #4 status-display rework (2026-12-16, unreleased)
+
+- Root cause: Home counted every file that was not a confirmed patched build
+  as "Needs patching". That included support helpers the engine deliberately
+  leaves alone and files for which no verified pattern or UXP correction
+  applies. **Patch all** attempted them, changed 0 files, and the dashboard
+  stayed at 30 pending. The v4.2.2.5 engine and config are unchanged in the
+  relevant paths, so the core files still patch; the new UI was presenting the
+  leftovers as pending work.
+- Engine: `_ResolvePatchStatus` now classifies startup blocks after the base
+  state. Support helpers for an unverified/unidentified app build become
+  `Skipped`; core builds without a profile become `Unsupported`. Both are kept
+  out of the pending-patch set. A patch attempt that finds no applicable
+  pattern or UXP correction is recorded as `Unverified` in `[Unverified]` in
+  `patch_states.ini`, keyed by the current file MD5 plus a fingerprint of the
+  patching configuration and engine version. File, config or version changes
+  invalidate the entry and retry it on the next Patch all.
+- `MyGlobalPatternSearch/Patch` and the large-file path now expose a per-file
+  attempt outcome. `_UiScanAndPatch` emits `changed` and the new counts
+  (`unknown`, `unverified`, `skipped`, `not_required`, `unsupported`), and its
+  messages distinguish still-needed files, files that were not verified yet
+  and files with no verified patch for this build. The final per-file log also
+  contains the SKIPPED reason for Skipped/Unsupported/Unverified entries.
+- UI: the **Needs patching** stat is now `Unpatched` + `Modified` only. A
+  fourth **Not verified** stat shows `Unknown` + `Skipped` + `Unverified` +
+  `Unsupported`. Cards use Up to date / No action needed / Needs patch / Not
+  verified / Unsupported build / No patch needed. Patch all is still offered
+  for `Unknown` files; the result card has an info state for runs that only
+  leave files unchanged.
+- Follow-up spinner investigation: a machine with Windows "Animation
+  effects" off reports `prefers-reduced-motion: reduce`; the global
+  reduced-motion CSS shortened every infinite animation to 1 ms, so loading
+  spinners looped at 1000 rotations/s. Both reduced-motion blocks now also set
+  `animation-iteration-count: 1`, so spinners stay static and the visible
+  status text carries the busy state; normal builds remain at 700 ms. Added
+  `analysis/test_ui_motion_css.mjs` as a CSS guard. Chromium emulation
+  confirmed 0.7 s/infinite normally and one iteration/stopped under reduced
+  motion.
+- Tests: added `analysis/test_patch_status.au3` and
+  `analysis/test_patch_status.py` (AutoIt interpreter; block classification,
+  synthetic core/helper statuses, marker reload/invalidation, config and
+  engine-version fingerprint, counts, no-pattern outcome) and wired it into
+  `run_fast_checks.ps1`. Added `analysis/test_ui_status_model.mjs` (Node) for
+  the Home count/selection helpers and wired it into the same runner. A local
+  fixture E2E with a copied AE 27.0.1.10 core and an Acrobat dummy produced:
+  scan `Unknown` / `Patched` / `Skipped`; patch `Unverified` with 0 changed,
+  0 pending; next scan kept `Unverified`. A headless Chrome preview of issue
+  #4's 40-file distribution shows 10 patched, 0 needs patching and 30 not
+  verified, with no JS errors (screenshots:
+  `work/screenshots/ui-home-status-issue4-dark.png` and
+  `work/screenshots/ui-home-status-issue4-light.png`).
+- Verification: `run_fast_checks.ps1 -Strict -BuildTestExe -BuildSourceExe`
+  passed 13/0/0; Tauri `cargo build --release` passed; Chromium with
+  `prefers-reduced-motion: reduce` showed the spinner stopped after one
+  iteration (normal context: 0.7 s, infinite).
+- Not done (waiting for operator approval): version bump, release notes,
+  installer/ZIP rebuild, commit/push, GitHub release and issue state/label.

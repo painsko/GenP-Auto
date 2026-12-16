@@ -1,0 +1,891 @@
+#include-once
+; GenP-Auto engine module: Topaz product detection, local MSI install,
+; custom patch packs (copy + SHA-256 verify + backup/restore) and their CLI.
+;
+; Assets live in <engine>\Topaz (or $GENP_TOPAZ_DIR for development):
+;   catalog.ini                 product definitions
+;   patches\<id>\<folder>\      pack.ini + payload
+;   topaz_state.ini             applied patch state
+;   backups\<id>\<stamp>\       originals saved by Apply patch
+;
+; Only file-copy actions are allowed. A pack never supplies a command line.
+
+Global $g_sTopazLogFile = ""
+Global $g_sTopazRootCache = ""
+
+Func _TopazLog($sText)
+	If $g_sTopazLogFile = "" Then Return
+	Local $h = FileOpen($g_sTopazLogFile, BitOR($FO_APPEND, $FO_UTF8_NOBOM))
+	If $h = -1 Then Return
+	FileWrite($h, "[" & @HOUR & ":" & @MIN & ":" & @SEC & "] " & $sText & @CRLF)
+	FileClose($h)
+EndFunc
+
+Func _TopazRootDir()
+	If $g_sTopazRootCache <> "" Then Return $g_sTopazRootCache
+	Local $sEnv = StringStripWS(EnvGet("GENP_TOPAZ_DIR"), 3)
+	If $sEnv <> "" Then
+		$g_sTopazRootCache = StringRegExpReplace($sEnv, "[\\/]+$", "")
+		Return $g_sTopazRootCache
+	EndIf
+	Local $aCands[3] = [@ScriptDir & "\Topaz", @ScriptDir & "\..\..\Topaz", @ScriptDir & "\..\Topaz"]
+	For $i = 0 To UBound($aCands) - 1
+		If FileExists($aCands[$i] & "\catalog.ini") Then
+			$g_sTopazRootCache = $aCands[$i]
+			Return $g_sTopazRootCache
+		EndIf
+	Next
+	$g_sTopazRootCache = @ScriptDir & "\Topaz"
+	Return $g_sTopazRootCache
+EndFunc
+
+Func _TopazStateFile()
+	Return _TopazRootDir() & "\topaz_state.ini"
+EndFunc
+
+Func _TopazJsonEscape($sText)
+	Local $s = String($sText)
+	$s = StringReplace($s, "\", "\\")
+	$s = StringReplace($s, '"', '\"')
+	$s = StringReplace($s, @CR, "\r")
+	$s = StringReplace($s, @LF, "\n")
+	$s = StringReplace($s, @TAB, "\t")
+	Return $s
+EndFunc
+
+Func _TopazJsonBool($bValue)
+	If $bValue Then Return "true"
+	Return "false"
+EndFunc
+
+Func _TopazWriteText($sPath, $sText)
+	Local $h = FileOpen($sPath, $FO_OVERWRITE + $FO_BINARY)
+	If $h = -1 Then Return False
+	FileWrite($h, StringToBinary($sText, 4))
+	FileClose($h)
+	Return True
+EndFunc
+
+Func _TopazSafeId($sId)
+	Return StringRegExp($sId, "^[a-z0-9][a-z0-9-]*$") = 1
+EndFunc
+
+Func _TopazNormPath($sPath)
+	Return StringReplace(StringStripWS(String($sPath), 3), "/", "\")
+EndFunc
+
+Func _TopazSplitList($sText)
+	Local $aOut[0]
+	Local $aParts = StringSplit(String($sText), "|", 2)
+	If Not IsArray($aParts) Then Return $aOut
+	For $i = 0 To UBound($aParts) - 1
+		Local $sItem = StringStripWS($aParts[$i], 3)
+		If $sItem <> "" Then _ArrayAdd($aOut, $sItem)
+	Next
+	Return $aOut
+EndFunc
+
+Func _TopazSHA256($sPath)
+	If Not FileExists($sPath) Then Return ""
+	_Crypt_Startup()
+	Local $bHash = _Crypt_HashFile($sPath, $CALG_SHA_256)
+	Local $iError = @error
+	_Crypt_Shutdown()
+	If $iError Or BinaryLen($bHash) <> 32 Then Return ""
+	Return StringLower(StringTrimLeft(String($bHash), 2))
+EndFunc
+
+Func _TopazTimestamp()
+	Return @YEAR & "-" & @MON & "-" & @MDAY & " " & @HOUR & ":" & @MIN & ":" & @SEC
+EndFunc
+
+; ---------------------------------------------------------------------------
+; Catalogue
+; ---------------------------------------------------------------------------
+
+Func _TopazLoadProducts()
+	Local $aOut[0][6]
+	Local $sCatalog = _TopazRootDir() & "\catalog.ini"
+	If Not FileExists($sCatalog) Then Return $aOut
+	Local $aNames = IniReadSectionNames($sCatalog)
+	If Not IsArray($aNames) Then Return $aOut
+	For $i = 1 To $aNames[0]
+		Local $sSection = $aNames[$i]
+		If StringLower(StringLeft($sSection, 8)) <> "product." Then ContinueLoop
+		Local $sId = StringLower(StringMid($sSection, 9))
+		If Not _TopazSafeId($sId) Then ContinueLoop
+		Local $sName = IniRead($sCatalog, $sSection, "Name", $sId)
+		If StringStripWS($sName, 3) = "" Then $sName = $sId
+		Local $sAliases = IniRead($sCatalog, $sSection, "Aliases", $sName)
+		Local $sExes = IniRead($sCatalog, $sSection, "Exe", $sName & ".exe")
+		Local $sFolders = IniRead($sCatalog, $sSection, "Folder", $sName)
+		Local $sModels = IniRead($sCatalog, $sSection, "Models", $sFolders)
+		Local $iRow = UBound($aOut)
+		ReDim $aOut[$iRow + 1][6]
+		$aOut[$iRow][0] = $sId
+		$aOut[$iRow][1] = $sName
+		$aOut[$iRow][2] = $sAliases
+		$aOut[$iRow][3] = $sExes
+		$aOut[$iRow][4] = $sFolders
+		$aOut[$iRow][5] = $sModels
+	Next
+	Return $aOut
+EndFunc
+
+Func _TopazFindProductIndex($aProducts, $sId)
+	Local $sWant = StringLower(StringStripWS($sId, 3))
+	For $i = 0 To UBound($aProducts) - 1
+		If StringLower($aProducts[$i][0]) = $sWant Then Return $i
+	Next
+	Return -1
+EndFunc
+
+Func _TopazProductRow($aProducts, $iRow)
+	Local $aOut[6]
+	For $c = 0 To 5
+		$aOut[$c] = $aProducts[$iRow][$c]
+	Next
+	Return $aOut
+EndFunc
+
+; ---------------------------------------------------------------------------
+; Product detection (registry first, standard folders second)
+; ---------------------------------------------------------------------------
+
+Func _TopazAliasMatch($sDisplay, $aAliases)
+	Local $sDisp = StringLower(StringStripWS($sDisplay, 3))
+	If $sDisp = "" Then Return False
+	For $i = 0 To UBound($aAliases) - 1
+		Local $sAlias = StringLower(StringStripWS($aAliases[$i], 3))
+		If $sAlias = "" Then ContinueLoop
+		If $sDisp = $sAlias Then Return True
+		If StringLeft($sDisp, StringLen($sAlias)) = $sAlias Then Return True
+	Next
+	Return False
+EndFunc
+
+Func _TopazFindExeInDir($sDir, $aExes)
+	If $sDir = "" Then Return ""
+	For $i = 0 To UBound($aExes) - 1
+		Local $sExe = $sDir & "\" & $aExes[$i]
+		If FileExists($sExe) Then Return $sExe
+	Next
+	Return ""
+EndFunc
+
+Func _TopazCommandPath($sCmd)
+	Local $s = StringStripWS(String($sCmd), 3)
+	If $s = "" Then Return ""
+	$s = StringRegExpReplace($s, ",.*$", "")
+	Local $aMatch = StringRegExp($s, '^"([^"]+)"', 1)
+	If IsArray($aMatch) Then
+		$s = $aMatch[0]
+	Else
+		$aMatch = StringRegExp($s, '(?i)^(.+?\.exe)', 1)
+		If IsArray($aMatch) Then $s = $aMatch[0]
+	EndIf
+	$s = StringStripWS($s, 3)
+	If $s = "" Then Return ""
+	If FileExists($s) And StringInStr(FileGetAttrib($s), "D") > 0 Then Return $s
+	Local $sDir = StringRegExpReplace($s, "\\[^\\]+$", "")
+	If $sDir <> $s And $sDir <> "" Then Return $sDir
+	Return ""
+EndFunc
+
+Func _TopazResolveInstallDir($sLoc, $sUn, $sIcon)
+	Local $s = StringStripWS(String($sLoc), 3)
+	If $s <> "" Then
+		$s = _TopazNormPath($s)
+		$s = StringRegExpReplace($s, "\\+$", "")
+		If FileExists($s) Then Return $s
+	EndIf
+	Local $aCandidates[2] = [$sUn, $sIcon]
+	For $i = 0 To 1
+		Local $sPath = _TopazCommandPath($aCandidates[$i])
+		If $sPath <> "" Then Return $sPath
+	Next
+	Return ""
+EndFunc
+
+Func _TopazFileVersion($sExe)
+	If $sExe = "" Or Not FileExists($sExe) Then Return ""
+	Local $sVer = FileGetVersion($sExe)
+	If @error Then Return ""
+	If $sVer = "0.0.0.0" Then Return ""
+	Return $sVer
+EndFunc
+
+Func _TopazDetectRegistry($aAliases, $aExes)
+	Local $aOut[4] = [False, "", "", ""]
+	Local $aBases[3] = [ _
+			"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", _
+			"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall", _
+			"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"]
+	For $b = 0 To UBound($aBases) - 1
+		Local $i = 1
+		While True
+			Local $sSub = RegEnumKey($aBases[$b], $i)
+			If @error Or $sSub = "" Then ExitLoop
+			$i += 1
+			Local $sKey = $aBases[$b] & "\" & $sSub
+			Local $sDisplay = RegRead($sKey, "DisplayName")
+			If @error Or $sDisplay = "" Then ContinueLoop
+			If Not _TopazAliasMatch($sDisplay, $aAliases) Then ContinueLoop
+			Local $sVer = RegRead($sKey, "DisplayVersion")
+			If @error Then $sVer = ""
+			Local $sLoc = RegRead($sKey, "InstallLocation")
+			If @error Then $sLoc = ""
+			Local $sUn = RegRead($sKey, "UninstallString")
+			If @error Then $sUn = ""
+			Local $sIcon = RegRead($sKey, "DisplayIcon")
+			If @error Then $sIcon = ""
+			Local $sDir = _TopazResolveInstallDir($sLoc, $sUn, $sIcon)
+			If $sDir = "" Or Not FileExists($sDir) Then ContinueLoop
+			$aOut[0] = True
+			$aOut[1] = StringStripWS($sVer, 3)
+			$aOut[2] = $sDir
+			$aOut[3] = _TopazFindExeInDir($sDir, $aExes)
+			Return $aOut
+		WEnd
+	Next
+	Return $aOut
+EndFunc
+
+Func _TopazDetectFolder($aFolders, $aExes)
+	Local $aOut[3] = [False, "", ""]
+	Local $sX86 = EnvGet("ProgramFiles(x86)")
+	Local $aBases[4] = [ _
+			@ProgramFilesDir & "\Topaz Labs LLC", @ProgramFilesDir & "\Topaz Labs", _
+			$sX86 & "\Topaz Labs LLC", $sX86 & "\Topaz Labs"]
+	For $b = 0 To UBound($aBases) - 1
+		If $aBases[$b] = "\Topaz Labs LLC" Or $aBases[$b] = "\Topaz Labs" Then ContinueLoop
+		For $f = 0 To UBound($aFolders) - 1
+			Local $sDir = $aBases[$b] & "\" & $aFolders[$f]
+			If Not FileExists($sDir) Then ContinueLoop
+			$aOut[0] = True
+			$aOut[1] = $sDir
+			$aOut[2] = _TopazFindExeInDir($sDir, $aExes)
+			Return $aOut
+		Next
+	Next
+	Return $aOut
+EndFunc
+
+; Returns [installed, version, file_version, install_path, exe_path, models_path, data_path].
+Func _TopazDetectProduct($aProduct)
+	Local $aOut[7] = [False, "", "", "", "", "", ""]
+	Local $aAliases = _TopazSplitList($aProduct[2])
+	Local $aExes = _TopazSplitList($aProduct[3])
+	Local $aFolders = _TopazSplitList($aProduct[4])
+	Local $aModels = _TopazSplitList($aProduct[5])
+
+	Local $sInstall = "", $sExe = "", $sVer = ""
+	Local $aReg = _TopazDetectRegistry($aAliases, $aExes)
+	If $aReg[0] Then
+		$sInstall = $aReg[2]
+		$sExe = $aReg[3]
+		$sVer = $aReg[1]
+	EndIf
+	If $sExe = "" Then
+		Local $aFolder = _TopazDetectFolder($aFolders, $aExes)
+		If $aFolder[0] Then
+			If $sInstall = "" Then $sInstall = $aFolder[1]
+			$sExe = $aFolder[2]
+		EndIf
+	EndIf
+	If $sInstall = "" And $sExe <> "" Then $sInstall = StringRegExpReplace($sExe, "\\[^\\]+$", "")
+	If $sExe = "" And $sInstall <> "" Then $sExe = _TopazFindExeInDir($sInstall, $aExes)
+	If $sInstall <> "" Then $sInstall = StringRegExpReplace($sInstall, "\\+$", "")
+	Local $sFileVer = _TopazFileVersion($sExe)
+	If $sVer = "" Then $sVer = $sFileVer
+
+	Local $sData = ""
+	For $i = 0 To UBound($aModels) - 1
+		Local $sCand = @AppDataCommonDir & "\Topaz Labs LLC\" & $aModels[$i]
+		If FileExists($sCand) Then
+			$sData = $sCand
+			ExitLoop
+		EndIf
+	Next
+	If $sData = "" And UBound($aModels) > 0 Then $sData = @AppDataCommonDir & "\Topaz Labs LLC\" & $aModels[0]
+	Local $sModelsPath = ""
+	If $sData <> "" Then $sModelsPath = $sData & "\models"
+
+	$aOut[0] = ($sInstall <> "" And FileExists($sInstall))
+	$aOut[1] = $sVer
+	$aOut[2] = $sFileVer
+	$aOut[3] = $sInstall
+	$aOut[4] = $sExe
+	$aOut[5] = $sModelsPath
+	$aOut[6] = $sData
+	Return $aOut
+EndFunc
+
+Func _TopazRunningProcess($aProduct)
+	Local $aExes = _TopazSplitList($aProduct[3])
+	For $i = 0 To UBound($aExes) - 1
+		If ProcessExists($aExes[$i]) Then Return $aExes[$i]
+	Next
+	Return ""
+EndFunc
+
+; ---------------------------------------------------------------------------
+; Patch packs and state
+; ---------------------------------------------------------------------------
+
+Func _TopazTrimZeros($sVersion)
+	Local $s = StringRegExpReplace(StringStripWS(String($sVersion), 3), "(?i)^v", "")
+	While StringLen($s) > 2 And StringRight($s, 2) = ".0"
+		$s = StringLeft($s, StringLen($s) - 2)
+	WEnd
+	Return $s
+EndFunc
+
+Func _TopazVersionEqual($sA, $sB)
+	Local $a = StringStripWS(String($sA), 3), $b = StringStripWS(String($sB), 3)
+	If $a = "" Or $b = "" Then Return False
+	If StringLower($a) = StringLower($b) Then Return True
+	Local $na = _TopazTrimZeros($a), $nb = _TopazTrimZeros($b)
+	Return ($na <> "" And StringLower($na) = StringLower($nb))
+EndFunc
+
+Func _TopazPackVersionMatch($sPackVer, $sVersion, $sFileVersion)
+	Local $s = StringLower(StringStripWS(String($sPackVer), 3))
+	If $s = "" Or $s = "any" Or $s = "*" Then Return True
+	Local $aParts = StringSplit(StringReplace($s, ",", "|"), "|", 2)
+	If Not IsArray($aParts) Then Return False
+	For $i = 0 To UBound($aParts) - 1
+		Local $sPart = StringStripWS($aParts[$i], 3)
+		If $sPart = "" Then ContinueLoop
+		If $sPart = "any" Or $sPart = "*" Then Return True
+		If _TopazVersionEqual($sPart, $sVersion) Or _TopazVersionEqual($sPart, $sFileVersion) Then Return True
+	Next
+	Return False
+EndFunc
+
+; Returns [found, pack_dir, name, version, note].
+Func _TopazFindPack($sId, $sVersion, $sFileVersion)
+	Local $aOut[5] = [False, "", "", "", ""]
+	Local $sBase = _TopazRootDir() & "\patches\" & $sId
+	If Not FileExists($sBase) Then Return $aOut
+	Local $aCandidates[0]
+	If FileExists($sBase & "\pack.ini") Then _ArrayAdd($aCandidates, $sBase)
+	Local $aDirs = _FileListToArray($sBase, "*", 2)
+	If @error Then $aDirs = 0
+	If IsArray($aDirs) Then
+		For $i = 1 To $aDirs[0]
+			_ArrayAdd($aCandidates, $sBase & "\" & $aDirs[$i])
+		Next
+	EndIf
+	For $i = 0 To UBound($aCandidates) - 1
+		Local $sIni = $aCandidates[$i] & "\pack.ini"
+		If Not FileExists($sIni) Then ContinueLoop
+		Local $sFolderName = StringRegExpReplace($aCandidates[$i], "^.*\\", "")
+		Local $sPackVer = StringStripWS(IniRead($sIni, "Pack", "Version", ""), 3)
+		If $sPackVer = "" Then $sPackVer = $sFolderName
+		If Not _TopazPackVersionMatch($sPackVer, $sVersion, $sFileVersion) Then ContinueLoop
+		$aOut[0] = True
+		$aOut[1] = $aCandidates[$i]
+		$aOut[2] = IniRead($sIni, "Pack", "Name", $sFolderName)
+		$aOut[3] = $sPackVer
+		$aOut[4] = IniRead($sIni, "Pack", "Note", "")
+		Return $aOut
+	Next
+	Return $aOut
+EndFunc
+
+; Returns [state, verified, total, applied, pack_name, pack_version].
+; state is "Not patched", "Patched" or "Modified".
+Func _TopazPatchInfo($sId)
+	Local $aOut[6] = ["Not patched", 0, 0, "", "", ""]
+	Local $sState = _TopazStateFile()
+	If Not FileExists($sState) Then Return $aOut
+	Local $sSection = "TopazPatch." & $sId
+	Local $iTotal = Number(IniRead($sState, $sSection, "ActionCount", "0"))
+	If $iTotal <= 0 Then Return $aOut
+	Local $iVerified = 0
+	For $n = 1 To $iTotal
+		Local $sPath = IniRead($sState, $sSection, "File" & $n, "")
+		Local $sHash = IniRead($sState, $sSection, "Hash" & $n, "")
+		If $sPath <> "" And $sHash <> "" And FileExists($sPath) Then
+			If _TopazSHA256($sPath) = $sHash Then $iVerified += 1
+		EndIf
+	Next
+	$aOut[0] = ($iVerified = $iTotal) ? "Patched" : "Modified"
+	$aOut[1] = $iVerified
+	$aOut[2] = $iTotal
+	$aOut[3] = IniRead($sState, $sSection, "Applied", "")
+	$aOut[4] = IniRead($sState, $sSection, "PackName", "")
+	$aOut[5] = IniRead($sState, $sSection, "PackVersion", "")
+	Return $aOut
+EndFunc
+
+Func _TopazExpandTarget($sTarget, $aInst, $aProduct)
+	Local $s = String($sTarget)
+	$s = StringReplace($s, "{INSTALL}", $aInst[3])
+	$s = StringReplace($s, "{MODELS}", $aInst[5])
+	$s = StringReplace($s, "{DATA}", $aInst[6])
+	$s = StringReplace($s, "{PROGRAMDATA}", @AppDataCommonDir)
+	$s = StringReplace($s, "{PROGRAMFILES}", @ProgramFilesDir)
+	$s = StringReplace($s, "{APPDATA}", @AppDataDir)
+	$s = StringReplace($s, "{LOCALAPPDATA}", @LocalAppDataDir)
+	$s = StringReplace($s, "{USERPROFILE}", @UserProfileDir)
+	$s = StringReplace($s, "{PRODUCT}", StringRegExpReplace($aInst[3], "^.*\\", ""))
+	Return _TopazNormPath($s)
+EndFunc
+
+Func _TopazRollbackRecords($aRecords, $iCount)
+	For $i = $iCount - 1 To 0 Step -1
+		Local $sDst = $aRecords[$i][0]
+		Local $sBak = $aRecords[$i][1]
+		If $aRecords[$i][2] Then
+			If $sBak <> "" And FileExists($sBak) Then
+				If FileExists($sDst) Then FileSetAttrib($sDst, "-R")
+				If Not FileCopy($sBak, $sDst, $FC_OVERWRITE) Then
+					_TopazLog("ROLLBACK FAILED: " & $sDst)
+				Else
+					_TopazLog("ROLLED BACK: " & $sDst)
+				EndIf
+			EndIf
+		Else
+			If FileExists($sDst) Then
+				If Not FileDelete($sDst) Then _TopazLog("ROLLBACK DELETE FAILED: " & $sDst)
+			EndIf
+		EndIf
+	Next
+EndFunc
+
+; Returns [ok, message, detail].
+Func _TopazApplyPack($aProduct, $aInst, $aPack)
+	Local $aOut[3] = [False, "", ""]
+	Local $sId = $aProduct[0]
+	Local $sPackDir = $aPack[1]
+	Local $sIni = $sPackDir & "\pack.ini"
+	If Not FileExists($sIni) Then
+		$aOut[1] = "The patch pack manifest is missing."
+		Return $aOut
+	EndIf
+	Local $sRunning = _TopazRunningProcess($aProduct)
+	If $sRunning <> "" Then
+		$aOut[1] = "Close " & $sRunning & " before patching."
+		Return $aOut
+	EndIf
+	Local $aPatch = _TopazPatchInfo($sId)
+	If $aPatch[0] = "Patched" Then
+		Local $sState = _TopazStateFile()
+		Local $sSection = "TopazPatch." & $sId
+		If _TopazVersionEqual(IniRead($sState, $sSection, "PackVersion", ""), $aPack[3]) _
+				And _TopazVersionEqual(IniRead($sState, $sSection, "Version", ""), $aInst[1]) Then
+			$aOut[0] = True
+			$aOut[1] = "The custom patch is already applied."
+			Return $aOut
+		EndIf
+	EndIf
+	Local $aNames = IniReadSectionNames($sIni)
+	If Not IsArray($aNames) Then
+		$aOut[1] = "The patch pack has no actions."
+		Return $aOut
+	EndIf
+	Local $aActions[0]
+	For $i = 1 To $aNames[0]
+		If StringLower(StringLeft($aNames[$i], 6)) = "action" Then _ArrayAdd($aActions, $aNames[$i])
+	Next
+	If UBound($aActions) = 0 Then
+		$aOut[1] = "The patch pack has no actions."
+		Return $aOut
+	EndIf
+
+	Local $sStamp = @YEAR & @MON & @MDAY & "_" & @HOUR & @MIN & @SEC & "_" & @AutoItPID
+	Local $aRecords[0][5]
+	Local $bFailed = False
+	Local $sFailMsg = ""
+	For $i = 0 To UBound($aActions) - 1
+		Local $sAction = $aActions[$i]
+		Local $sType = StringLower(StringStripWS(IniRead($sIni, $sAction, "Type", "copy"), 3))
+		If $sType <> "copy" Then
+			$bFailed = True
+			$sFailMsg = "Unsupported patch action type in " & $sAction & ": " & $sType
+			ExitLoop
+		EndIf
+		Local $sFromRaw = _TopazNormPath(IniRead($sIni, $sAction, "From", ""))
+		Local $sToRaw = IniRead($sIni, $sAction, "To", "")
+		If $sFromRaw = "" Or StringStripWS($sToRaw, 3) = "" Then
+			$bFailed = True
+			$sFailMsg = "Patch action " & $sAction & " is missing From or To."
+			ExitLoop
+		EndIf
+		If StringRegExp($sFromRaw, "(^|\\)\.\.(\\|$)") Or StringRegExp($sFromRaw, "^[A-Za-z]:") Or StringLeft($sFromRaw, 1) = "\" Then
+			$bFailed = True
+			$sFailMsg = "Patch action " & $sAction & " has an invalid source path."
+			ExitLoop
+		EndIf
+		Local $sSrc = $sPackDir & "\" & $sFromRaw
+		If Not FileExists($sSrc) Then
+			$bFailed = True
+			$sFailMsg = "Patch file is missing: " & $sFromRaw
+			ExitLoop
+		EndIf
+		If StringInStr(FileGetAttrib($sSrc), "D") > 0 Then
+			$bFailed = True
+			$sFailMsg = "Patch source is a folder: " & $sFromRaw
+			ExitLoop
+		EndIf
+		Local $sDst = _TopazExpandTarget($sToRaw, $aInst, $aProduct)
+		If StringInStr($sDst, "{") > 0 Or Not StringRegExp($sDst, "^[A-Za-z]:\\") Then
+			$bFailed = True
+			$sFailMsg = "Patch action " & $sAction & " has an invalid target path: " & $sDst
+			ExitLoop
+		EndIf
+		If StringInStr(FileGetAttrib($sDst), "D") > 0 Then
+			$bFailed = True
+			$sFailMsg = "Patch target is a folder: " & $sDst
+			ExitLoop
+		EndIf
+		Local $sDir = StringRegExpReplace($sDst, "\\[^\\]+$", "")
+		If $sDir <> "" And Not FileExists($sDir) Then DirCreate($sDir)
+
+		Local $bExisted = FileExists($sDst)
+		Local $sBak = ""
+		Local $sOrigHash = ""
+		If $bExisted Then
+			Local $sBakDir = _TopazRootDir() & "\backups\" & $sId & "\" & $sStamp
+			If Not FileExists($sBakDir) Then DirCreate($sBakDir)
+			$sBak = $sBakDir & "\" & ($i + 1) & "_" & StringRegExpReplace($sDst, "^.*\\", "")
+			If FileExists($sBak) Then FileDelete($sBak)
+			If Not FileCopy($sDst, $sBak, $FC_OVERWRITE) Then
+				$bFailed = True
+				$sFailMsg = "Could not back up " & $sDst & "."
+				ExitLoop
+			EndIf
+			$sOrigHash = _TopazSHA256($sBak)
+		EndIf
+		If FileExists($sDst) Then FileSetAttrib($sDst, "-R")
+		If Not FileCopy($sSrc, $sDst, $FC_OVERWRITE) Then
+			If $bExisted Then FileCopy($sBak, $sDst, $FC_OVERWRITE)
+			$bFailed = True
+			$sFailMsg = "Could not write " & $sDst & "."
+			ExitLoop
+		EndIf
+		Local $sHash = _TopazSHA256($sDst)
+		If $sHash = "" Or $sHash <> _TopazSHA256($sSrc) Then
+			If $bExisted Then
+				FileCopy($sBak, $sDst, $FC_OVERWRITE)
+			Else
+				If FileExists($sDst) Then FileDelete($sDst)
+			EndIf
+			$bFailed = True
+			$sFailMsg = "Verification failed after writing " & $sDst & "."
+			ExitLoop
+		EndIf
+		Local $iRow = UBound($aRecords)
+		ReDim $aRecords[$iRow + 1][5]
+		$aRecords[$iRow][0] = $sDst
+		$aRecords[$iRow][1] = $sBak
+		$aRecords[$iRow][2] = $bExisted
+		$aRecords[$iRow][3] = $sHash
+		$aRecords[$iRow][4] = $sOrigHash
+		_TopazLog("PATCHED: " & $sDst)
+	Next
+	If $bFailed Then
+		_TopazRollbackRecords($aRecords, UBound($aRecords))
+		$aOut[1] = $sFailMsg
+		_TopazLog("FAILED: " & $sFailMsg)
+		Return $aOut
+	EndIf
+
+	Local $sState = _TopazStateFile()
+	Local $sSection = "TopazPatch." & $sId
+	IniDelete($sState, $sSection)
+	IniWrite($sState, $sSection, "Name", $aProduct[1])
+	IniWrite($sState, $sSection, "Version", $aInst[1])
+	IniWrite($sState, $sSection, "PackName", $aPack[2])
+	IniWrite($sState, $sSection, "PackVersion", $aPack[3])
+	IniWrite($sState, $sSection, "PackPath", $sPackDir)
+	IniWrite($sState, $sSection, "Applied", _TopazTimestamp())
+	IniWrite($sState, $sSection, "ActionCount", String(UBound($aRecords)))
+	For $n = 1 To UBound($aRecords)
+		IniWrite($sState, $sSection, "File" & $n, $aRecords[$n - 1][0])
+		IniWrite($sState, $sSection, "Backup" & $n, $aRecords[$n - 1][1])
+		IniWrite($sState, $sSection, "Existed" & $n, $aRecords[$n - 1][2] ? "1" : "0")
+		IniWrite($sState, $sSection, "Hash" & $n, $aRecords[$n - 1][3])
+		IniWrite($sState, $sSection, "OriginalHash" & $n, $aRecords[$n - 1][4])
+	Next
+	If IniRead($sState, $sSection, "ActionCount", "") <> String(UBound($aRecords)) Then
+		_TopazRollbackRecords($aRecords, UBound($aRecords))
+		IniDelete($sState, $sSection)
+		$aOut[1] = "The patch state could not be written; the original files were restored."
+		Return $aOut
+	EndIf
+	$aOut[0] = True
+	$aOut[1] = "Applied the custom patch (" & UBound($aRecords) & " file(s))."
+	$aOut[2] = $aPack[2]
+	Return $aOut
+EndFunc
+
+; Returns [ok, message, detail].
+Func _TopazRestore($aProduct)
+	Local $aOut[3] = [False, "", ""]
+	Local $sId = $aProduct[0]
+	Local $sState = _TopazStateFile()
+	Local $sSection = "TopazPatch." & $sId
+	Local $iTotal = Number(IniRead($sState, $sSection, "ActionCount", "0"))
+	If Not FileExists($sState) Or $iTotal <= 0 Then
+		$aOut[0] = True
+		$aOut[1] = "No custom patch is applied for this product."
+		Return $aOut
+	EndIf
+	Local $sRunning = _TopazRunningProcess($aProduct)
+	If $sRunning <> "" Then
+		$aOut[1] = "Close " & $sRunning & " before restoring."
+		Return $aOut
+	EndIf
+	Local $aPlan[0][4]
+	For $n = 1 To $iTotal
+		Local $sPath = IniRead($sState, $sSection, "File" & $n, "")
+		Local $sBak = IniRead($sState, $sSection, "Backup" & $n, "")
+		Local $bExisted = IniRead($sState, $sSection, "Existed" & $n, "0") = "1"
+		Local $sOrigHash = IniRead($sState, $sSection, "OriginalHash" & $n, "")
+		If $sPath = "" Then
+			$aOut[1] = "The patch state is incomplete; restore was not started."
+			Return $aOut
+		EndIf
+		If $bExisted And ($sBak = "" Or Not FileExists($sBak)) Then
+			$aOut[1] = "The backup file is missing for " & $sPath & "; restore was not started."
+			Return $aOut
+		EndIf
+		Local $iRow = UBound($aPlan)
+		ReDim $aPlan[$iRow + 1][4]
+		$aPlan[$iRow][0] = $sPath
+		$aPlan[$iRow][1] = $sBak
+		$aPlan[$iRow][2] = $bExisted
+		$aPlan[$iRow][3] = $sOrigHash
+	Next
+	For $i = 0 To UBound($aPlan) - 1
+		Local $sPath = $aPlan[$i][0]
+		If $aPlan[$i][2] Then
+			Local $sDir = StringRegExpReplace($sPath, "\\[^\\]+$", "")
+			If $sDir <> "" And Not FileExists($sDir) Then DirCreate($sDir)
+			If FileExists($sPath) Then FileSetAttrib($sPath, "-R")
+			If Not FileCopy($aPlan[$i][1], $sPath, $FC_OVERWRITE) Then
+				$aOut[1] = "Could not restore " & $sPath & "."
+				Return $aOut
+			EndIf
+			If $aPlan[$i][3] <> "" And _TopazSHA256($sPath) <> $aPlan[$i][3] Then
+				$aOut[1] = "The restored file did not verify: " & $sPath
+				Return $aOut
+			EndIf
+		Else
+			If FileExists($sPath) Then
+				FileSetAttrib($sPath, "-R")
+				If Not FileDelete($sPath) Then
+					$aOut[1] = "Could not remove " & $sPath & "."
+					Return $aOut
+				EndIf
+			EndIf
+		EndIf
+	Next
+	IniDelete($sState, $sSection)
+	$aOut[0] = True
+	$aOut[1] = "Restored " & UBound($aPlan) & " file(s) from the patch backup."
+	Return $aOut
+EndFunc
+
+; ---------------------------------------------------------------------------
+; JSON
+; ---------------------------------------------------------------------------
+
+Func _TopazProductJson($aProduct, $aInst, $aPack)
+	Local $sId = $aProduct[0]
+	Local $sState = "Not installed"
+	Local $aPatch = _TopazPatchInfo($sId)
+	If $aInst[0] Then $sState = $aPatch[0]
+	Local $bInstalled = $aInst[0]
+	Local $sPatch = '{"state":"' & _TopazJsonEscape($sState) & '","verified":' & $aPatch[1] & _
+			',"total":' & $aPatch[2] & ',"applied":"' & _TopazJsonEscape($aPatch[3]) & '"' & _
+			',"applied_pack_name":"' & _TopazJsonEscape($aPatch[4]) & '"' & _
+			',"applied_pack_version":"' & _TopazJsonEscape($aPatch[5]) & '"' & _
+			',"pack_available":' & _TopazJsonBool($aPack[0]) & _
+			',"pack_version":"' & _TopazJsonEscape($aPack[3]) & '"' & _
+			',"pack_name":"' & _TopazJsonEscape($aPack[2]) & '"' & _
+			',"pack_path":"' & _TopazJsonEscape($aPack[1]) & '"}'
+	Return '{"id":"' & _TopazJsonEscape($sId) & '","name":"' & _TopazJsonEscape($aProduct[1]) & '"' & _
+			',"installed":' & _TopazJsonBool($bInstalled) & _
+			',"version":"' & _TopazJsonEscape($aInst[1]) & '"' & _
+			',"file_version":"' & _TopazJsonEscape($aInst[2]) & '"' & _
+			',"install_path":"' & _TopazJsonEscape($aInst[3]) & '"' & _
+			',"exe_path":"' & _TopazJsonEscape($aInst[4]) & '"' & _
+			',"models_path":"' & _TopazJsonEscape($aInst[5]) & '"' & _
+			',"data_path":"' & _TopazJsonEscape($aInst[6]) & '"' & _
+			',"patch":' & $sPatch & '}'
+EndFunc
+
+Func _TopazStatusJson()
+	Local $aProducts = _TopazLoadProducts()
+	Local $sCatalog = _TopazRootDir() & "\catalog.ini"
+	Local $bCatalog = FileExists($sCatalog)
+	Local $sItems = "", $iInstalled = 0
+	For $i = 0 To UBound($aProducts) - 1
+		Local $aProduct = _TopazProductRow($aProducts, $i)
+		Local $aInst = _TopazDetectProduct($aProduct)
+		Local $aPack[5] = [False, "", "", "", ""]
+		If $aInst[0] Then $aPack = _TopazFindPack($aProduct[0], $aInst[1], $aInst[2])
+		If $aInst[0] Then $iInstalled += 1
+		If $i > 0 Then $sItems &= ","
+		$sItems &= _TopazProductJson($aProduct, $aInst, $aPack)
+	Next
+	Local $sMessage
+	If Not $bCatalog Then
+		$sMessage = "The Topaz catalogue was not found."
+	ElseIf UBound($aProducts) = 0 Then
+		$sMessage = "No Topaz products are defined in catalog.ini."
+	ElseIf $iInstalled = 0 Then
+		$sMessage = "No installed Topaz products were found."
+	Else
+		$sMessage = $iInstalled & " installed Topaz product(s) found."
+	EndIf
+	Return '{"schema":1,"done":true,"ok":' & _TopazJsonBool($bCatalog) & ',"phase":"DONE"' & _
+			',"topaz_dir":"' & _TopazJsonEscape(_TopazRootDir()) & '"' & _
+			',"catalog_found":' & _TopazJsonBool($bCatalog) & _
+			',"installed_count":' & $iInstalled & _
+			',"message":"' & _TopazJsonEscape($sMessage) & '","products":[' & $sItems & ']}'
+EndFunc
+
+Func _TopazActionResultJson($sAction, $sProductId, $bOk, $sMessage, $sDetail)
+	Return '{"done":true,"ok":' & _TopazJsonBool($bOk) & _
+			',"phase":"' & ($bOk ? "DONE" : "FAILED") & '"' & _
+			',"action":"' & _TopazJsonEscape($sAction) & '"' & _
+			',"product":"' & _TopazJsonEscape($sProductId) & '"' & _
+			',"message":"' & _TopazJsonEscape($sMessage) & '"' & _
+			',"detail":"' & _TopazJsonEscape($sDetail) & '"' & _
+			',"status":' & _TopazStatusJson() & '}'
+EndFunc
+
+; ---------------------------------------------------------------------------
+; CLI (called from ui-cli.au3)
+; ---------------------------------------------------------------------------
+
+Func _TopazCliStatus($sOutFile)
+	$g_sTopazLogFile = $sOutFile & ".log"
+	FileDelete($g_sTopazLogFile)
+	_TopazWriteText($sOutFile, _TopazStatusJson())
+	Return 0
+EndFunc
+
+Func _TopazCliPatch($sId, $sOutFile)
+	$g_sTopazLogFile = $sOutFile & ".log"
+	FileDelete($g_sTopazLogFile)
+	$g_sTopazLogFile = $sOutFile & ".log"
+	Local $sIdNorm = StringLower(StringStripWS($sId, 3))
+	If Not _TopazSafeId($sIdNorm) Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("patch", $sId, False, "Invalid Topaz product id.", ""))
+		Return 2
+	EndIf
+	Local $aProducts = _TopazLoadProducts()
+	Local $i = _TopazFindProductIndex($aProducts, $sIdNorm)
+	If $i < 0 Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("patch", $sIdNorm, False, "Unknown Topaz product.", ""))
+		Return 2
+	EndIf
+	Local $aProduct = _TopazProductRow($aProducts, $i)
+	Local $aInst = _TopazDetectProduct($aProduct)
+	If Not $aInst[0] Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("patch", $sIdNorm, False, $aProduct[1] & " is not installed.", "Install the product first."))
+		Return 2
+	EndIf
+	Local $aPack = _TopazFindPack($sIdNorm, $aInst[1], $aInst[2])
+	If Not $aPack[0] Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("patch", $sIdNorm, False, _
+				"No custom patch pack matches " & $aProduct[1] & " " & $aInst[1] & ".", _
+				"Add a pack under Topaz\patches\" & $sIdNorm & "\."))
+		Return 2
+	EndIf
+	_TopazLog("Applying patch pack " & $aPack[1] & " to " & $aProduct[1] & " " & $aInst[1])
+	Local $aResult = _TopazApplyPack($aProduct, $aInst, $aPack)
+	_TopazWriteText($sOutFile, _TopazActionResultJson("patch", $sIdNorm, $aResult[0], $aResult[1], $aResult[2]))
+	If $aResult[0] Then Return 0
+	Return 2
+EndFunc
+
+Func _TopazCliRestore($sId, $sOutFile)
+	$g_sTopazLogFile = $sOutFile & ".log"
+	FileDelete($g_sTopazLogFile)
+	Local $sIdNorm = StringLower(StringStripWS($sId, 3))
+	If Not _TopazSafeId($sIdNorm) Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("restore", $sId, False, "Invalid Topaz product id.", ""))
+		Return 2
+	EndIf
+	Local $aProducts = _TopazLoadProducts()
+	Local $i = _TopazFindProductIndex($aProducts, $sIdNorm)
+	If $i < 0 Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("restore", $sIdNorm, False, "Unknown Topaz product.", ""))
+		Return 2
+	EndIf
+	Local $aProduct = _TopazProductRow($aProducts, $i)
+	Local $aResult = _TopazRestore($aProduct)
+	_TopazWriteText($sOutFile, _TopazActionResultJson("restore", $sIdNorm, $aResult[0], $aResult[1], $aResult[2]))
+	If $aResult[0] Then Return 0
+	Return 2
+EndFunc
+
+Func _TopazCliInstall($sId, $sInstaller, $sOutFile)
+	$g_sTopazLogFile = $sOutFile & ".log"
+	FileDelete($g_sTopazLogFile)
+	Local $sIdNorm = StringLower(StringStripWS($sId, 3))
+	If Not _TopazSafeId($sIdNorm) Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sId, False, "Invalid Topaz product id.", ""))
+		Return 2
+	EndIf
+	Local $aProducts = _TopazLoadProducts()
+	Local $i = _TopazFindProductIndex($aProducts, $sIdNorm)
+	If $i < 0 Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, False, "Unknown Topaz product.", ""))
+		Return 2
+	EndIf
+	Local $aProduct = _TopazProductRow($aProducts, $i)
+	If Not FileExists($sInstaller) Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, False, "The installer file was not found.", $sInstaller))
+		Return 2
+	EndIf
+	Local $sExt = StringLower(StringRegExpReplace($sInstaller, "^.*\.", ""))
+	If $sExt <> "msi" Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, False, _
+				"Only Topaz .msi installers can be installed unattended.", $sInstaller))
+		Return 2
+	EndIf
+	Local $sRunning = _TopazRunningProcess($aProduct)
+	If $sRunning <> "" Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, False, "Close " & $sRunning & " before installing.", ""))
+		Return 2
+	EndIf
+	If Not IsAdmin() Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, False, _
+				"Administrator rights are required to install Topaz apps.", ""))
+		Return 2
+	EndIf
+	Local $sLogDir = _TopazRootDir() & "\logs"
+	If Not FileExists($sLogDir) Then DirCreate($sLogDir)
+	Local $sLog = $sLogDir & "\topaz-install-" & $sIdNorm & ".log"
+	_TopazLog("Installing " & $aProduct[1] & " from " & $sInstaller)
+	Local $iExit = RunWait('msiexec.exe /i "' & $sInstaller & '" /qn /norestart /l*v "' & $sLog & '"', "", @SW_HIDE)
+	If $iExit <> 0 And $iExit <> 3010 Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, False, _
+				"The Topaz installer exited with code " & $iExit & ".", $sLog))
+		Return 2
+	EndIf
+	Local $aInst = _TopazDetectProduct($aProduct)
+	For $t = 1 To 20
+		If $aInst[0] Then ExitLoop
+		Sleep(500)
+		$aInst = _TopazDetectProduct($aProduct)
+	Next
+	If Not $aInst[0] Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, False, _
+				"The installer finished, but " & $aProduct[1] & " was not detected.", $sLog))
+		Return 2
+	EndIf
+	Local $sMessage = "Installed " & $aProduct[1]
+	If $aInst[1] <> "" Then $sMessage &= " " & $aInst[1]
+	$sMessage &= "."
+	_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, True, $sMessage, $sLog))
+	Return 0
+EndFunc

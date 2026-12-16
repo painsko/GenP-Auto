@@ -64,6 +64,10 @@ Global $g_sUiInstallVersion = ""
 Global $g_sUiInstallLang = ""
 Global $g_sUiPatchSummary = ""
 Global $g_bUiPatchOk = False
+Global $g_sPatchAttemptOutcome = ""
+Global $g_sPatchConfigFingerprint = ""
+Global $g_mPatchUnverified = 0
+Global $g_bPatchUnverifiedLoaded = False
 Global Const $g_sRepositoryURL = "https://github.com/painsko/GenP-Auto"
 Global Const $g_cUiBackground = 0xFBF8F6
 Global Const $g_cUiCard = 0xFFFFFF
@@ -693,7 +697,7 @@ While 1
 			Local $iChecked = 0
 			For $i = 0 To $iCt - 1
 				Local $sStatus = _GUICtrlListView_GetItemText($idListview, $i, 2)
-				If $sStatus = "Unpatched" Or $sStatus = "Modified" Or $sStatus = "Unknown" Then
+				If _PatchStatusNeedsAttempt($sStatus) Then
 					_GUICtrlListView_SetItemChecked($idListview, $i, 1)
 					$iChecked += 1
 				Else
@@ -877,7 +881,10 @@ While 1
 					If $sStartupBlock <> "" Then
 						MemoWrite(@CRLF & $sStartupBlock & @CRLF & "No files changed: " & $ItemFromList)
 						LogWrite(1, $sStartupBlock & " - " & $ItemFromList)
-						_GUICtrlListView_SetItemText($idListview, $i, StringLeft($sStartupBlock, 28) = "No additional patch required" ? "Skipped" : "Unsupported", 2)
+						Local $sBlockKind = _PatchBlockKind($sStartupBlock)
+						Local $sBlockStatus = "Unsupported"
+						If $sBlockKind = "not-required" Or $sBlockKind = "support-skipped" Then $sBlockStatus = "Skipped"
+						_GUICtrlListView_SetItemText($idListview, $i, $sBlockStatus, 2)
 						_GUICtrlListView_SetItemChecked($idListview, $i, False)
 						$iDone += 1
 						ContinueLoop
@@ -941,7 +948,7 @@ While 1
 					$sAutoStatus = _GUICtrlListView_GetItemText($idListview, $iAuto, 2)
 					If $sAutoStatus = "Patched" Then
 						$iAutoPatched += 1
-					ElseIf $sAutoStatus = "Unpatched" Or $sAutoStatus = "Unknown" Or $sAutoStatus = "Modified" Then
+					ElseIf _PatchStatusNeedsAttempt($sAutoStatus) Then
 						$iAutoLeft += 1
 					EndIf
 				Next
@@ -1920,5 +1927,6 @@ WEnd
 #include "includes\popup-ags.au3"
 #include "includes\update-check.au3"
 #include "includes\download-install.au3"
-#include "includes\migration.au3"
-#include "includes\ui-cli.au3"
+#include "includes\migration.au3"       
+#include "includes\ui-cli.au3"          
+#include "includes\topaz.au3"

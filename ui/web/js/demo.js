@@ -1,6 +1,6 @@
 /* GenP-Auto UI - demo backend, lets the UI be previewed in a plain browser. */
 
-import { NEEDS_PATCH, OPTION_KEYS } from "./state.js";
+import { NEEDS_ATTEMPT, OPTION_KEYS, scanCounts } from "./state.js";
 
 
 /* ------------------------------------------------------------------ */
@@ -9,14 +9,30 @@ import { NEEDS_PATCH, OPTION_KEYS } from "./state.js";
 
 export const DEMO_BASE_FILES = [
   ["After Effects 2027", "AfterFXLib.dll", "Patched"],
-  ["After Effects 2027", "dvaappsupport.dll", "Unpatched"],
-  ["After Effects 2027", "SweetPeaSupport.dll", "Unpatched"],
-  ["After Effects 2027", "RuntimeInstaller.dll", "Unpatched"],
-  ["After Effects 2027", "5.js", "Unpatched"],
-  ["Photoshop 2028", "Photoshop.exe", "Patched"],
-  ["Photoshop 2028", "5.js", "Patched"],
-  ["Photoshop 2028", "desktop.js", "Patched"],
-  ["Creative Cloud", "HDPIM.dll", "Unpatched"],
+  ["After Effects 2027", "dvaappsupport.dll", "Skipped"],
+  ["After Effects 2027", "SweetPeaSupport.dll", "Skipped"],
+  ["After Effects 2027", "RuntimeInstaller.dll", "Unknown"],
+  ["After Effects 2027", "5.js", "Patched"],
+  ["After Effects 2027", "dynamic-torqnative.dll", "Skipped"],
+  ["Photoshop 2027", "Photoshop.exe", "Patched"],
+  ["Photoshop 2027", "dvaappsupport.dll", "Skipped"],
+  ["Photoshop 2027", "RuntimeInstaller.dll", "Skipped"],
+  ["Photoshop 2027", "SweetPeaSupport.dll", "Skipped"],
+  ["Photoshop 2027", "5.js", "Patched"],
+  ["Photoshop 2027", "143.js", "Skipped"],
+  ["Creative Cloud", "HDPIM.dll", "Patched"],
+  ["Creative Cloud", "ContainerBL.dll", "Patched"],
+  ["Creative Cloud", "AppsPanelBL.dll", "Patched"],
+  ["Creative Cloud", "5.js", "Unverified"],
+  ["Creative Cloud", "desktop.js", "Unverified"],
+  ["Acrobat", "Acrobat.dll", "Unverified"],
+  ["Acrobat", "AcroDistDll.dll", "Unverified"],
+  ["Acrobat", "AcroTray.exe", "Unverified"],
+  ["Acrobat", "adobe_licensing_wf_acro.exe", "Unverified"],
+  ["Media Encoder 2027", "Adobe Media Encoder.exe", "Patched"],
+  ["Premiere Pro 2027", "Adobe Premiere Pro.exe", "Patched"],
+  ["Premiere Pro 2027", "manifest.json", "Skipped"],
+  ["Premiere Pro 2027", "5.js", "Skipped"],
 ];
 
 export const DEMO_APP_NAMES = {
@@ -91,6 +107,91 @@ export const demoCatalog = {
 export let demoPatchedApps = new Set();
 export let demoInstall = null;
 export let demoLogs = ["[demo] GenP-Auto interface preview."];
+export const demoTopaz = {
+  schema: 1,
+  done: true,
+  ok: true,
+  phase: "DONE",
+  topaz_dir: "Topaz",
+  catalog_found: true,
+  installed_count: 1,
+  message: "1 installed Topaz product(s) found.",
+  products: [
+    {
+      id: "video-ai",
+      name: "Topaz Video AI",
+      installed: true,
+      version: "7.1.5",
+      file_version: "7.1.5.0",
+      install_path: "C:\\Program Files\\Topaz Labs LLC\\Topaz Video AI",
+      exe_path: "C:\\Program Files\\Topaz Labs LLC\\Topaz Video AI\\Topaz Video AI.exe",
+      models_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Video AI\\models",
+      data_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Video AI",
+      patch: {
+        state: "Not patched",
+        verified: 0,
+        total: 0,
+        applied: "",
+        applied_pack_name: "",
+        applied_pack_version: "",
+        pack_available: true,
+        pack_version: "7.1.5",
+        pack_name: "Topaz Video AI 7.1.5 custom patch",
+        pack_path: "Topaz\\patches\\video-ai\\7.1.5",
+      },
+      downloads: [],
+    },
+    {
+      id: "photo-ai",
+      name: "Topaz Photo AI",
+      installed: false,
+      version: "",
+      file_version: "",
+      install_path: "",
+      exe_path: "",
+      models_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Photo AI\\models",
+      data_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Photo AI",
+      patch: {
+        state: "Not installed",
+        verified: 0,
+        total: 0,
+        applied: "",
+        applied_pack_name: "",
+        applied_pack_version: "",
+        pack_available: false,
+        pack_version: "",
+        pack_name: "",
+        pack_path: "",
+      },
+      downloads: [],
+    },
+    {
+      id: "gigapixel-ai",
+      name: "Topaz Gigapixel AI",
+      installed: false,
+      version: "",
+      file_version: "",
+      install_path: "",
+      exe_path: "",
+      models_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Gigapixel AI\\models",
+      data_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Gigapixel AI",
+      patch: {
+        state: "Not installed",
+        verified: 0,
+        total: 0,
+        applied: "",
+        applied_pack_name: "",
+        applied_pack_version: "",
+        pack_available: false,
+        pack_version: "",
+        pack_name: "",
+        pack_path: "",
+      },
+      downloads: [],
+    },
+  ],
+};
+export let demoTopazAction = null;
 
 export function demoLog(message) {
   demoLogs.push(`[${new Date().toLocaleTimeString()}] ${message}`);
@@ -106,20 +207,20 @@ export function demoScan(patchedApps = demoPatchedApps, filterApps = null) {
     .map(([app, file, status]) => ({
       app,
       path: `C:\\Program Files\\Adobe\\${app}\\Support Files\\${file}`,
-      status: patchedApps.has(app) ? "Patched" : status,
+      status: patchedApps.has(app) && NEEDS_ATTEMPT.has(status) ? "Patched" : status,
     }));
-  const counts = { total: files.length, patched: 0, needed: 0, other: 0 };
-  for (const file of files) {
-    if (file.status === "Patched") counts.patched += 1;
-    else if (NEEDS_PATCH.has(file.status)) counts.needed += 1;
-    else counts.other += 1;
-  }
+  const counts = scanCounts({ files });
+  const pending = counts.needed + counts.unknown;
+  let message = "Done. All found files are already patched.";
+  if (pending > 0) message = `${pending} file(s) need patching or verification.`;
+  else if (counts.notVerified > 0) message = `No verified patches are pending; ${counts.notVerified} file(s) are not verified for this build.`;
   return {
     kind: "scan",
     done: true,
-    ok: counts.needed === 0,
+    ok: pending === 0,
     phase: "DONE",
-    message: counts.needed ? `${counts.needed} file(s) need patching.` : "Done. All found files are already patched.",
+    message,
+    changed: 0,
     roots: ["C:\\Program Files\\Adobe", "C:\\Program Files\\Common Files\\Adobe"],
     files,
     counts,
@@ -156,10 +257,18 @@ export async function demoInvoke(cmd, args = {}) {
   }
   if (cmd === "run_patch") {
     await sleep(1700);
+    const before = new Map(demoScan().files.map((file) => [file.path, file.status]));
     for (const [app] of DEMO_BASE_FILES) demoPatchedApps.add(app);
     const result = demoScan();
-    result.ok = true;
-    result.message = "Done. All found files are patched.";
+    result.kind = "patch";
+    result.changed = result.files.filter(
+      (file) => file.status === "Patched" && before.get(file.path) !== "Patched",
+    ).length;
+    result.message = result.changed
+      ? `Patched ${result.changed} file(s).`
+      : result.counts.notVerified
+        ? `No files were changed; ${result.counts.notVerified} file(s) have no verified patch for this build.`
+        : "No files were changed; no verified patches were needed.";
     demoLog("=== patch ===");
     demoLog(result.message);
     return result;
@@ -167,10 +276,18 @@ export async function demoInvoke(cmd, args = {}) {
   if (cmd === "run_patch_selected") {
     await sleep(1200);
     const apps = new Set(Array.isArray(args.apps) ? args.apps : []);
+    const before = new Map(demoScan().files.map((file) => [file.path, file.status]));
     for (const app of apps) demoPatchedApps.add(app);
     const result = demoScan(demoPatchedApps, apps);
-    result.ok = true;
-    result.message = "Done. Selected app files are patched.";
+    result.kind = "patch";
+    result.changed = result.files.filter(
+      (file) => file.status === "Patched" && before.get(file.path) !== "Patched",
+    ).length;
+    result.message = result.changed
+      ? `Patched ${result.changed} file(s) in the selected apps.`
+      : result.counts.notVerified
+        ? `No files were changed; ${result.counts.notVerified} file(s) have no verified patch for this build.`
+        : "No files were changed; no verified patches were needed.";
     demoLog("=== patch selected ===");
     demoLog(result.message);
     return result;
@@ -233,6 +350,99 @@ export async function demoInvoke(cmd, args = {}) {
       demoLog(`${status.phase}: ${status.message}`);
     }
     return status;
+  }
+  if (cmd === "topaz_status") {
+    await sleep(220);
+    return JSON.parse(JSON.stringify(demoTopaz));
+  }
+  if (cmd === "start_topaz_action") {
+    const action = String(args.action || "");
+    const product = String(args.product || "");
+    if (!["patch", "restore", "install"].includes(action)) {
+      throw new Error("Unknown Topaz action.");
+    }
+    demoTopazAction = {
+      started: Date.now(),
+      finished: false,
+      action,
+      product,
+      installer: args.installer || null,
+    };
+    demoLog(`=== Topaz ${action} ${product} ===`);
+    return true;
+  }
+  if (cmd === "topaz_action_status") {
+    if (!demoTopazAction) return null;
+    const t = (Date.now() - demoTopazAction.started) / 1000;
+    if (t < 1.2) {
+      return {
+        done: false,
+        ok: false,
+        phase: "WORKING",
+        message: `${demoTopazAction.action === "install" ? "Installing" : "Working on"} ${demoTopazAction.product}…`,
+        detail: "",
+      };
+    }
+    if (!demoTopazAction.finished) {
+      demoTopazAction.finished = true;
+      const product = demoTopaz.products.find((item) => item.id === demoTopazAction.product);
+      const action = demoTopazAction.action;
+      demoTopazAction.ok = true;
+      demoTopazAction.message = "";
+      if (!product) {
+        demoTopazAction.ok = false;
+        demoTopazAction.message = "Unknown Topaz product.";
+      } else if (action === "patch") {
+        if (!product.installed) {
+          demoTopazAction.ok = false;
+          demoTopazAction.message = `${product.name} is not installed.`;
+        } else if (!product.patch.pack_available) {
+          demoTopazAction.ok = false;
+          demoTopazAction.message = `No custom patch pack matches ${product.name} ${product.version}.`;
+        } else {
+          product.patch.state = "Patched";
+          product.patch.verified = 1;
+          product.patch.total = 1;
+          product.patch.applied = new Date().toLocaleString();
+          product.patch.applied_pack_name = product.patch.pack_name;
+          product.patch.applied_pack_version = product.patch.pack_version;
+          demoTopazAction.message = "Applied the custom patch (1 file(s)).";
+        }
+      } else if (action === "restore") {
+        product.patch.state = "Not patched";
+        product.patch.verified = 0;
+        product.patch.total = 0;
+        product.patch.applied = "";
+        product.patch.applied_pack_name = "";
+        product.patch.applied_pack_version = "";
+        demoTopazAction.message = "Restored 1 file(s) from the patch backup.";
+      } else if (action === "install") {
+        product.installed = true;
+        product.version = "7.1.5";
+        product.file_version = "7.1.5.0";
+        product.install_path = `C:\\Program Files\\Topaz Labs LLC\\${product.name}`;
+        product.exe_path = `${product.install_path}\\${product.name}.exe`;
+        product.patch.state = "Not patched";
+        demoTopaz.installed_count = demoTopaz.products.filter((item) => item.installed).length;
+        demoTopaz.message = `${demoTopaz.installed_count} installed Topaz product(s) found.`;
+        demoTopazAction.message = `Installed ${product.name} 7.1.5.`;
+      }
+      if (demoTopazAction.ok) {
+        demoTopaz.installed_count = demoTopaz.products.filter((item) => item.installed).length;
+        demoTopaz.message = `${demoTopaz.installed_count} installed Topaz product(s) found.`;
+      }
+      demoLog(`Topaz ${action}: ${demoTopazAction.message}`);
+    }
+    return {
+      done: true,
+      ok: demoTopazAction.ok,
+      phase: demoTopazAction.ok ? "DONE" : "FAILED",
+      action: demoTopazAction.action,
+      product: demoTopazAction.product,
+      message: demoTopazAction.message,
+      detail: "",
+      status: JSON.parse(JSON.stringify(demoTopaz)),
+    };
   }
   if (cmd === "read_options") {
     return { config_path: "demo-config.ini", options: { ...demoOptions } };
@@ -489,6 +699,9 @@ export async function demoInvoke(cmd, args = {}) {
   }
   if (cmd === "pick_folder") {
     return demoCatalog.wintrust.path;
+  }
+  if (cmd === "pick_installer") {
+    return "C:\\Users\\pyno\\Downloads\\TopazVideoAI-7.1.5.msi";
   }
   if (cmd === "open_classic" || cmd === "open_downloads") return true;
   throw new Error(`Unknown command: ${cmd}`);
