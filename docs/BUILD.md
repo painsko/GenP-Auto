@@ -207,9 +207,37 @@ count mismatch by itself, so run the verifier manually.
    `GenP-Auto-Setup-v<g_Version>.exe` and `GenP-Auto-v<g_Version>.zip` at the
    repository root from the same `g_Version`. Both belong on the same GitHub
    release.
-5. Confirm the original root files (`config.ini`, `patch_states.ini`) were not
+5. Generate the checksum manifest from the exact packages that will be uploaded:
+
+   ```powershell
+   python analysis\release_checksums.py
+   ```
+
+   This writes the local, untracked `SHA256SUMS.txt` containing SHA-256 hashes
+   for the installer and portable ZIP. `python analysis\release_checksums.py --check`
+   re-verifies it against the local packages. Never hand-edit it.
+6. Confirm the original root files (`config.ini`, `patch_states.ini`) were not
    modified.
-6. Update `docs/VERIFICATION.md` and the handoff.
+7. Update `docs/VERIFICATION.md` and the handoff.
+
+### Publishing a release
+
+Immutable Releases are enabled for new releases. Pass every release asset to a
+single `gh release create` invocation: the current GitHub CLI creates a draft,
+uploads the assets, and publishes only after the uploads succeed. Do not
+create an empty published release first; assets of a published immutable
+release cannot be added or changed afterwards. Existing releases are left
+untouched.
+
+```powershell
+gh release create v<version> --repo painsko/GenP-Auto --verify-tag `
+  --title "GenP-Auto v<version>" --notes-file "docs\RELEASE_NOTES_v<version>.md" `
+  --latest=true "GenP-Auto-Setup-v<version>.exe" "GenP-Auto-v<version>.zip" SHA256SUMS.txt
+```
+
+For a prerelease, replace `--latest=true` with `--prerelease --latest=false`.
+After publishing, check that `SHA256SUMS.txt` and both packages are present and
+that the release is marked immutable.
 
 ## Preview / test build workflow
 

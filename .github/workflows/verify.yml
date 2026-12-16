@@ -3,6 +3,10 @@ name: Fast verification
 # Run the fast verification suite on every push and pull request.
 # The same checks can be reproduced locally with:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File .\analysis\run_fast_checks.ps1
+#
+# Security invariants: PR code is untrusted. Keep this workflow on
+# `pull_request` (never `pull_request_target`), keep `contents: read`, do not
+# add repository secrets, and do not publish artifacts from pull requests.
 on:
   push:
   pull_request:
@@ -17,18 +21,20 @@ concurrency:
 
 jobs:
   verify:
-    name: Fast checks (windows-latest)
-    runs-on: windows-latest
+    name: Fast checks
+    runs-on: windows-2025
     timeout-minutes: 20
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          python-version: "3.12"
+          persist-credentials: false
+
+      - name: Set up Python 3.12.16
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12.16"
 
       # AutoIt is not installed on windows-latest and tools/ is git-ignored, so
       # provision the pinned 3.3.16.1 archive (same version as the local tools/
@@ -85,8 +91,11 @@ jobs:
           Write-Host "Checked $($files.Count) UI modules."
 
       - name: Upload check logs
-        if: always()
-        uses: actions/upload-artifact@v4
+        # A PR run executes contributor-controlled code, so its files must not
+        # be offered as a trusted repository artifact. Console logs remain in
+        # the workflow run; only trusted push/dispatch runs publish an artifact.
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: fast-check-logs
           path: work/ci-automation/logs

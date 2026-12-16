@@ -42,6 +42,7 @@ work/GenP-v4.2.2-UI/Adobe Downloads/
 # Local release and build binaries (published through GitHub Releases, not tracked)
 /GenP-*.exe
 /GenP-Auto-*.zip
+/SHA256SUMS.txt
 /GenP-Auto/*.exe
 /work/GenP-v4.2.2-UI/*.exe
 

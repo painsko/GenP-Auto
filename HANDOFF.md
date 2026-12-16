@@ -687,8 +687,11 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 - Publish checklist for the next release (ONLY after explicit operator
   approval): run `build_release.ps1`, update
   README/release notes/evidence, commit, tag, push main + tag, create the
-  GitHub release with both `GenP-Auto-Setup-v<version>.exe` and
-  `GenP-Auto-v<version>.zip`, update README links, evidence and HANDOFF.
+  `SHA256SUMS.txt` with `analysis\release_checksums.py`, then create one
+  GitHub release with both packages and `SHA256SUMS.txt` as assets (see
+  `docs\BUILD.md`, "Publishing a release"), then update README links,
+  evidence and HANDOFF. New releases are immutable; never publish an empty
+  release before uploading its assets.
 
 ## Critical traps
 
@@ -796,11 +799,11 @@ cargo build --release --manifest-path ui\src-tauri\Cargo.toml
 ```
 
 After rebuilding final files: update `GenP-Auto/README.md`, rebuild the
-installer with `analysis\build_installer.ps1`, and refresh hashes in
-docs/release notes. The GitHub release can be created with
-`gh release create v<version> <asset> --repo painsko/GenP-Auto --title ... --notes-file ...`;
-`gh` is authenticated and the remote now points at
-`https://github.com/painsko/GenP-Auto.git`.
+installer with `analysis\build_installer.ps1`, regenerate `SHA256SUMS.txt`
+with `python analysis\release_checksums.py`, and refresh hashes in the release
+notes. Publish all assets in one `gh release create` call (see
+`docs\BUILD.md`, "Publishing a release"); `gh` is authenticated and the remote
+now points at `https://github.com/painsko/GenP-Auto.git`.
 
 ## Documentation map
 
