@@ -1,0 +1,69 @@
+GenP-Auto v4.2.2.8.1 release record
+==================================
+
+Date: 2026-12-16
+Tag: v4.2.2.8.1
+Target branch: main
+Release URL: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8.1
+Release state: PUBLISHED (2026-12-16) under painsko/GenP-Auto
+Release id: RE_kwDOWTnaNs4c3k3U (numeric 484330964)
+Release assets:
+- 888926931 (GenP-Auto-Setup-v4.2.2.8.1.exe)
+- 888926930 (GenP-Auto-v4.2.2.8.1.zip)
+Release target: commit dc13f91affe00b19a1d9d0e1c57ec1b329f41e12 (v4.2.2.8.1)
+Release notes: docs/RELEASE_NOTES_v4.2.2.8.1.md
+Release title: GenP-Auto v4.2.2.8.1
+Latest: yes
+Release body first line: AHHHHHHH the version is getting longer AHHHHHH
+Uploaded asset digests match the local SHA-256 values below.
+
+What changed
+------------
+- GitHub issue #3: Home keeps a persistent result card for the last patch
+  run (counts + engine message + Open full log). Zero-change runs report
+  "Patch finished; no files were changed and N file(s) still need patching."
+- Headless UI logs now contain PATCHING and SKIPPED lines, including the
+  per-file reason from the profile/backup block checks.
+- The UI "Open full log" action writes the combined log to
+  <cache>/ui-full-log.txt and passes -tab log -uilog <path>; the classic
+  window loads the real log into its Log tab. The old empty placeholder
+  bug is fixed. UI logs use UTF-8 without BOM; the Rust reader is lossy.
+- GitHub issue #2: build_release.ps1 now builds both the installer and the
+  portable ZIP by default; -NoPortableZip skips the ZIP.
+- Version bumped to 4.2.2.8.1 (installer AppVersion and 5-part display
+  version). AutoIt and UI update checks compare arbitrary-length numeric
+  parts. Tauri/Windows four-part metadata stays 4.2.2.8 (Tauri config
+  remains 4.2.2+8).
+
+Artifacts
+---------
+- GenP-Auto-Setup-v4.2.2.8.1.exe: 75,582,332 bytes, SHA-256
+  A39E10B10738BA8CE7C586073D9320BE743D412719BB7496545286506B12355C,
+  text version 4.2.2.8.1, numeric metadata 4.2.2.8.
+- GenP-Auto-v4.2.2.8.1.zip: 74,665,965 bytes, SHA-256
+  99EEDCCBE68D58D9A53712076F63D66FE06A395C789DF3ABB847EB0E2A3998DE,
+  entries GenP-Auto-engine.exe, GenP-Auto.exe, README.md, config.ini;
+  testzip clean.
+- GenP-Auto/GenP-Auto.exe (new UI, inside both packages): 9,497,088 bytes,
+  SHA-256 F80F8E3D88E1A4D01F9CFD1CAA90B3696B8883866DBDFE57A11C6D99557A2623,
+  FileVersion string 4.2.2+8 / numeric 4.2.2.8.
+- GenP-Auto/GenP-Auto-engine.exe (engine/classic window, inside both):
+  72,210,512 bytes, SHA-256
+  68A23136FFEA43083593C9F2B8BBD4525607E649F2C6276540B85B8206FDD7D8,
+  FileVersion/ProductVersion 4.2.2.8, self-hash trailer valid.
+
+Verification
+------------
+- run_fast_checks.ps1 -BuildTestExe -BuildSourceExe: 11 passed, 0 failed,
+  0 skipped (50.6 s); source/config 4.2.2.8.1; Au3Check exit 0;
+  verify_cc6111 PASS; verify_matrix exit 0; check_doc_links OK (23 files);
+  manifest/migration tests FAILURES: 0; source EXE version check 4.2.2.8.1.
+- Headless Chrome regression with mocked Tauri IPC: failed/successful patch
+  result cards render with the right text; Open full log invokes
+  open_classic with tab=log; five-part version comparison cases pass.
+- Engine regression: classic Log tab displays a supplied combined log
+  (work/test_full_log.py); AutoIt five-part comparison test PASS.
+- Tauri release build, Inno Setup 7.1.1 compile and ZIP testzip passed.
+- Not rerun for this release: fresh multi-GB Adobe download/install/patch
+  E2E, live elevated UI clicks against installed Adobe files, and a silent
+  installer install/uninstall run.

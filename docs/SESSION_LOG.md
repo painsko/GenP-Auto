@@ -840,3 +840,31 @@ that context.
   installer digest matches. The release body starts with the requested
   "Well Well Well..." line. Fast checks 10/0/0; final headless UI check had no
   JS exceptions; no fresh elevated live action or final silent install test.
+
+## 20. v4.2.2.8.1 (2026-12-16): GitHub issues #2 and #3
+
+- **Issue #3 (status count unchanged / full log did not open):** Home now
+  keeps a result card for the last patch run with counts and the engine
+  message. Zero-change runs say "Patch finished; no files were changed and
+  N file(s) still need patching." The headless UI log records `PATCHING:` and
+  `SKIPPED:` lines with the per-file block reason. `open_classic(tab="log")`
+  writes the combined log to `ui-full-log.txt` and passes
+  `-tab log -uilog <path>`; the classic Log tab loads it into the real edit
+  control instead of showing the empty placeholder. UI logs are UTF-8 no BOM,
+  read lossily by Rust.
+- **Issue #2 (portable ZIP):** `build_release.ps1` builds both installer and
+  `GenP-Auto-v<version>.zip` by default; `-NoPortableZip` skips the ZIP.
+  `package_release.py` reports size and SHA-256.
+- **Version 4.2.2.8.1:** five-part version now compares correctly in AutoIt
+  and UI update checks. Tauri/Windows four-part metadata stays 4.2.2.8; the
+  visible app version comes from `ConfigVer`. Installer AppVersion is
+  4.2.2.8.1 with four-part numeric version info.
+- Verification: fast checks 11/0/0 (50.6 s); Au3Check, source/config 4.2.2.8.1,
+  verify_cc6111, doc links (23 files), manifest/migration tests pass; headless
+  Chrome result-card and five-part comparison regressions pass; engine classic
+  Log test passes; Tauri release build, Inno Setup compile and ZIP testzip pass.
+- Published `v4.2.2.8.1` at commit `dc13f91`; release id `RE_kwDOWTnaNs4c3k3U`;
+  installer asset `888926931`, portable ZIP asset `888926930`. The release
+  body starts with "AHHHHHHH the version is getting longer AHHHHHH".
+  Not run: fresh multi-GB E2E, live elevated UI clicks, silent installer
+  install/uninstall.

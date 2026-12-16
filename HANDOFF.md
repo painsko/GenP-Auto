@@ -10,7 +10,7 @@ Maintainer / credits: Pyno (painsko)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | v4.2.2.8.1 release commit, tagged and pushed | `origin/main` | v4.2.2.8.1 published as installer + portable ZIP under `painsko/GenP-Auto`; previous release v4.2.2.8 |
+| `main` (this worktree) | `dc13f91` (v4.2.2.8.1), tagged and pushed | `origin/main` | v4.2.2.8.1 published as installer + portable ZIP under `painsko/GenP-Auto`; previous release v4.2.2.8 |
 
 - **v4.2.2.8.1 is published** (2026-12-16): fixes the two latest GitHub
   issues (#3 patch-result/full-log, #2 portable ZIP) and adds five-part
@@ -255,7 +255,8 @@ binaries in this worktree):
   `68A23136FFEA43083593C9F2B8BBD4525607E649F2C6276540B85B8206FDD7D8`
   (x64, admin manifest, valid self-hash, numeric metadata 4.2.2.8).
 - GitHub release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8.1
-  (release/asset IDs recorded in the evidence file after publication).
+  (id `RE_kwDOWTnaNs4c3k3U`; installer asset id `888926931`, ZIP asset id
+  `888926930`; target commit `dc13f91`).
 
 Checks on the v4.2.2.8.1 `main` tree:
 
@@ -584,6 +585,7 @@ docs/release notes. The GitHub release can be created with
 - `docs/SESSION_LOG.md` - chronological work log.
 - `docs/WORKSPACE_MAP.md` - file/directory inventory.
 - `docs/evidence/` - generated evidence;
+  `docs/evidence/release-v4.2.2.8.1-2026-12-16.txt` - v4.2.2.8.1 release record;
   `docs/evidence/release-v4.2.2.8-2026-12-15.txt` - v4.2.2.8 release record;
   `docs/evidence/release-v4.2.2.7-2026-12-15.txt` - v4.2.2.7 release record.
 - `.github/workflows/verify.yml`, `analysis/run_fast_checks.ps1` - CI/local

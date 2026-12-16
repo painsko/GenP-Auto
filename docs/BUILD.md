@@ -381,6 +381,26 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
 
+Published release (v4.2.2.8.1, installer + portable ZIP, published 2026-12-16
+under `painsko/GenP-Auto`; fixes GitHub issues #2 and #3):
+- `GenP-Auto-Setup-v4.2.2.8.1.exe`: 75,582,332 bytes, SHA-256
+  `A39E10B10738BA8CE7C586073D9320BE743D412719BB7496545286506B12355C`;
+  text version 4.2.2.8.1, numeric metadata 4.2.2.8.
+- `GenP-Auto-v4.2.2.8.1.zip`: 74,665,965 bytes, SHA-256
+  `99EEDCCBE68D58D9A53712076F63D66FE06A395C789DF3ABB847EB0E2A3998DE`;
+  UI, engine, config and README at the ZIP root; `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,497,088 bytes, SHA-256
+  `F80F8E3D88E1A4D01F9CFD1CAA90B3696B8883866DBDFE57A11C6D99557A2623`;
+  FileVersion string `4.2.2+8` / numeric 4.2.2.8.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,210,512 bytes, SHA-256
+  `68A23136FFEA43083593C9F2B8BBD4525607E649F2C6276540B85B8206FDD7D8`;
+  FileVersion/ProductVersion 4.2.2.8, valid self-hash, admin manifest.
+- Built with `analysis\build_release.ps1`; fast checks 11 passed / 0 failed /
+  0 skipped (50.6 s). The portable ZIP build is now the default. Headless Chrome
+  result-card / full-log regressions and the engine full-log test passed.
+  No fresh multi-GB E2E, live elevated UI click test or silent installer
+  install/uninstall test was run.
+
 Published release (v4.2.2.8, Windows installer, published 2026-12-15 under
 `painsko/GenP-Auto`; maintenance release — modularization, UI rename and repo
 cleanup, no functional changes from v4.2.2.7):
