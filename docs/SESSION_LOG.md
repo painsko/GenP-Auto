@@ -868,3 +868,21 @@ that context.
   body starts with "AHHHHHHH the version is getting longer AHHHHHH".
   Not run: fresh multi-GB E2E, live elevated UI clicks, silent installer
   install/uninstall.
+
+## 21. Docs follow-up (2026-12-16): patch statuses, README rewrite, plugin store study
+
+- Read the engine status/profile and writer/rollback code. Documented that
+  optional support/UXP helpers can stay unpatched while the core app file is
+  patched, and listed the exact log messages that are safe (`left unchanged`,
+  `both preserved`, `original restored`, `no changes made`) versus the
+  messages that require restoring a `.bak` (`Rollback failed`, `restore ...
+  required`, `Rollback skipped because the backup changed`, `restore before
+  launch`).
+- Rewrote the root `README.md` and expanded `GenP-Auto/README.md` with a
+  status/log section; added `docs/PATCH_STATUS.md` with the code-derived
+  detail and recovery steps. Updated `docs/UI.md`, `docs/README.md` and
+  HANDOFF. No release binaries were rebuilt.
+- Added `docs/PLUGIN_DOWNLOADS.md`: feasibility/design for selectable,
+  auto-downloaded third-party plugin packs. Recommended a curated catalogue of
+  prepatched packages with origin/hash-pinning and copy/installer recipes;
+  generic local cracking of arbitrary plugins is not realistic.

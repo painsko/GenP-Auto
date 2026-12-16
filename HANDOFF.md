@@ -82,6 +82,12 @@ Maintainer / credits: Pyno (painsko)
   AutoIt and UI update checks compare arbitrary numeric parts; Tauri/Windows
   four-part resource metadata stays at 4.2.2.8 (`tauri.conf.json` remains
   `4.2.2+8`).
+- Docs follow-up on `main` (2026-12-16): root `README.md` and
+  `GenP-Auto/README.md` were rewritten to explain that `Needs patch` is not an
+  error, to list harmless skip reasons and the log lines that require a
+  restore, and to point at the new `docs/PATCH_STATUS.md`; the current release
+  binaries were not rebuilt. `docs/PLUGIN_DOWNLOADS.md` records the
+  third-party plugin-store feasibility/design draft.
 
 ### Default UI (v4.2.2.8.1)
 
@@ -417,6 +423,9 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
    needs a live click test in the elevated release build.
 8. **Installer-set asset.** Still on the v4.2.2.1 release; the embedded primary
    URL is unchanged. Move it only if the old release is ever removed.
+9. **Third-party plugin download store.** Design only; see
+   `docs/PLUGIN_DOWNLOADS.md`. Needs a decision on first plugins, package host,
+   copy-only vs installer recipes, and catalogue visibility.
 
 ## Versioning notes
 
@@ -578,6 +587,10 @@ docs/release notes. The GitHub release can be created with
 - `docs/DOWNLOADER.md` - OVD mechanics, application-data/installer completion,
   migration rules.
 - `docs/COMPATIBILITY.md` - Creative Cloud pattern evidence.
+- `docs/PATCH_STATUS.md` - harmless unpatched/skipped files and the log phrases
+  that require restoring a `.bak`.
+- `docs/PLUGIN_DOWNLOADS.md` - curated third-party plugin download store:
+  feasibility, catalogue/package format, engine/UI plan and limits.
 - `docs/VERIFICATION.md` - full evidence, tests, limits (section 19 for
   v4.2.2.8.1, section 18 for v4.2.2.8, section 17 for v4.2.2.7, section 16 for
   v4.2.2.6, section 15 for v4.2.2.5, section 14 for v4.2.2.4, section 13 for

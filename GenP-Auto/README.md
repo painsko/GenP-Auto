@@ -76,7 +76,8 @@ as `patch_states.ini` or custom hosts lists are kept.
 1. Start **GenP-Auto** from the Start Menu (or `GenP-Auto.exe` as
    administrator).
 2. **Home** checks your Adobe apps automatically. Each card shows the Adobe
-   app icon. Select an app with its circular checkmark, or click the card
+   app icon. Close all Adobe apps before patching. Select an app with its
+   circular checkmark, or click the card
    (selected cards are highlighted);
    use **Select all** / **Clear selection** for every patchable app. Press
    **Patch selected**, or press **Patch all** to patch everything that needs
@@ -137,6 +138,73 @@ as `patch_states.ini` or custom hosts lists are kept.
   **Console**, **Migrate plugins && presets**, **Open migration log**,
   **Clean up downloads**). All engine logic is the same.
 
+## Patch statuses and logs
+
+**Needs patch does not automatically mean the app is broken.** Home counts
+every file whose contents are not a confirmed patched build. Some of those
+files are optional feature/support helpers, not the main licence-checking
+executable. Adobe changes those helpers often; GenP-Auto deliberately leaves
+them unchanged when their exact build has no verified profile.
+
+- **Up to date** - at least one file was confirmed patched and none need
+  patching.
+- **Needs patch** - at least one file is `Unpatched`, `Modified` or `Unknown`.
+- **No patch needed** - no file in that app needs patching (for example all
+  files are `Not required`).
+
+Typical harmless examples are After Effects support helpers
+(`dvaappsupport.dll`, `SweetPeaSupport.dll`, `RuntimeInstaller.dll`, UXP
+`5.js` / `desktop.js`) left unpatched while `AfterFXLib.dll` is patched, or
+other helper files for an Adobe build newer than the verified profiles. The
+main app can still run, although an optional feature may stay unavailable.
+
+If a **core** file such as `AfterFXLib.dll`, `Photoshop.exe`,
+`Adobe Premiere Pro.exe`, `Adobe Media Encoder.exe`, `Illustrator.exe`,
+`Public.dll`/`InDesign.exe`, `Lightroom Classic.exe` or a shared Creative
+Cloud component is skipped as an unsupported build, the licensing patch did
+not apply. The file is intact, but the app may still ask for activation.
+
+After a patch run open **Open full log**. The important per-file lines are
+`SKIPPED: <path> - <reason>` and `PATCHING: <path>`. The `RESULT:` count alone
+does not tell you whether anything is wrong.
+
+**Usually harmless (no file left in an unknown state):**
+
+- `No additional patch required for <App> <version>.`
+- `<App> support files belong to an unverified newer build; no changes made.`
+- `No patterns were found or file already patched.`
+- `Patch ABORTED ... File left unchanged.` / `File left unpatched.` /
+  `Backup preserved.` - close all Adobe apps and retry.
+- `... output verification failed; verified original restored.` - safe
+  rollback; retry once, then wait for a profile update if it repeats.
+
+**Check or repair before patching again:**
+
+- `<App>: this build requires a separate compatibility check; only <version>
+  has a verified profile.`
+- `... backup does not match the verified original.`
+- `... differs from the verified build.`
+- `... preserved backup belongs to a different build or has changed.`
+- `... the verified original backup is missing.`
+
+**Stop and restore the `.bak` (or reinstall the Adobe app) if the log
+contains:**
+
+- `Rollback failed`
+- `output verification and rollback failed` / `preserve ... restore before
+  launch`
+- `restore from the preserved .bak is required`
+- `Rollback skipped because the backup changed`
+- `UXP rollback failed` / `UXP rollback skipped`
+
+Do not launch the affected Adobe app until the original is restored. Keep
+`.bak` files and the log; deleting a backup removes the only way back. When a
+message says **left unchanged**, **both preserved**, **original restored** or
+**no changes made**, the engine avoided changing a file it could not verify.
+
+The full explanation with every message is in the repository:
+https://github.com/painsko/GenP-Auto/blob/main/docs/PATCH_STATUS.md
+
 ## Notes
 
 - Downloads are stored in `Adobe Downloads` next to `GenP-Auto-engine.exe`. A
@@ -182,6 +250,8 @@ as `patch_states.ini` or custom hosts lists are kept.
   and non-built-in top-level preset folders, plus third-party scripts from
   `Scripts\Startup` and `Scripts\Shutdown` (for example the Video Copilot /
   FX Console panel and presets).
+- GenP-Auto migrates plugins/presets that are already installed. It does not
+  download or crack third-party plugins.
 - The full automated download -> install -> automatic patch chain was verified
   with After Effects 27.0.1 in a clean Windows Sandbox on 2026-12-15, and on a
   normal Windows desktop on the same day (download, silent install, migration,

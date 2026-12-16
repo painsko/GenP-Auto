@@ -387,6 +387,9 @@ launch still requires a normal user-run release test.
   It shows the engine's summary (including when no files were changed) and a
   link to **Open full log**; the Log screen reads the combined engine logs and
   the classic Log tab receives the same text with `-tab log -uilog <path>`.
+  A "Needs patch" count can include optional support helpers; the per-file
+  `SKIPPED` reasons and the log lines that do require restoring a `.bak` are
+  documented in `docs/PATCH_STATUS.md`.
 - The UI embeds `requireAdministrator` (`ui/src-tauri/manifest.xml`) so
   its engine children inherit elevation; the classic tabs remain available
   via **Open full window** (including Download only, Run installer manually,

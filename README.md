@@ -1,9 +1,9 @@
 # GenP-Auto
 
-GenP-Auto is a Windows community build of GenP with a redesigned default
-interface and one automated Adobe workflow: **download, install, migrate
-plugins and presets, then patch the new app**. Classic manual patching still
-works the same way in the classic full window.
+GenP-Auto is a Windows community build of GenP with a redesigned Tauri 2
+interface. It handles one automated Adobe workflow: **download, install,
+migrate existing plugins and presets, then patch the new app**. The classic
+tabbed patching window remains included as **Open full window**.
 
 > **For educational and research purposes only.**
 > This is an unofficial community project and is not affiliated with Adobe.
@@ -11,55 +11,150 @@ works the same way in the classic full window.
 
 ## Download
 
-Get the latest release from the
+Get the newest package from the
 [Releases page](https://github.com/painsko/GenP-Auto/releases).
 
 The current published stable release is
-[v4.2.2.8.1](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8.1). It
-ships as a Windows installer and a portable ZIP, both built from the same
-version:
+[v4.2.2.8.1](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.8.1).
+It ships as two packages built from the same version:
 
-- `GenP-Auto-Setup-v4.2.2.8.1.exe` - the installer (UI, engine, configuration,
-  docs and AGB/Credits pages)
-- `GenP-Auto-v4.2.2.8.1.zip` - portable runtime (UI, engine, `config.ini` and
+- `GenP-Auto-Setup-v4.2.2.8.1.exe` — the installer (UI, engine, configuration,
+  AGB/Credits pages)
+- `GenP-Auto-v4.2.2.8.1.zip` — portable runtime (UI, engine, `config.ini` and
   README; no install, Start Menu entries or uninstaller)
 
 The installer installs per-user to `%LOCALAPPDATA%\Programs\GenP-Auto`
-(changeable in the wizard; the installer needs no administrator rights),
-shows AGB and Credits pages, installs the README/AGB/Credits into `docs\`,
-creates Start Menu shortcuts and optionally a desktop shortcut, and registers
-an uninstaller. The app itself requests administrator rights when it starts.
-The portable ZIP is extracted to any writable folder and started with
-`GenP-Auto.exe`. The previous v4.2.2.8 release remains available. Release
-notes: [docs/RELEASE_NOTES_v4.2.2.8.1.md](docs/RELEASE_NOTES_v4.2.2.8.1.md).
+(changeable in the wizard; it needs no administrator rights), installs
+README/AGB/Credits into `docs\`, creates Start Menu shortcuts and optionally a
+desktop shortcut, and registers an uninstaller. `GenP-Auto.exe` asks for
+administrator rights when it starts. The portable ZIP is extracted to any
+writable folder and started with `GenP-Auto.exe`; keep its files together.
 
-v4.2.2.8.1 follows two GitHub issues: the Home screen now keeps the result of
-the last patch run, **Open full log** loads the real combined log into the
-classic Log tab, skipped files are logged with their exact reason, and the
-portable ZIP is published next to the installer again. The five-part version
-also works in the engine and UI update checks.
+Release notes:
+[docs/RELEASE_NOTES_v4.2.2.8.1.md](docs/RELEASE_NOTES_v4.2.2.8.1.md). The
+previous v4.2.2.8 release remains available.
 
-The new UI (Home, Install, Options, Pop-up fixes, Help, Log) is the default
-window; the classic tabbed window stays available as **Open full window**.
-The release includes the automatic install chain, full-scope automatic
-patching, the automatic continuation after a manual installer run, the
-in-app update check (classic window and new UI banner), Adobe Downloads cleanup
-with an opt-in delete-after-install mode, a pre-download free-space check, verified
-exact-build profiles for the remaining After Effects 27.0.1 support files,
-real Creative Cloud 6.11.1.1.9 profiles, safer AdobeUpdateService handling
-and a hardened installer-set mirror list. See
-[docs/RELEASE_NOTES_v4.2.2.8.1.md](docs/RELEASE_NOTES_v4.2.2.8.1.md).
+v4.2.2.8.1 is a follow-up to two GitHub issues: Home keeps the result of the
+last patch run, **Open full log** loads the real combined log, skipped files
+are logged with their exact reason, and the portable ZIP is published next to
+the installer again. The five-part version also works in the engine and UI
+update checks.
 
-The Skull icon is embedded in the EXEs and the installer; no separate icon
-file is needed. Microsoft Edge WebView2 Runtime is needed for the new window
-(normally already installed with Windows/Edge). The EXEs and installer are
-unsigned.
+Windows file-version resources are limited to four parts, so the EXE
+properties still show 4.2.2.8 while the app and release version is 4.2.2.8.1.
 
 Installing a newer GenP-Auto over an existing copy keeps your settings: the
 installer backs up `config.ini` and merges the saved `[Options]` values and the
 `[Custom_Default]` / `[Custom_WinTrust]` paths into the new configuration.
 The UI theme is stored in the app's WebView settings, and separate files such
 as `patch_states.ini` or custom hosts lists are not removed.
+
+The Skull icon is embedded in the EXEs and the installer. Microsoft Edge
+WebView2 Runtime is needed for the new window (normally already installed with
+Windows/Edge). The EXEs and installer are unsigned.
+
+## Patch statuses and logs
+
+**Needs patch does not automatically mean the app is broken.** The scan is
+conservative: it counts every file whose current contents are not a confirmed
+patched build. Some of those files are optional feature/support helpers, not
+the main licence-checking executable. Adobe changes those helpers often, and
+the engine deliberately leaves them unchanged when their build is not in a
+verified profile.
+
+The Home labels mean:
+
+| Label | Meaning |
+|---|---|
+| **Up to date** | At least one file was confirmed patched, and none need patching. |
+| **Needs patch** | At least one file is `Unpatched`, `Modified` or `Unknown`. |
+| **No patch needed** | No file in that app needs patching (for example all files are `Not required` or no patchable files were found). |
+
+`Not required` exists internally too: when the engine knows a file needs no
+additional patch (for example an already-patched UXP helper), it is not
+counted under Needs patching.
+
+Examples of files that can often remain unpatched without stopping the app:
+
+- After Effects support helpers such as `dvaappsupport.dll`,
+  `SweetPeaSupport.dll`, `RuntimeInstaller.dll`, and UXP scripts
+  (`5.js`, `desktop.js`) while the main `AfterFXLib.dll` is patched.
+- Helper files in other apps for which Adobe introduced a newer build that
+  has no verified profile yet.
+
+The main application file is different. If `AfterFXLib.dll`, `Photoshop.exe`,
+`Adobe Premiere Pro.exe`, `Adobe Media Encoder.exe`, `Illustrator.exe`,
+`Public.dll`/`InDesign.exe`, `Lightroom Classic.exe`, or a shared Creative
+Cloud component is skipped as an unsupported build, the licensing patch did
+not apply. The file is left intact, but the app may still ask for activation.
+
+### What the log says
+
+After a patch run, Home shows the **Last patch run** card and **Open full log**.
+The engine writes one line per file:
+
+```text
+PATCHING: <path>
+SKIPPED: <path> - <reason>
+```
+
+The reason — not the raw count — tells you whether anything needs action:
+
+| Log content | Meaning and action |
+|---|---|
+| `No additional patch required for ...` | No action. The file is intentionally not patched. |
+| `... support files belong to an unverified newer build; no changes made.` | No action is needed for the file. The main app file may already be patched; only those extra helpers stayed unchanged. |
+| `No patterns were found or file already patched.` | The file was not changed. If the main file is patched, this is harmless. |
+| `Patch ABORTED ... File left unchanged.` / `... File left unpatched.` / `... Backup preserved.` | Safe abort; no bytes were changed. Close all Adobe apps and retry. If it repeats, wait for a profile update or restore the clean backup. |
+| `... output verification failed; verified original restored.` | The patch did not stick, but the original was restored safely. Retry; if it repeats, the build needs a profile update. |
+| `... this build requires a separate compatibility check; only ... has a verified profile.` | The file is intact, but this Adobe build is not supported yet. The app may keep asking for activation until a profile is added. |
+| `... backup does not match the verified original.` / `... differs from the verified build.` / `... preserved backup belongs to a different build or has changed.` | The current file or its `.bak` is not the expected clean state. Restore the clean backup/reinstall the Adobe app before patching again. |
+| `Rollback failed` / `output verification and rollback failed` / `restore from the preserved .bak is required` / `Rollback skipped because the backup changed` / `preserve ... restore before launch` | **Stop.** Do not launch the affected Adobe app. Restore the original from the `.bak` (or the classic Restore action) or reinstall that Adobe app, and keep the log. |
+
+The important rule: messages that say **left unchanged**, **both preserved**,
+**original restored**, or **no changes made** mean the tool avoided changing
+a file it could not verify. Messages about a **failed rollback/restore** or a
+**changed backup** mean the file is in an unknown state and must be repaired
+before use.
+
+The log is the source of truth for the per-file reason. The full explanation,
+including the exact code paths, is in
+[docs/PATCH_STATUS.md](docs/PATCH_STATUS.md). Never delete `.bak` files to make
+a warning disappear.
+
+## Quick start
+
+1. **Home:** start `GenP-Auto.exe` as administrator (or **GenP-Auto** from the
+   Start Menu). Home scans installed Adobe apps automatically. Use the
+   circular checkmark or click a card to select apps, then **Patch selected**
+   or **Patch all**. **Check again** rescans. After a run, read the **Last
+   patch run** card and use **Open full log** if files remain. A `.bak` backup
+   is created before a file is changed.
+2. **Install:** open **Install**, choose the app (After Effects, Photoshop,
+   Premiere Pro, Media Encoder, Illustrator, InDesign, Audition, ...), version
+   and language, then press **Install & patch**. The wizard runs Download →
+   Installer data → Install → Migrate → Patch → Done. On failure, **Try
+   again** and **Open full window** are offered.
+3. **Options:** switch supported `config.ini` options directly; changes save
+   immediately. **Delete installer sources after a successful install** is
+   off by default. **Appearance** switches System/Light/Dark.
+4. **Pop-up fixes:** Hosts, WinTrust, Proxy, Firewall and AGS cards with live
+   state and fix actions. Each panel also exposes per-app choices, hosts
+   schedules and list URL, the WinTrust trust path and registry keys, proxy
+   targeting/log, and Windows Firewall access.
+5. **Help / Log:** quick answers, Wiki/guides, Source/issues, Credits,
+   **Check for updates**, and the **Update available** banner. The **Log**
+   shows the latest scan, patch and install activity; **Open full log** opens
+   the classic Log tab with the same full entries.
+6. **Open full window:** the classic tabbed window (Main, Downloads, Options,
+   WinTrust, Hosts, Proxy, Firewall, AGS, Log) with **Download only**,
+   **Refresh list**, **Open folder**, **Run installer manually**, **Migrate
+   plugins && presets**, **Open migration log**, **Clean up downloads** and
+   **Check updates**. When a manually started installer closes, GenP-Auto
+   migrates plugins/presets and patches automatically.
+
+Downloads are staged in `Adobe Downloads` next to `GenP-Auto-engine.exe`. A
+cancelled download reuses completed packages on the next run.
 
 ## Screenshots
 
@@ -84,131 +179,99 @@ The classic tabbed window remains available through **Open full window**;
 its screenshots (`main.png`, `downloads.png`, `options.png`, ...) are in
 `work/screenshots/`.
 
-## Quick start
-
-1. **Home:** start `GenP-Auto.exe` as administrator (or **GenP-Auto** from the
-   Start Menu after installing v4.2.2.8.1). Home scans your Adobe
-   apps automatically. Each card shows the Adobe app icon. Select an app with
-   its circular checkmark, or click the card (selected cards are highlighted);
-   **Select all** / **Clear selection** toggles every patchable app. Then use
-   **Patch selected** or **Patch all**; **Check again** rescans. A `.bak`
-   backup is created before a file is changed.
-2. **Install:** open **Install**, choose the app (After Effects, Photoshop,
-   Premiere Pro, Media Encoder, Illustrator, InDesign, Audition, ...), the
-   version and the language, and press **Install & patch**. The wizard shows
-   Download -> Installer data -> Install -> Migrate -> Patch -> Done and runs
-   the complete chain, including automatic patching of every unpatched Adobe
-   file it can find. On failure, **Try again** and **Open full window** are
-   offered.
-3. **Options:** switch the supported `config.ini` options directly; changes
-   save immediately. **Delete installer sources after a successful install**
-   is off by default. **Appearance** switches System/Light/Dark.
-4. **Pop-up fixes:** Hosts, WinTrust, Proxy, Firewall and AGS cards with live
-   state and the fix actions. Inside each panel you also get per-app choices,
-   hosts schedules and list URL, the WinTrust trust path and registry keys,
-   proxy targeting and log, and Windows Firewall access.
-5. **Help / Log:** quick answers, Wiki/guides, Source/issues and Credits;
-   **Check for updates** asks GitHub, and a newer release is shown
-   in an **Update available** banner above the screen. The Log shows the latest
-   scan, patch and install activity.
-6. **Open full window:** the classic tabbed window (Main, Downloads, Options,
-   WinTrust, Hosts, Proxy, Firewall, AGS, Log) with **Download only**,
-   **Refresh list**, **Open folder**, **Run installer manually**,
-   **Migrate plugins && presets**, **Open migration log**, **Clean up
-   downloads** and **Check updates**. When a manually started installer
-   closes, GenP-Auto migrates plugins/presets and patches automatically.
-
-Downloads are staged in `Adobe Downloads` next to `GenP-Auto-engine.exe`. A
-cancelled download reuses completed packages on the next run.
-
 ## Features
 
 - Automated download and silent install of Adobe apps via the embedded Adobe
-  Previous Version Downloader (OVD), with overall progress and Cancel.
-- Automatic patching of all installed Adobe files after an install: the new
-  app, shared Adobe components in Common Files/ACC and other installed Adobe
-  apps, in the full Adobe scope (configured root, `Program Files\Adobe`,
-  `Common Files\Adobe` and a custom install root).
-- Visible manual fallback when Adobe's silent installer fails: the failure
-  screen explains how to run `Set-up.exe` yourself via the classic window.
+  Previous Version Downloader (OVD), with progress and Cancel.
+- Automatic full-scope patching after install: the new app, shared Adobe
+  components in Common Files/ACC, other installed Adobe apps, and a custom
+  install root.
+- Manual fallback when Adobe's silent installer fails: the failure screen
+  explains how to run `Set-up.exe` yourself via the classic window.
 - Plugin and preset migration for After Effects, Photoshop, Premiere Pro,
-  Media Encoder, Audition, Illustrator and InDesign; Lightroom Classic uses
+  Media Encoder, Audition, Illustrator and InDesign. Lightroom Classic uses
   shared user folders and needs no per-version migration. After Effects 27
   migration also covers third-party `Support Files\Presets` folders and
-  third-party `Scripts\Startup` / `Scripts\Shutdown` scripts.
+  `Scripts\Startup` / `Scripts\Shutdown` scripts. Migration only copies what
+  is already installed; it does not download third-party plugins.
 - Support for Creative Cloud Desktop 6.11.0, the real 6.11.1.1.9 package
-  (ContainerBL/HDPIM 6.11.1.6 profiles) and the legacy 4.9.0.515 fallback,
-  plus the 2027 app profiles from the v4.2.2 update set.
-- Verified After Effects 27.0.1.10 exact-build profiles for `dvaappsupport.dll`,
-  `RuntimeInstaller.dll` (packed and unpacked states), `SweetPeaSupport.dll`,
-  and the UXP `5.js` / `desktop.js` scripts.
-- In-app update check, Adobe Downloads cleanup, pre-download free-space check
-  and hardened installer-set mirrors with a download timeout.
-- **New default Tauri 2 UI** (Home, Install, Options, Pop-up fixes, Help, Log)
-  with theme switcher, install wizard, pop-up fix detail panels, live engine
-  status and animated loading states. The AutoIt engine exposes the headless
-  `-ui-*` CLI, engine logs, `-tab` routing and `-nosplash` for it.
-- Classic tabbed window in `GenP-Auto-engine.exe` for advanced options and
-  the full downloader controls; it can be opened from the new UI.
+  (ContainerBL/HDPIM 6.11.1.6 profiles), the legacy 4.9.0.515 fallback, and
+  the 2027 app profiles.
+- Verified After Effects 27.0.1.10 exact-build profiles for
+  `dvaappsupport.dll`, `RuntimeInstaller.dll` (packed and unpacked),
+  `SweetPeaSupport.dll`, and UXP `5.js` / `desktop.js`.
+- In-app update check, Adobe Downloads cleanup, pre-download free-space check,
+  hardened installer-set mirrors and a download timeout.
+- **Default Tauri 2 UI** (Home, Install, Options, Pop-up fixes, Help, Log) with
+  theme switcher, install wizard, pop-up fix panels, live engine status and
+  animated loading states. The AutoIt engine exposes the headless `-ui-*` CLI,
+  engine logs, `-tab` routing and `-nosplash` for it.
+- Persistent **Last patch run** result card and full per-file engine logs,
+  including skipped-file reasons.
+- Classic tabbed window in `GenP-Auto-engine.exe` for advanced options and the
+  full downloader controls.
 - External links open in your normal desktop browser, not from the elevated
   process.
+
+## Third-party plugins
+
+GenP-Auto currently migrates plugins/presets you already have installed and
+patches Adobe apps. It does **not** provide a plugin download store or crack
+third-party plugins. A catalogue-driven plugin installer is technically
+possible; the feasibility, package format, integration plan and limits are
+written up in [docs/PLUGIN_DOWNLOADS.md](docs/PLUGIN_DOWNLOADS.md). It is a
+design proposal, not part of v4.2.2.8.1.
 
 ## Requirements
 
 - Windows 10/11 (x64), starting `GenP-Auto.exe` as administrator.
-- Microsoft Edge WebView2 Runtime for the new default window (normally already
-  installed with Windows/Edge).
-- Internet access for Adobe downloads and the live version list.
-- Internet access for the GitHub update check in the new UI and classic window
-  (disable it with `CheckForUpdates=0` under `[Options]` in `config.ini`).
-- Enough free disk space for the `Adobe Downloads` cache (the app requests
-  administrator rights; the installer does not need them).
+- Microsoft Edge WebView2 Runtime for the new default window.
+- Internet access for Adobe downloads, the live version list and (optionally)
+  the GitHub update check.
+- Enough free disk space for the `Adobe Downloads` cache.
 
 ## Notes and limits
 
-- The EXEs and installer are unsigned, so Windows SmartScreen
-  may warn.
-- The new UI (`GenP-Auto.exe`) and the engine (`GenP-Auto-engine.exe`) are
-  separate files; keep them and `config.ini` together. The new UI starts the
-   engine elevated for scan, patch and install actions. The v4.2.2.8.1
-   installer places README, AGB and Credits in the installation's `docs`
-   folder and links them from the Start Menu. The portable ZIP keeps README
-   beside the EXEs.
-- The legacy startup "System Notice" self-hash popup/title override is removed
-  (since v4.2.2.4); the normal GenP-Auto window title is always used.
+- The EXEs and installer are unsigned, so Windows SmartScreen may warn.
+- Keep `GenP-Auto.exe`, `GenP-Auto-engine.exe` and `config.ini` together.
+  The installer puts README, AGB and Credits in the installation's `docs`
+  folder; the portable ZIP keeps README beside the EXEs.
+- The legacy startup "System Notice" self-hash popup/title override is removed;
+  the normal GenP-Auto window title is always used.
 - The embedded OVD is the GenP v4.2.1 downloader. It reports
   `DOWNLOAD COMPLETE` and stages `setup.exe` plus `products\...`. GenP-Auto
-  completes that output with the missing `Application.json` files, missing
-  packages, and Adobe's `Set-up.exe` + `packages` + `resources` before
-  installing.
+  completes that output with missing `Application.json` files, packages and
+  Adobe's `Set-up.exe` + `packages` + `resources` before installing.
 - The complete automated chain was verified on 2026-12-15 in a clean Windows
   Sandbox and on a normal Windows desktop with After Effects 27.0.1: real
   4.66 GiB OVD download, missing `Application.json`/package/installer-set
   completion, silent install, migration and automatic patch. `AfterFXLib.dll`
-  matches the expected patched hash and its `.bak` matches the original; After
-  Effects 27.0.1 started successfully after the patch on the normal desktop.
-  The v4.2.2.4-v4.2.2.8.1 builds include verified exact-build profiles for the
-  five support files that earlier builds left unchanged (see
-  docs/VERIFICATION.md sections 14-17).
+  matched the expected patched hash, its `.bak` matched the original, and
+  After Effects 27.0.1 started successfully on the normal desktop. The
+  v4.2.2.4–v4.2.2.8.1 builds include verified exact-build profiles for the
+  five support files that earlier builds left unchanged.
 - The real CC 6.11.1.1.9 package was identified and its ContainerBL/HDPIM
   6.11.1.6 profiles were added and verified against the official binaries. A
   live CC 6.11.1.1.9 install could not be completed in the sandbox because
-  Adobe's installer requires a sign-in; the older 4.9.0.515 package is now
-  labelled as the legacy fallback.
+  Adobe's installer requires a sign-in; 4.9.0.515 is the legacy fallback.
 - Migration rules for Premiere Pro, Media Encoder, Audition, Illustrator and
-  InDesign were tested with synthetic fixtures; check your installed layout if
-  something looks missing. After Effects and Photoshop were checked against
-  installed layouts.
-- Some Adobe changes may require updated patch profiles; unknown app builds
-  remain unpatched and show the normal Search/Patch status.
+  InDesign are fixture-tested; check your installed layout if something looks
+  missing. After Effects and Photoshop were checked against installed layouts.
+- Some Adobe changes need new patch profiles. Unsupported builds stay
+  unpatched and show the normal statuses; see
+  [Patch statuses and logs](#patch-statuses-and-logs).
 - `config.ini` must stay next to `GenP-Auto-engine.exe`. Keep your `.bak`
-  backups when upgrading from older GenP versions.
+  backups when upgrading from older GenP versions; do not delete them to
+  silence a warning.
+- The current v4.2.2.8.1 release was not subjected to a fresh multi-GB Adobe
+  E2E, live elevated UI clicks, or a silent installer install/uninstall test.
+  See [docs/VERIFICATION.md](docs/VERIFICATION.md) section 19.
 
 ## Terms and credits
 
-The v4.2.2.8.1 installer shows the terms and conditions (AGB) and a
-Credits page before installation, and installs them as `docs\AGB.txt` and
-`docs\CREDITS.txt`. The source texts are in the repository:
+The installer shows the terms and conditions (AGB) and a Credits page before
+installation, and installs them as `docs\AGB.txt` and `docs\CREDITS.txt`. The
+source texts are in the repository:
 
 - [AGB (Deutsch)](installer/AGB.de.txt) / [Terms and Conditions (English)](installer/AGB.en.txt)
 - [Credits (Deutsch)](installer/CREDITS.de.txt) / [Credits (English)](installer/CREDITS.en.txt)
@@ -222,21 +285,21 @@ Credits page before installation, and installs them as `docs\AGB.txt` and
 | `installer/` | Inno Setup installer script, AGB texts and Credits texts. |
 | `work/screenshots/` | UI screenshots (embedded in this README). |
 | `analysis/` | Research, verification scripts and test helpers. |
-| `docs/` | Build, compatibility, downloader, UI and verification notes. |
+| `docs/` | Build, compatibility, downloader, patch-status, plugin feasibility, UI and verification notes. |
 | `GenP-Auto/` | Local release folder (runtime files only). |
 
-The release binaries and the release archive are not tracked in Git; they are
-published through GitHub Releases. Build and test procedure:
+The release binaries and archives are not tracked in Git; they are published
+through GitHub Releases. Build and test procedure:
 [docs/BUILD.md](docs/BUILD.md). Documentation index:
 [docs/README.md](docs/README.md). Current work state and next steps:
 [HANDOFF.md](HANDOFF.md).
 
 ## Credits
 
-- **Pyno (painsko)** - UI redesign, automated Adobe download/install flow,
+- **Pyno (painsko)** — UI redesign, automated Adobe download/install flow,
   migration engine and rules, automatic patch-after-install, release and
   maintenance.
-- **Uncia** - original GenP.
+- **Uncia** — original GenP.
 - The GenP/CGP communities, **MP79/MP7909** (embedded Adobe Previous Version
   Downloader), **TheMythologist** and the upstream contributors referenced in
   the source.
