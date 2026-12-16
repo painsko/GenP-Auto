@@ -202,9 +202,11 @@ registered in `SCREENS`, `boot.js`, `events.js` and the sidebar.
    `CheckDownload` metadata response (ETag/Content-Length) before it starts.
    In the restricted builder session used for the live launch, Windows
    Schannel HTTPS and HKCU registry writes were blocked (Python/OpenSSL still
-   worked), so the earlier `Downloading ... 0%` stall may be an environment
-   artifact rather than an account gate. The built-in downloader and the
-   new direct downloader both need a final run in a normal user session.
+   worked; the Topaz log recorded `SSL server verification failed` / `No
+   credentials` and could not create Documents project folders), so the earlier
+   `Downloading ... 0%` stall may be an environment artifact rather than an
+   account gate. The built-in downloader and the new direct downloader both
+   need a final run in a normal user session.
 4. The network tier helper patch may be unnecessary when the RLM licence is
    accepted; test future builds without it. Detection with the real install
    worked: the app was found via `Topaz Video` / version `1.8.0.0` and the

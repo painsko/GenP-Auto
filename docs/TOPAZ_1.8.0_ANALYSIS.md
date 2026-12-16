@@ -231,3 +231,30 @@ The detection lists from `NeuroserverPaths` are the exact `models/<folder>/blob.
 paths used by the runtime. GenP-Auto carries those lists in
 `Topaz/models.ini`, checks them before and after extraction, and uses the
 same nested store layout.
+
+## Topaz log evidence from the live session
+
+The Topaz UI session from the live test wrote `*.tzlog` files in the GenP
+working directory because that was the process working directory. The 18:04
+log records:
+
+```text
+Auth state changed: Owned
+NetworkRequestManager::handleCheckDownload
+... clientResource "/astra/astra.zip" ... domain "video-models.topazlabs.com"
+... clientResource "/astrasharp/astrasharp.zip" ...
+... clientResource "/slp-2.5/20261023.0/slp26.zip" ...
+... clientResource "/hyp-2/20260716.0/hyp-2.zip" ...
+video/status Request failed: SSL server verification failed (10)
+Network error. Status Code: QNetworkReply::UnknownNetworkError (0) Error: No credentials
+Unable to create project %USERPROFILE%\Documents/Topaz Video Projects/Default/project.tvai
+```
+
+So the app did have the "Owned" auth state and did request the same public
+model URLs as the QML analysis. The session failed at Windows TLS
+(`SSL server verification failed`, `No credentials`) and could not create
+project folders in Documents. The earlier `Downloading ... 0%` stall is
+therefore at least partly an artifact of the restricted agent session and
+not proof of an account/token gate. The built-in downloader still needs a
+run from a normal desktop session; the GenP downloader bypasses this
+metadata step and was tested separately.
