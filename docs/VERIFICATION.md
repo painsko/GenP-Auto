@@ -1224,7 +1224,7 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
     warning card, `Patch finished; no files were changed...`, meta counts and
     `Open full log` invokes `open_classic` with `tab: "log"`; successful
     patch shows the success card. Browser version comparison cases pass.
-  - Engine regression (`work/test_full_log.py` against the no-admin
+  - Engine regression (`analysis/test_full_log.py` against the no-admin
     `GenP-clitest.exe`): the classic window launched with
     `-tab log -uilog <file>` displays the supplied markers in its real Log edit
     control. AutoIt version comparison test: PASS.

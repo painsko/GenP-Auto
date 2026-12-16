@@ -62,7 +62,7 @@ Verification
   result cards render with the right text; Open full log invokes
   open_classic with tab=log; five-part version comparison cases pass.
 - Engine regression: classic Log tab displays a supplied combined log
-  (work/test_full_log.py); AutoIt five-part comparison test PASS.
+  (analysis/test_full_log.py); AutoIt five-part comparison test PASS.
 - Tauri release build, Inno Setup 7.1.1 compile and ZIP testzip passed.
 - Not rerun for this release: fresh multi-GB Adobe download/install/patch
   E2E, live elevated UI clicks against installed Adobe files, and a silent

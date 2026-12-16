@@ -267,7 +267,7 @@ Checks on the v4.2.2.8.1 `main` tree:
 - Headless Chrome regression: failed and successful patch runs render the
   result card; **Open full log** invokes `open_classic(tab="log")`; five-part
   version comparisons pass. Engine test: classic Log tab shows the supplied
-  combined log (`work/test_full_log.py`); AutoIt version comparison test PASS.
+  combined log (`analysis/test_full_log.py`); AutoIt version comparison test PASS.
 - `build_release.ps1` produced engine, UI, installer and portable ZIP; Inno
   Setup 7.1.1 compile succeeded, ZIP `testzip` clean, Tauri cargo release
   build passed.
