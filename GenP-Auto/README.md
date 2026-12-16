@@ -146,8 +146,10 @@ as `patch_states.ini` or custom hosts lists are kept.
 ## Topaz
 
 The **Topaz** page is optional and separate from the Adobe workflow. It detects
-Topaz Video 1.8.0 (formerly Topaz Video AI), Photo AI and Gigapixel AI, with
-the custom patch pack targeting Topaz Video 1.8.0. It can download/install the
+Topaz Video 1.8.0 (formerly Topaz Video AI) and carries the custom patch pack
+targeting Topaz Video 1.8.0. The shipped catalogue currently lists only Topaz
+Video; Photo AI and Gigapixel AI support is deferred to a later release. It
+can download/install the
 official Topaz Video 1.8.0 MSI, apply the patch, restore originals and
 download the AI model packages used by Topaz 1.8.0 (Starlight mini standard
 and RTX, Starlight 2.6 + Starlight Fast 3, Hyperion 2.5, Starlight Sharp,

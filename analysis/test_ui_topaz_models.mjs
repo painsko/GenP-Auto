@@ -16,6 +16,11 @@ globalThis.localStorage = {
 const { demoInvoke } = await import("../ui/web/js/demo.js");
 
 const initial = await demoInvoke("topaz_status");
+assert.deepEqual(
+  initial.products.map((product) => product.id),
+  ["video-ai"],
+  "demo should list only the supported Topaz Video product",
+);
 const video = initial.products.find((product) => product.id === "video-ai");
 assert.ok(video, "demo Topaz Video product missing");
 assert.equal(video.models.length, 6, "demo should list the six model packages");

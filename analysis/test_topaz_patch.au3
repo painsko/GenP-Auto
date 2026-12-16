@@ -1,5 +1,7 @@
 ; Regression harness for the Topaz custom patch packs (includes the real engine module).
 ; Run with the AutoIt interpreter, as analysis/test_topaz_patch.py does.
+; The full engine's production include order and early CLI dispatch are covered
+; separately by the "Topaz CLI status" check in analysis/run_fast_checks.ps1.
 #include <Array.au3>
 #include <Crypt.au3>
 #include <File.au3>

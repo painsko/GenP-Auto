@@ -18,6 +18,11 @@ v4.2.2.9.
   pack applies the RLM 16.1.1 checkout patch to the main app and plugin copies,
   writes the RLM licence and adjusts the TAuth tier helper. A backup-based
   **Restore original** is included.
+- **Only Topaz Video is listed for now.** The shipped Topaz catalogue contains
+  Topaz Video 1.8.0 only; Topaz Photo AI and Gigapixel AI support is deferred
+  to a later release. The status check initializes the Topaz module before the
+  early engine CLI dispatch, so the page loads correctly even with Topaz not
+  installed.
 - **Official installer and patch live-tested.** A real Topaz Video 1.8.0
   installation starts as `User_ - Floating License`; the pack applies and
   verifies 4 files and skips the absent MediaCore copy.
@@ -74,7 +79,7 @@ v4.2.2.9.
 ## Verification
 
 - `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`:
-  **16 passed, 0 failed, 0 skipped** (56 s); source/config 4.2.2.10; Au3Check
+  **17 passed, 0 failed, 0 skipped** (57.1 s); source/config 4.2.2.10; Au3Check
   exit 0; documentation link check OK (30 files); test EXE
   72,239,184 bytes; source EXE 72,239,696 bytes, PE x64,
   `requireAdministrator`, self-hash OK, version 4.2.2.10.
@@ -83,6 +88,9 @@ v4.2.2.9.
   `test_ui_topaz_models.mjs`, `test_patch_status.py`, `test_ui_status_model.mjs`
   and `test_ui_motion_css.mjs`. `verify_cc6111.py`, `verify_matrix.py`, the
   manifest test and both migration tests passed.
+- The full-engine `Topaz CLI status` regression test returned valid JSON with
+  only `video-ai` in the shipped product list (Topaz Photo AI and Gigapixel AI
+  are not included).
 - Topaz Video 1.8.0 live patch: the installed app starts as
   `User_ - Floating License`; the patch pack applies/verifies 4 files and skips
   the absent MediaCore copy. The direct Starlight mini model download was
@@ -94,7 +102,7 @@ v4.2.2.9.
   reports FileVersion string `4.2.2+10`; the engine/installer report
   4.2.2.10.
 - A headless Chrome smoke of the demo backend rendered the Topaz page with the
-  product cards, six model rows and the Topaz nav/screen active. This is not a
+  Topaz Video card, six model rows and the Topaz nav/screen active. This is not a
   live click-through of the Tauri release EXE.
 - Not verified for this release: a fresh multi-GB Adobe download/install/patch
   E2E, live elevated UI click tests, a silent installer install/uninstall run,
@@ -103,15 +111,15 @@ v4.2.2.9.
 
 ## Checksums
 
-- `GenP-Auto-Setup-v4.2.2.10.exe`: 75,635,589 bytes, SHA-256
-  `E0367C1C20E22881EAB1E6D639895B9D0B56C4C726821FE2A6DE6CAD1BD918EA`
-- `GenP-Auto-v4.2.2.10.zip`: 74,734,727 bytes, SHA-256
-  `39428A4867937FA6D55A7CB2172C95FDA08F465F495AB0B3EFD0B5D126D8C477`
+- `GenP-Auto-Setup-v4.2.2.10.exe`: 75,634,970 bytes, SHA-256
+  `0AD0D6D5BE01A08C0A65B32A6AF4BAB40BB289467DBD5A4AF2D0EB298AF3CF75`
+- `GenP-Auto-v4.2.2.10.zip`: 74,734,786 bytes, SHA-256
+  `D83CAFF704FEB3AFE4245A4CB61049C8F9B27B30FF00B57803E6BD91E9E08E8C`
 - `GenP-Auto.exe` (new UI, inside both packages): 9,571,840 bytes, SHA-256
-  `36346948F5482DCC76ADE908B41F1DB8FB8C95E3EC5C6E32F02689720165D752`
+  `869ADEDDD3762A000DC4EDF0A4073E01273677837FE9A762EEFC40221A856BCA`
 - `GenP-Auto-engine.exe` (engine/classic window, inside both packages):
   72,239,696 bytes, SHA-256
-  `403D61DEC8BEFD5688AD5F5E3CF57859FA6F7F501A5FC316CB3F057A2A45B8AF`
+  `65A4EFAB8A22F2E331E9C1DC45C111A2F710CA355A744E9AB834104460B4F4C2`
 
 ## Install
 
@@ -127,8 +135,8 @@ normal writable folder and start `GenP-Auto.exe` as administrator.
 - No fresh multi-GB Adobe download/install/patch E2E, live elevated UI click
   test or silent installer install/uninstall run was performed for this
   release.
-- The Topaz integration targets Topaz Video 1.8.0. Topaz Photo AI and Gigapixel
-  AI are detected, but no custom pack is shipped for them.
+- The Topaz integration targets Topaz Video 1.8.0 only. Topaz Photo AI and
+  Gigapixel AI are not listed in this release; support is deferred.
 - The Topaz page was exercised through the engine via an elevated AutoIt
   interpreter. The compiled Tauri UI path is built and checked by the release
   pipeline; a live click-through of the Topaz buttons against Topaz was not

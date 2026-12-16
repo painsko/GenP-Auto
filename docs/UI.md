@@ -423,7 +423,8 @@ launch still requires a normal user-run release test.
 - The screen loads `topaz_status` and renders product cards (install state,
   patch state, official installer downloads, Apply/ Restore / Install from
   file), an **AI models** list with size and installed/app-ready state, and
-  one action card with progress for long-running work.
+  one action card with progress for long-running work. The shipped catalogue
+  currently contains only Topaz Video; Photo AI and Gigapixel AI are deferred.
 - Model rows call `start_topaz_action` with `action="download-model"` plus the
   product and model id. Their labels are **Installed**, **Register** (files
   present, settings missing) and **Download**. The engine does the ETag/size

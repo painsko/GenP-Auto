@@ -46,6 +46,10 @@
 #include <ComboConstants.au3>
 #include <GUIComboBox.au3>
 
+; Topaz declares module-level globals and model constants. Keep this include
+; above the top-level UI-CLI dispatch so -ui-topaz-* actions can use them.
+#include "includes\topaz.au3"
+
 AutoItSetOption("GUICloseOnESC", 0)
 
 Global $g_Version = "4.2.2.10"
@@ -1929,4 +1933,3 @@ WEnd
 #include "includes\download-install.au3"
 #include "includes\migration.au3"       
 #include "includes\ui-cli.au3"          
-#include "includes\topaz.au3"

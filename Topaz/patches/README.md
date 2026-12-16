@@ -8,10 +8,11 @@ Topaz\patches\<product-id>\<version or folder name>\
   payload\...
 ```
 
-`product-id` is the id from `Topaz\catalog.ini` (`video-ai`, `photo-ai`,
-`gigapixel-ai`). `<version>` must match the version reported by the Topaz
-installer; a pack that lists `Version=Any` in its `[Pack]` section applies to
-every installed version.
+`product-id` is an id from `Topaz\catalog.ini`; the shipped catalogue
+currently defines only `video-ai`. Add a matching `[Product.*]` entry before
+shipping a pack for another Topaz product. `<version>` must match the version
+reported by the Topaz installer; a pack that lists `Version=Any` in its
+`[Pack]` section applies to every installed version.
 
 `pack.ini` format and available path tokens are documented in
 `Topaz\examples\video-ai\pack.ini`. The engine:

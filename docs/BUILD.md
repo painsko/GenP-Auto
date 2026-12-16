@@ -392,31 +392,34 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 ## Release build status
 
 Release build (v4.2.2.10, installer + portable ZIP, built 2026-12-16 on
-`main`; not yet pushed or published at handoff; adds the Topaz page and the
-issue #5 status fix):
-- `GenP-Auto-Setup-v4.2.2.10.exe`: 75,635,589 bytes, SHA-256
-  `E0367C1C20E22881EAB1E6D639895B9D0B56C4C726821FE2A6DE6CAD1BD918EA`;
+`main`; not yet pushed or published at handoff; adds the Topaz page
+(Video-only catalogue), the issue #5 status fix and the Topaz CLI startup fix):
+- `GenP-Auto-Setup-v4.2.2.10.exe`: 75,634,970 bytes, SHA-256
+  `0AD0D6D5BE01A08C0A65B32A6AF4BAB40BB289467DBD5A4AF2D0EB298AF3CF75`;
   text version 4.2.2.10, numeric metadata 4.2.2.10.
-- `GenP-Auto-v4.2.2.10.zip`: 74,734,727 bytes, SHA-256
-  `39428A4867937FA6D55A7CB2172C95FDA08F465F495AB0B3EFD0B5D126D8C477`;
+- `GenP-Auto-v4.2.2.10.zip`: 74,734,786 bytes, SHA-256
+  `D83CAFF704FEB3AFE4245A4CB61049C8F9B27B30FF00B57803E6BD91E9E08E8C`;
   11 entries including the Topaz assets; `testzip` clean.
 - `GenP-Auto/GenP-Auto.exe`: 9,571,840 bytes, SHA-256
-  `36346948F5482DCC76ADE908B41F1DB8FB8C95E3EC5C6E32F02689720165D752`;
+  `869ADEDDD3762A000DC4EDF0A4073E01273677837FE9A762EEFC40221A856BCA`;
   FileVersion string `4.2.2+10` / numeric 4.2.2.10.
 - `GenP-Auto/GenP-Auto-engine.exe`: 72,239,696 bytes, SHA-256
-  `403D61DEC8BEFD5688AD5F5E3CF57859FA6F7F501A5FC316CB3F057A2A45B8AF`;
+  `65A4EFAB8A22F2E331E9C1DC45C111A2F710CA355A744E9AB834104460B4F4C2`;
   FileVersion/ProductVersion 4.2.2.10, valid self-hash, admin manifest.
-- Built with `analysis\build_release.ps1`; strict fast checks 16 passed /
-  0 failed / 0 skipped (56 s); source/config 4.2.2.10; Au3Check exit 0; doc
-  links OK; Topaz model download (local HTTP), Topaz demo/UI, issue #5,
-  Tauri release build, Inno Setup 7.1.1 compile and portable ZIP `testzip`
+- Built with `analysis\build_release.ps1`; strict fast checks 17 passed /
+  0 failed / 0 skipped (57.1 s); source/config 4.2.2.10; Au3Check exit 0; doc
+  links OK; Topaz model download (local HTTP), Topaz demo/UI, full-engine
+  Topaz CLI status (`products=video-ai`), issue #5, Tauri release build,
+  Inno Setup 7.1.1 compile and portable ZIP `testzip`
   passed. No fresh multi-GB E2E, live elevated UI click test or silent
   installer install/uninstall test was run. Topaz live model test: Starlight
   mini (3,020,624,263 bytes, 3/3 detection files, ETag/manual flag).
 - Topaz assets: `build_release.ps1` copies `Topaz/catalog.ini`, `models.ini`,
   `README.md`, `patches/` and `examples/` into `GenP-Auto/Topaz`; the
-  installer and portable ZIP include them. Only the 1.8.0 custom pack ships;
-  the obsolete activator `.cmd` files are not in the release tree.
+  installer and portable ZIP include them. The shipped catalogue lists only
+  Topaz Video for now (Photo AI and Gigapixel AI are deferred). Only the 1.8.0
+  custom pack ships; the obsolete activator `.cmd` files are not in the
+  release tree.
 
 Published release (v4.2.2.9, installer + portable ZIP, published 2026-12-16
 under `painsko/GenP-Auto`; fixes GitHub issue #4 and the reduced-motion

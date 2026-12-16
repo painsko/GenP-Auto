@@ -243,8 +243,10 @@ its screenshots (`main.png`, `downloads.png`, `options.png`, ...) are in
 ## Topaz
 
 The **Topaz** page is separate from Adobe patching. It detects Topaz Video
-1.8.0 (formerly Topaz Video AI) plus Photo AI and Gigapixel AI, with the custom
-patch pack targeting Topaz Video 1.8.0. It can download and install the
+1.8.0 (formerly Topaz Video AI) and carries the custom patch pack targeting
+Topaz Video 1.8.0. The shipped catalogue currently lists only Topaz Video;
+Photo AI and Gigapixel AI support is deferred to a later release. It can
+download and install the
 official Topaz Video 1.8.0 MSI, apply the custom RLM/TAuth patch, restore the
 originals, and download the AI models used by the Topaz 1.8.0 model manager.
 

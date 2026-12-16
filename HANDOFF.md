@@ -21,12 +21,23 @@ Maintainer / credits: Pyno (painsko)
 - The release adds the separate **Topaz** page: Topaz Video 1.8.0 installer
   download/install, the custom RLM/TAuth patch pack and restore, and direct
   Neuroserver model downloads (resumable curl, pinned ETag/size, tar
-  extraction, detection verification, ETag/manual-mode registration). It also
-  includes the issue #5 status fix and all v4.2.2.9 features.
+  extraction, detection verification, ETag/manual-mode registration). The
+  shipped catalogue lists only Topaz Video for now; Topaz Photo AI and
+  Gigapixel AI are deferred. It also includes the issue #5 status fix and all
+  v4.2.2.9 features.
 - Topaz tests are in `analysis/test_topaz_patch.py` (local HTTP fixture:
   ETag/size rejection, fresh/resume download, extraction, detection,
-  registration hook, cache cleanup) and `analysis/test_ui_topaz_models.mjs`
-  (demo model action). The full fast-check set passes **16 / 0 / 0** in 56 s.
+  registration hook, cache cleanup), `analysis/test_ui_topaz_models.mjs`
+  (demo model action) and the full-engine `Topaz CLI status` check. The full
+  fast-check set passes **17 / 0 / 0** in 57.1 s.
+- Pre-publication UI testing found a status crash
+  (`Variable used without being declared`, line 44851): the Topaz module's
+  globals were declared after the early UI-CLI dispatch and therefore were not
+  initialized yet. The Topaz include now sits above the dispatch. The new
+  full-engine CLI test runs `-ui-topaz-status` and verifies `products=video-ai`.
+  Topaz was uninstalled locally on 2026-12-16 for the operator's fresh UI
+  install/download test; the models/patches/settings were removed and the
+  user's `Documents\Topaz Video Projects` folder was left in place.
 - Live Topaz checks: the real 1.8.0 patched app starts with
   `User_ - Floating License`; the pack applies/verifies 4 files. The direct
   Starlight mini install was tested through `_TopazCliDownloadModel` in an
@@ -35,15 +46,15 @@ Maintainer / credits: Pyno (painsko)
   `installed: true`, `app_ready: true`.
 - Release artifacts were built locally with `analysis\build_release.ps1`.
   They are untracked and ready for the next session to review/publish:
-  - `GenP-Auto-Setup-v4.2.2.10.exe`: 75,635,589 bytes, SHA-256
-    `E0367C1C20E22881EAB1E6D639895B9D0B56C4C726821FE2A6DE6CAD1BD918EA`
-  - `GenP-Auto-v4.2.2.10.zip`: 74,734,727 bytes, SHA-256
-    `39428A4867937FA6D55A7CB2172C95FDA08F465F495AB0B3EFD0B5D126D8C477`
+  - `GenP-Auto-Setup-v4.2.2.10.exe`: 75,634,970 bytes, SHA-256
+    `0AD0D6D5BE01A08C0A65B32A6AF4BAB40BB289467DBD5A4AF2D0EB298AF3CF75`
+  - `GenP-Auto-v4.2.2.10.zip`: 74,734,786 bytes, SHA-256
+    `D83CAFF704FEB3AFE4245A4CB61049C8F9B27B30FF00B57803E6BD91E9E08E8C`
     (11 entries including `Topaz/`; `testzip` None)
   - `GenP-Auto/GenP-Auto.exe`: 9,571,840 bytes, SHA-256
-    `36346948F5482DCC76ADE908B41F1DB8FB8C95E3EC5C6E32F02689720165D752`
+    `869ADEDDD3762A000DC4EDF0A4073E01273677837FE9A762EEFC40221A856BCA`
   - `GenP-Auto/GenP-Auto-engine.exe`: 72,239,696 bytes, SHA-256
-    `403D61DEC8BEFD5688AD5F5E3CF57859FA6F7F501A5FC316CB3F057A2A45B8AF`
+    `65A4EFAB8A22F2E331E9C1DC45C111A2F710CA355A744E9AB834104460B4F4C2`
 - Superseded: the earlier uncommitted **4.2.2.9.1** release draft (tracked
   patch, notes, installer/ZIP) was incorporated into 4.2.2.10. Its notes,
   artifacts and the removed obsolete Topaz activator scripts are preserved in
@@ -586,7 +597,8 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
     test the app's own Topaz model downloader in a normal desktop session,
     process/export a video with the installed Starlight mini model, and test the
     MediaCore plugin copy on a machine that has it. Topaz Photo AI and
-    Gigapixel AI are detected but have no patch pack yet.
+    Gigapixel AI are intentionally not in the shipped catalogue for now; add
+    them later together with matching support and patch packs.
 
 ## Versioning notes
 

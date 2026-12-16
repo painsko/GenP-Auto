@@ -1373,7 +1373,8 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   `main` (merge commit `ef9f17f`); the obsolete Topaz activator `.cmd` files
   were excluded from the release tree. The page covers the official Topaz
   Video 1.8.0 installer, the custom 1.8.0 patch/restore and direct Neuroserver
-  model downloads.
+  model downloads. The shipped catalogue lists only Topaz Video; Topaz Photo AI
+  and Gigapixel AI are intentionally not shown for now.
 - Topaz live checks: a real Topaz Video 1.8.0 installation starts as
   `User_ - Floating License`; the pack applies/verifies 4 files and skips the
   absent MediaCore copy. The direct Starlight mini model download was run
@@ -1381,6 +1382,14 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   3,020,624,263 bytes downloaded, 3/3 detection files, `astraModelsETag` and
   `starlightMiniManuallyDownloaded=true` verified, status
   `installed: true`, `app_ready: true`.
+- Pre-publication UI testing exposed a startup-order bug: the Topaz module
+  globals were declared after the top-level UI-CLI dispatch, so opening the
+  Topaz page crashed the engine with `Variable used without being declared`
+  (compiled line 44851) and the UI showed the status check failure. The Topaz
+  include now precedes the CLI dispatch; a new full-engine `Topaz CLI status`
+  check runs `-ui-topaz-status` and verifies a valid status with
+  `products=video-ai`. Topaz was then removed locally (app, models, settings)
+  for the operator's fresh install/download test.
 - Model downloader regression: the local HTTP fixture in
   `analysis/test_topaz_patch.py` verifies ETag/size mismatch rejection, a
   fresh download, `.part` resume against a Range-only endpoint, tar
@@ -1390,25 +1399,26 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 - UI regression: `analysis/test_ui_topaz_models.mjs` covers the Topaz model
   action in the demo backend; the Topaz screen itself was built into the
   release UI. A headless Chrome demo render (`?screen=topaz`) showed the
-  product cards, six model rows and the Topaz nav/screen active. No live
+  Topaz Video product card, six model rows and the Topaz nav/screen active. No live
   click-through of the Topaz buttons was performed.
 - `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`
-  passed **16 passed, 0 failed, 0 skipped** (56 s); source/config 4.2.2.10;
+  passed **17 passed, 0 failed, 0 skipped** (57.1 s); source/config 4.2.2.10;
   Au3Check exit 0; documentation links OK (30 files); test EXE 72,239,184
   bytes; source EXE 72,239,696 bytes, PE x64, `requireAdministrator`, self-hash
   OK. The check set included `test_patch_status.py`, `test_topaz_patch.py`,
-  all three Node UI tests, `verify_cc6111.py`, `verify_matrix.py`, the
-  manifest test, both migration tests and the GenP-clitest build.
+  all three Node UI tests, the full-engine Topaz CLI status check,
+  `verify_cc6111.py`, `verify_matrix.py`, the manifest test, both migration
+  tests and the GenP-clitest build.
 - Release build: `analysis\build_release.ps1` built the Tauri release UI
   (`GenP-Auto.exe`, 9,571,840 bytes, FileVersion string `4.2.2+10`), the
   engine (72,239,696 bytes, 4.2.2.10, valid self-hash, admin manifest), the
-  Inno Setup 7.1.1 installer (75,635,589 bytes) and the portable ZIP
-  (74,734,727 bytes, 11 entries including `Topaz/`, `testzip` None).
+  Inno Setup 7.1.1 installer (75,634,970 bytes) and the portable ZIP
+  (74,734,786 bytes, 11 entries including `Topaz/`, `testzip` None).
 - Local artifact hashes:
-  - Installer: `E0367C1C20E22881EAB1E6D639895B9D0B56C4C726821FE2A6DE6CAD1BD918EA`
-  - Portable ZIP: `39428A4867937FA6D55A7CB2172C95FDA08F465F495AB0B3EFD0B5D126D8C477`
-  - UI: `36346948F5482DCC76ADE908B41F1DB8FB8C95E3EC5C6E32F02689720165D752`
-  - Engine: `403D61DEC8BEFD5688AD5F5E3CF57859FA6F7F501A5FC316CB3F057A2A45B8AF`
+  - Installer: `0AD0D6D5BE01A08C0A65B32A6AF4BAB40BB289467DBD5A4AF2D0EB298AF3CF75`
+  - Portable ZIP: `D83CAFF704FEB3AFE4245A4CB61049C8F9B27B30FF00B57803E6BD91E9E08E8C`
+  - UI: `869ADEDDD3762A000DC4EDF0A4073E01273677837FE9A762EEFC40221A856BCA`
+  - Engine: `65A4EFAB8A22F2E331E9C1DC45C111A2F710CA355A744E9AB834104460B4F4C2`
 - Release build prepared locally; not pushed, tagged or published in this
   session. The next session must publish the artifacts, record the release ID,
   and finish the GitHub release/issue updates.

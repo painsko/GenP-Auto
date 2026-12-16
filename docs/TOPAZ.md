@@ -45,9 +45,11 @@ include those assets.
 
 ## Product detection
 
-`Topaz/catalog.ini` describes three products: `video-ai` (Topaz Video AI,
-including the 2025 rename to "Topaz Video"), `photo-ai` and
-`gigapixel-ai`. Detection first reads the Windows uninstall registry (HKLM
+The shipped `Topaz/catalog.ini` lists only `video-ai` (Topaz Video AI,
+including the 2025 rename to "Topaz Video"). The engine still supports
+additional `[Product.*]` entries; Topaz Photo AI and Gigapixel AI are
+intentionally left out for now until matching product support and patch packs
+are ready. Detection first reads the Windows uninstall registry (HKLM
 64-bit, HKLM Wow6432Node and HKCU): `DisplayName` matches one of `Aliases`,
 then the install folder comes from `InstallLocation`, `UninstallString` or
 `DisplayIcon`. If the registry has no match, the engine checks the standard
@@ -189,7 +191,12 @@ registered in `SCREENS`, `boot.js`, `events.js` and the sidebar.
   runs the harness with the AutoIt interpreter; both are part of
   `analysis/run_fast_checks.ps1`.
 - `analysis/test_ui_topaz_models.mjs` covers the Topaz model download action
-  in the UI demo backend (start, progress, final result and installed state).
+  in the UI demo backend (start, progress, final result and installed state)
+  and asserts that the demo lists only `video-ai`.
+- `analysis/run_fast_checks.ps1` runs the compiled full-engine test EXE with
+  `-ui-topaz-status`; this catches missing Topaz module globals before the
+  early UI-CLI dispatch and asserts that the shipped product list contains
+  only `video-ai`.
 
 ## Pending
 
@@ -223,3 +230,5 @@ registered in `SCREENS`, `boot.js`, `events.js` and the sidebar.
    `Topaz Video` uninstall entry.
 5. Add more installer versions to the catalogue only together with a matching
    pack.
+6. Topaz Photo AI and Gigapixel AI are not in the shipped catalogue for now.
+   Add them later together with matching product support and patch packs.

@@ -13,6 +13,7 @@
       * analysis/test_ui_status_model.mjs  (Home status counts and patch selection helpers; uses Node)
       * analysis/test_ui_motion_css.mjs    (loading spinner and reduced-motion guard; uses Node)
       * analysis/test_ui_topaz_models.mjs  (Topaz model demo flow; uses Node)
+      * Topaz CLI status                   (full engine test EXE; catches module globals missing before the UI-CLI dispatch)
       * analysis/verify_cc6111.py            (needs ignored extracted CC fixtures)
       * analysis/verify_matrix.py            (needs ignored extracted CC fixtures; report only)
       * analysis/test_manifest_parse.py      (needs ignored manifest snapshot + test EXE)
@@ -942,6 +943,64 @@ function Invoke-TestManifestParse {
     }
 }
 
+function Invoke-TopazCliStatus {
+    $name = 'Topaz CLI status'
+    if ($script:ClitestState -ne 'fresh') {
+        Add-CheckResult -Name $name -Status 'SKIP' -Detail ('test EXE unavailable: ' + $script:ClitestStateNote)
+        return
+    }
+    $topazDir = Join-Path $Root 'Topaz'
+    if (-not (Test-Path -LiteralPath (Join-Path $topazDir 'catalog.ini') -PathType Leaf)) {
+        Add-CheckResult -Name $name -Status 'FAIL' -Detail 'tracked Topaz/catalog.ini is missing'
+        return
+    }
+    $tmpDir = Join-Path $Root 'work\ci-automation\tmp\topaz-cli-status'
+    if (Test-Path -LiteralPath $tmpDir) { Remove-Item -LiteralPath $tmpDir -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
+    $statusPath = Join-Path $tmpDir 'status.json'
+    $stdoutPath = Join-Path $tmpDir 'status.out'
+    $stderrPath = Join-Path $tmpDir 'status.err'
+    $hadTopazDir = Test-Path Env:GENP_TOPAZ_DIR
+    $oldTopazDir = $env:GENP_TOPAZ_DIR
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $output = @()
+    $detail = ''
+    $passed = $false
+    try {
+        $env:GENP_TOPAZ_DIR = $topazDir
+        $proc = Start-Process -FilePath $script:ClitestExe -ArgumentList @('/ErrorStdOut', '-ui-topaz-status', $statusPath) -WorkingDirectory $script:ClitestDir -PassThru -Wait -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+        $code = $proc.ExitCode
+        if (Test-Path -LiteralPath $stdoutPath) { $output += @(Get-Content -LiteralPath $stdoutPath) }
+        if (Test-Path -LiteralPath $stderrPath) { $output += @(Get-Content -LiteralPath $stderrPath) }
+        if ($code -ne 0) {
+            $detail = "exit $code"
+            if ($output.Count -gt 0) { $detail += '; ' + ($output | Select-Object -Last 1) }
+        } elseif (-not (Test-Path -LiteralPath $statusPath -PathType Leaf)) {
+            $detail = 'engine exited 0 but wrote no status JSON'
+        } else {
+            $status = Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
+            $ids = @($status.products | ForEach-Object { $_.id })
+            if ($status.schema -eq 1 -and $status.done -eq $true -and $status.ok -eq $true -and $status.catalog_found -eq $true -and ($ids -join ',') -eq 'video-ai') {
+                $passed = $true
+                $detail = 'status OK; products=' + ($ids -join ',')
+            } else {
+                $detail = 'unexpected status JSON: products=' + ($ids -join ',') + '; ok=' + $status.ok
+            }
+        }
+    } catch {
+        $detail = 'runner error: ' + $_.Exception.Message
+    } finally {
+        if ($hadTopazDir) { $env:GENP_TOPAZ_DIR = $oldTopazDir }
+        else { Remove-Item Env:GENP_TOPAZ_DIR -ErrorAction SilentlyContinue }
+        $sw.Stop()
+    }
+    if ($passed) {
+        Add-CheckResult -Name $name -Status 'PASS' -Detail $detail -Seconds $sw.Elapsed.TotalSeconds -Output $output -Command 'GenP-clitest.exe -ui-topaz-status <out>' -Note 'Full engine test EXE; sets GENP_TOPAZ_DIR to the tracked Topaz assets. This catches Topaz module globals that were initialized too late for the early UI-CLI dispatch.'
+    } else {
+        Add-CheckResult -Name $name -Status 'FAIL' -Detail $detail -Seconds $sw.Elapsed.TotalSeconds -Output $output -Command 'GenP-clitest.exe -ui-topaz-status <out>'
+    }
+}
+
 function Invoke-MigrationCheck {
     param([Parameter(Mandatory = $true)][string]$ScriptRelPath)
 
@@ -1125,6 +1184,7 @@ Invoke-VerifyMatrix
 # 3) Build the hidden-CLI test EXE when requested, then the compiled helper tests.
 Build-ClitestExe
 Invoke-TestManifestParse
+Invoke-TopazCliStatus
 Invoke-MigrationCheck -ScriptRelPath 'analysis\test_migration_fixture.py'
 Invoke-MigrationCheck -ScriptRelPath 'analysis\test_migration_extra.py'
 

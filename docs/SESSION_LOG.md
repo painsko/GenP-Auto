@@ -1119,3 +1119,41 @@ that context.
 - Not published in this session: main is left with the prepared release
   commits/artifacts for the next session to push/tag/upload. No fresh multi-GB
   Adobe E2E or live elevated UI click test was run.
+
+## 27. Topaz page startup fix and Video-only catalogue (2026-12-16)
+
+- Operator UI feedback showed two issues on the installed v4.2.2.10 test
+  build: opening Topaz raised an AutoIt error (`Variable used without being
+  declared`, line 44851), the page showed `exit code Some(1)`, and the product
+  list still contained Topaz Photo AI and Gigapixel AI.
+- Root cause: the Topaz integration declares module-level globals (and model
+  constants) inside `includes/topaz.au3`, but that include sat at the bottom of
+  the main script, after the early top-level `_CliRunHelper()` dispatch. The
+  Topaz module harness included the file at the top, so it never exercised the
+  production include order. The compiled engine crashed in
+  `_TopazRootDir()` before reading the catalogue.
+- Fix: moved `#include "includes\topaz.au3"` above the top-level CLI dispatch.
+  Removed Topaz Photo AI and Gigapixel AI from `Topaz/catalog.ini`, the UI demo
+  data and the user docs; only Topaz Video remains. The engine keeps generic
+  multi-product support for later.
+- Regression coverage: `analysis/test_ui_topaz_models.mjs` now asserts the
+  demo lists only `video-ai`; a new `Topaz CLI status` check in
+  `analysis/run_fast_checks.ps1` runs the full compiled test engine with
+  `-ui-topaz-status` and verifies valid JSON with `products=video-ai`. Before
+  the fix, the same check reproduced the line-44851 crash.
+- Final checks: **17 passed, 0 failed, 0 skipped** (57.1 s); source/config
+  4.2.2.10; Au3Check exit 0; documentation links OK (30 files); source EXE
+  72,239,696 bytes; test EXE 72,239,184 bytes.
+- Rebuilt release artifacts: installer 75,634,970 bytes
+  (`0AD0D6D5BE01A08C0A65B32A6AF4BAB40BB289467DBD5A4AF2D0EB298AF3CF75`),
+  ZIP 74,734,786 bytes
+  (`D83CAFF704FEB3AFE4245A4CB61049C8F9B27B30FF00B57803E6BD91E9E08E8C`),
+  UI 9,571,840 bytes
+  (`869ADEDDD3762A000DC4EDF0A4073E01273677837FE9A762EEFC40221A856BCA`),
+  engine 72,239,696 bytes
+  (`65A4EFAB8A22F2E331E9C1DC45C111A2F710CA355A744E9AB834104460B4F4C2`).
+- Local test state: to reproduce the operator's fresh-install scenario, Topaz
+  Video 1.8.0 was uninstalled with its ProgramData models/licence, HKCU
+  settings and AppData caches removed; `Documents\Topaz Video Projects` was
+  left in place. The operator can now use the fixed Topaz page to install and
+  test downloads. Release preparation remains unpublished.
