@@ -817,6 +817,8 @@ Func _TopazModelDownload($aProduct, $aInst, $aModel, $sStatusFile)
 	FileDelete($sPart)
 	FileDelete($sPart & ".curl.log")
 	DirRemove($sCache, 1)
+	; Remove the cache container too, but only if this was the last model cache.
+	DirRemove($sBase & "\.genp-model-cache")
 	$aOut[0] = True
 	$aOut[1] = "Installed the " & $sName & " model."
 	$aOut[2] = $sDataRoot

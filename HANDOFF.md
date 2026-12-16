@@ -61,15 +61,21 @@ Maintainer / credits: Pyno (painsko)
   4 files, and the missing MediaCore plugin copy is skipped. The app's own
   model download stalled at `Downloading Starlight Fast 3... 0%` (no files,
   no TCP connection). QML inspection later showed the downloader first waits
-  for a `CheckDownload` ETag/Content-Length response; the restricted agent
-  session also could not use Windows Schannel HTTPS or write HKCU, so that
+  for a `CheckDownload` ETag/Content-Length response; the Topaz log of that
+  session showed the Owned auth state but `SSL server verification failed`
+  / `No credentials` and failures creating Documents project folders, so the
   stall may be an environment artifact. The public model packages and exact
   detect paths are now in `Topaz/models.ini`; the Topaz page has direct
   download buttons that extract into the nested model store and write the ETag
-  plus `starlightMiniManuallyDownloaded` in the Topaz settings.
+  plus `starlightMiniManuallyDownloaded` in the Topaz settings. The direct
+  downloader was live-tested on 2026-12-16 with Starlight mini:
+  3,020,624,263 bytes downloaded, 3/3 detection files present, ETag and
+  manual flag written, status `app_ready: true`. The test called the production
+  `_TopazCliDownloadModel` function through an elevated AutoIt interpreter;
+  the compiled engine CLI/Tauri UI button was not exercised.
 - Details: `docs/TOPAZ.md`, `docs/TOPAZ_MODELS.md` and
-  `docs/TOPAZ_1.8.0_ANALYSIS.md`. Still pending: a normal-user-session live test
-  of the HTTPS transfer and registry writes (agent sandbox restricted both).
+  `docs/TOPAZ_1.8.0_ANALYSIS.md`. Still pending: the built-in Topaz
+  downloader in a normal session and a Tauri UI build/test of the new button.
 
 - **v4.2.2.8.1 is published** (2026-12-16): fixes the two latest GitHub
   issues (#3 patch-result/full-log, #2 portable ZIP) and adds five-part

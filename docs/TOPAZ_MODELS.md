@@ -106,6 +106,13 @@ the HEAD check fails without downloading or replacing files; update
   fields, invalid-row rejection, detection paths, and model JSON.
 - A local HTTP fixture test covered HEAD parsing, resumable curl download,
   tar extraction and detection.
-- The final HTTPS transfer and the registry writes need a normal user session.
-  The builder/agent session used for this change restricts Windows Schannel
-  HTTPS and HKCU registry writes, so those steps could not be completed there.
+- Live verification (2026-12-16): the production `_TopazCliDownloadModel`
+  function was run from an elevated AutoIt interpreter and installed Starlight
+  mini from the pinned `astra.zip` (3,020,624,263 bytes). The HEAD ETag/size
+  check passed, tar produced the three expected `astra` blobs, the Topaz
+  settings received `astraModelsETag` = the pinned quoted ETag and
+  `starlightMiniManuallyDownloaded` = `true`, and the action status reported
+  `installed: true`, `app_ready: true` and `3/3` detection files. The compiled
+  engine shell/Tauri button path was not exercised from that UAC helper (the
+  engine was launched through the AutoIt interpreter instead); the compiled
+  engine calls the same function from its CLI mode.

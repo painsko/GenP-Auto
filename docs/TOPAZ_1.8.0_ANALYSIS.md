@@ -256,5 +256,7 @@ model URLs as the QML analysis. The session failed at Windows TLS
 project folders in Documents. The earlier `Downloading ... 0%` stall is
 therefore at least partly an artifact of the restricted agent session and
 not proof of an account/token gate. The built-in downloader still needs a
-run from a normal desktop session; the GenP downloader bypasses this
-metadata step and was tested separately.
+run from a normal desktop session. The GenP downloader bypasses this
+metadata step and was live-tested on 2026-12-16 with Starlight mini: the
+download, extraction, 3/3 detection files, ETag setting and manual flag
+were verified.

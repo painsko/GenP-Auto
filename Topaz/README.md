@@ -61,4 +61,5 @@ are the public Neuroserver downloads the Topaz 1.8.0 model manager uses.
 GenP downloads and verifies them directly into the Topaz model store and
 registers their ETags and Topaz's manual-download flag. See
 `docs\TOPAZ_MODELS.md` in the repository for the package sources, layout and
-the required registry values.
+the required registry values. Starlight mini was downloaded through this path
+on 2026-12-16; the model files and both Topaz settings were verified.

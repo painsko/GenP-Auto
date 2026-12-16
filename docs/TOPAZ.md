@@ -4,8 +4,11 @@ Status: engine, bridge, UI, official Topaz installer downloads, the first real
 pack (Topaz Video 1.8.0) and direct Neuroserver model downloads are implemented
 on 2026-12-16 in the WIP branch `wip/topaz-1.8.0`. The 1.8.0 pack was applied
 to a real Topaz Video 1.8.0 install and starts with a Floating License. The
-model downloader still needs an end-to-end run in a normal (non-restricted)
-user session. Version stays 4.2.2.8.1 until the operator approves a release.
+direct model downloader installed Starlight mini live on 2026-12-16 through
+the same engine function (download, extraction, detection and settings
+registration verified). The compiled Tauri button still needs a UI build, and
+the app's built-in downloader still needs a normal-session test. Version stays
+4.2.2.8.1 until the operator approves a release.
 
 The goal is one **Topaz** page in the new UI that downloads/installs Topaz
 apps, applies a per-version custom patch and can restore the originals. The
@@ -205,8 +208,10 @@ registered in `SCREENS`, `boot.js`, `events.js` and the sidebar.
    worked; the Topaz log recorded `SSL server verification failed` / `No
    credentials` and could not create Documents project folders), so the earlier
    `Downloading ... 0%` stall may be an environment artifact rather than an
-   account gate. The built-in downloader and the new direct downloader both
-   need a final run in a normal user session.
+   account gate. The new direct downloader was live-tested with Starlight mini
+   on 2026-12-16 (3,020,624,263 bytes, 3/3 detection files, ETag and manual
+   flag set, `app_ready: true`). The built-in downloader still needs a normal
+   user-session test, and the Tauri button still needs a UI build.
 4. The network tier helper patch may be unnecessary when the RLM licence is
    accepted; test future builds without it. Detection with the real install
    worked: the app was found via `Topaz Video` / version `1.8.0.0` and the
