@@ -1,6 +1,7 @@
 # Patch statuses, skipped files and log checks
 
-Last checked against the engine source in GenP-Auto v4.2.2.10, 2026-12-16.
+Last checked against the engine source in GenP-Auto v4.2.2.10 plus the
+unreleased issue #6 diagnostics and CC profile-gate fix, 2026-12-16.
 
 This page explains what the Home status labels mean, why a file can be left
 unpatched without breaking the app, and which engine log lines need action.
@@ -134,14 +135,23 @@ it as pending.
 These do not indicate data corruption. They mean the engine did not change the
 file, or it put the original back.
 
+UXP failure lines now name a concrete reason. `rejected` means a state or
+identity check refused the change (for example, an original backup does not
+match the reviewed payload); `failed` means an operation or the output
+verification failed. Both are real failures and the file stays under **Needs
+patch**. Only an explicit `No verified UXP correction applies` result settles
+as `Unverified`.
+
 | Engine message (as written to the log) | Meaning |
 |---|---|
 | `No additional patch required for <App> <version>.` | The file is intentionally not patched and is normally reported as `Not required`. No action. |
 | `<App> support files belong to an unverified newer build; no changes made.` | Helper files were left alone because their exact build is not in the profile. The core file may already be patched. No file was changed. Reported as `Skipped`. |
 | `No patterns were found or file already patched.` / `No patterns resolved for this file - skipping.` | No patch bytes were applied. Common for already-patched files or a build with no matching profile. The headless UI marks it `Unverified` after the attempt. |
 | `No verified UXP correction applies to this file; no changes made: <path>` | The UXP file has no matching verified input or correction for this build. No file was changed. Reported as `Unverified`. |
-| `UXP exact-build output differs from the verified profile; file preserved: <file>` | The computed UXP output did not match the verified profile; no file was changed. The file stays under **Needs patch**; retry after closing the app, or wait for a profile/engine update. |
-| `UXP correction rejected or failed; generic patterns were not applied: <path>` | A real UXP failure or a state/backup problem; the file stays pending. Close the app, retry, or check the specific lines before this one. |
+| `UXP exact-build output differs from the verified profile; file preserved: <file> (expected <hash>..., got <hash>...)` | The computed UXP output did not match the verified profile; no file was changed. The line includes 12-character expected/actual SHA-256 prefixes for diagnosis. The file stays under **Needs patch**; retry after closing the app, or wait for a profile/engine update. |
+| `UXP correction rejected - <reason>: <file>` | A state or identity check refused the change before output verification (for example: input file could not be opened, original backup does not match the reviewed payload, or a different live/backup pair is not recognized). The file stays pending unchanged; the reason says what to check. |
+| `UXP correction failed - <reason>: <file>` | A read, hash, expected-pattern, computed-output, write or rollback verification failed. The file stays pending; the reason names the failed step. |
+| `UXP patch did not complete; generic patterns were not applied: <path>` | Follow-up summary printed after a specific `UXP correction rejected` or `UXP correction failed` line. The earlier line gives the cause; the file stays pending. |
 | `Patch ABORTED - ... File left unchanged.` / `... File left unpatched.` / `... Backup preserved.` | The tool aborted before changing the live file. For `could not create .bak (file in use?)` close all Adobe apps and retry. |
 | `... output verification failed; verified original restored.` | The patch did not verify, so the original was restored. Retry after closing Adobe apps. A repeated failure needs a profile update. |
 | `Large-file output is incomplete; restoring the preserved original.` | Same safe abort for a large file. Check that no `Rollback failed` line follows it. |

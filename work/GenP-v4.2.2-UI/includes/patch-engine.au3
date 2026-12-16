@@ -567,7 +567,7 @@ Func MyGlobalPatternSearch($MyFileToParse)
 			$g_sPatchAttemptOutcome = "no-pattern"
 			Return
 		ElseIf $iUxpResult = -1 Then
-			LogWrite(1, "UXP correction rejected or failed; generic patterns were not applied: " & $MyFileToParse)
+			LogWrite(1, "UXP patch did not complete; generic patterns were not applied: " & $MyFileToParse)
 			$g_bUxpHandledFile = True
 			$g_sPatchAttemptOutcome = "error"
 			Return
@@ -676,13 +676,14 @@ EndFunc
 
 Func _CCOSNativeBuildSupported($sFilePath)
 	If Not StringRegExp($sFilePath, "(?i)\\(AppsPanelBL|HDPIM)\.dll$") Then Return False
+	Local $aProfile = _CreativeCloudNativeProfile($sFilePath)
 	Local $sOriginal = $sFilePath
 	If FileExists($sFilePath & ".bak") Then $sOriginal &= ".bak"
-	_Crypt_Startup()
-	Local $sOriginalHash = StringUpper(StringTrimLeft(String(_Crypt_HashFile($sOriginal, $CALG_SHA_256)), 2))
-	_Crypt_Shutdown()
-	If $sOriginalHash = "4C1158F488EF264D37311C18C1A99AB3C006507A58E42AA616B8EEC59AF23178" Then Return True
-	If StringRegExp($sFilePath, "(?i)\\HDPIM\.dll$") And $sOriginalHash = "F522B6A6F43FEDA19351269E82C50B9EE5068198275DEC663260EAAED1CC4AA8" Then Return True
+	Local $sOriginalHash = _VerifiedPatchFileHash($sOriginal)
+	; Use the same reviewed profile as _CreativeCloudNativeVerifyOutput so a
+	; newly added CC build cannot pass verification while its OS-override
+	; patterns are still filtered out here.
+	If $aProfile[0] <> "" And $sOriginalHash = $aProfile[0] Then Return True
 	LogWrite(1, "Skipping the CC OS override: this AppsPanel build is not supported.")
 	Return False
 EndFunc
@@ -1323,12 +1324,21 @@ Func _PatchAdobeUXPComponent($sFilePath)
 	If $bIsPremierePath And StringRight($sFileName, 3) = ".js" Then Return 0
 	Local $iInputSize = FileGetSize($sFilePath)
 	Local $hFile = FileOpen($sFilePath, 16)
-	If $hFile = -1 Then Return -1
+	If $hFile = -1 Then
+		LogWrite(1, "UXP correction rejected - input file could not be opened (in use or access denied?): " & $sFileName)
+		Return -1
+	EndIf
 	Local $bData = FileRead($hFile)
 	FileClose($hFile)
-	If $iInputSize <= 0 Or BinaryLen($bData) <> $iInputSize Then Return -1
+	If $iInputSize <= 0 Or BinaryLen($bData) <> $iInputSize Then
+		LogWrite(1, "UXP correction failed - input file was empty or could not be read completely: " & $sFileName)
+		Return -1
+	EndIf
 	Local $bInputHash = _Crypt_HashData($bData, $CALG_SHA_256)
-	If BinaryLen($bInputHash) <> 32 Then Return -1
+	If BinaryLen($bInputHash) <> 32 Then
+		LogWrite(1, "UXP correction failed - input hash could not be calculated: " & $sFileName)
+		Return -1
+	EndIf
 	If StringRegExp($sFilePath, "(?i)\\Required\\UXP\\com\.adobe\.nfp\.gallery\\js\\143\.js$") And Not $bPhotoshopNeural Then Return -2
 	Local $bIsJs = StringRegExp($sFileName, "(?i)\.js$")
 	Local $bIsJson = StringRegExp($sFileName, "(?i)\.json$")
@@ -1353,12 +1363,18 @@ Func _PatchAdobeUXPComponent($sFilePath)
 	If $bVerifiedPhotoshopUXP Then
 		Local $sVerifiedInputHash = StringUpper(StringTrimLeft(String($bInputHash), 2))
 		If $sVerifiedInputHash = $sVerifiedPatched Then
-			If Not FileExists($sFilePath & ".bak") Or _VerifiedPatchFileHash($sFilePath & ".bak") <> $sVerifiedOriginal Then Return -1
+			If Not FileExists($sFilePath & ".bak") Or _VerifiedPatchFileHash($sFilePath & ".bak") <> $sVerifiedOriginal Then
+				LogWrite(1, "UXP correction rejected - patched input has no valid original backup: " & $sFileName)
+				Return -1
+			EndIf
 			Return 2
 		EndIf
 		If $sVerifiedInputHash <> $sVerifiedOriginal Then Return -2
 		If FileExists($sFilePath & ".bak") Then
-			If _VerifiedPatchFileHash($sFilePath & ".bak") <> $sVerifiedOriginal Then Return -1
+			If _VerifiedPatchFileHash($sFilePath & ".bak") <> $sVerifiedOriginal Then
+				LogWrite(1, "UXP correction rejected - original backup does not match the reviewed payload: " & $sFileName)
+				Return -1
+			EndIf
 		EndIf
 		If $bPhotoshopNeural Then
 			; The model service accepts compatible metadata without the rejected encoded VM constraint.
@@ -1367,7 +1383,10 @@ Func _PatchAdobeUXPComponent($sFilePath)
 			Local $sHomeNeedle = 'e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""'
 			$sData = StringReplace($sData, $sHomeNeedle, 'e.AppLicenseMode="PAID"', 0, 1)
 		EndIf
-		If @extended <> 1 Then Return -1
+		If @extended <> 1 Then
+			LogWrite(1, "UXP correction failed - expected original pattern was not found: " & $sFileName)
+			Return -1
+		EndIf
 		$iApplied = 1
 		$iTotal = 1
 	EndIf
@@ -1493,12 +1512,20 @@ Func _PatchAdobeUXPComponent($sFilePath)
 	EndIf
 	Local $bExpectedData = Binary($sData)
 	Local $bExpectedHash = _Crypt_HashData($bExpectedData, $CALG_SHA_256)
-	If BinaryLen($bExpectedHash) <> 32 Or $bExpectedHash = $bInputHash Then Return -1
-	If $bVerifiedPhotoshopUXP And StringUpper(StringTrimLeft(String($bExpectedHash), 2)) <> $sVerifiedPatched Then Return -1
+	If BinaryLen($bExpectedHash) <> 32 Or $bExpectedHash = $bInputHash Then
+		LogWrite(1, "UXP correction failed - computed UXP content was invalid or unchanged: " & $sFileName)
+		Return -1
+	EndIf
+	Local $sExpectedHashHex = StringUpper(StringTrimLeft(String($bExpectedHash), 2))
+	If $bVerifiedPhotoshopUXP And $sExpectedHashHex <> $sVerifiedPatched Then
+		LogWrite(1, "UXP correction failed - computed UXP output did not match the verified Photoshop profile: " & $sFileName)
+		Return -1
+	EndIf
 	Local $aExactUxp = _UpdatedBuildProfile($sFilePath)
 	If $aExactUxp[0] <> "" Then
-		If StringUpper(StringTrimLeft(String($bExpectedHash), 2)) <> $aExactUxp[2] Then
-			LogWrite(1, "UXP exact-build output differs from the verified profile; file preserved: " & $sFileName)
+		If $sExpectedHashHex <> $aExactUxp[2] Then
+			LogWrite(1, "UXP exact-build output differs from the verified profile; file preserved: " & $sFileName & _
+					" (expected " & StringLeft($aExactUxp[2], 12) & "..., got " & StringLeft($sExpectedHashHex, 12) & "...)")
 			Return -1
 		EndIf
 	EndIf
@@ -1506,7 +1533,10 @@ Func _PatchAdobeUXPComponent($sFilePath)
 	Local $bBackupHash = $bInputHash
 	If FileExists($sBak) Then
 		$bBackupHash = _Crypt_HashFile($sBak, $CALG_SHA_256)
-		If BinaryLen($bBackupHash) <> 32 Then Return -1
+		If BinaryLen($bBackupHash) <> 32 Then
+			LogWrite(1, "UXP correction failed - could not hash the preserved original backup: " & $sFileName)
+			Return -1
+		EndIf
 		If $bBackupHash <> $bInputHash Then
 			Local $sRecordedPatched = IniRead($patchStatesINI, "MD5_Patched", $sFilePath, "")
 			Local $sRecordedOriginal = IniRead($patchStatesINI, "MD5_Original", $sFilePath, "")

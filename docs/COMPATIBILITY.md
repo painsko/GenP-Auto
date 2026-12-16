@@ -355,12 +355,21 @@ and blocked them by SHA-256. v4.2.2.4 adds:
 | `ContainerBL.dll` | 6.11.1.6 | `4B3199CE0FC4E765EF84E546A6A4D7C4190282C8D94A6C742FD8A862C75C1E2A` | `82F69E58BDF0F5E72BC83096072016CCFF3D3C7EE22B7CA437B6C1D409477289` | generic `containerbl.dll` list, 2 hits |
 | `HDPIM.dll` | 6.11.1.6 | `FE782426C5D675513933E249A63CE9103F864A0A7FF424005BF7522A2BE9544C` | `1B65AB2C7E8F98C8A08559F0FC546BADE84E454C79179F83047654C435994F00` | generic `hdpim.dll` list, 3 hits |
 
-The 6.11.1.6 profiles are in `_CreativeCloudNativeProfile()`; the existing
-generic pattern lists already produce the verified output (the extra patterns
-have zero hits). `analysis/verify_cc6111.py` checks the source hashes and,
-when `work/cc6111-live/esd6111-binaries/` is present, recomputes the
+The 6.11.1.6 profiles are in `_CreativeCloudNativeProfile()`. The real HDPIM
+pattern list gets three hits: `Acc3HDPIM`, `PimCore1`, and `PimOSRange611`.
+`analysis/verify_cc6111.py` checks the source hashes and, when
+`work/cc6111-live/esd6111-binaries/` is present, recomputes the
 original/patched hashes from the real binaries: **PASS**. The 4.9.0.515 /
 4.3.0.256 legacy fallback remains available and is now labelled as legacy.
+
+Follow-up for issue #6 (unreleased): HDPIM.dll 6.11.1.6 was still rejected by
+the separate OS-override gate in `_CCOSNativeBuildSupported`, which compared
+against the older 6.11.0 hash. That skipped `PimOSRange611`, produced an
+incomplete patch, and made verification restore the original. The gate now
+compares the original backup/live hash with the same
+`_CreativeCloudNativeProfile` used by verification. The real 6.11.1.6 HDPIM
+fixture patches to `1B65AB2C7E8F98C8A08559F0FC546BADE84E454C79179F83047654C435994F00`
+with the verified original backup.
 
 Adobe Desktop Service 6.11.1.6 is not in the v4.2.2 target set; it is not
 profiled here. The live 6.11.1.1.9 install/patch/launch test is **BLOCKED**:

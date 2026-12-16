@@ -1,5 +1,6 @@
-; Portable regression harness for the patch-status model added for issue #4
-; and extended for issue #5 (Modified markers, UXP no-pattern vs error).
+; Portable regression harness for the patch-status model added for issue #4,
+; extended for issue #5 (Modified markers, UXP no-pattern vs error) and issue
+; #6 (specific UXP diagnostics and the real CC 6.11.1.1.9 HDPIM gate).
 ; It includes the real engine modules (no GUI/top-level engine startup) and
 ; checks block classification, status resolution, unverified markers, the
 ; config fingerprint, count aggregation and the no-pattern outcome marker.
@@ -90,6 +91,14 @@ Func Check($sName, $bOk, $sDetail = "")
     If $sDetail <> "" Then $sLine &= " | " & StringReplace(StringReplace($sDetail, @CR, " "), @LF, " ")
     If $sReport <> "" Then FileWriteLine($sReport, $sLine)
     If Not $bOk Then $iFail += 1
+EndFunc
+
+; The status harness intentionally includes only the engine modules above.
+Func _ProcessCloseEx($sName)
+EndFunc
+
+Func _GetSystemNativeProcessorArchitecture($sTargetFileInfo)
+    Return True
 EndFunc
 
 If FileExists($sTestRoot) Then DirRemove($sTestRoot, 1)
@@ -254,11 +263,18 @@ Check("unmatched verified UXP input is no-pattern", $g_sPatchAttemptOutcome = "n
 Check("unmatched verified UXP file unchanged", _PatchStatusMD5($sUxpShared) = $sUxpBefore)
 
 Local $sMissingUxp = $sTestRoot & "\missing-uxp.js"
+Local $sUxpLog = $sTestRoot & "\uxp-diagnostics.log"
+$g_sUiLogFile = $sUxpLog
+FileDelete($sUxpLog)
 $g_sPatchAttemptOutcome = ""
 $g_bUxpHandledFile = False
 MyGlobalPatternSearch($sMissingUxp)
 MyGlobalPatternPatch($sMissingUxp, $aOutHexGlobalArray)
 Check("missing UXP file stays an error", $g_sPatchAttemptOutcome = "error", $g_sPatchAttemptOutcome)
+Local $sUxpDiag = FileRead($sUxpLog)
+Check("missing UXP logs the specific failure reason", StringInStr($sUxpDiag, "UXP correction rejected - input file could not be opened") > 0)
+Check("missing UXP logs why generic patterns were skipped", StringInStr($sUxpDiag, "UXP patch did not complete; generic patterns were not applied") > 0)
+Check("ambiguous UXP rejected-or-failed summary removed", StringInStr($sUxpDiag, "UXP correction rejected or failed") = 0)
 Local $iMissingUxp = _PatchAdobeUXPComponent($sMissingUxp)
 Check("missing UXP file returns error code", $iMissingUxp = -1, String($iMissingUxp))
 
@@ -278,6 +294,29 @@ Check("unsupported 143.js file unchanged", _PatchStatusMD5($sPs143) = $sPs143Bef
 Local $sMissingPs143 = $sTestRoot & "\Adobe Photoshop 2027 (missing)\Required\UXP\com.adobe.nfp.gallery\js\143.js"
 Local $iMissingPs143 = _PatchAdobeUXPComponent($sMissingPs143)
 Check("missing 143.js stays an error", $iMissingPs143 = -1, String($iMissingPs143))
+
+; Real CC 6.11.1.1.9 fixture: HDPIM.dll 6.11.1.6 must be allowed to run its
+; OS-override patterns; otherwise the generic patterns produce incomplete data
+; and the verified-output rollback leaves the file pending. The fixture is
+; local-only (ignored download), so this integration check is conditional.
+Local $sCc6111Hdpim = @ScriptDir & "\..\work\cc6111-live\esd6111-binaries\packages_ADC_HDBox_HDBox__HDPIM.dll"
+If FileExists($sCc6111Hdpim) Then
+    Local $sHdTest = $sTestRoot & "\Program Files (x86)\Common Files\Adobe\Adobe Desktop Common\HDBox\HDPIM.dll"
+    DirCreate(StringRegExpReplace($sHdTest, "\\[^\\]+$", ""))
+    FileCopy($sCc6111Hdpim, $sHdTest)
+    Local $aHdProfile = _CreativeCloudNativeProfile($sHdTest)
+    Check("CC 6.11.1.6 profile selected for HDPIM", $aHdProfile[2] = "HDpim 6.11.1.6 (CC 6.11.1.1.9)", $aHdProfile[2])
+    Check("CC 6.11.1.6 HDPIM OS override is allowed", _CCOSNativeBuildSupported($sHdTest))
+    $sSpecialFiles = "|hdpim.dll|"
+    $g_sPatchAttemptOutcome = ""
+    $g_bUxpHandledFile = False
+    MyGlobalPatternSearch($sHdTest)
+    MyGlobalPatternPatch($sHdTest, $aOutHexGlobalArray)
+    Check("CC 6.11.1.6 HDPIM patch succeeds", $g_sPatchAttemptOutcome = "patched", $g_sPatchAttemptOutcome)
+    Check("CC 6.11.1.6 HDPIM patched hash matches profile", _VerifiedPatchFileHash($sHdTest) = "1B65AB2C7E8F98C8A08559F0FC546BADE84E454C79179F83047654C435994F00", _VerifiedPatchFileHash($sHdTest))
+    Check("CC 6.11.1.6 HDPIM backup is the verified original", _VerifiedPatchFileHash($sHdTest & ".bak") = "FE782426C5D675513933E249A63CE9103F864A0A7FF424005BF7522A2BE9544C", _VerifiedPatchFileHash($sHdTest & ".bak"))
+    $sSpecialFiles = "|"
+EndIf
 
 ; A verified exact-build profile whose expected output does not match the
 ; computed UXP output is a profile/output failure (-1), not "no applicable".
@@ -301,9 +340,13 @@ If StringRegExp($sExactVersion, "^\d+\.\d+\.\d+\.\d+$") And $sExactVersion <> "0
     Local $sExactToken = _ExactBuildVersionToken($sExactJs)
     Check("exact-build fixture version token", $sExactToken = $sExactVersion, $sExactToken)
     $sINIPath = $sExactCfg
+    $g_sUiLogFile = $sTestRoot & "\exact-uxp-diagnostics.log"
+    FileDelete($g_sUiLogFile)
     Local $iExactUxp = _PatchAdobeUXPComponent($sExactJs)
     Check("exact-build UXP output mismatch stays error", $iExactUxp = -1, String($iExactUxp))
     Check("exact-build UXP output mismatch leaves no backup", Not FileExists($sExactJs & ".bak"))
+    Local $sExactDiag = FileRead($g_sUiLogFile)
+    Check("exact-build UXP mismatch logs its specific reason", StringInStr($sExactDiag, "UXP exact-build output differs from the verified profile; file preserved:") > 0)
     $sINIPath = $sProdConfig
 Else
     Check("exact-build UXP fixture needs version.dll", False, $sExactVersion)

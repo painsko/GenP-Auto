@@ -1459,6 +1459,68 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   a full click-through of every Topaz control, and the app's own Topaz
   downloader in a normal desktop session.
 
+## 23. Issue #6 work (2026-12-16, unreleased)
+
+- GitHub issue #6 reports four files still pending after v4.2.2.10: After
+  Effects `5.js` / `desktop.js`, Photoshop `143.js`, and Creative Cloud
+  `HDPIM.dll` 6.11.1.6.
+- Creative Cloud root cause confirmed: `_CCOSNativeBuildSupported` still
+  compared only the older hardcoded 6.11.0 hashes. For HDPIM 6.11.1.6 it
+  therefore skipped `PimOSRange611` (the only matching OS-override pattern),
+  produced an incomplete binary, and `_CreativeCloudNativeVerifyOutput`
+  restored the original (`Creative Cloud output is incomplete or unexpected;
+  verified original restored`). The gate now uses the same
+  `_CreativeCloudNativeProfile` original hash as verification.
+- Real CC 6.11.1.1.9 fixture: patching the extracted
+  `packages_ADC_HDBox_HDBox__HDPIM.dll` (3,554,792 bytes, version 6.11.1.6,
+  original `FE782426C5D675513933E249A63CE9103F864A0A7FF424005BF7522A2BE9544C`)
+  now finishes with `patched`, writes
+  `1B65AB2C7E8F98C8A08559F0FC546BADE84E454C79179F83047654C435994F00`, and
+  preserves the verified original backup.
+- After Effects reproduction: authentic 27.0.1.10 copies with original hashes
+  `16CB952A...BC98` (`5.js`) and `E12CB33C...E503` (`desktop.js`) patch to
+  `B02E0EF5...D7FB` and `3026F931...EA99` in the AutoIt harness, including
+  with pre-existing verified `.bak` copies. The compiled full engine also
+  patched the same copies to the verified hashes in an isolated fixture.
+- Photoshop reproduction: decoded `143.js` from the official Photoshop
+  28.0.1.8 package (decompressed 2,165,644 bytes; SHA-256
+  `4CD882A288E4D5FF3961879F2485450CDD8324B3ABFBF1942272FEFB87864439`) and
+  confirmed its single `&version=${await bl.getVMVersion()}` removal produces
+  `42315B649A91602FCBEA1D5A513657F24B3732552F1B45E4F4C0517E2A407399`.
+  The AutoIt harness after the fix patches the isolated Photoshop 2027 fixture
+  to that profile hash (using a version-28.0.1.8 executable stub in the
+  fixture).
+- Classification is unchanged: computed-output/profile/verification failures
+  stay under **Needs patch**; only no-applicable UXP cases become
+  `Unverified`. HDPIM now succeeds and no longer remains pending. The
+  reporter-specific AE/Photoshop failure was not reproduced from pristine
+  original files; it remains under diagnosis with the improved logs.
+- UXP diagnostics: `_PatchAdobeUXPComponent` now writes a specific
+  `UXP correction rejected - ...` or `UXP correction failed - ...` line for
+  previously silent `-1` branches (open/read/hash/backup/original-pattern/
+  computed-output failures). `MyGlobalPatternSearch` no longer emits the
+  ambiguous `rejected or failed` summary; it logs
+  `UXP patch did not complete; generic patterns were not applied: <path>`
+  after the specific reason. The exact-build mismatch line now also records
+  the 12-character expected and actual SHA-256 prefixes.
+- Tests: `python analysis/test_patch_status.py` -> **58 PASS / 0 FAIL**,
+  including the conditional real CC 6.11.1.1.9 HDPIM patch-to-profile check,
+  missing-UXP diagnostic assertions, and the exact-build mismatch log check.
+  `python analysis/verify_cc6111.py` -> **81 OK / 0 FAIL**, including checks
+  that the OS-override gate uses the reviewed profile and has no stale
+  hardcoded build allowlist.
+- `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe` ->
+  **18 passed, 0 failed, 0 skipped** in 55.2 s; Au3Check exit 0, doc links OK
+  (30 files), `verify_source_config.py` PASS, `verify_cc6111.py` PASS,
+  `test_patch_status.py` FAILURES: 0, `verify_matrix.py` report-only PASS,
+  source EXE 72,240,208 bytes, PE x64, requireAdministrator, self-hash OK,
+  version 4.2.2.10 (SHA-256
+  `0CCB8B9C72AFDC25055E9B86A1EA35EEB7AB056EEF5730BD45539786B9D3B2D3`).
+- Not released yet: version remains 4.2.2.10 on main, no tag, installer, ZIP
+  or GitHub release was rebuilt. Release command, artifacts and issue
+  response are pending the operator's explicit go-ahead. Record:
+  `docs/evidence/issue6-verification-2026-12-16.txt`.
+
 ## Reproduce the checks (minimal)
 
 ```powershell

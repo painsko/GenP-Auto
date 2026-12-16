@@ -75,3 +75,5 @@ See VERIFICATION.md section 20 for v4.2.2.9 evidence, section 19 for
 v4.2.2.8.1, section 18 for v4.2.2.8, section 17 for v4.2.2.7, section 16 for
 v4.2.2.6, section 15 for v4.2.2.5 and section 14 for v4.2.2.4. Section 22
 records v4.2.2.10; section 21 records the issue #5 fix details.
+Section 23 records the unreleased issue #6 CC OS-override gate fix and UXP
+diagnostic improvements (version still 4.2.2.10; no new release published).

@@ -149,6 +149,25 @@ for fname, (key, orig_exp, patched_exp, exp_hits) in REAL6111.items():
     else:
         print(f"INFO {fname}: extracted 6.11.1.1.9 binary not present (source hashes checked only)")
 check('ElseIf $sVersion = "6.11.1.6" Then' in src, "6.11.1.6 profile branch present in source")
+gate_match = re.search(
+    r"Func _CCOSNativeBuildSupported\(\$sFilePath\)(.*?)\nEndFunc",
+    src,
+    re.S,
+)
+gate_src = gate_match.group(1) if gate_match else ""
+check(gate_match is not None, "CC OS-override gate is present")
+check(
+    "Local $aProfile = _CreativeCloudNativeProfile($sFilePath)" in gate_src,
+    "CC OS-override gate uses _CreativeCloudNativeProfile",
+)
+check(
+    "$aProfile[0]" in gate_src and "$sOriginalHash = $aProfile[0]" in gate_src,
+    "CC OS-override gate accepts the profile's own original hash",
+)
+check(
+    "4C1158F488EF264D37311C18C1A99AB3C006507A58E42AA616B8EEC59AF23178" not in gate_src,
+    "CC OS-override gate has no stale hardcoded build allowlist",
+)
 
 print("RESULT:", "PASS" if not fail else "FAIL")
 sys.exit(0 if not fail else 2)

@@ -10,8 +10,45 @@ Maintainer / credits: Pyno (painsko)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | release `cc4a0fa` + publication evidence commit; tag `v4.2.2.10` at `cc4a0fa`; tag `v4.2.2.9` at `a13b901` | `origin/main` up to date | v4.2.2.10 published as installer + portable ZIP under `painsko/GenP-Auto` (release id 485439386); previous release v4.2.2.9 |
+| `main` (this worktree) | tag `v4.2.2.10` still at `cc4a0fa`; tag `v4.2.2.9` at `a13b901`; plus unreleased issue #6 fix | pushed after verification; no tag/release change | v4.2.2.10 remains the published release (installer + portable ZIP, release id 485439386); issue #6 fix is unreleased |
 | `wip/topaz-1.8.0` (`work/wt-topaz-180`) | `a5fa866` | merged into `main` | Topaz feature branch; can be deleted after the release |
+
+### Unreleased issue #6 work (2026-12-16; release not allowed yet)
+
+- GitHub issue #6 reported v4.2.2.10 still left four files pending: AE `5.js`
+  and `desktop.js` (exact-build output mismatch), Photoshop `143.js` (generic
+  UXP rejected-or-failed line), and CC `HDPIM.dll` 6.11.1.6 (output
+  incomplete, original restored). Maintainer asked on the issue whether the
+  patched software still works; no reply was available yet.
+- Confirmed CC bug and fixed `_CCOSNativeBuildSupported`: it had hardcoded
+  only older 6.11.0 original hashes, so HDPIM 6.11.1.6 skipped
+  `PimOSRange611`, produced incomplete output and verification restored the
+  original. The gate now uses the original hash from
+  `_CreativeCloudNativeProfile` (same profile as verification). Real 6.11.1.6
+  HDPIM fixture (original `FE7824...`) now patches to `1B65AB...` with the
+  verified original backup.
+- AE 27.0.1.10 authentic `5.js` / `desktop.js` originals patch to their
+  verified hashes in the AutoIt harness and in a compiled full-engine isolated
+  fixture, with and without verified original backups. Photoshop 28.0.1.8
+  `143.js` was decoded from the official package (original `4CD882...`) and
+  patches to `42315B...` in the fixed harness fixture. The reporter-specific
+  AE/Photoshop failure was therefore not reproduced from pristine originals;
+  the issue stays open for reporter evidence.
+- UXP diagnostics: `_PatchAdobeUXPComponent` now names the specific `-1`
+  reason and distinguishes `UXP correction rejected - ...` (state/identity
+  check) from `UXP correction failed - ...` (operation/output verification).
+  `MyGlobalPatternSearch` writes a neutral follow-up instead of the old
+  ambiguous "rejected or failed" summary. Classification unchanged: real
+  verification failures stay **Needs patch**, only no-applicable cases become
+  `Unverified`; HDPIM now succeeds.
+- Tests: `test_patch_status.py` 58 PASS / 0 FAIL including the conditional
+  real CC 6.11.1.1.9 HDPIM patch and diagnostics assertions;
+  `verify_cc6111.py` 81 OK / 0 FAIL including profile-gate checks;
+  `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe` 18 / 0 / 0 in
+  55.2 s. Source EXE 72,240,208 bytes, SHA-256 `0CCB8B9C...B3B2D3`.
+- Not released: version stays 4.2.2.10; no tag/installer/ZIP/GitHub release.
+  Release awaits explicit operator permission. Details:
+  `docs/VERIFICATION.md` section 23 and `docs/COMPATIBILITY.md` (CC section).
 
 ### v4.2.2.10 released on main (published 2026-12-16)
 

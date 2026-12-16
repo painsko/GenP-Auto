@@ -1266,3 +1266,54 @@ that context.
 - CI: main push run 49900786479 and tag push run 49901042814 both passed.
 - Issue #5 was commented on (comment 7785318825) and closed as completed.
 - Publication record: `docs/evidence/release-v4.2.2.10-2026-12-16.txt`.
+
+## 32. Issue #6 investigation and unreleased fix (2026-12-16)
+
+- New GitHub issue #6 reported four files still pending in v4.2.2.10:
+  After Effects `5.js` and `desktop.js` (exact-build output mismatch),
+  Photoshop `143.js` (generic UXP rejected-or-failed line), and Creative
+  Cloud `HDPIM.dll` 6.11.1.6 (output incomplete, original restored). The
+  maintainer asked on the issue whether the patched software still starts or
+  shows a popup; no reply was available during this work.
+- Downloaded the issue's full log and both screenshots. Reproduced all four
+  files with authentic copies:
+  - CC 6.11.1.1.9 HDPIM 6.11.1.6 extracted fixture (`FE7824...`) showed
+    `_CCOSNativeBuildSupported=False`, outcome `error`, and the original
+    restored. Root cause: the gate still compared only the older 6.11.0
+    hashes, so `PimOSRange611` was skipped while generic patterns made a
+    three-hit incomplete image. Changed the gate to use the same
+    `_CreativeCloudNativeProfile` original hash as verification; the real
+    fixture now reaches `1B65AB...` with the original backup.
+  - AE 27.0.1.10 `5.js` / `desktop.js` copies (`16CB95...` / `E12CB3...`)
+    patch to their exact profile hashes in the source harness and in a
+    compiled full-engine isolated fixture, with and without pre-existing
+    verified backups.
+  - Decoded the official Photoshop 28.0.1.8 `143.js` package entry from its
+    Adobe LZMA2 container (the outer zip stores those entries with method 0);
+    the 2,165,644-byte plaintext hashes to `4CD882...`; removing the single
+    VM-version suffix yields `42315B...`. The fixed harness patches the
+    isolated Photoshop 2027 fixture to that verified hash.
+- Classification remains as documented in #5: success is `Patched`; real
+  verification failures stay under **Needs patch**; no-applicable UXP results
+  become `Unverified`. HDPIM now succeeds. The reporter's AE/Photoshop failure
+  could not be reproduced from pristine original files; it stays open for
+  more evidence and the logs are now more specific.
+- Diagnostics: previously silent `-1` paths in `_PatchAdobeUXPComponent` now
+  log whether a state/identity check **rejected** the change or an operation
+  or output verification **failed**, naming the exact reason (open, read,
+  hash, backup identity, missing original pattern, computed output mismatch).
+  `MyGlobalPatternSearch` emits a neutral
+  `UXP patch did not complete; generic patterns were not applied` follow-up
+  instead of the old ambiguous "rejected or failed" text. The exact-build
+  mismatch line also records 12-character expected/actual hash prefixes.
+- Regression coverage: `analysis/test_patch_status.au3` gained the real CC
+  6.11.1.1.9 HDPIM patch-to-profile check (conditional on the ignored local
+  fixture), diagnostic log checks, and the exact-build mismatch log assertion
+  (`58 PASS / 0 FAIL`). `analysis/verify_cc6111.py` now guards the gate
+  derivation (`81 OK / 0 FAIL`). `run_fast_checks.ps1 -Strict
+  -RebuildTestExe -BuildSourceExe` passed **18 / 0 / 0** in 55.2 s; source EXE
+  72,240,208 bytes, SHA-256 `0CCB8B9C...B3B2D3`.
+- Documentation updated: `docs/PATCH_STATUS.md`, `docs/COMPATIBILITY.md`,
+  `docs/VERIFICATION.md` section 23, and this log. No version bump, release
+  tag, installer/ZIP rebuild, or GitHub release was made. Release awaits the
+  operator's explicit permission; issue #6 remains open.

@@ -1,0 +1,53 @@
+GenP-Auto issue #6 investigation and verification record
+=======================================================
+
+Date: 2026-12-16
+Issue: https://github.com/painsko/GenP-Auto/issues/6
+State: code fixes/tests/docs local only; unreleased. Version remains 4.2.2.10.
+
+Confirmed Creative Cloud cause
+------------------------------
+Real CC 6.11.1.1.9 HDPIM.dll fixture (3,554,792 bytes, version 6.11.1.6):
+- original SHA-256: FE782426C5D675513933E249A63CE9103F864A0A7FF424005BF7522A2BE9544C
+- patched SHA-256:  1B65AB2C7E8F98C8A08559F0FC546BADE84E454C79179F83047654C435994F00
+- Before fix: _CCOSNativeBuildSupported=False; PimOSRange611 skipped;
+  MyGlobalPatternSearch/MyGlobalPatternPatch outcome=error; the live file was
+  restored to the original hash by _CreativeCloudNativeVerifyOutput.
+- After fix: _CCOSNativeBuildSupported=True; outcome=patched; live hash equals
+  the profile patched SHA-256 and the .bak equals the verified original.
+
+Reproduced fixture identities
+-----------------------------
+- AE 27.0.1.10 5.js original: 16CB952ACDA85C45CD42530AAD19CB4D5448297B759496D8746EA5AE23DDBC98
+  -> B02E0EF5E27FB5CC53F1F5093F4B78DECD213429CDCE1540ED5EDB2ABFE6D7FB
+- AE 27.0.1.10 desktop.js original: E12CB33CA74086EFA94D5F5C870DD7AF2F51209FAD85E4600EE1E8A200DBE503
+  -> 3026F93152DBAD571300E3CE36EAAD440B65919F55178ABA88EECEAF506EEA99
+- Photoshop 28.0.1.8 143.js plaintext original: 4CD882A288E4D5FF3961879F2485450CDD8324B3ABFBF1942272FEFB87864439
+  -> 42315B649A91602FCBEA1D5A513657F24B3732552F1B45E4F4C0517E2A407399
+- Harness patched AE 5.js/desktop.js and Photoshop 143.js with no backups and
+  again with pre-existing verified original .bak files. The compiled full
+  4.2.2.10 engine patched pristine AE/Photoshop copies to the same hashes in
+  an isolated custom-path fixture.
+- Reporter-specific AE/Photoshop failure (v4.2.2.10 original files) was not
+  reproduced from pristine originals; it stays open for further reporter
+  evidence. The new log gives exact rejected/failed reasons and hash prefixes.
+
+Final check summaries
+---------------------
+- analysis/test_patch_status.py: 58 PASS / 0 FAIL (FAILURES: 0)
+  Includes conditional real CC 6.11.1.1.9 HDPIM patch-to-profile check,
+  rejected/failed UXP diagnostic assertions, exact-build mismatch logging.
+- analysis/verify_cc6111.py: 81 OK / 0 FAIL (RESULT: PASS)
+  Includes CC OS-override gate uses _CreativeCloudNativeProfile and has no
+  stale hardcoded build allowlist.
+- run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe:
+  18 passed, 0 failed, 0 skipped, 55.2 s.
+  Au3Check exit 0; doc links OK (30 files); verify_source_config PASS;
+  verify_cc6111 PASS; test_patch_status FAILURES: 0; verify_matrix report-only
+  PASS; manifest/migration/Topaz/UI checks PASS.
+- Verification source EXE (work/GenP-v4.2.2-UI/GenP-Auto.exe):
+  72,240,208 bytes, PE x64, requireAdministrator, self-hash OK, version
+  4.2.2.10, SHA-256
+  0CCB8B9C72AFDC25055E9B86A1EA35EEB7AB056EEF5730BD45539786B9D3B2D3.
+- Not run: release build/installer/ZIP, tag, GitHub release, issue comment or
+  close. Release awaits explicit operator permission.
