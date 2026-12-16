@@ -212,6 +212,7 @@ export const state = {
       action: "",
       product: "",
       productName: "",
+      model: "",
     },
   },
 };

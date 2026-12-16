@@ -220,7 +220,7 @@
           <div>
             <p class="eyebrow">Topaz</p>
             <h1>Topaz apps</h1>
-            <p class="sub">Download a Topaz app, apply its custom patch, and restore the originals when needed.</p>
+            <p class="sub">Download a Topaz app, apply its custom patch, restore originals, and install AI models.</p>
           </div>
           <button class="ghost" id="topazRefreshBtn" type="button">Refresh</button>
         </header>
@@ -241,6 +241,14 @@
         </div>
         <div class="topaz-grid" id="topazGrid"></div>
         <p class="empty" id="topazEmpty" hidden></p>
+
+        <div class="section-head">
+          <h3>AI models</h3>
+        </div>
+        <section class="card topaz-download-card">
+          <p class="form-note" id="topazModelNote">Loading Topaz model sources…</p>
+          <div class="topaz-download-list" id="topazModelList"></div>
+        </section>
 
         <div class="section-head">
           <h3>Download &amp; install</h3>

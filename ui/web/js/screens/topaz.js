@@ -10,6 +10,7 @@ const ACTION_TITLES = {
   restore: "Restoring the original files",
   install: "Installing the Topaz app",
   "download-install": "Downloading and installing the Topaz app",
+  "download-model": "Installing a Topaz model",
 };
 
 function el(tag, className = "", text = null) {
@@ -203,6 +204,59 @@ function renderDownloadArea() {
     "Topaz download sources are not configured yet. Use Install from file on a product card to install a local Topaz .msi.";
 }
 
+function renderModelArea() {
+  const note = $("topazModelNote");
+  const list = $("topazModelList");
+  if (!note || !list) return;
+  list.replaceChildren();
+  const data = topazData();
+  if (state.topaz.error) {
+    note.textContent = `Could not check Topaz model sources: ${state.topaz.error}`;
+    return;
+  }
+  if (!data && state.topaz.loading) {
+    note.textContent = "Loading Topaz model sources…";
+    return;
+  }
+  const rows = [];
+  for (const product of topazProducts()) {
+    if (!Array.isArray(product.models)) continue;
+    for (const model of product.models) rows.push({ product, model });
+  }
+  if (rows.length === 0) {
+    note.textContent = "No Topaz model sources are configured for this installation.";
+    return;
+  }
+  note.textContent =
+    "Neuroserver model packages are downloaded directly, checked against the pinned server ETag and size, extracted into the Topaz model store, and registered for local export. Close Topaz first. On RTX cards with more than 20 GB VRAM use the RTX Starlight mini package.";
+  const busy = actionBusy();
+  for (const { product, model } of rows) {
+    const row = el("div", "topaz-download-row");
+    const info = el("div", "topaz-download-copy");
+    info.append(el("strong", "", model.name));
+    let stateText = "Not installed";
+    if (!product.installed) stateText = "Install Topaz first";
+    else if (model.installed && model.app_ready) stateText = "Installed";
+    else if (model.installed) stateText = "Files present — register";
+    else if (model.status === "Incomplete") stateText = `Incomplete (${model.present}/${model.expected} files)`;
+    const meta = [formatSize(model.size), stateText].filter(Boolean).join(" · ");
+    info.append(el("span", "meta", meta));
+    const ready = Boolean(model.installed && model.app_ready);
+    const needsRegister = Boolean(model.installed && !model.app_ready);
+    const label = ready ? "Installed" : needsRegister ? "Register" : "Download";
+    const button = el("button", "primary small", label);
+    button.type = "button";
+    button.dataset.topazModel = model.id;
+    button.dataset.product = product.id;
+    button.disabled = busy || !product.installed || ready;
+    if (!product.installed) button.title = "Install Topaz first.";
+    else if (ready) button.title = "This model is installed and registered in Topaz.";
+    else if (needsRegister) button.title = "Model files are present; restore the Topaz registration settings.";
+    row.append(info, button);
+    list.append(row);
+  }
+}
+
 function renderActionCard() {
   const card = $("topazAction");
   if (!card) return;
@@ -238,6 +292,7 @@ function renderActionCard() {
 export function renderTopaz() {
   renderActionCard();
   renderDownloadArea();
+  renderModelArea();
   const meta = $("topazMeta");
   const grid = $("topazGrid");
   const empty = $("topazEmpty");
@@ -323,9 +378,14 @@ export function startTopazPolling() {
   pollTopazAction();
 }
 
-export async function startTopazAction(action, productId, installer = null, version = null) {
+export async function startTopazAction(action, productId, installer = null, version = null, model = null) {
   if (actionBusy()) return;
   const product = topazProduct(productId);
+  let subjectName = product ? product.name : productId;
+  if (action === "download-model" && product && Array.isArray(product.models)) {
+    const selected = product.models.find((entry) => entry.id === model);
+    if (selected) subjectName = selected.name;
+  }
   state.topaz.action = {
     running: true,
     starting: true,
@@ -334,7 +394,8 @@ export async function startTopazAction(action, productId, installer = null, vers
     pollTimer: null,
     action,
     product: productId,
-    productName: product ? product.name : productId,
+    productName: subjectName,
+    model,
   };
   render();
   try {
@@ -343,6 +404,7 @@ export async function startTopazAction(action, productId, installer = null, vers
       product: productId,
       installer,
       version,
+      model,
     });
     if (!state.topaz.action.running) return;
     state.topaz.action.starting = false;

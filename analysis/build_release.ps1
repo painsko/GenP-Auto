@@ -41,7 +41,7 @@ if (Test-Path -LiteralPath $TopazSrc) {
         Remove-Item -LiteralPath $TopazDst -Recurse -Force
     }
     New-Item -ItemType Directory -Force -Path $TopazDst | Out-Null
-    foreach ($name in @('catalog.ini', 'README.md')) {
+    foreach ($name in @('catalog.ini', 'models.ini', 'README.md')) {
         $srcFile = Join-Path $TopazSrc $name
         if (Test-Path -LiteralPath $srcFile) {
             Copy-Item -LiteralPath $srcFile -Destination (Join-Path $TopazDst $name) -Force

@@ -9,7 +9,7 @@
       * analysis/verify_source_config.py
       * analysis/check_doc_links.py
       * analysis/test_patch_status.py      (status model, markers and no-pattern outcome; uses the AutoIt interpreter)
-      * analysis/test_topaz_patch.py       (Topaz catalogue, pack matching, apply/verify/restore; uses the AutoIt interpreter)
+      * analysis/test_topaz_patch.py       (Topaz catalogue/models, pack matching, apply/verify/restore; uses the AutoIt interpreter)
       * analysis/test_ui_status_model.mjs  (Home status counts and patch selection helpers; uses Node)
       * analysis/test_ui_motion_css.mjs    (loading spinner and reduced-motion guard; uses Node)
       * analysis/verify_cc6111.py            (needs ignored extracted CC fixtures)
@@ -820,7 +820,7 @@ function Invoke-TopazPatchTest {
     $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
     $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
     if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
-        Add-CheckResult -Name 'test_topaz_patch.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'AutoIt regression checks for Topaz product catalogue, patch pack apply/verify/restore and rejection paths.'
+        Add-CheckResult -Name 'test_topaz_patch.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'AutoIt regression checks for Topaz product/model catalogues, patch pack apply/verify/restore and rejection paths.'
     } else {
         $detail = "exit $($r.ExitCode)"
         if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }

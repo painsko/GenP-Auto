@@ -1,10 +1,11 @@
 # Topaz integration (custom apps, custom patch packs)
 
-Status: engine, bridge, UI, official Topaz installer downloads and the first
-real pack (Topaz Video 1.8.0) are implemented on 2026-12-16 in the WIP branch
-`wip/topaz-1.8.0`. The 1.8.0 pack has been checked statically against the
-official installer payload but still needs a live test on an installed Topaz
-Video 1.8.0. Version stays 4.2.2.8.1 until the operator approves a release.
+Status: engine, bridge, UI, official Topaz installer downloads, the first real
+pack (Topaz Video 1.8.0) and direct Neuroserver model downloads are implemented
+on 2026-12-16 in the WIP branch `wip/topaz-1.8.0`. The 1.8.0 pack was applied
+to a real Topaz Video 1.8.0 install and starts with a Floating License. The
+model downloader still needs an end-to-end run in a normal (non-restricted)
+user session. Version stays 4.2.2.8.1 until the operator approves a release.
 
 The goal is one **Topaz** page in the new UI that downloads/installs Topaz
 apps, applies a per-version custom patch and can restore the originals. The
@@ -20,22 +21,25 @@ Topaz workflow is deliberately separate from the Adobe/GenP pipeline:
 | Path | Role |
 |---|---|
 | `Topaz/catalog.ini` | Topaz product definitions (aliases, exe names, install/model folder names) and pinned installer sources |
+| `Topaz/models.ini` | Neuroserver model packages: pinned URL, ETag, size, ETag settings key, inner folder and detection paths |
 | `Topaz/patches/<id>/<folder>/pack.ini` | One patch pack: version range + copy/bytes actions |
 | `Topaz/patches/video-ai/1.8.0/` | Shipped Topaz Video 1.8.0 pack (licence + RLM/TAuth byte patches) |
 | `Topaz/examples/video-ai/pack.ini` | Documented example pack |
 | `Topaz/downloads/` | Runtime download destination (ignored) |
 | `Topaz/backups/<id>/<stamp>/` | Originals saved before a pack overwrites them (ignored) |
 | `Topaz/topaz_state.ini` | Applied files, backups, hashes and pack metadata (ignored) |
-| `work/GenP-v4.2.2-UI/includes/topaz.au3` | Engine module (detection, download, MSI install, pack apply/restore, CLI) |
+| `work/GenP-v4.2.2-UI/includes/topaz.au3` | Engine module (detection, installer/model download, MSI install, pack apply/restore, CLI) |
 | `ui/src-tauri/src/commands/topaz.rs` | Tauri commands `topaz_status`, `start_topaz_action`, `topaz_action_status`, `pick_installer` |
 | `ui/web/js/screens/topaz.js` | Topaz screen |
 | `analysis/test_topaz_patch.au3` / `.py` | AutoIt regression harness |
+| `docs/TOPAZ_MODELS.md` | Model package sources, layout, ETag registration and flow |
 
 For development the engine resolves `Topaz/` in this order:
 `GENP_TOPAZ_DIR` -> `<engine dir>\Topaz` -> `<engine dir>\..\..\Topaz` ->
 `<engine dir>\..\Topaz`. `analysis/build_release.ps1` copies `catalog.ini`,
-`README.md`, `patches/` and `examples/` next to the release EXEs, but not the
-runtime directories. The installer and the portable ZIP include those assets.
+`models.ini`, `README.md`, `patches/` and `examples/` next to the release
+EXEs, but not the runtime directories. The installer and the portable ZIP
+include those assets.
 
 ## Product detection
 
@@ -113,8 +117,9 @@ verification aborts the restore and keeps the remaining state so it can be
 retried.
 
 The UI exposes **Download & install** for each catalogue installer, **Apply
-patch**, **Restore original** and **Install from file…**, and shows the
-verified count for the pack. The result card stays on the page.
+patch**, **Restore original**, **Install from file…** and an **AI models**
+section with **Download** / **Register** buttons, and shows the verified count
+for the pack. The result card stays on the page.
 
 ## Installers and downloads
 
@@ -133,6 +138,20 @@ refuse while the product is running. `.exe` installers are not handled.
 (322,076,672 bytes,
 SHA-256 `9ffda35fab0f7755300cd642462040ee51faee66eac602785d2eae28339d067e`).
 
+## AI model packages
+
+`Topaz/models.ini` lists the six downloadable Neuroserver packages behind the
+1.8.0 model manager (Starlight mini standard/RTX, the shared Starlight 2.6 /
+Fast 3 package, Hyperion 2.5, Starlight Sharp and Starlight HQ), with their
+public CDN URL, ETag, byte size, destination folder and runtime detection
+paths. `-ui-topaz-download-model <product-id> <model-id> <out.json>` (Tauri
+action `download-model`) requires a closed Topaz, checks the server ETag/size
+with a HEAD request, resumes into a `.part` file, extracts with tar (or
+PowerShell `Expand-Archive`) into the nested Topaz model store, verifies the
+detection paths and registers the model ETag plus Topaz's manual-download
+flag. Details, current package values and the store layout:
+`docs/TOPAZ_MODELS.md`.
+
 ## CLI / bridge
 
 Engine modes (see `includes/ui-cli.au3` dispatch and `includes/topaz.au3`):
@@ -143,6 +162,7 @@ Engine modes (see `includes/ui-cli.au3` dispatch and `includes/topaz.au3`):
 -ui-topaz-restore <product-id> <out.json>
 -ui-topaz-install <product-id> <installer.msi> <out.json>
 -ui-topaz-download-install <product-id> <version> <out.json>
+-ui-topaz-download-model <product-id> <model-id> <out.json>
 ```
 
 Rust commands in `commands/topaz.rs` write status to the UI cache directory
@@ -159,6 +179,8 @@ registered in `SCREENS`, `boot.js`, `events.js` and the sidebar.
   rejection of a missing payload, source traversal, wrong file hash, wrong
   bytes and wrong replacement length, restore, state cleanup, JSON output,
   token expansion, download catalogue parsing and progress JSON.
+- The same harness covers the model catalogue, invalid-row rejection, model
+  detection paths and the model status JSON.
 - `analysis/test_topaz_patch.py` runs it with the AutoIt interpreter and is
   part of `analysis/run_fast_checks.ps1`.
 
@@ -175,12 +197,14 @@ registered in `SCREENS`, `boot.js`, `events.js` and the sidebar.
    TAuth tier helper in `network.dll` (offset 0x28691,
    `0C 8B 83 80` -> `0C 90 B8 02`). The two stale `E9` network patterns from
    the old activator are not carried over; see `docs/TOPAZ_1.8.0_ANALYSIS.md`.
-3. The app's own model download stalls at `Downloading Starlight Fast 3...
-   0%` after the first-run download dialog; no files are written and no TCP
-   connection opens. The CDN model files are public and directly fetchable,
-   but the app seems to wait for an authenticated account token (the install
-   has no `auth.tpz`). A custom model downloader in the Topaz page is a
-   possible fallback once the app's expected on-disk unpack/layout is known.
+3. The GenP Topaz page now downloads the Neuroserver model packages directly
+   (see `docs/TOPAZ_MODELS.md`). The app's own download manager waits for a
+   `CheckDownload` metadata response (ETag/Content-Length) before it starts.
+   In the restricted builder session used for the live launch, Windows
+   Schannel HTTPS and HKCU registry writes were blocked (Python/OpenSSL still
+   worked), so the earlier `Downloading ... 0%` stall may be an environment
+   artifact rather than an account gate. The built-in downloader and the
+   new direct downloader both need a final run in a normal user session.
 4. The network tier helper patch may be unnecessary when the RLM licence is
    accepted; test future builds without it. Detection with the real install
    worked: the app was found via `Topaz Video` / version `1.8.0.0` and the

@@ -133,17 +133,17 @@ Range requests against those files succeed **without a login or cookie**:
 | `/astra/astra.zip` | 3,020,624,263 |
 
 The app's Model manager QML (`XModelManagerController`, download dialogs) does
-not reference `auth` or the login state; `XModelDownloader` in `tutils.dll`
-downloads the model zips using the paths/hashes from the model JSONs. The CDN
+not reference `auth` or the login state in its download path. The current
+URLs, ETag checks and inner folders are declared in the QML backend
+(`pyrunnerBackend`), not in the older `validate_install` JSON files. The CDN
 files themselves are not account-gated. Cloud-only models (for example
 Starlight 2.7 on 1.8.0) have no local model file and are processed on Topaz
 servers, so they cannot be enabled locally by a patch. The live test below
-shows that public file URLs alone are not enough for the app's own downloader.
+shows that public file URLs alone are not enough for the app's own downloader:
+it first waits for a `CheckDownload` metadata response.
 
-If the patched app still refuses to start downloads, a fallback is a model
-download helper in the GenP-Auto Topaz page that reads these model JSONs and
-fetches the public zips directly (with SHA-256 verification). That path is
-not implemented yet and needs a live test of the unpack/layout first.
+A direct model downloader is now implemented in the GenP-Auto Topaz page; see
+`docs/TOPAZ_MODELS.md` for the package list, exact sources and store layout.
 
 ## Live test (2026-12-16)
 
@@ -179,10 +179,55 @@ model manager both opened. The Neuroserver model manager shows the same
 "Download AI models" dialog and the selected model displayed a busy
 indicator. The model manager's regular view showed "(0/35)" selected models.
 
-Conclusion: the RLM patch is sufficient to start Topaz Video 1.8.0 with a
-Floating License, but the app's own model download does not start in that
-state. It appears to wait for an authenticated Topaz account/token (or an
-enterprise offline auth file) rather than using the public CDN URLs directly.
-A custom model downloader remains a possible fallback; the public URLs and
-SHA-256 hashes are known, but the on-disk layout/extraction expected by the
-app still needs to be established and verified before it can be implemented.
+The RLM patch is sufficient to start Topaz Video 1.8.0 with a Floating
+License, but the app's own model download did not start in that test. Later
+QML analysis (below) showed that the download waits for a `CheckDownload`
+metadata response (ETag and Content-Length) before it begins. The restricted
+agent session that launched Topaz also failed Windows Schannel HTTPS requests
+for every host (curl and .NET; Python/OpenSSL still worked) and blocked HKCU
+writes. The 0% stall may therefore be an artifact of that environment rather
+than an account gate; the built-in downloader still needs a test in a normal
+user session. The direct CDN download path is independent of this metadata
+flow and is implemented in GenP-Auto.
+
+## Model downloader QML (extracted after the live test)
+
+Zlib-compressed QML resources in `Topaz Video.exe` were decompressed to
+inspect the downloaded sources. The relevant objects are `pyrunnerBackend`
+(model configuration and download items), `NeuroserverPaths` (detection
+paths), `PyrunnerDownloadItem` and the Neuroserver download manager.
+
+The 1.8.0 configuration uses these sources (Windows):
+
+| Model | Cloud id | Local folder | Current download URL |
+|---|---|---|---|
+| Starlight mini (standard) | `slm-1` | `astra` | `https://video-models.topazlabs.com/astra/astra.zip` |
+| Starlight mini (RTX, >20 GB VRAM) | `slm-1` | `astra` | `https://video-models.topazlabs.com/astra/astra-rtx.zip` |
+| Starlight 2.6 / Starlight Fast 3 | `slp-2.6`, `slf-3` | `slp26` | `https://video-models.topazlabs.com/slp-2.5/20261023.0/slp26.zip` |
+| Hyperion 2.5 | `hyp-2` | `hyp-2` | `https://video-models.topazlabs.com/hyp-2/20260716.0/hyp-2.zip` |
+| Starlight Sharp | `wonder-1` | `astrasharp` | `https://video-models.topazlabs.com/astrasharp/astrasharp.zip` |
+| Starlight HQ | `slhq-1` | `astrahq` | `https://video-models.topazlabs.com/astrahq/astrahq.zip` |
+
+Starlight 2.6 and Starlight Fast 3 share the same `slp26` download item. The
+`slp26` and `hyp-2` URLs are newer than the paths in the local
+`validate_install` JSON definitions (`20260731.0` and `20260506.0`); the QML
+configuration is authoritative for the app. The RTX archive shares the
+`blob.4043...` file with the standard archive, so both can coexist in the
+same `astra` folder.
+
+The download manager saves a package under the configured model root
+(`settings.veaiDataFolder`, default `...\Topaz Video\models`), extracts it
+into `<root>/models`, then records the server ETag. It starts the transfer
+only after a `CheckDownload` request returns an ETag and Content-Length. Its
+`PyrunnerDownloadItem.needsUpdate()` requires the detection files to exist, a
+non-empty stored ETag and a matching cloud ETag (when one is known). The
+settings key `HKCU\Software\Topaz Labs LLC\Topaz Video` holds the ETag values
+(`astraModelsETag`, `slpETag`, `hdrETag`, `starlightSharpModelsETag`,
+`starlightHQModelsETag`). The `starlightMiniManuallyDownloaded` flag makes the
+manager skip its network model checks entirely. GenP-Auto writes both the
+ETag and this flag after a direct install.
+
+The detection lists from `NeuroserverPaths` are the exact `models/<folder>/blob.*`
+paths used by the runtime. GenP-Auto carries those lists in
+`Topaz/models.ini`, checks them before and after extraction, and uses the
+same nested store layout.

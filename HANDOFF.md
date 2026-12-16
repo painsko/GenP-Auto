@@ -42,10 +42,13 @@ Maintainer / credits: Pyno (painsko)
   WIP commit `4bb428f`), separate from the `main` release work.
 - A new Topaz page/asset pipeline, separate from the Adobe workflow:
   `Topaz/catalog.ini` (product detection + pinned official installer source),
+  `Topaz/models.ini` (Neuroserver model URLs, ETags, sizes, inner folders and
+  runtime detection paths),
   patch packs under `Topaz/patches/<id>/<folder>/pack.ini` (copy and bytes
   actions with expected file hashes, optional missing targets),
   `includes/topaz.au3` (detect, download with progress, apply
-  copy/bytes+backup+verify, restore, silent MSI install, `-ui-topaz-*` CLI),
+  copy/bytes+backup+verify, restore, silent MSI install, direct resumable model
+  download + Topaz ETag/manual-download registration, `-ui-topaz-*` CLI),
   Tauri commands in `commands/topaz.rs`, the Topaz screen in `ui/web`, and
   `analysis/test_topaz_patch.py` (wired into `run_fast_checks.ps1`).
 - The first real pack is `Topaz/patches/video-ai/1.8.0/` (RLM 16.1.1 checkout
@@ -57,9 +60,16 @@ Maintainer / credits: Pyno (painsko)
   starts with `User_ - Floating License` and v1.8.0, the pack applies/verifies
   4 files, and the missing MediaCore plugin copy is skipped. The app's own
   model download stalled at `Downloading Starlight Fast 3... 0%` (no files,
-  no TCP connection); the CDN model files are public but a custom downloader
-  would still need the app's expected unpack/layout.
-- Details: `docs/TOPAZ.md` and `docs/TOPAZ_1.8.0_ANALYSIS.md`.
+  no TCP connection). QML inspection later showed the downloader first waits
+  for a `CheckDownload` ETag/Content-Length response; the restricted agent
+  session also could not use Windows Schannel HTTPS or write HKCU, so that
+  stall may be an environment artifact. The public model packages and exact
+  detect paths are now in `Topaz/models.ini`; the Topaz page has direct
+  download buttons that extract into the nested model store and write the ETag
+  plus `starlightMiniManuallyDownloaded` in the Topaz settings.
+- Details: `docs/TOPAZ.md`, `docs/TOPAZ_MODELS.md` and
+  `docs/TOPAZ_1.8.0_ANALYSIS.md`. Still pending: a normal-user-session live test
+  of the HTTPS transfer and registry writes (agent sandbox restricted both).
 
 - **v4.2.2.8.1 is published** (2026-12-16): fixes the two latest GitHub
   issues (#3 patch-result/full-log, #2 portable ZIP) and adds five-part

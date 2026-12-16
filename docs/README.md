@@ -12,8 +12,9 @@ Entry point and handoff: [../HANDOFF.md](../HANDOFF.md).
 | [DOWNLOADER.md](DOWNLOADER.md) | The embedded Adobe app downloader, the new human-friendly automated download/install flow, migration rules and open limits. |
 | [PATCH_STATUS.md](PATCH_STATUS.md) | Patch status labels, harmless skipped files, and the log messages that require restoring a backup. |
 | [PLUGIN_DOWNLOADS.md](PLUGIN_DOWNLOADS.md) | Feasibility/design for a curated third-party plugin store, including the 2026-12-16 Keyflame/Buzzheavier/Team V.R source check (idea only, not implemented). |
-| [TOPAZ.md](TOPAZ.md) | Topaz page, product detection, official installer downloads, custom copy/bytes patch packs, MSI install and CLI. |
-| [TOPAZ_1.8.0_ANALYSIS.md](TOPAZ_1.8.0_ANALYSIS.md) | Analysis of the old Topaz activators against the official 1.8.0 installer, which offsets/patterns survive, and the shipped 1.8.0 pack. |
+| [TOPAZ.md](TOPAZ.md) | Topaz page, product detection, official installer downloads, custom copy/bytes patch packs, direct Neuroserver model downloads, MSI install and CLI. |
+| [TOPAZ_MODELS.md](TOPAZ_MODELS.md) | Pyrunner/Neuroserver model package sources, ETag/size pins, nested model store, Topaz ETag registration and downloader flow. |
+| [TOPAZ_1.8.0_ANALYSIS.md](TOPAZ_1.8.0_ANALYSIS.md) | Analysis of the old Topaz activators against the official 1.8.0 installer, which offsets/patterns survive, the shipped 1.8.0 pack and the model-manager QML findings. |
 | [VERIFICATION.md](VERIFICATION.md) | Commands, outputs, test evidence and known unverified areas. |
 | [SESSION_LOG.md](SESSION_LOG.md) | Chronological record of the work, discoveries and dead ends. |
 | [RELEASE_NOTES_v4.2.2.8.1.md](RELEASE_NOTES_v4.2.2.8.1.md) | Current published v4.2.2.8.1 release notes (patch-result/full-log fixes, portable ZIP, longer version). |

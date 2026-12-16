@@ -148,6 +148,68 @@ export const demoTopaz = {
           file: "TopazVideo-1.8.0.msi",
         },
       ],
+      models: [
+        {
+          id: "slm",
+          name: "Starlight mini",
+          size: 3020624263,
+          installed: false,
+          app_ready: false,
+          present: 0,
+          expected: 3,
+          status: "Not installed",
+        },
+        {
+          id: "slm-rtx",
+          name: "Starlight mini (RTX 20 GB+)",
+          size: 3089532204,
+          installed: false,
+          app_ready: false,
+          present: 0,
+          expected: 4,
+          status: "Not installed",
+        },
+        {
+          id: "slp",
+          name: "Starlight 2.6 + Starlight Fast 3",
+          size: 8144817442,
+          installed: false,
+          app_ready: false,
+          present: 0,
+          expected: 47,
+          status: "Not installed",
+        },
+        {
+          id: "hdr",
+          name: "Hyperion 2.5",
+          size: 7324577842,
+          installed: false,
+          app_ready: false,
+          present: 0,
+          expected: 42,
+          status: "Not installed",
+        },
+        {
+          id: "sls",
+          name: "Starlight Sharp",
+          size: 3096502241,
+          installed: false,
+          app_ready: false,
+          present: 0,
+          expected: 3,
+          status: "Not installed",
+        },
+        {
+          id: "slhq",
+          name: "Starlight HQ",
+          size: 3028372048,
+          installed: true,
+          app_ready: true,
+          present: 3,
+          expected: 3,
+          status: "Installed",
+        },
+      ],
     },
     {
       id: "photo-ai",
@@ -366,7 +428,7 @@ export async function demoInvoke(cmd, args = {}) {
   if (cmd === "start_topaz_action") {
     const action = String(args.action || "");
     const product = String(args.product || "");
-    if (!["patch", "restore", "install", "download-install"].includes(action)) {
+    if (!["patch", "restore", "install", "download-install", "download-model"].includes(action)) {
       throw new Error("Unknown Topaz action.");
     }
     demoTopazAction = {
@@ -376,6 +438,7 @@ export async function demoInvoke(cmd, args = {}) {
       product,
       installer: args.installer || null,
       version: args.version || null,
+      model: args.model || null,
     };
     demoLog(`=== Topaz ${action} ${product} ===`);
     return true;
@@ -388,7 +451,10 @@ export async function demoInvoke(cmd, args = {}) {
         done: false,
         ok: false,
         phase: "WORKING",
-        message: `${demoTopazAction.action === "download-install" ? "Downloading and installing" : demoTopazAction.action === "install" ? "Installing" : "Working on"} ${demoTopazAction.product}…`,
+        message:
+          demoTopazAction.action === "download-model"
+            ? "Installing a Topaz model…"
+            : `${demoTopazAction.action === "download-install" ? "Downloading and installing" : demoTopazAction.action === "install" ? "Installing" : "Working on"} ${demoTopazAction.product}…`,
         detail: "",
       };
     }
@@ -435,6 +501,23 @@ export async function demoInvoke(cmd, args = {}) {
         demoTopaz.installed_count = demoTopaz.products.filter((item) => item.installed).length;
         demoTopaz.message = `${demoTopaz.installed_count} installed Topaz product(s) found.`;
         demoTopazAction.message = `Installed ${product.name} 1.8.0.`;
+      } else if (action === "download-model") {
+        const model = Array.isArray(product.models)
+          ? product.models.find((entry) => entry.id === demoTopazAction.model)
+          : null;
+        if (!product.installed) {
+          demoTopazAction.ok = false;
+          demoTopazAction.message = `${product.name} is not installed.`;
+        } else if (!model) {
+          demoTopazAction.ok = false;
+          demoTopazAction.message = "Unknown Topaz model.";
+        } else {
+          model.installed = true;
+          model.app_ready = true;
+          model.present = model.expected;
+          model.status = "Installed";
+          demoTopazAction.message = `Installed the ${model.name} model.`;
+        }
       }
       if (demoTopazAction.ok) {
         demoTopaz.installed_count = demoTopaz.products.filter((item) => item.installed).length;
@@ -448,6 +531,7 @@ export async function demoInvoke(cmd, args = {}) {
       phase: demoTopazAction.ok ? "DONE" : "FAILED",
       action: demoTopazAction.action,
       product: demoTopazAction.product,
+      model: demoTopazAction.model,
       message: demoTopazAction.message,
       detail: "",
       status: JSON.parse(JSON.stringify(demoTopaz)),

@@ -1,11 +1,14 @@
 #include-once
 #include <InetConstants.au3>
+#include <ProcessConstants.au3>
 ; GenP-Auto engine module: Topaz product detection, online download, MSI
 ; install, custom patch packs (copy/bytes + SHA-256 verify + backup/restore)
-; and their CLI.
+; and their CLI. It also serves the Neuroserver AI model packages into the
+; Topaz model store.
 ;
 ; Assets live in <engine>\Topaz (or $GENP_TOPAZ_DIR for development):
 ;   catalog.ini                 product definitions
+;   models.ini                  Neuroserver model package definitions
 ;   patches\<id>\<folder>\      pack.ini + payload
 ;   topaz_state.ini             applied patch state
 ;   backups\<id>\<stamp>\       originals saved by Apply patch
@@ -15,6 +18,21 @@
 
 Global $g_sTopazLogFile = ""
 Global $g_sTopazRootCache = ""
+; Test harnesses may point model registration at a disposable registry key.
+Global $g_sTopazModelSettingsKey = ""
+
+; Columns of a models.ini row, see _TopazLoadModels.
+Global Const $TOPAZ_MODEL_ID = 0
+Global Const $TOPAZ_MODEL_PRODUCT = 1
+Global Const $TOPAZ_MODEL_NAME = 2
+Global Const $TOPAZ_MODEL_FOLDER = 3
+Global Const $TOPAZ_MODEL_ETAGKEY = 4
+Global Const $TOPAZ_MODEL_FILE = 5
+Global Const $TOPAZ_MODEL_URL = 6
+Global Const $TOPAZ_MODEL_SIZE = 7
+Global Const $TOPAZ_MODEL_ETAG = 8
+Global Const $TOPAZ_MODEL_DETECT = 9
+Global Const $TOPAZ_MODEL_ENABLES = 10
 
 Func _TopazLog($sText)
 	If $g_sTopazLogFile = "" Then Return
@@ -216,6 +234,224 @@ Func _TopazFindDownloadIndex($aDownloads, $sId, $sVersion)
 	Return -1
 EndFunc
 
+; ---------------------------------------------------------------------------
+; Neuroserver model catalogue and model-store helpers
+; ---------------------------------------------------------------------------
+
+; Reads models.ini. Rows are the same for every product and are filtered by
+; Product when needed. Invalid rows are skipped rather than trusted.
+Func _TopazLoadModels()
+	Local $aOut[0][11]
+	Local $sIni = _TopazRootDir() & "\models.ini"
+	If Not FileExists($sIni) Then Return $aOut
+	Local $aNames = IniReadSectionNames($sIni)
+	If Not IsArray($aNames) Then Return $aOut
+	For $i = 1 To $aNames[0]
+		Local $sSection = $aNames[$i]
+		If StringLower(StringLeft($sSection, 6)) <> "model." Then ContinueLoop
+		Local $sId = StringLower(StringMid($sSection, 7))
+		If Not _TopazSafeId($sId) Then ContinueLoop
+		Local $sProduct = StringLower(StringStripWS(IniRead($sIni, $sSection, "Product", ""), 3))
+		Local $sName = StringStripWS(IniRead($sIni, $sSection, "Name", ""), 3)
+		Local $sFolder = StringStripWS(IniRead($sIni, $sSection, "Folder", ""), 3)
+		Local $sEtagKey = StringStripWS(IniRead($sIni, $sSection, "EtagKey", ""), 3)
+		Local $sFile = StringStripWS(IniRead($sIni, $sSection, "FileName", ""), 3)
+		Local $sUrl = StringStripWS(IniRead($sIni, $sSection, "Url", ""), 3)
+		Local $sSizeRaw = StringStripWS(IniRead($sIni, $sSection, "Size", "0"), 3)
+		Local $sEtag = StringStripWS(IniRead($sIni, $sSection, "ETag", ""), 3)
+		; IniRead removes surrounding quotes, so models.ini stores them as %22.
+		$sEtag = StringReplace($sEtag, "%22", '"')
+		Local $sDetect = IniRead($sIni, $sSection, "Detect", "")
+		Local $sEnables = StringStripWS(IniRead($sIni, $sSection, "Enables", $sName), 3)
+
+		If Not _TopazSafeId($sProduct) Or $sName = "" Then ContinueLoop
+		If StringRegExp($sFolder, "^[A-Za-z0-9][A-Za-z0-9._-]*$") <> 1 Then ContinueLoop
+		If StringRegExp($sEtagKey, "^[A-Za-z0-9_]+$") <> 1 Then ContinueLoop
+		If $sFile = "" Then $sFile = StringRegExpReplace($sUrl, "^.*/", "")
+		If StringRegExp($sFile, "^[A-Za-z0-9][A-Za-z0-9 ._-]*$") <> 1 Then ContinueLoop
+		If StringRegExp($sUrl, "(?i)^https://") <> 1 Then ContinueLoop
+		If StringRegExp($sSizeRaw, "^\d+$") <> 1 Then ContinueLoop
+		Local $iSize = Number($sSizeRaw)
+		If $iSize <= 0 Then ContinueLoop
+		If $sEtag = "" Or StringLen($sEtag) > 512 Then ContinueLoop
+
+		Local $aDetect = StringSplit($sDetect, "|", 2)
+		If Not IsArray($aDetect) Or UBound($aDetect) = 0 Then ContinueLoop
+		Local $bDetectOk = True
+		For $d = 0 To UBound($aDetect) - 1
+			Local $sPath = StringReplace(StringStripWS($aDetect[$d], 3), "\", "/")
+			If StringRegExp($sPath, "^models/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)+$") <> 1 _
+					Or StringRegExp($sPath, "(^|/)\.\.(/|$)") = 1 Then
+				$bDetectOk = False
+				ExitLoop
+			EndIf
+			$aDetect[$d] = $sPath
+		Next
+		If Not $bDetectOk Then ContinueLoop
+		$sDetect = _ArrayToString($aDetect, "|")
+		If $sEnables = "" Then $sEnables = $sName
+
+		Local $iRow = UBound($aOut)
+		ReDim $aOut[$iRow + 1][11]
+		$aOut[$iRow][$TOPAZ_MODEL_ID] = $sId
+		$aOut[$iRow][$TOPAZ_MODEL_PRODUCT] = $sProduct
+		$aOut[$iRow][$TOPAZ_MODEL_NAME] = $sName
+		$aOut[$iRow][$TOPAZ_MODEL_FOLDER] = $sFolder
+		$aOut[$iRow][$TOPAZ_MODEL_ETAGKEY] = $sEtagKey
+		$aOut[$iRow][$TOPAZ_MODEL_FILE] = $sFile
+		$aOut[$iRow][$TOPAZ_MODEL_URL] = $sUrl
+		$aOut[$iRow][$TOPAZ_MODEL_SIZE] = $iSize
+		$aOut[$iRow][$TOPAZ_MODEL_ETAG] = $sEtag
+		$aOut[$iRow][$TOPAZ_MODEL_DETECT] = $sDetect
+		$aOut[$iRow][$TOPAZ_MODEL_ENABLES] = $sEnables
+	Next
+	Return $aOut
+EndFunc
+
+Func _TopazFindModelIndex($aModels, $sId, $sProductId = "")
+	Local $sWantId = StringLower(StringStripWS($sId, 3))
+	Local $sWantProduct = StringLower(StringStripWS($sProductId, 3))
+	For $i = 0 To UBound($aModels) - 1
+		If $aModels[$i][$TOPAZ_MODEL_ID] <> $sWantId Then ContinueLoop
+		If $sWantProduct <> "" And $aModels[$i][$TOPAZ_MODEL_PRODUCT] <> $sWantProduct Then ContinueLoop
+		Return $i
+	Next
+	Return -1
+EndFunc
+
+Func _TopazModelRow($aModels, $iRow)
+	Local $aOut[11]
+	For $c = 0 To 10
+		$aOut[$c] = $aModels[$iRow][$c]
+	Next
+	Return $aOut
+EndFunc
+
+Func _TopazModelBaseDir($aInst)
+	; Development/tests may redirect the model store without touching Topaz.
+	Local $s = StringStripWS(EnvGet("GENP_TOPAZ_MODEL_DIR"), 3)
+	If $s = "" Then
+		$s = RegRead("HKCU\Software\Topaz Labs LLC\Topaz Video", "veaiDataFolder")
+		If @error Then $s = ""
+	EndIf
+	If StringStripWS($s, 3) = "" Then $s = $aInst[5]
+	$s = _TopazNormPath($s)
+	Return StringRegExpReplace($s, "\\+$", "")
+EndFunc
+
+Func _TopazModelDataDir($aInst)
+	Local $sBase = _TopazModelBaseDir($aInst)
+	If $sBase = "" Then Return ""
+	Return $sBase & "\models"
+EndFunc
+
+; Returns [installed, present, total] by checking the same detection paths the
+; Topaz runtime uses. Paths are relative to the models root, e.g. models/slp26/blob.*.
+Func _TopazModelFilesState($aModel, $aInst)
+	Local $aOut[3] = [False, 0, 0]
+	Local $aDetect = _TopazSplitList($aModel[$TOPAZ_MODEL_DETECT])
+	$aOut[2] = UBound($aDetect)
+	If $aOut[2] = 0 Then Return $aOut
+	Local $sBase = _TopazModelBaseDir($aInst)
+	If $sBase = "" Then Return $aOut
+	For $i = 0 To $aOut[2] - 1
+		Local $sRel = StringReplace($aDetect[$i], "/", "\")
+		If FileExists($sBase & "\" & $sRel) Then $aOut[1] += 1
+	Next
+	$aOut[0] = ($aOut[1] = $aOut[2])
+	Return $aOut
+EndFunc
+
+Func _TopazJsonStringArray($sText)
+	Local $aItems = _TopazSplitList($sText)
+	Local $sOut = "["
+	For $i = 0 To UBound($aItems) - 1
+		If $i > 0 Then $sOut &= ","
+		$sOut &= '"' & _TopazJsonEscape($aItems[$i]) & '"'
+	Next
+	Return $sOut & "]"
+EndFunc
+
+Func _TopazModelAppReady($aModel, $aState, $bProductInstalled)
+	If Not $bProductInstalled Or Not $aState[0] Then Return False
+	; Development/tests use an isolated model store and must not read the real
+	; Topaz per-user registration.
+	If StringStripWS(EnvGet("GENP_TOPAZ_MODEL_DIR"), 3) <> "" Then Return True
+	Local $sKey = _TopazModelSettingsKey()
+	Local $sEtag = RegRead($sKey, $aModel[$TOPAZ_MODEL_ETAGKEY])
+	If @error Or StringStripWS(String($sEtag), 3) = "" Then Return False
+	Local $sManual = RegRead($sKey, "starlightMiniManuallyDownloaded")
+	If @error Then Return False
+	Local $sManualText = StringLower(StringStripWS(String($sManual), 3))
+	Return ($sManualText = "true" Or $sManualText = "1")
+EndFunc
+
+Func _TopazModelJson($aModel, $aInst, $bProductInstalled)
+	Local $aState[3] = [False, 0, UBound(_TopazSplitList($aModel[$TOPAZ_MODEL_DETECT]))]
+	If $bProductInstalled Then $aState = _TopazModelFilesState($aModel, $aInst)
+	Local $sStatus = "Not installed"
+	If $aState[0] And $bProductInstalled Then
+		$sStatus = "Installed"
+	ElseIf $bProductInstalled And $aState[1] > 0 Then
+		$sStatus = "Incomplete"
+	EndIf
+	Return '{"id":"' & _TopazJsonEscape($aModel[$TOPAZ_MODEL_ID]) & '"' & _
+			',"name":"' & _TopazJsonEscape($aModel[$TOPAZ_MODEL_NAME]) & '"' & _
+			',"folder":"' & _TopazJsonEscape($aModel[$TOPAZ_MODEL_FOLDER]) & '"' & _
+			',"size":' & StringFormat("%.0f", $aModel[$TOPAZ_MODEL_SIZE]) & _
+			',"file":"' & _TopazJsonEscape($aModel[$TOPAZ_MODEL_FILE]) & '"' & _
+			',"url":"' & _TopazJsonEscape($aModel[$TOPAZ_MODEL_URL]) & '"' & _
+			',"etag":"' & _TopazJsonEscape($aModel[$TOPAZ_MODEL_ETAG]) & '"' & _
+			',"etag_key":"' & _TopazJsonEscape($aModel[$TOPAZ_MODEL_ETAGKEY]) & '"' & _
+			',"installed":' & _TopazJsonBool($aState[0] And $bProductInstalled) & _
+			',"app_ready":' & _TopazJsonBool(_TopazModelAppReady($aModel, $aState, $bProductInstalled)) & _
+			',"present":' & $aState[1] & ',"expected":' & $aState[2] & _
+			',"status":"' & _TopazJsonEscape($sStatus) & '"' & _
+			',"enables":' & _TopazJsonStringArray($aModel[$TOPAZ_MODEL_ENABLES]) & '}'
+EndFunc
+
+Func _TopazModelsJson($sProductId, $aInst, $bProductInstalled)
+	Local $aModels = _TopazLoadModels()
+	Local $sOut = "["
+	Local $bFirst = True
+	Local $aRow
+	For $i = 0 To UBound($aModels) - 1
+		If $aModels[$i][$TOPAZ_MODEL_PRODUCT] <> $sProductId Then ContinueLoop
+		If Not $bFirst Then $sOut &= ","
+		$bFirst = False
+		$aRow = _TopazModelRow($aModels, $i)
+		$sOut &= _TopazModelJson($aRow, $aInst, $bProductInstalled)
+	Next
+	Return $sOut & "]"
+EndFunc
+
+Func _TopazModelSettingsKey()
+	If $g_sTopazModelSettingsKey <> "" Then Return $g_sTopazModelSettingsKey
+	Return "HKCU\Software\Topaz Labs LLC\Topaz Video"
+EndFunc
+
+Func _TopazEnsureRegKey($sKey)
+	Local $sReg = @SystemDir & "\reg.exe"
+	If Not FileExists($sReg) Then Return False
+	Local $iExit = RunWait('"' & $sReg & '" add "' & $sKey & '" /f', "", @SW_HIDE)
+	Return ($iExit = 0)
+EndFunc
+
+; The Topaz model manager records the server ETag and a "manually downloaded"
+; flag. Without these, Topaz considers present files outdated or missing and
+; refuses local export. GenP resolves packages itself, so it has to put the
+; corresponding values into the app's settings.
+Func _TopazModelSyncSettings($aModel)
+	Local $sKey = _TopazModelSettingsKey()
+	Local $sName = $aModel[$TOPAZ_MODEL_ETAGKEY]
+	Local $sEtag = $aModel[$TOPAZ_MODEL_ETAG]
+	If Not _TopazEnsureRegKey($sKey) Then Return False
+	If RegWrite($sKey, $sName, "REG_SZ", $sEtag) <> 1 Then Return False
+	Local $sGot = RegRead($sKey, $sName)
+	If @error Or $sGot <> $sEtag Then Return False
+	If RegWrite($sKey, "starlightMiniManuallyDownloaded", "REG_SZ", "true") <> 1 Then Return False
+	Return True
+EndFunc
 Func _TopazDownloadsJson($sId)
 	Local $aDownloads = _TopazLoadDownloads()
 	Local $sOut = "["
@@ -321,6 +557,269 @@ Func _TopazDownloadFile($aDownload, $sStatusFile, $sDisplayName)
 	$aOut[0] = True
 	$aOut[1] = $sDest
 	$aOut[2] = "Downloaded " & $sDisplayName & " " & $aDownload[1] & "."
+	Return $aOut
+EndFunc
+
+; ---------------------------------------------------------------------------
+; Model download helpers (curl for resumable transfers, tar for extraction)
+; ---------------------------------------------------------------------------
+
+Func _TopazFindCurl()
+	Local $aCands[4] = [ _
+			@SystemDir & "\curl.exe", _
+			@WindowsDir & "\System32\curl.exe", _
+			@WindowsDir & "\Sysnative\curl.exe", _
+			EnvGet("SystemRoot") & "\System32\curl.exe"]
+	For $i = 0 To UBound($aCands) - 1
+		If $aCands[$i] <> "\curl.exe" And $aCands[$i] <> "\System32\curl.exe" _
+				And FileExists($aCands[$i]) Then Return $aCands[$i]
+	Next
+	Return ""
+EndFunc
+
+Func _TopazFindTar()
+	Local $aCands[3] = [ _
+			@SystemDir & "\tar.exe", _
+			@WindowsDir & "\System32\tar.exe", _
+			EnvGet("SystemRoot") & "\System32\tar.exe"]
+	For $i = 0 To UBound($aCands) - 1
+		If $aCands[$i] <> "\tar.exe" And $aCands[$i] <> "\System32\tar.exe" _
+				And FileExists($aCands[$i]) Then Return $aCands[$i]
+	Next
+	Return ""
+EndFunc
+
+Func _TopazRunCapture($sExe, $sArgs, ByRef $sOut, ByRef $sErr)
+	$sOut = ""
+	$sErr = ""
+	Local $iPid = Run('"' & $sExe & '" ' & $sArgs, "", @SW_HIDE, BitOR($STDOUT_CHILD, $STDERR_CHILD))
+	If @error Or $iPid = 0 Then Return False
+	While ProcessExists($iPid)
+		$sOut &= StdoutRead($iPid)
+		$sErr &= StderrRead($iPid)
+		Sleep(20)
+	WEnd
+	$sOut &= StdoutRead($iPid)
+	$sErr &= StderrRead($iPid)
+	Return True
+EndFunc
+
+; HEAD the package and return its ETag and Content-Length. Keeps the format of
+; the ETag header, including quotes, because Topaz compares these strings.
+Func _TopazHttpHead($sUrl, ByRef $sEtag, ByRef $iSize, ByRef $sError)
+	$sEtag = ""
+	$iSize = 0
+	$sError = ""
+	Local $sCurl = _TopazFindCurl()
+	If $sCurl = "" Then
+		$sError = "curl.exe was not found."
+		Return False
+	EndIf
+	Local $sOut = "", $sErr = ""
+	If Not _TopazRunCapture($sCurl, '-sSIL --max-time 60 "' & $sUrl & '"', $sOut, $sErr) Then
+		$sError = "curl.exe could not be started."
+		Return False
+	EndIf
+	Local $aStatus = StringRegExp($sOut, "(?im)^HTTP/\S+\s+(\d{3})", 3)
+	If Not IsArray($aStatus) Or UBound($aStatus) = 0 Then
+		$sError = "No HTTP response was received from the model server."
+		Local $sErrTrim = StringStripWS($sErr, 3)
+		If $sErrTrim <> "" Then $sError &= " " & $sErrTrim
+		Return False
+	EndIf
+	Local $sCode = $aStatus[UBound($aStatus) - 1]
+	If $sCode <> "200" Then
+		$sError = "The model server returned HTTP " & $sCode & "."
+		Return False
+	EndIf
+	Local $aEtag = StringRegExp($sOut, "(?im)^ETag:\s*([^\r\n]+)", 3)
+	Local $aSize = StringRegExp($sOut, "(?im)^Content-Length:\s*(\d+)", 3)
+	If Not IsArray($aEtag) Or UBound($aEtag) = 0 _
+			Or Not IsArray($aSize) Or UBound($aSize) = 0 Then
+		$sError = "The model server did not return an ETag and file size."
+		Return False
+	EndIf
+	$sEtag = StringStripWS($aEtag[UBound($aEtag) - 1], 3)
+	$iSize = Number($aSize[UBound($aSize) - 1])
+	If $iSize <= 0 Then
+		$sError = "The model server returned an invalid file size."
+		Return False
+	EndIf
+	Return True
+EndFunc
+
+; Downloads to a .part file, resuming from its current length. Returns an array
+; [ok, message]. A network error keeps the partial file for a later retry.
+Func _TopazCurlDownload($sUrl, $sPart, $iExpectedSize, $sStatusFile, $sLabel)
+	Local $aOut[2] = [False, ""]
+	Local $sCurl = _TopazFindCurl()
+	If $sCurl = "" Then
+		$aOut[1] = "curl.exe was not found."
+		Return $aOut
+	EndIf
+	If FileExists($sPart) Then
+		Local $iHave = FileGetSize($sPart)
+		If $iHave > $iExpectedSize Then FileDelete($sPart)
+	EndIf
+	If Not FileExists($sPart) Or FileGetSize($sPart) < $iExpectedSize Then
+		Local $sLog = $sPart & ".curl.log"
+		If FileExists($sLog) Then FileDelete($sLog)
+		Local $sResume = ""
+		If FileExists($sPart) Then $sResume = " --continue-at -"
+		Local $sCmd = '"' & $sCurl & '" -sS --fail --location --retry 5 --retry-delay 5 --connect-timeout 30' & $sResume & _
+				' --output "' & $sPart & '" --stderr "' & $sLog & '" "' & $sUrl & '"'
+		Local $iPid = Run($sCmd, "", @SW_HIDE)
+		If @error Or $iPid = 0 Then
+			$aOut[1] = "curl.exe could not be started."
+			Return $aOut
+		EndIf
+		Local $iLastPercent = -1
+		Local $tLast = TimerInit()
+		While ProcessExists($iPid)
+			Sleep(300)
+			Local $iGot = 0
+			If FileExists($sPart) Then $iGot = FileGetSize($sPart)
+			Local $iPercent = -1
+			If $iExpectedSize > 0 Then $iPercent = Int(($iGot * 100) / $iExpectedSize)
+			If $iPercent <> $iLastPercent And TimerDiff($tLast) > 700 Then
+				$iLastPercent = $iPercent
+				$tLast = TimerInit()
+				Local $sDetail = "0 MB / " & Round($iExpectedSize / 1048576, 1) & " MB"
+				If $iGot > 0 Then
+					$sDetail = Round($iGot / 1048576, 1) & " / " & Round($iExpectedSize / 1048576, 1) & " MB"
+				EndIf
+				If $iPercent >= 0 Then $sDetail = $iPercent & "% (" & $sDetail & ")"
+				_TopazWriteProgress($sStatusFile, "DOWNLOAD", "Downloading the " & $sLabel & " model...", $sDetail)
+			EndIf
+		WEnd
+	EndIf
+	Local $iFinal = 0
+	If FileExists($sPart) Then $iFinal = FileGetSize($sPart)
+	If $iFinal = $iExpectedSize Then
+		$aOut[0] = True
+		$aOut[1] = "Downloaded the " & $sLabel & " model."
+		Return $aOut
+	EndIf
+	$aOut[1] = "The " & $sLabel & " download is incomplete (" & $iFinal & " of " & $iExpectedSize & _
+			" bytes). The partial file was kept so the download can be resumed."
+	Return $aOut
+EndFunc
+
+Func _TopazExtractZip($sZip, $sDestDir, ByRef $sError)
+	$sError = ""
+	Local $sTar = _TopazFindTar()
+	If $sTar <> "" Then
+		Local $iExit = RunWait('"' & $sTar & '" -xf "' & $sZip & '" -C "' & $sDestDir & '"', "", @SW_HIDE)
+		If $iExit = 0 Then Return True
+	EndIf
+	Local $sPs = @SystemDir & "\WindowsPowerShell\v1.0\powershell.exe"
+	If Not FileExists($sPs) Then $sPs = "powershell.exe"
+	Local $sCmdText = "Expand-Archive -LiteralPath '" & StringReplace($sZip, "'", "''") & _
+			"' -DestinationPath '" & StringReplace($sDestDir, "'", "''") & "' -Force"
+	Local $iExit = RunWait('"' & $sPs & '" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' & $sCmdText & '"', "", @SW_HIDE)
+	If $iExit = 0 Then Return True
+	$sError = "The model archive could not be extracted (exit " & $iExit & ")."
+	Return False
+EndFunc
+
+; Returns [ok, message, detail].
+Func _TopazModelDownload($aProduct, $aInst, $aModel, $sStatusFile)
+	Local $aOut[3] = [False, "", ""]
+	Local $sName = $aModel[$TOPAZ_MODEL_NAME]
+	Local $sId = $aModel[$TOPAZ_MODEL_ID]
+	If Not $aInst[0] Then
+		$aOut[1] = $aProduct[1] & " is not installed."
+		Return $aOut
+	EndIf
+	Local $sRunning = _TopazRunningProcess($aProduct)
+	If $sRunning <> "" Then
+		$aOut[1] = "Close " & $sRunning & " before downloading models."
+		Return $aOut
+	EndIf
+	Local $aState = _TopazModelFilesState($aModel, $aInst)
+	If $aState[0] Then
+		If _TopazModelSyncSettings($aModel) Then
+			$aOut[0] = True
+			$aOut[1] = "The " & $sName & " model is already installed."
+			$aOut[2] = "The Topaz model registration was refreshed."
+		Else
+			$aOut[1] = "The model files are installed, but the Topaz settings could not be updated."
+		EndIf
+		Return $aOut
+	EndIf
+	Local $sBase = _TopazModelBaseDir($aInst)
+	If $sBase = "" Then
+		$aOut[1] = "The Topaz model folder is not configured."
+		Return $aOut
+	EndIf
+	If Not FileExists($sBase) Or StringInStr(FileGetAttrib($sBase), "D") = 0 Then
+		$aOut[1] = "The Topaz model folder was not found: " & $sBase
+		Return $aOut
+	EndIf
+	Local $sDataRoot = $sBase & "\models"
+	If FileExists($sDataRoot) Then
+		If StringInStr(FileGetAttrib($sDataRoot), "D") = 0 Then
+			$aOut[1] = "The Topaz model data path is not a folder: " & $sDataRoot
+			Return $aOut
+		EndIf
+	Else
+		DirCreate($sDataRoot)
+		If Not FileExists($sDataRoot) Then
+			$aOut[1] = "The Topaz model data folder could not be created: " & $sDataRoot
+			Return $aOut
+		EndIf
+	EndIf
+	; Include the ETag in the cache name so a .part from an older package
+	; version can never be resumed against a newer source.
+	Local $sCacheKey = $sId & "-" & StringLeft(_TopazHashData("etag:" & $aModel[$TOPAZ_MODEL_ETAG]), 12)
+	Local $sCache = $sBase & "\.genp-model-cache\" & $sCacheKey
+	If Not FileExists($sCache) Then DirCreate($sCache)
+	If Not FileExists($sCache) Then
+		$aOut[1] = "The model download cache folder could not be created: " & $sCache
+		Return $aOut
+	EndIf
+	Local $sPart = $sCache & "\" & $aModel[$TOPAZ_MODEL_FILE] & ".part"
+
+	_TopazWriteProgress($sStatusFile, "CHECK", "Checking the " & $sName & " model source...", $aModel[$TOPAZ_MODEL_URL])
+	Local $sRemoteEtag = "", $iRemoteSize = 0, $sHeadError = ""
+	If Not _TopazHttpHead($aModel[$TOPAZ_MODEL_URL], $sRemoteEtag, $iRemoteSize, $sHeadError) Then
+		$aOut[1] = "The model source could not be checked: " & $sHeadError
+		Return $aOut
+	EndIf
+	If $iRemoteSize <> $aModel[$TOPAZ_MODEL_SIZE] Or $sRemoteEtag <> $aModel[$TOPAZ_MODEL_ETAG] Then
+		$aOut[1] = "The model package on the server no longer matches the pinned source."
+		$aOut[2] = "Expected " & $aModel[$TOPAZ_MODEL_SIZE] & " bytes, got " & $iRemoteSize & "."
+		Return $aOut
+	EndIf
+
+	_TopazWriteProgress($sStatusFile, "DOWNLOAD", "Downloading the " & $sName & " model...", "")
+	Local $aDl = _TopazCurlDownload($aModel[$TOPAZ_MODEL_URL], $sPart, $aModel[$TOPAZ_MODEL_SIZE], $sStatusFile, $sName)
+	If Not $aDl[0] Then
+		$aOut[1] = $aDl[1]
+		Return $aOut
+	EndIf
+	_TopazWriteProgress($sStatusFile, "EXTRACT", "Extracting the " & $sName & " model...", $sDataRoot)
+	Local $sExtractError = ""
+	If Not _TopazExtractZip($sPart, $sDataRoot, $sExtractError) Then
+		$aOut[1] = $sExtractError
+		Return $aOut
+	EndIf
+	Local $aAfter = _TopazModelFilesState($aModel, $aInst)
+	If Not $aAfter[0] Then
+		$aOut[1] = "The " & $sName & " model was extracted, but its expected files are incomplete (" & _
+				$aAfter[1] & " of " & $aAfter[2] & ")."
+		Return $aOut
+	EndIf
+	If Not _TopazModelSyncSettings($aModel) Then
+		$aOut[1] = "The model files are installed, but the Topaz settings could not be updated."
+		Return $aOut
+	EndIf
+	FileDelete($sPart)
+	FileDelete($sPart & ".curl.log")
+	DirRemove($sCache, 1)
+	$aOut[0] = True
+	$aOut[1] = "Installed the " & $sName & " model."
+	$aOut[2] = $sDataRoot
 	Return $aOut
 EndFunc
 
@@ -1021,7 +1520,8 @@ Func _TopazProductJson($aProduct, $aInst, $aPack)
 			',"exe_path":"' & _TopazJsonEscape($aInst[4]) & '"' & _
 			',"models_path":"' & _TopazJsonEscape($aInst[5]) & '"' & _
 			',"data_path":"' & _TopazJsonEscape($aInst[6]) & '"' & _
-			',"patch":' & $sPatch & ',"downloads":' & _TopazDownloadsJson($sId) & '}'
+			',"patch":' & $sPatch & ',"downloads":' & _TopazDownloadsJson($sId) & _
+			',"models":' & _TopazModelsJson($sId, $aInst, $bInstalled) & '}'
 EndFunc
 
 Func _TopazStatusJson()
@@ -1055,11 +1555,14 @@ Func _TopazStatusJson()
 			',"message":"' & _TopazJsonEscape($sMessage) & '","products":[' & $sItems & ']}'
 EndFunc
 
-Func _TopazActionResultJson($sAction, $sProductId, $bOk, $sMessage, $sDetail)
+Func _TopazActionResultJson($sAction, $sProductId, $bOk, $sMessage, $sDetail, $sModelId = "")
+	Local $sModel = ""
+	If $sModelId <> "" Then $sModel = ',"model":"' & _TopazJsonEscape($sModelId) & '"'
 	Return '{"done":true,"ok":' & _TopazJsonBool($bOk) & _
 			',"phase":"' & ($bOk ? "DONE" : "FAILED") & '"' & _
 			',"action":"' & _TopazJsonEscape($sAction) & '"' & _
 			',"product":"' & _TopazJsonEscape($sProductId) & '"' & _
+			$sModel & _
 			',"message":"' & _TopazJsonEscape($sMessage) & '"' & _
 			',"detail":"' & _TopazJsonEscape($sDetail) & '"' & _
 			',"status":' & _TopazStatusJson() & '}'
@@ -1245,4 +1748,45 @@ Func _TopazCliDownloadInstall($sId, $sVersion, $sOutFile)
 	EndIf
 	_TopazWriteText($sOutFile, _TopazActionResultJson("download-install", $sIdNorm, True, $aInstall[1], $aDl[1]))
 	Return 0
+EndFunc
+
+Func _TopazCliDownloadModel($sId, $sModelId, $sOutFile)
+	$g_sTopazLogFile = $sOutFile & ".log"
+	FileDelete($g_sTopazLogFile)
+	Local $sIdNorm = StringLower(StringStripWS($sId, 3))
+	Local $sModelNorm = StringLower(StringStripWS($sModelId, 3))
+	If Not _TopazSafeId($sIdNorm) Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("download-model", $sId, False, "Invalid Topaz product id.", "", $sModelNorm))
+		Return 2
+	EndIf
+	If Not _TopazSafeId($sModelNorm) Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("download-model", $sIdNorm, False, "Invalid Topaz model id.", "", $sModelNorm))
+		Return 2
+	EndIf
+	Local $aProducts = _TopazLoadProducts()
+	Local $i = _TopazFindProductIndex($aProducts, $sIdNorm)
+	If $i < 0 Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("download-model", $sIdNorm, False, "Unknown Topaz product.", "", $sModelNorm))
+		Return 2
+	EndIf
+	Local $aProduct = _TopazProductRow($aProducts, $i)
+	Local $aInst = _TopazDetectProduct($aProduct)
+	If Not $aInst[0] Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("download-model", $sIdNorm, False, _
+				$aProduct[1] & " is not installed.", "Install the product first.", $sModelNorm))
+		Return 2
+	EndIf
+	Local $aModels = _TopazLoadModels()
+	Local $iModel = _TopazFindModelIndex($aModels, $sModelNorm, $sIdNorm)
+	If $iModel < 0 Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("download-model", $sIdNorm, False, _
+				"No model source is configured for " & $sModelNorm & ".", "", $sModelNorm))
+		Return 2
+	EndIf
+	Local $aModel = _TopazModelRow($aModels, $iModel)
+	_TopazLog("Downloading model " & $sModelNorm & " for " & $aProduct[1] & " " & $aInst[1])
+	Local $aResult = _TopazModelDownload($aProduct, $aInst, $aModel, $sOutFile)
+	_TopazWriteText($sOutFile, _TopazActionResultJson("download-model", $sIdNorm, $aResult[0], $aResult[1], $aResult[2], $sModelNorm))
+	If $aResult[0] Then Return 0
+	Return 2
 EndFunc

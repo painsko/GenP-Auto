@@ -13,7 +13,13 @@ use crate::ini::safe_token;
 use crate::state::AppState;
 use crate::util::{read_json, short_text};
 
-const TOPAZ_ACTIONS: [&str; 4] = ["patch", "restore", "install", "download-install"];
+const TOPAZ_ACTIONS: [&str; 5] = [
+    "patch",
+    "restore",
+    "install",
+    "download-install",
+    "download-model",
+];
 
 #[tauri::command]
 pub(crate) fn topaz_status(state: State<AppState>) -> Result<Value, String> {
@@ -49,6 +55,7 @@ pub(crate) fn start_topaz_action(
     product: String,
     installer: Option<String>,
     version: Option<String>,
+    model: Option<String>,
 ) -> Result<bool, String> {
     let engine = state
         .engine
@@ -62,6 +69,14 @@ pub(crate) fn start_topaz_action(
     }
     if !action_is_installer(&action) && installer.as_deref().map(|v| !v.trim().is_empty()).unwrap_or(false) {
         return Err("This Topaz action does not take an installer.".to_string());
+    }
+    if !action_is_installer(&action) && action != "download-install" {
+        if version.as_deref().map(|v| !v.trim().is_empty()).unwrap_or(false) {
+            return Err("This Topaz action does not take a version.".to_string());
+        }
+    }
+    if action != "download-model" && model.as_deref().map(|v| !v.trim().is_empty()).unwrap_or(false) {
+        return Err("This Topaz action does not take a model.".to_string());
     }
     fs::create_dir_all(&state.cache_dir)
         .map_err(|error| format!("Cannot create the cache folder: {error}"))?;
@@ -87,6 +102,15 @@ pub(crate) fn start_topaz_action(
             return Err("Invalid Topaz version.".to_string());
         }
         args.push(version);
+    }
+    if action == "download-model" {
+        let model = model
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| "Choose a Topaz model to download.".to_string())?;
+        if !safe_token(&model, "") {
+            return Err("Invalid Topaz model id.".to_string());
+        }
+        args.push(model);
     }
     args.push(status_path.display().to_string());
 

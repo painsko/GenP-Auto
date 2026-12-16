@@ -219,6 +219,54 @@ Local $sProgress = FileRead($sRoot & "\progress.json")
 Check("progress JSON is a non-final status", StringInStr($sProgress, '"done":false') > 0 _
 		And StringInStr($sProgress, '"phase":"DOWNLOAD"') > 0 And StringInStr($sProgress, '"detail":"50%"') > 0, $sProgress)
 
+; --- Model catalogue and detection -----------------------------------------
+Local $sModelsIni = $sRoot & "\models.ini"
+WriteTestFile($sModelsIni, _
+		"[Model.unit]" & @CRLF & "Product=video-ai" & @CRLF & "Name=Unit model" & @CRLF & _
+		"Folder=unit" & @CRLF & "EtagKey=unitETag" & @CRLF & "FileName=unit.zip" & @CRLF & _
+		"Url=https://video-models.example.invalid/unit/unit.zip" & @CRLF & "Size=4321" & @CRLF & _
+		'ETag=%22etag-unit%22' & @CRLF & "Enables=Unit one|Unit two" & @CRLF & _
+		"Detect=models/unit/blob.a|models/unit/blob.b" & @CRLF & @CRLF & _
+		"[Model.badurl]" & @CRLF & "Product=video-ai" & @CRLF & "Name=Bad model" & @CRLF & _
+		"Folder=bad" & @CRLF & "EtagKey=badETag" & @CRLF & "FileName=bad.zip" & @CRLF & _
+		"Url=http://video-models.example.invalid/bad.zip" & @CRLF & "Size=1" & @CRLF & _
+		'ETag="bad"' & @CRLF & "Enables=Bad" & @CRLF & "Detect=models/bad/blob.a" & @CRLF)
+Local $aModels = _TopazLoadModels()
+Check("models catalogue skips invalid rows", UBound($aModels) = 1, String(UBound($aModels)))
+Check("model fields parsed", UBound($aModels) = 1 And $aModels[0][$TOPAZ_MODEL_ID] = "unit" _
+		And $aModels[0][$TOPAZ_MODEL_PRODUCT] = "video-ai" And $aModels[0][$TOPAZ_MODEL_NAME] = "Unit model" _
+		And $aModels[0][$TOPAZ_MODEL_FOLDER] = "unit" And $aModels[0][$TOPAZ_MODEL_ETAGKEY] = "unitETag" _
+		And $aModels[0][$TOPAZ_MODEL_FILE] = "unit.zip" And $aModels[0][$TOPAZ_MODEL_SIZE] = 4321 _
+		And $aModels[0][$TOPAZ_MODEL_ETAG] = '"etag-unit"', $aModels[0][$TOPAZ_MODEL_ETAG])
+Check("model lookup respects product", UBound($aModels) = 1 _
+		And _TopazFindModelIndex($aModels, "unit", "video-ai") = 0 _
+		And _TopazFindModelIndex($aModels, "unit", "photo-ai") = -1)
+Check("model enables become a JSON array", UBound($aModels) = 1 _
+		And _TopazJsonStringArray($aModels[0][$TOPAZ_MODEL_ENABLES]) = '["Unit one","Unit two"]', _
+		UBound($aModels) = 1 ? _TopazJsonStringArray($aModels[0][$TOPAZ_MODEL_ENABLES]) : "")
+
+Local $sModelBase = $sRoot & "\model-base"
+DirCreate($sModelBase & "\models\unit")
+WriteTestFile($sModelBase & "\models\unit\blob.a", "a")
+EnvSet("GENP_TOPAZ_MODEL_DIR", $sModelBase)
+Local $aModelRow = _TopazModelRow($aModels, 0)
+Local $aModelState = _TopazModelFilesState($aModelRow, $aInst)
+Check("partial model files are detected", Not $aModelState[0] And $aModelState[1] = 1 And $aModelState[2] = 2, _
+		$aModelState[1] & "/" & $aModelState[2])
+WriteTestFile($sModelBase & "\models\unit\blob.b", "b")
+$aModelState = _TopazModelFilesState($aModelRow, $aInst)
+Check("complete model files are detected", $aModelState[0] And $aModelState[1] = 2 And $aModelState[2] = 2, _
+		$aModelState[1] & "/" & $aModelState[2])
+Local $sModelJson = _TopazModelJson($aModelRow, $aInst, True)
+Check("model JSON marks the installed model", StringInStr($sModelJson, '"installed":true') > 0 _
+		And StringInStr($sModelJson, '"app_ready":true') > 0 _
+		And StringInStr($sModelJson, '"enables":["Unit one","Unit two"]') > 0, $sModelJson)
+Local $sModelsJson = _TopazModelsJson("video-ai", $aInst, True)
+Check("models JSON lists the product model", StringInStr($sModelsJson, '"id":"unit"') > 0 _
+		And StringInStr($sModelsJson, '"name":"Unit model"') > 0, $sModelsJson)
+Check("models JSON filters by product", _TopazModelsJson("photo-ai", $aInst, True) = "[]")
+EnvSet("GENP_TOPAZ_MODEL_DIR", "")
+
 If $sReport <> "" Then FileWriteLine($sReport, "FAILURES: " & $iFail)
 EnvSet("GENP_TOPAZ_DIR", "")
 DirRemove($sRoot, 1)
