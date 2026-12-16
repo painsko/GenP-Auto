@@ -3,8 +3,8 @@
 Last checked: 2026-12-16.
 
 Approximate sizes are volatile. At this snapshot the v4.2.2.10 release
-installer `GenP-Auto-Setup-v4.2.2.10.exe` is 75,633,469 bytes and the portable
-ZIP `GenP-Auto-v4.2.2.10.zip` is 74,735,243 bytes; research/test
+installer `GenP-Auto-Setup-v4.2.2.10.exe` is 75,631,355 bytes and the portable
+ZIP `GenP-Auto-v4.2.2.10.zip` is 74,735,221 bytes; research/test
 downloads under `analysis/` and `work/` are untracked. On 2026-12-15 large
 re-downloadable archives, duplicate Adobe installer trees, build caches and
 scratch screenshots were removed; the strict-check fixtures
@@ -76,10 +76,10 @@ Current UI preview: `work/screenshots/update-detected-preview.png` (simulated
 newer release in the demo backend).
 
 Hashes of the v4.2.2.10 release assets:
-- Installer: `0BFD002FED089B7BFB66AAB58502A4E64B9DCB9B3B07DD453D51F8E830C2B144`
-- Portable ZIP: `8AF3D94A2A3A0181BB58C46AF0B3EC26C1C397FDA7D5A2428636D5E2EDC7A9D6`
-- UI: `C98AB2CF4E1846A430CCC1E7A43F00292C68BF311655F62BFA29032ED90919A4`
-- Engine: `49312AD0F9CA8727DF6DCDEBED089D539585F053551C5BF8FA78048723995CAD`
+- Installer: `A1B2167C532119CE68432F0A1559E7CC3579D93E4D8DED4D783C713E6676EA98`
+- Portable ZIP: `FAACFFC1B9BDA1375F607685057AB277CE96E79023839A37A005C8F49D4F3AD4`
+- UI: `6CC37CC0033D9079A7A981351FC07CC3F1035D60D6E302660A0A891E861FD5C1`
+- Engine: `693EDAFDFADF9F31EF6495EFC1990CE5BFE5681C7DD2859088D2A125EEE63A8A`
 
 Previous v4.2.2.9 release assets (GitHub):
 - Installer: `65062C30A7BCE5B4CB2AEC3FCFFD9A1B8022B82075366D9A2138BEF02FAB5153`

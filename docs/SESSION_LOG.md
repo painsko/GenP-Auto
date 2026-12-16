@@ -1223,3 +1223,30 @@ that context.
 - Release still not published; the installed GenP test copy has the icon and
   Refresh fix. Topaz remains installed with the patch and Starlight mini from
   the operator's live test.
+
+## 30. Refresh button visual feedback (2026-12-16)
+
+- Operator clarification: the request was about the **Refresh** button, not the
+  patch button. The Topaz content area already showed `Checking…`, but the
+  Refresh control itself looked inert during requests, unlike the Log and
+  Pop-up refresh buttons.
+- Fix: `ui/web/js/screens/topaz.js` now imports and uses
+  `setButtonLoading()` for `topazRefreshBtn`; it shows a spinner with
+  `Refreshing…` (or `Loading…` before first data), is disabled during the
+  request and returns to `Refresh` when the request finishes or times out.
+- Headless CDP verification after a model action: the button returned to
+  enabled, clicking it showed `Refreshing…` with `aria-busy="true"`, and after
+  the request it was enabled again with `Refresh`.
+- Final checks: **18 passed, 0 failed, 0 skipped** (66.9 s); source/config
+  4.2.2.10; Au3Check exit 0; documentation links OK (30 files); source EXE
+  72,239,696 bytes; test EXE 72,239,184 bytes.
+- Final release artifacts: installer 75,631,355 bytes
+  (`A1B2167C532119CE68432F0A1559E7CC3579D93E4D8DED4D783C713E6676EA98`),
+  ZIP 74,735,221 bytes
+  (`FAACFFC1B9BDA1375F607685057AB277CE96E79023839A37A005C8F49D4F3AD4`),
+  UI 9,572,352 bytes
+  (`6CC37CC0033D9079A7A981351FC07CC3F1035D60D6E302660A0A891E861FD5C1`),
+  engine 72,239,696 bytes
+  (`693EDAFDFADF9F31EF6495EFC1990CE5BFE5681C7DD2859088D2A125EEE63A8A`).
+- Release still not published. The operator's Topaz install, patch and
+  Starlight mini model remain in place.

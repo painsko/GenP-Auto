@@ -30,7 +30,7 @@ Maintainer / credits: Pyno (painsko)
   registration hook, cache cleanup), `analysis/test_ui_topaz_models.mjs`
   (demo model action), the full-engine `Topaz CLI status` check and the
   full-engine `Topaz download action` check. The full fast-check set passes
-  **18 / 0 / 0** in 61.9 s.
+  **18 / 0 / 0** in 66.9 s.
 - Pre-publication UI testing found a status crash
   (`Variable used without being declared`, line 44851): the Topaz module's
   globals were declared after the early UI-CLI dispatch and therefore were not
@@ -54,8 +54,9 @@ Maintainer / credits: Pyno (painsko)
 - UI additions and follow-up: a custom Topaz gem icon now marks the sidebar
   entry and product card. Refresh now forces a new status request (bypassing a
   stale loading guard), ignores stale responses, shows `Checking…` while
-  loading and times out after 20 s. A headless CDP smoke verified post-action
-  Refresh and recovery from a simulated stuck loading state.
+  loading, shows a spinner/`Refreshing…` on the button and times out after
+  20 s. A headless CDP smoke verified post-action Refresh and recovery from a
+  simulated stuck loading state.
 - Live Topaz checks: the real 1.8.0 patched app starts with
   `User_ - Floating License`; the pack applies/verifies 4 files. The direct
   Starlight mini install was tested through `_TopazCliDownloadModel` in an
@@ -64,15 +65,15 @@ Maintainer / credits: Pyno (painsko)
   `installed: true`, `app_ready: true`.
 - Release artifacts were built locally with `analysis\build_release.ps1`.
   They are untracked and ready for the next session to review/publish:
-  - `GenP-Auto-Setup-v4.2.2.10.exe`: 75,633,469 bytes, SHA-256
-    `0BFD002FED089B7BFB66AAB58502A4E64B9DCB9B3B07DD453D51F8E830C2B144`
-  - `GenP-Auto-v4.2.2.10.zip`: 74,735,243 bytes, SHA-256
-    `8AF3D94A2A3A0181BB58C46AF0B3EC26C1C397FDA7D5A2428636D5E2EDC7A9D6`
+  - `GenP-Auto-Setup-v4.2.2.10.exe`: 75,631,355 bytes, SHA-256
+    `A1B2167C532119CE68432F0A1559E7CC3579D93E4D8DED4D783C713E6676EA98`
+  - `GenP-Auto-v4.2.2.10.zip`: 74,735,221 bytes, SHA-256
+    `FAACFFC1B9BDA1375F607685057AB277CE96E79023839A37A005C8F49D4F3AD4`
     (11 entries including `Topaz/`; `testzip` None)
   - `GenP-Auto/GenP-Auto.exe`: 9,572,352 bytes, SHA-256
-    `C98AB2CF4E1846A430CCC1E7A43F00292C68BF311655F62BFA29032ED90919A4`
+    `6CC37CC0033D9079A7A981351FC07CC3F1035D60D6E302660A0A891E861FD5C1`
   - `GenP-Auto/GenP-Auto-engine.exe`: 72,239,696 bytes, SHA-256
-    `49312AD0F9CA8727DF6DCDEBED089D539585F053551C5BF8FA78048723995CAD`
+    `693EDAFDFADF9F31EF6495EFC1990CE5BFE5681C7DD2859088D2A125EEE63A8A`
 - Superseded: the earlier uncommitted **4.2.2.9.1** release draft (tracked
   patch, notes, installer/ZIP) was incorporated into 4.2.2.10. Its notes,
   artifacts and the removed obsolete Topaz activator scripts are preserved in

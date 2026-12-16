@@ -20,8 +20,9 @@ v4.2.2.9.
   **Restore original** is included.
 - **Topaz gem icon and Refresh hardening.** The Topaz sidebar entry and Topaz
   Video card use a custom gem icon. Refresh now always starts a fresh status
-  check, shows `Checking…` while it runs, and times out a stuck engine check
-  after 20 seconds.
+  check, shows `Refreshing…` with a spinner on the button and `Checking…` in
+  the section while it runs, and times out a stuck engine check after 20
+  seconds.
 - **Only Topaz Video is listed for now.** The shipped Topaz catalogue contains
   Topaz Video 1.8.0 only; Topaz Photo AI and Gigapixel AI support is deferred
   to a later release. The status check initializes the Topaz module before the
@@ -83,7 +84,7 @@ v4.2.2.9.
 ## Verification
 
 - `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`:
-  **18 passed, 0 failed, 0 skipped** (61.9 s); source/config 4.2.2.10; Au3Check
+  **18 passed, 0 failed, 0 skipped** (66.9 s); source/config 4.2.2.10; Au3Check
   exit 0; documentation link check OK (30 files); test EXE
   72,239,184 bytes; source EXE 72,239,696 bytes, PE x64,
   `requireAdministrator`, self-hash OK, version 4.2.2.10.
@@ -125,15 +126,15 @@ v4.2.2.9.
 
 ## Checksums
 
-- `GenP-Auto-Setup-v4.2.2.10.exe`: 75,633,469 bytes, SHA-256
-  `0BFD002FED089B7BFB66AAB58502A4E64B9DCB9B3B07DD453D51F8E830C2B144`
-- `GenP-Auto-v4.2.2.10.zip`: 74,735,243 bytes, SHA-256
-  `8AF3D94A2A3A0181BB58C46AF0B3EC26C1C397FDA7D5A2428636D5E2EDC7A9D6`
+- `GenP-Auto-Setup-v4.2.2.10.exe`: 75,631,355 bytes, SHA-256
+  `A1B2167C532119CE68432F0A1559E7CC3579D93E4D8DED4D783C713E6676EA98`
+- `GenP-Auto-v4.2.2.10.zip`: 74,735,221 bytes, SHA-256
+  `FAACFFC1B9BDA1375F607685057AB277CE96E79023839A37A005C8F49D4F3AD4`
 - `GenP-Auto.exe` (new UI, inside both packages): 9,572,352 bytes, SHA-256
-  `C98AB2CF4E1846A430CCC1E7A43F00292C68BF311655F62BFA29032ED90919A4`
+  `6CC37CC0033D9079A7A981351FC07CC3F1035D60D6E302660A0A891E861FD5C1`
 - `GenP-Auto-engine.exe` (engine/classic window, inside both packages):
   72,239,696 bytes, SHA-256
-  `49312AD0F9CA8727DF6DCDEBED089D539585F053551C5BF8FA78048723995CAD`
+  `693EDAFDFADF9F31EF6495EFC1990CE5BFE5681C7DD2859088D2A125EEE63A8A`
 
 ## Install
 

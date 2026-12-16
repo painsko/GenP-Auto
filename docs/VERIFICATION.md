@@ -1411,7 +1411,9 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   ignores stale responses, shows `Checking…` while loading and fails a stuck
   status call after 20 seconds. A headless CDP smoke verified post-action
   Refresh, visible `Checking…`, recovery from a simulated stuck loading state
-  and clearing of the simulated error.
+  and clearing of the simulated error. The Refresh button itself now shows a
+  spinner with `Refreshing…`, is disabled while the request runs and returns
+  to `Refresh` when done.
 - Model downloader regression: the local HTTP fixture in
   `analysis/test_topaz_patch.py` verifies ETag/size mismatch rejection, a
   fresh download, `.part` resume against a Range-only endpoint, tar
@@ -1429,7 +1431,7 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   rendered a primary **Download & install** button, and the obsolete separate
   installer download section was absent.
 - `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`
-  passed **18 passed, 0 failed, 0 skipped** (61.9 s); source/config 4.2.2.10;
+  passed **18 passed, 0 failed, 0 skipped** (66.9 s); source/config 4.2.2.10;
   Au3Check exit 0; documentation links OK (30 files); test EXE 72,239,184
   bytes; source EXE 72,239,696 bytes, PE x64, `requireAdministrator`, self-hash
   OK. The check set included `test_patch_status.py`, `test_topaz_patch.py`,
@@ -1440,13 +1442,13 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 - Release build: `analysis\build_release.ps1` built the Tauri release UI
   (`GenP-Auto.exe`, 9,572,352 bytes, FileVersion string `4.2.2+10`), the
   engine (72,239,696 bytes, 4.2.2.10, valid self-hash, admin manifest), the
-  Inno Setup 7.1.1 installer (75,633,469 bytes) and the portable ZIP
-  (74,735,243 bytes, 11 entries including `Topaz/`, `testzip` None).
+  Inno Setup 7.1.1 installer (75,631,355 bytes) and the portable ZIP
+  (74,735,221 bytes, 11 entries including `Topaz/`, `testzip` None).
 - Local artifact hashes:
-  - Installer: `0BFD002FED089B7BFB66AAB58502A4E64B9DCB9B3B07DD453D51F8E830C2B144`
-  - Portable ZIP: `8AF3D94A2A3A0181BB58C46AF0B3EC26C1C397FDA7D5A2428636D5E2EDC7A9D6`
-  - UI: `C98AB2CF4E1846A430CCC1E7A43F00292C68BF311655F62BFA29032ED90919A4`
-  - Engine: `49312AD0F9CA8727DF6DCDEBED089D539585F053551C5BF8FA78048723995CAD`
+  - Installer: `A1B2167C532119CE68432F0A1559E7CC3579D93E4D8DED4D783C713E6676EA98`
+  - Portable ZIP: `FAACFFC1B9BDA1375F607685057AB277CE96E79023839A37A005C8F49D4F3AD4`
+  - UI: `6CC37CC0033D9079A7A981351FC07CC3F1035D60D6E302660A0A891E861FD5C1`
+  - Engine: `693EDAFDFADF9F31EF6495EFC1990CE5BFE5681C7DD2859088D2A125EEE63A8A`
 - Release build prepared locally; not pushed, tagged or published in this
   session. The next session must publish the artifacts, record the release ID,
   and finish the GitHub release/issue updates.

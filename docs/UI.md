@@ -428,8 +428,9 @@ launch still requires a normal user-run release test.
   When the app is not installed, its **Download & install** action sits on the
   product card; the former separate installer download section is gone. The
   Topaz sidebar entry and product card use the custom gem icon. Refresh always
-  starts a fresh status request, shows `Checking…` while loading and times out
-  a stuck status request after 20 seconds.
+  starts a fresh status request, shows a spinner/`Refreshing…` on the button
+  and `Checking…` in the section while loading, disables the button while
+  loading and times out a stuck status request after 20 seconds.
 - Model rows call `start_topaz_action` with `action="download-model"` plus the
   product and model id. Their labels are **Installed**, **Register** (files
   present, settings missing) and **Download**. The engine does the ETag/size

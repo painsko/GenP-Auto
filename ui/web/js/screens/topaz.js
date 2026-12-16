@@ -1,6 +1,6 @@
 /* GenP-Auto UI - Topaz screen: product detection, custom patch pack, local installer. */
 
-import { $, toast } from "../ui.js";
+import { $, setButtonLoading, toast } from "../ui.js";
 import { state } from "../state.js";
 import { invoke } from "../api.js";
 import { render } from "../boot.js";
@@ -258,6 +258,15 @@ function renderActionCard() {
 export function renderTopaz() {
   renderActionCard();
   renderModelArea();
+  const refresh = $("topazRefreshBtn");
+  if (refresh) {
+    setButtonLoading(
+      refresh,
+      state.topaz.loading,
+      state.topaz.loaded ? "Refreshing…" : "Loading…",
+    );
+    if (!state.topaz.loading) refresh.disabled = false;
+  }
   const meta = $("topazMeta");
   const grid = $("topazGrid");
   const empty = $("topazEmpty");
