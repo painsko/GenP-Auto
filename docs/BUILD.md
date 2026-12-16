@@ -394,20 +394,20 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 Release build (v4.2.2.10, installer + portable ZIP, built 2026-12-16 on
 `main`; not yet pushed or published at handoff; adds the Topaz page
 (Video-only catalogue), the issue #5 status fix and the Topaz CLI startup fix):
-- `GenP-Auto-Setup-v4.2.2.10.exe`: 75,635,757 bytes, SHA-256
-  `59D663966F1C2F3292D5607F3F371D773C5329317E8416FBE3D1BA8252614BCC`;
+- `GenP-Auto-Setup-v4.2.2.10.exe`: 75,633,469 bytes, SHA-256
+  `0BFD002FED089B7BFB66AAB58502A4E64B9DCB9B3B07DD453D51F8E830C2B144`;
   text version 4.2.2.10, numeric metadata 4.2.2.10.
-- `GenP-Auto-v4.2.2.10.zip`: 74,734,617 bytes, SHA-256
-  `04C329AE0890A0E91E06166C82E06D6FC15373E019740EC6BCDB2A6E4C92A953`;
+- `GenP-Auto-v4.2.2.10.zip`: 74,735,243 bytes, SHA-256
+  `8AF3D94A2A3A0181BB58C46AF0B3EC26C1C397FDA7D5A2428636D5E2EDC7A9D6`;
   11 entries including the Topaz assets; `testzip` clean.
-- `GenP-Auto/GenP-Auto.exe`: 9,571,840 bytes, SHA-256
-  `5A14EDA8A6540C41CD0DC3080F1227B9ADCE9D1801563436A40703E1A02903B1`;
+- `GenP-Auto/GenP-Auto.exe`: 9,572,352 bytes, SHA-256
+  `C98AB2CF4E1846A430CCC1E7A43F00292C68BF311655F62BFA29032ED90919A4`;
   FileVersion string `4.2.2+10` / numeric 4.2.2.10.
 - `GenP-Auto/GenP-Auto-engine.exe`: 72,239,696 bytes, SHA-256
-  `DBC4A0743603EAEEF1FFD5A67FA4332A7C7B716540713931AD85C046AC7A2C3E`;
+  `49312AD0F9CA8727DF6DCDEBED089D539585F053551C5BF8FA78048723995CAD`;
   FileVersion/ProductVersion 4.2.2.10, valid self-hash, admin manifest.
 - Built with `analysis\build_release.ps1`; strict fast checks 18 passed /
-  0 failed / 0 skipped (78.3 s); source/config 4.2.2.10; Au3Check exit 0; doc
+  0 failed / 0 skipped (61.9 s); source/config 4.2.2.10; Au3Check exit 0; doc
   links OK; Topaz model download (local HTTP), Topaz demo/UI, full-engine
   Topaz CLI status (`products=video-ai`) and Topaz download action, issue #5,
   Tauri release build,

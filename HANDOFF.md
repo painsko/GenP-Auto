@@ -30,7 +30,7 @@ Maintainer / credits: Pyno (painsko)
   registration hook, cache cleanup), `analysis/test_ui_topaz_models.mjs`
   (demo model action), the full-engine `Topaz CLI status` check and the
   full-engine `Topaz download action` check. The full fast-check set passes
-  **18 / 0 / 0** in 78.3 s.
+  **18 / 0 / 0** in 61.9 s.
 - Pre-publication UI testing found a status crash
   (`Variable used without being declared`, line 44851): the Topaz module's
   globals were declared after the early UI-CLI dispatch and therefore were not
@@ -46,6 +46,16 @@ Maintainer / credits: Pyno (painsko)
   unreachable local URL. In the UI, **Download & install** now sits on the
   Topaz Video product card when the app is not installed; the separate
   Download & install section was removed.
+- Operator live test after the fixes: the installed Tauri UI downloaded and
+  installed Topaz Video 1.8.0 (cached MSI present), applied the custom patch
+  (4/4 files, backups present) and downloaded Starlight mini (3/3 files;
+  action status `Installed`). A standalone status then reported
+  `installed_count: 1`, patch `Patched` and one installed model.
+- UI additions and follow-up: a custom Topaz gem icon now marks the sidebar
+  entry and product card. Refresh now forces a new status request (bypassing a
+  stale loading guard), ignores stale responses, shows `Checking…` while
+  loading and times out after 20 s. A headless CDP smoke verified post-action
+  Refresh and recovery from a simulated stuck loading state.
 - Live Topaz checks: the real 1.8.0 patched app starts with
   `User_ - Floating License`; the pack applies/verifies 4 files. The direct
   Starlight mini install was tested through `_TopazCliDownloadModel` in an
@@ -54,15 +64,15 @@ Maintainer / credits: Pyno (painsko)
   `installed: true`, `app_ready: true`.
 - Release artifacts were built locally with `analysis\build_release.ps1`.
   They are untracked and ready for the next session to review/publish:
-  - `GenP-Auto-Setup-v4.2.2.10.exe`: 75,635,757 bytes, SHA-256
-    `59D663966F1C2F3292D5607F3F371D773C5329317E8416FBE3D1BA8252614BCC`
-  - `GenP-Auto-v4.2.2.10.zip`: 74,734,617 bytes, SHA-256
-    `04C329AE0890A0E91E06166C82E06D6FC15373E019740EC6BCDB2A6E4C92A953`
+  - `GenP-Auto-Setup-v4.2.2.10.exe`: 75,633,469 bytes, SHA-256
+    `0BFD002FED089B7BFB66AAB58502A4E64B9DCB9B3B07DD453D51F8E830C2B144`
+  - `GenP-Auto-v4.2.2.10.zip`: 74,735,243 bytes, SHA-256
+    `8AF3D94A2A3A0181BB58C46AF0B3EC26C1C397FDA7D5A2428636D5E2EDC7A9D6`
     (11 entries including `Topaz/`; `testzip` None)
-  - `GenP-Auto/GenP-Auto.exe`: 9,571,840 bytes, SHA-256
-    `5A14EDA8A6540C41CD0DC3080F1227B9ADCE9D1801563436A40703E1A02903B1`
+  - `GenP-Auto/GenP-Auto.exe`: 9,572,352 bytes, SHA-256
+    `C98AB2CF4E1846A430CCC1E7A43F00292C68BF311655F62BFA29032ED90919A4`
   - `GenP-Auto/GenP-Auto-engine.exe`: 72,239,696 bytes, SHA-256
-    `DBC4A0743603EAEEF1FFD5A67FA4332A7C7B716540713931AD85C046AC7A2C3E`
+    `49312AD0F9CA8727DF6DCDEBED089D539585F053551C5BF8FA78048723995CAD`
 - Superseded: the earlier uncommitted **4.2.2.9.1** release draft (tracked
   patch, notes, installer/ZIP) was incorporated into 4.2.2.10. Its notes,
   artifacts and the removed obsolete Topaz activator scripts are preserved in
@@ -73,10 +83,11 @@ Maintainer / credits: Pyno (painsko)
   the release/tag/asset IDs in `HANDOFF.md` and `docs/evidence/`, update the
   publication wording if required, and comment on/close GitHub issue #5.
   Publishing was not done in this session.
-- Still unverified: a live click-through of the Topaz page in the built UI,
-  processing/export with the installed Topaz model, the app's own Topaz
-  downloader in a normal desktop session, a fresh multi-GB Adobe E2E, live
-  elevated UI clicks and a silent installer install/uninstall run.
+- Still unverified: processing/export with the installed Topaz model, a full
+  click-through of every Topaz control (Restore, Register, manual installer),
+  the app's own Topaz downloader in a normal desktop session, a fresh multi-GB
+  Adobe E2E, live elevated UI clicks and a silent installer install/uninstall
+  run.
 
 ### Issue #5 status fix (included in v4.2.2.10, 2026-12-16)
 

@@ -1399,6 +1399,19 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   instead of crashing. The UI now places **Download & install** on the Topaz
   Video card when the app is not installed; the separate bottom download
   section was removed.
+- Operator live test in the installed Tauri UI (2026-12-16, after the fixes):
+  the Topaz page downloaded/installed Topaz Video 1.8.0 (MSI cache
+  `Topaz\downloads\TopazVideo-1.8.0.msi`), applied the custom patch (state
+  4/4 files, patch backups present) and completed the Starlight mini download
+  (action status `Installed`, 3/3 detection files). A subsequent standalone
+  status call reported `installed_count: 1`, patch `Patched` and one installed
+  model.
+- Operator follow-up: Refresh was unresponsive after a Topaz action.
+  `loadTopazStatus` now accepts a forced request from the Refresh button,
+  ignores stale responses, shows `Checking…` while loading and fails a stuck
+  status call after 20 seconds. A headless CDP smoke verified post-action
+  Refresh, visible `Checking…`, recovery from a simulated stuck loading state
+  and clearing of the simulated error.
 - Model downloader regression: the local HTTP fixture in
   `analysis/test_topaz_patch.py` verifies ETag/size mismatch rejection, a
   fresh download, `.part` resume against a Range-only endpoint, tar
@@ -1408,13 +1421,15 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
 - UI regression: `analysis/test_ui_topaz_models.mjs` covers the Topaz model
   action in the demo backend; the Topaz screen itself was built into the
   release UI. A headless Chrome demo render (`?screen=topaz`) showed the
-  Topaz Video product card, six model rows and the Topaz nav/screen active. No live
-  click-through of the Topaz buttons was performed.
+  Topaz gem icon in the sidebar, the Topaz Video card with its gem mark, six
+  model rows and the Topaz nav/screen active. The installed built UI was
+  live-tested by the operator for install, patch and model download; not every
+  Topaz control was exercised.
 - Additional headless check of the uninstalled state: the Topaz Video card
   rendered a primary **Download & install** button, and the obsolete separate
   installer download section was absent.
 - `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`
-  passed **18 passed, 0 failed, 0 skipped** (78.3 s); source/config 4.2.2.10;
+  passed **18 passed, 0 failed, 0 skipped** (61.9 s); source/config 4.2.2.10;
   Au3Check exit 0; documentation links OK (30 files); test EXE 72,239,184
   bytes; source EXE 72,239,696 bytes, PE x64, `requireAdministrator`, self-hash
   OK. The check set included `test_patch_status.py`, `test_topaz_patch.py`,
@@ -1423,22 +1438,22 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   `verify_cc6111.py`, `verify_matrix.py`, the manifest test, both migration
   tests and the GenP-clitest build.
 - Release build: `analysis\build_release.ps1` built the Tauri release UI
-  (`GenP-Auto.exe`, 9,571,840 bytes, FileVersion string `4.2.2+10`), the
+  (`GenP-Auto.exe`, 9,572,352 bytes, FileVersion string `4.2.2+10`), the
   engine (72,239,696 bytes, 4.2.2.10, valid self-hash, admin manifest), the
-  Inno Setup 7.1.1 installer (75,635,757 bytes) and the portable ZIP
-  (74,734,617 bytes, 11 entries including `Topaz/`, `testzip` None).
+  Inno Setup 7.1.1 installer (75,633,469 bytes) and the portable ZIP
+  (74,735,243 bytes, 11 entries including `Topaz/`, `testzip` None).
 - Local artifact hashes:
-  - Installer: `59D663966F1C2F3292D5607F3F371D773C5329317E8416FBE3D1BA8252614BCC`
-  - Portable ZIP: `04C329AE0890A0E91E06166C82E06D6FC15373E019740EC6BCDB2A6E4C92A953`
-  - UI: `5A14EDA8A6540C41CD0DC3080F1227B9ADCE9D1801563436A40703E1A02903B1`
-  - Engine: `DBC4A0743603EAEEF1FFD5A67FA4332A7C7B716540713931AD85C046AC7A2C3E`
+  - Installer: `0BFD002FED089B7BFB66AAB58502A4E64B9DCB9B3B07DD453D51F8E830C2B144`
+  - Portable ZIP: `8AF3D94A2A3A0181BB58C46AF0B3EC26C1C397FDA7D5A2428636D5E2EDC7A9D6`
+  - UI: `C98AB2CF4E1846A430CCC1E7A43F00292C68BF311655F62BFA29032ED90919A4`
+  - Engine: `49312AD0F9CA8727DF6DCDEBED089D539585F053551C5BF8FA78048723995CAD`
 - Release build prepared locally; not pushed, tagged or published in this
   session. The next session must publish the artifacts, record the release ID,
   and finish the GitHub release/issue updates.
 - Not verified for this release: fresh multi-GB Adobe download/install/patch
   E2E, live elevated UI click tests, a silent installer install/uninstall,
-  a live Topaz UI click-through, and the app's own Topaz downloader in a
-  normal desktop session.
+  a full click-through of every Topaz control, and the app's own Topaz
+  downloader in a normal desktop session.
 
 ## Reproduce the checks (minimal)
 

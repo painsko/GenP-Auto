@@ -76,7 +76,7 @@ export function bindEvents() {
     loadManifest();
   });
   const topazRefreshBtn = $("topazRefreshBtn");
-  if (topazRefreshBtn) topazRefreshBtn.addEventListener("click", () => loadTopazStatus());
+  if (topazRefreshBtn) topazRefreshBtn.addEventListener("click", () => loadTopazStatus(true));
   const topazGrid = $("topazGrid");
   if (topazGrid) {
     topazGrid.addEventListener("click", (event) => {

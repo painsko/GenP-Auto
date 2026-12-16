@@ -18,6 +18,10 @@ v4.2.2.9.
   pack applies the RLM 16.1.1 checkout patch to the main app and plugin copies,
   writes the RLM licence and adjusts the TAuth tier helper. A backup-based
   **Restore original** is included.
+- **Topaz gem icon and Refresh hardening.** The Topaz sidebar entry and Topaz
+  Video card use a custom gem icon. Refresh now always starts a fresh status
+  check, shows `Checking…` while it runs, and times out a stuck engine check
+  after 20 seconds.
 - **Only Topaz Video is listed for now.** The shipped Topaz catalogue contains
   Topaz Video 1.8.0 only; Topaz Photo AI and Gigapixel AI support is deferred
   to a later release. The status check initializes the Topaz module before the
@@ -79,7 +83,7 @@ v4.2.2.9.
 ## Verification
 
 - `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`:
-  **18 passed, 0 failed, 0 skipped** (78.3 s); source/config 4.2.2.10; Au3Check
+  **18 passed, 0 failed, 0 skipped** (61.9 s); source/config 4.2.2.10; Au3Check
   exit 0; documentation link check OK (30 files); test EXE
   72,239,184 bytes; source EXE 72,239,696 bytes, PE x64,
   `requireAdministrator`, self-hash OK, version 4.2.2.10.
@@ -102,6 +106,11 @@ v4.2.2.9.
   live-tested with the production engine function: 3,020,624,263 bytes, 3/3
   detection files, ETag and manual-mode setting set, status
   `installed: true`, `app_ready: true`.
+- Operator live test in the installed Tauri UI (2026-12-16): the Topaz page
+  downloaded/installed Topaz Video 1.8.0, applied the custom patch (4/4 files)
+  and completed the Starlight mini download (3/3 detection files). The UI
+  status then reported the installed product, the patched state and the
+  installed model.
 - Tauri release build and Inno Setup 7.1.1 installer compile succeeded. The
   portable ZIP has 11 entries and `testzip` returned `None`. The UI EXE
   reports FileVersion string `4.2.2+10`; the engine/installer report
@@ -111,20 +120,20 @@ v4.2.2.9.
   live click-through of the Tauri release EXE.
 - Not verified for this release: a fresh multi-GB Adobe download/install/patch
   E2E, live elevated UI click tests, a silent installer install/uninstall run,
-  a live click-through of the Topaz page in the built UI, and the app's
+  a full click-through of every Topaz control, and the app's
   built-in Topaz downloader in a normal desktop session.
 
 ## Checksums
 
-- `GenP-Auto-Setup-v4.2.2.10.exe`: 75,635,757 bytes, SHA-256
-  `59D663966F1C2F3292D5607F3F371D773C5329317E8416FBE3D1BA8252614BCC`
-- `GenP-Auto-v4.2.2.10.zip`: 74,734,617 bytes, SHA-256
-  `04C329AE0890A0E91E06166C82E06D6FC15373E019740EC6BCDB2A6E4C92A953`
-- `GenP-Auto.exe` (new UI, inside both packages): 9,571,840 bytes, SHA-256
-  `5A14EDA8A6540C41CD0DC3080F1227B9ADCE9D1801563436A40703E1A02903B1`
+- `GenP-Auto-Setup-v4.2.2.10.exe`: 75,633,469 bytes, SHA-256
+  `0BFD002FED089B7BFB66AAB58502A4E64B9DCB9B3B07DD453D51F8E830C2B144`
+- `GenP-Auto-v4.2.2.10.zip`: 74,735,243 bytes, SHA-256
+  `8AF3D94A2A3A0181BB58C46AF0B3EC26C1C397FDA7D5A2428636D5E2EDC7A9D6`
+- `GenP-Auto.exe` (new UI, inside both packages): 9,572,352 bytes, SHA-256
+  `C98AB2CF4E1846A430CCC1E7A43F00292C68BF311655F62BFA29032ED90919A4`
 - `GenP-Auto-engine.exe` (engine/classic window, inside both packages):
   72,239,696 bytes, SHA-256
-  `DBC4A0743603EAEEF1FFD5A67FA4332A7C7B716540713931AD85C046AC7A2C3E`
+  `49312AD0F9CA8727DF6DCDEBED089D539585F053551C5BF8FA78048723995CAD`
 
 ## Install
 
@@ -142,10 +151,10 @@ normal writable folder and start `GenP-Auto.exe` as administrator.
   release.
 - The Topaz integration targets Topaz Video 1.8.0 only. Topaz Photo AI and
   Gigapixel AI are not listed in this release; support is deferred.
-- The Topaz page was exercised through the engine via an elevated AutoIt
-  interpreter. The compiled Tauri UI path is built and checked by the release
-  pipeline; a live click-through of the Topaz buttons against Topaz was not
-  performed.
+- The Topaz page was exercised through the engine and in the installed Tauri
+  UI: Topaz Video 1.8.0 was installed, the custom patch was applied (4/4) and
+  Starlight mini was downloaded. A full click-through of every remaining Topaz
+  control (Restore, Register, manual installer, other models) was not run.
 - The app's own Topaz model downloader was not retested from a normal desktop
   session; in the restricted test session its requests failed at Windows TLS.
   The direct GenP model downloader is verified independently.

@@ -3,8 +3,8 @@
 Last checked: 2026-12-16.
 
 Approximate sizes are volatile. At this snapshot the v4.2.2.10 release
-installer `GenP-Auto-Setup-v4.2.2.10.exe` is 75,635,757 bytes and the portable
-ZIP `GenP-Auto-v4.2.2.10.zip` is 74,734,617 bytes; research/test
+installer `GenP-Auto-Setup-v4.2.2.10.exe` is 75,633,469 bytes and the portable
+ZIP `GenP-Auto-v4.2.2.10.zip` is 74,735,243 bytes; research/test
 downloads under `analysis/` and `work/` are untracked. On 2026-12-15 large
 re-downloadable archives, duplicate Adobe installer trees, build caches and
 scratch screenshots were removed; the strict-check fixtures
@@ -60,7 +60,7 @@ results are in `work/e2e-results/` (untracked); committed evidence is in
 folder is the v4.2.2.10 release build (built 2026-12-16; not pushed/published
 at handoff).
 
-- `GenP-Auto.exe` - 9,571,840 bytes, v4.2.2.10 (resource version 4.2.2+10), Tauri 2
+- `GenP-Auto.exe` - 9,572,352 bytes, v4.2.2.10 (resource version 4.2.2+10), Tauri 2
   default UI, x64, `requireAdministrator`; the Skull icon is embedded.
 - `GenP-Auto-engine.exe` - 72,239,696 bytes, v4.2.2.10 (resource version 4.2.2.10),
   x64, admin manifest, self-hash trailer; the AutoIt engine and classic window.
@@ -76,10 +76,10 @@ Current UI preview: `work/screenshots/update-detected-preview.png` (simulated
 newer release in the demo backend).
 
 Hashes of the v4.2.2.10 release assets:
-- Installer: `59D663966F1C2F3292D5607F3F371D773C5329317E8416FBE3D1BA8252614BCC`
-- Portable ZIP: `04C329AE0890A0E91E06166C82E06D6FC15373E019740EC6BCDB2A6E4C92A953`
-- UI: `5A14EDA8A6540C41CD0DC3080F1227B9ADCE9D1801563436A40703E1A02903B1`
-- Engine: `DBC4A0743603EAEEF1FFD5A67FA4332A7C7B716540713931AD85C046AC7A2C3E`
+- Installer: `0BFD002FED089B7BFB66AAB58502A4E64B9DCB9B3B07DD453D51F8E830C2B144`
+- Portable ZIP: `8AF3D94A2A3A0181BB58C46AF0B3EC26C1C397FDA7D5A2428636D5E2EDC7A9D6`
+- UI: `C98AB2CF4E1846A430CCC1E7A43F00292C68BF311655F62BFA29032ED90919A4`
+- Engine: `49312AD0F9CA8727DF6DCDEBED089D539585F053551C5BF8FA78048723995CAD`
 
 Previous v4.2.2.9 release assets (GitHub):
 - Installer: `65062C30A7BCE5B4CB2AEC3FCFFD9A1B8022B82075366D9A2138BEF02FAB5153`

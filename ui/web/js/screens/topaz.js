@@ -37,13 +37,6 @@ function actionBusy() {
   return Boolean(state.topaz.action.running || state.topaz.action.starting);
 }
 
-function initials(name) {
-  const words = String(name || "Topaz").replace(/\b(19|20)\d{2}\b/g, "").trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "Tz";
-  if (words.length === 1) return words[0].slice(0, 2);
-  return (words[0][0] + words[1][0]).toUpperCase();
-}
-
 function formatSize(bytes) {
   const value = Number(bytes);
   if (!Number.isFinite(value) || value <= 0) return "";
@@ -96,7 +89,7 @@ function buildProductCard(product) {
   card.dataset.product = product.id;
 
   const head = el("div", "topaz-card-head");
-  const mark = el("span", "topaz-mark", initials(product.name));
+  const mark = el("span", "topaz-mark is-gem");
   mark.setAttribute("aria-hidden", "true");
   const copy = el("div", "topaz-card-copy");
   copy.append(el("h4", "", product.name));
@@ -271,7 +264,7 @@ export function renderTopaz() {
   if (!meta || !grid || !empty) return;
   const data = topazData();
   const products = topazProducts();
-  if (state.topaz.loading && !data) meta.textContent = "Checking…";
+  if (state.topaz.loading) meta.textContent = "Checking…";
   else if (state.topaz.error) meta.textContent = "Check failed";
   else if (data && data.message) meta.textContent = data.message;
   else meta.textContent = "";
@@ -289,20 +282,34 @@ export function renderTopaz() {
   for (const product of products) grid.append(buildProductCard(product));
 }
 
-export async function loadTopazStatus() {
-  if (state.topaz.loading) return;
+let topazStatusRequest = 0;
+
+export async function loadTopazStatus(force = false) {
+  if (state.topaz.loading && !force) return;
+  const requestId = ++topazStatusRequest;
   state.topaz.loading = true;
   state.topaz.error = null;
   render();
+  let timeoutId = null;
   try {
-    const result = await invoke("topaz_status");
+    const timeout = new Promise((_, reject) => {
+      timeoutId = setTimeout(
+        () => reject(new Error("The Topaz status check timed out.")),
+        20000,
+      );
+    });
+    const result = await Promise.race([invoke("topaz_status"), timeout]);
+    if (requestId !== topazStatusRequest) return;
     state.topaz.data = result && typeof result === "object" ? result : null;
     state.topaz.loaded = true;
   } catch (error) {
-    state.topaz.error = String(error);
+    if (requestId === topazStatusRequest) state.topaz.error = String(error);
   } finally {
-    state.topaz.loading = false;
-    render();
+    if (timeoutId !== null) clearTimeout(timeoutId);
+    if (requestId === topazStatusRequest) {
+      state.topaz.loading = false;
+      render();
+    }
   }
 }
 

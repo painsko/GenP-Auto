@@ -87,6 +87,7 @@
   --radius-control: 4px;
   --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
   --icon-font: "Segoe Fluent Icons", "Segoe MDL2 Assets", sans-serif;
+  --topaz-icon: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8cGF0aCBkPSJNNi41IDMuNWgxMUwyMiA5IDEyIDIxIDIgOXoiLz4KICA8cGF0aCBkPSJNMiA5aDIwIi8+CiAgPHBhdGggZD0ibTYuNSAzLjUgMi43IDUuNU0xNy41IDMuNSAxNC44IDkiLz4KICA8cGF0aCBkPSJNOS4yIDkgMTIgMjFsMi44LTEyIi8+Cjwvc3ZnPg==");
 }
 
 [data-theme="dark"] {
@@ -322,6 +323,13 @@ select:focus-visible {
 
 [data-screen="install"] .nav-icon::before {
   content: "\E896";
+}
+
+[data-screen="topaz"] .nav-icon::before {
+  content: "";
+  background-color: currentColor;
+  -webkit-mask: var(--topaz-icon) center / 17px 17px no-repeat;
+  mask: var(--topaz-icon) center / 17px 17px no-repeat;
 }
 
 [data-screen="more"] .nav-icon::before {
@@ -3221,6 +3229,15 @@ html:not(.has-view-transitions) .fix-advanced > * {
   font-weight: 700;
   line-height: 1;
   user-select: none;
+}
+
+.topaz-mark.is-gem::before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  background-color: currentColor;
+  -webkit-mask: var(--topaz-icon) center / contain no-repeat;
+  mask: var(--topaz-icon) center / contain no-repeat;
 }
 
 .topaz-card-copy {

@@ -1191,3 +1191,35 @@ that context.
 - Release still not published. Topaz Video remains uninstalled for the
   operator's fresh download/install test; the fixed release artifacts and
   installed local test copy were refreshed.
+
+## 29. Topaz icon, Refresh hardening and live UI validation (2026-12-16)
+
+- Operator request: add a Topaz icon and fix Refresh becoming unresponsive
+  after a Topaz action. Added a custom faceted gem icon as both the sidebar
+  entry and the Topaz Video card mark (inline SVG mask, no official Topaz Labs
+  artwork). Verified in a headless render.
+- Refresh: `loadTopazStatus` now has a forced mode used by the Refresh button,
+  request-id stale-result protection, a 20-second timeout and a visible
+  `Checking…` state. A headless CDP smoke simulated a completed model action,
+  clicked Refresh and then forced Refresh from a simulated stuck loading state;
+  both runs cleared successfully.
+- Operator live validation: Topaz Video 1.8.0 was installed through the fixed
+  Topaz page (MSI cached in the installed `Topaz\downloads`), the custom patch
+  was applied (4/4 files and backups) and Starlight mini was downloaded to
+  3/3 detection files. A standalone status reported `installed_count: 1`,
+  patch `Patched` and one installed model. Processing/export with the model
+  remains untested.
+- Final checks: **18 passed, 0 failed, 0 skipped** (61.9 s); source/config
+  4.2.2.10; Au3Check exit 0; documentation links OK (30 files); source EXE
+  72,239,696 bytes; test EXE 72,239,184 bytes.
+- Final release artifacts: installer 75,633,469 bytes
+  (`0BFD002FED089B7BFB66AAB58502A4E64B9DCB9B3B07DD453D51F8E830C2B144`),
+  ZIP 74,735,243 bytes
+  (`8AF3D94A2A3A0181BB58C46AF0B3EC26C1C397FDA7D5A2428636D5E2EDC7A9D6`),
+  UI 9,572,352 bytes
+  (`C98AB2CF4E1846A430CCC1E7A43F00292C68BF311655F62BFA29032ED90919A4`),
+  engine 72,239,696 bytes
+  (`49312AD0F9CA8727DF6DCDEBED089D539585F053551C5BF8FA78048723995CAD`).
+- Release still not published; the installed GenP test copy has the icon and
+  Refresh fix. Topaz remains installed with the patch and Starlight mini from
+  the operator's live test.
