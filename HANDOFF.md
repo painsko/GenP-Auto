@@ -3,18 +3,17 @@
 Date: 2026-12-16
 Workspace: `F:\Projekte\Apps\AfterEffectsTry` (main worktree; `work/wt-topaz-180` holds the merged feature branch)
 Repository: https://github.com/painsko/GenP-Auto
-Published stable release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.9
-Prepared release (not yet pushed, tagged or published): v4.2.2.10
+Published stable release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.10
 Maintainer / credits: Pyno (painsko)
 
 ## Branch state (2026-12-16)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | merge `ef9f17f` + v4.2.2.10 release-prep commit(s); tag `v4.2.2.9` at `a13b901` | `origin/main` is older; not pushed | v4.2.2.10 prepared locally with the Topaz page, direct model downloads and the issue #5 fix; artifacts in the workspace root; previous release v4.2.2.9 |
+| `main` (this worktree) | release `cc4a0fa` + publication evidence commit; tag `v4.2.2.10` at `cc4a0fa`; tag `v4.2.2.9` at `a13b901` | `origin/main` up to date | v4.2.2.10 published as installer + portable ZIP under `painsko/GenP-Auto` (release id 485439386); previous release v4.2.2.9 |
 | `wip/topaz-1.8.0` (`work/wt-topaz-180`) | `a5fa866` | merged into `main` | Topaz feature branch; can be deleted after the release |
 
-### v4.2.2.10 prepared on main (not yet pushed, tagged or published)
+### v4.2.2.10 released on main (published 2026-12-16)
 
 - The release version is `4.2.2.10` (four-part): `g_Version`, both `config.ini`
   files, engine/installer metadata 4.2.2.10 and `tauri.conf.json` `4.2.2+10`.
@@ -64,7 +63,7 @@ Maintainer / credits: Pyno (painsko)
   `astraModelsETag` and `starlightMiniManuallyDownloaded=true`, status
   `installed: true`, `app_ready: true`.
 - Release artifacts were built locally with `analysis\build_release.ps1`.
-  They are untracked and ready for the next session to review/publish:
+  They are published as GitHub release assets (release id 485439386):
   - `GenP-Auto-Setup-v4.2.2.10.exe`: 75,631,355 bytes, SHA-256
     `A1B2167C532119CE68432F0A1559E7CC3579D93E4D8DED4D783C713E6676EA98`
   - `GenP-Auto-v4.2.2.10.zip`: 74,735,221 bytes, SHA-256
@@ -78,12 +77,14 @@ Maintainer / credits: Pyno (painsko)
   patch, notes, installer/ZIP) was incorporated into 4.2.2.10. Its notes,
   artifacts and the removed obsolete Topaz activator scripts are preserved in
   the ignored `work/topaz-analysis/release-prep-4.2.2.9.1-20261216/` backup.
-- Next session: (1) review the release-prep diff and artifacts; (2) push
-  `main`, create and push tag `v4.2.2.10`, and create the GitHub release with
-  both assets and the text from `docs/RELEASE_NOTES_v4.2.2.10.md`; (3) record
-  the release/tag/asset IDs in `HANDOFF.md` and `docs/evidence/`, update the
-  publication wording if required, and comment on/close GitHub issue #5.
-  Publishing was not done in this session.
+- Publication completed on 2026-12-16: main and tag `v4.2.2.10` were pushed;
+  GitHub release id 485439386 was created with installer asset 892391756 and
+  ZIP asset 892391752, using `docs/RELEASE_NOTES_v4.2.2.10.md` as the body.
+  The release is marked latest. Both CI runs (main push 49900786479 and tag
+  push 49901042814) passed. GitHub issue #5 was commented and closed as
+  completed (comment 7785318825). Asset digests returned by GitHub match the
+  local SHA-256 values. Record:
+  `docs/evidence/release-v4.2.2.10-2026-12-16.txt`.
 - Still unverified: processing/export with the installed Topaz model, a full
   click-through of every Topaz control (Restore, Register, manual installer),
   the app's own Topaz downloader in a normal desktop session, a fresh multi-GB
@@ -114,9 +115,8 @@ Maintainer / credits: Pyno (painsko)
   source EXE; `analysis/test_full_log.py` PASS; all 14 UI modules passed
   `node --check`; Tauri `cargo build --release` PASS. Details:
   `docs/VERIFICATION.md` section 21.
-- Included in the v4.2.2.10 release build; the published v4.2.2.9 artifacts
-  still have the old behavior. Publication of v4.2.2.10 and the issue #5
-  comment/close remain for the next session.
+- Included in v4.2.2.10; the previous v4.2.2.9 artifacts still have the old
+  behavior. Issue #5 was commented and closed as completed.
 
 - **v4.2.2.9 is published** (2026-12-16): fixes GitHub issue #4 (Home
   separates needed patches from not-verified files; new `Skipped`,
@@ -622,8 +622,8 @@ run with the v4.2.2.7 build. Evidence and team research: `docs/evidence/`
 
 ## Versioning notes
 
-- Prepared release: `4.2.2.10` (installer + portable ZIP built locally on
-  2026-12-16; not yet pushed or published). Previous published stable:
+- Current release: `4.2.2.10` (installer + portable ZIP, published 2026-12-16
+  under `painsko/GenP-Auto`). Previous published stable:
   `4.2.2.9`; earlier `4.2.2.8.1` (five-part), `4.2.2.8`; `4.2.2.4` was never
   published. The uncommitted 4.2.2.9.1 draft was folded into 4.2.2.10.
 - Version bumps must update `g_Version` in the source, `[Info] ConfigVer` in
@@ -769,7 +769,7 @@ docs/release notes. The GitHub release can be created with
 
 - `README.md` - user/visitor entry point; `GenP-Auto/README.md` - quick start
   installed as `docs\README.md` by the installer.
-- `docs/RELEASE_NOTES_v4.2.2.10.md` - v4.2.2.10 prepared release notes;
+- `docs/RELEASE_NOTES_v4.2.2.10.md` - v4.2.2.10 published release notes;
   `docs/RELEASE_NOTES_v4.2.2.9.md` - previous published release notes;
   `docs/RELEASE_NOTES_v4.2.2.8.1.md` - previous published notes;
   `docs/RELEASE_NOTES_v4.2.2.8.md` - previous published notes;
@@ -799,6 +799,7 @@ docs/release notes. The GitHub release can be created with
 - `docs/SESSION_LOG.md` - chronological work log.
 - `docs/WORKSPACE_MAP.md` - file/directory inventory.
 - `docs/evidence/` - generated evidence;
+  `docs/evidence/release-v4.2.2.10-2026-12-16.txt` - v4.2.2.10 release record;
   `docs/evidence/release-v4.2.2.9-2026-12-16.txt` - v4.2.2.9 release record;
   `docs/evidence/release-v4.2.2.8.1-2026-12-16.txt` - v4.2.2.8.1 release record;
   `docs/evidence/release-v4.2.2.8-2026-12-15.txt` - v4.2.2.8 release record;

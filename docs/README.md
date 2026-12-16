@@ -32,7 +32,7 @@ Current state (2026-12-16): `main` is the integration branch. v4.2.2.8 split
 the AutoIt engine into `includes/*.au3`, split the Tauri frontend/Rust into
 modules and renamed the UI folder `clara/` -> `ui/` (CLI flags `-ui-*`); see
 [MODULARIZATION_PLAN.md](MODULARIZATION_PLAN.md). The current
-release is **GenP-Auto v4.2.2.10**
+release is **GenP-Auto v4.2.2.10** (published 2026-12-16)
 (`GenP-Auto-Setup-v4.2.2.10.exe` plus `GenP-Auto-v4.2.2.10.zip`, both from
 the same `g_Version`). The installer does a per-user installation to
 `%LOCALAPPDATA%\Programs\GenP-Auto` with no UAC needed; the portable ZIP holds

@@ -1250,3 +1250,19 @@ that context.
   (`693EDAFDFADF9F31EF6495EFC1990CE5BFE5681C7DD2859088D2A125EEE63A8A`).
 - Release still not published. The operator's Topaz install, patch and
   Starlight mini model remain in place.
+
+## 31. v4.2.2.10 published (2026-12-16)
+
+- Pushed `main` (`cc4a0fa`) and annotated tag `v4.2.2.10` (tag object
+  `59c6e609de152bd1255139fca4efaa6e52737846`).
+- Published GitHub release
+  https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.10
+  (release id 485439386, 2026-12-16T20:47:31Z), marked latest. Assets:
+  installer `GenP-Auto-Setup-v4.2.2.10.exe` (asset 892391756, 75,631,355
+  bytes) and portable `GenP-Auto-v4.2.2.10.zip` (asset 892391752, 74,735,221
+  bytes). GitHub's asset digests match the local SHA-256 values. The release
+  body is `docs/RELEASE_NOTES_v4.2.2.10.md`; first line:
+  `please speed i need dis, no more patch issues`.
+- CI: main push run 49900786479 and tag push run 49901042814 both passed.
+- Issue #5 was commented on (comment 7785318825) and closed as completed.
+- Publication record: `docs/evidence/release-v4.2.2.10-2026-12-16.txt`.

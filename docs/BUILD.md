@@ -391,8 +391,8 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
 
-Release build (v4.2.2.10, installer + portable ZIP, built 2026-12-16 on
-`main`; not yet pushed or published at handoff; adds the Topaz page
+Published release (v4.2.2.10, installer + portable ZIP, published 2026-12-16
+under `painsko/GenP-Auto`; adds the Topaz page
 (Video-only catalogue), the issue #5 status fix and the Topaz CLI startup fix):
 - `GenP-Auto-Setup-v4.2.2.10.exe`: 75,631,355 bytes, SHA-256
   `A1B2167C532119CE68432F0A1559E7CC3579D93E4D8DED4D783C713E6676EA98`;

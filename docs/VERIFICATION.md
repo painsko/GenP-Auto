@@ -1449,9 +1449,11 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   - Portable ZIP: `FAACFFC1B9BDA1375F607685057AB277CE96E79023839A37A005C8F49D4F3AD4`
   - UI: `6CC37CC0033D9079A7A981351FC07CC3F1035D60D6E302660A0A891E861FD5C1`
   - Engine: `693EDAFDFADF9F31EF6495EFC1990CE5BFE5681C7DD2859088D2A125EEE63A8A`
-- Release build prepared locally; not pushed, tagged or published in this
-  session. The next session must publish the artifacts, record the release ID,
-  and finish the GitHub release/issue updates.
+- Published on GitHub on 2026-12-16: tag `v4.2.2.10` at commit `cc4a0fa`,
+  release id 485439386, installer asset 892391756 and ZIP asset 892391752.
+  Main push run 49900786479 and tag run 49901042814 passed. Issue #5 was
+  commented and closed as completed. Evidence:
+  `docs/evidence/release-v4.2.2.10-2026-12-16.txt`.
 - Not verified for this release: fresh multi-GB Adobe download/install/patch
   E2E, live elevated UI click tests, a silent installer install/uninstall,
   a full click-through of every Topaz control, and the app's own Topaz

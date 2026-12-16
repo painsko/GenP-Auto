@@ -1,0 +1,87 @@
+GenP-Auto v4.2.2.10 release record
+=================================
+
+Date: 2026-12-16
+Tag: v4.2.2.10 (annotated; tag object 59c6e609de152bd1255139fca4efaa6e52737846)
+Target branch: main
+Release URL: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.10
+Release state: PUBLISHED (2026-12-16T20:47:31Z) under painsko/GenP-Auto
+Release id: 485439386
+Release assets:
+- 892391756 (GenP-Auto-Setup-v4.2.2.10.exe)
+- 892391752 (GenP-Auto-v4.2.2.10.zip)
+Release target: commit cc4a0fab85f1b0150f004a922c67f4b43d942fcc (v4.2.2.10)
+Release notes: docs/RELEASE_NOTES_v4.2.2.10.md
+Release title: GenP-Auto v4.2.2.10
+Latest: yes
+Release body first line: please speed i need dis, no more patch issues
+Uploaded asset digests returned by GitHub match the local SHA-256 values below.
+CI:
+- main push run 49900786479: success
+- tag v4.2.2.10 run 49901042814: success
+Issue #5: commented (issuecomment-7785318825) and closed as completed.
+
+What changed
+------------
+- New Topaz page for Topaz Video 1.8.0: official MSI download/install, custom
+  RLM/TAuth patch pack and restore, direct Neuroserver AI model downloads with
+  pinned ETag/size checks, resumable transfers, extraction, detection
+  verification and Topaz ETag/manual-mode registration.
+- Topaz Video only: Photo AI and Gigapixel AI are intentionally not listed in
+  this release; support is deferred.
+- Topaz UI: gem icon in the sidebar and product card; Download & install on the
+  product card when not installed; Refresh button with spinner/Refreshing...,
+  forced status reload and 20-second timeout.
+- Fixed the Topaz CLI startup-order crash and the installer download 2D-array
+  crash found during pre-publication testing. The full fast-check set now
+  includes Topaz CLI status and download-action checks.
+- Issue #5: a Modified file or inapplicable UXP correction with no verified
+  patch now becomes Not verified; real read/backup/write/verification failures
+  remain Needs patch. Issue #5 was closed.
+- Version 4.2.2.10 (four-part): g_Version, both config.ini files, engine/
+  installer metadata 4.2.2.10, Tauri config 4.2.2+10.
+
+Artifacts
+---------
+- GenP-Auto-Setup-v4.2.2.10.exe: 75,631,355 bytes, SHA-256
+  A1B2167C532119CE68432F0A1559E7CC3579D93E4D8DED4D783C713E6676EA98,
+  text version 4.2.2.10, numeric metadata 4.2.2.10.
+- GenP-Auto-v4.2.2.10.zip: 74,735,221 bytes, SHA-256
+  FAACFFC1B9BDA1375F607685057AB277CE96E79023839A37A005C8F49D4F3AD4,
+  11 entries including Topaz/, testzip clean.
+- GenP-Auto/GenP-Auto.exe (new UI, inside both packages): 9,572,352 bytes,
+  SHA-256 6CC37CC0033D9079A7A981351FC07CC3F1035D60D6E302660A0A891E861FD5C1,
+  FileVersion string 4.2.2+10 / numeric 4.2.2.10.
+- GenP-Auto/GenP-Auto-engine.exe (engine/classic window, inside both):
+  72,239,696 bytes, SHA-256
+  693EDAFDFADF9F31EF6495EFC1990CE5BFE5681C7DD2859088D2A125EEE63A8A,
+  FileVersion/ProductVersion 4.2.2.10, self-hash trailer valid, admin manifest.
+
+Verification
+------------
+- run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe: 18 passed,
+  0 failed, 0 skipped (66.9 s); source/config 4.2.2.10; Au3Check exit 0;
+  check_doc_links OK (30 files); test EXE 72,239,184 bytes; source EXE
+  72,239,696 bytes, PE x64, requireAdministrator, self-hash OK; version
+  4.2.2.10.
+- Local checks included test_patch_status.py, test_topaz_patch.py (incl. local
+  HTTP model download/resume/extract/register fixture), test_ui_status_model.mjs,
+  test_ui_motion_css.mjs, test_ui_topaz_models.mjs, verify_cc6111.py,
+  verify_matrix.py, manifest parse and both migration tests, plus the
+  full-engine Topaz CLI status and Topaz download-action checks.
+- Operator live test in the installed Tauri UI on 2026-12-16: Topaz Video
+  1.8.0 was downloaded/installed through the Topaz page, the custom patch was
+  applied (4/4 files, backups present) and Starlight mini was downloaded to
+  3/3 detection files (status installed/app_ready true). A standalone status
+  reported installed_count 1, patch Patched and one installed model.
+- The Topaz install, patch and model download were done before the final
+  icon/Refresh UI polish; the Topaz CLI status check was rerun against the
+  installed state and returned exit 0 with installed_count 1. Headless CDP
+  checks of the Topaz page
+  verified the gem icon, the uninstalled-state card download button and the
+  Refresh button's spinner/Refreshing... feedback.
+- Not verified in this release: fresh multi-GB Adobe download/install/patch
+  E2E, live elevated UI click tests, a silent installer install/uninstall run,
+  processing/export with the installed Topaz model, a full click-through of
+  every remaining Topaz control (Restore, Register, manual installer), the
+  app's built-in Topaz downloader in a normal desktop session.

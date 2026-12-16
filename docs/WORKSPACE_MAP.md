@@ -57,8 +57,7 @@ results are in `work/e2e-results/` (untracked); committed evidence is in
 ## Release folder
 
 `GenP-Auto/` (runtime files + short user README + Topaz assets). The local
-folder is the v4.2.2.10 release build (built 2026-12-16; not pushed/published
-at handoff).
+folder is the published v4.2.2.10 release build (built 2026-12-16).
 
 - `GenP-Auto.exe` - 9,572,352 bytes, v4.2.2.10 (resource version 4.2.2+10), Tauri 2
   default UI, x64, `requireAdministrator`; the Skull icon is embedded.
