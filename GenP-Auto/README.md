@@ -165,6 +165,11 @@ correction, the file becomes `Unverified` and is remembered against the file
 hash, patching configuration and engine version. **Patch all** does not retry
 it until one of those changes.
 
+A real failed read, backup, write or verification attempt is different: the
+file stays under **Needs patch**. Open the full log for the failing line. A
+UXP file whose verified input or correction does not match is treated as
+`Unverified` instead.
+
 Typical harmless examples are After Effects support helpers
 (`dvaappsupport.dll`, `SweetPeaSupport.dll`, `RuntimeInstaller.dll`, UXP
 `5.js` / `desktop.js`) left unpatched while `AfterFXLib.dll` is patched, or

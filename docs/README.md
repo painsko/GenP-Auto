@@ -64,3 +64,10 @@ WinTrust paths; the UI theme and separate state files are not overwritten.
 See VERIFICATION.md section 20 for v4.2.2.9 evidence, section 19 for
 v4.2.2.8.1, section 18 for v4.2.2.8, section 17 for v4.2.2.7, section 16 for
 v4.2.2.6, section 15 for v4.2.2.5 and section 14 for v4.2.2.4.
+
+Unreleased main work (2026-12-16): the issue #5 status fix makes a no-match
+`Modified` file resolve to `Unverified` and distinguishes no-applicable UXP
+corrections (`Unverified`) from real failed attempts (still **Needs patch**).
+See [SESSION_LOG.md](SESSION_LOG.md) section 25 and
+[VERIFICATION.md](VERIFICATION.md) section 21. No new release was built; the
+published v4.2.2.9 artifacts still have the old behavior.

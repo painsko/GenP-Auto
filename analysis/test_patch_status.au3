@@ -148,6 +148,17 @@ $g_bPatchUnverifiedLoaded = False
 $g_mPatchUnverified = ObjCreate("Scripting.Dictionary")
 Local $sMarked = _ResolvePatchStatus($sDummy)
 Check("marker resolves to Unverified after reload", $sMarked = "Unverified", $sMarked)
+Local $sModified = $sTestRoot & "\modified-file.dat"
+FileWrite($sModified, "live-modified")
+FileWrite($sModified & ".bak", "original-backup")
+$g_bPatchUnverifiedLoaded = False
+$g_mPatchUnverified = ObjCreate("Scripting.Dictionary")
+$g_sPatchConfigFingerprint = ""
+Local $sModifiedBase = _ResolvePatchStatus($sModified)
+Check("changed file with backup is Modified", $sModifiedBase = "Modified", $sModifiedBase)
+_PatchMarkerSet($sModified, _PatchStatusMD5($sModified))
+Local $sModifiedMarked = _ResolvePatchStatus($sModified)
+Check("modified marker resolves to Unverified", $sModifiedMarked = "Unverified", $sModifiedMarked)
 FileWrite($sDummy, "-changed")
 Local $sChanged = _ResolvePatchStatus($sDummy)
 Check("changed file invalidates marker", $sChanged = "Unknown", $sChanged)
@@ -212,6 +223,29 @@ $g_sPatchAttemptOutcome = ""
 MyGlobalPatternSearch($sNoPattern)
 MyGlobalPatternPatch($sNoPattern, $aOutHexGlobalArray)
 Check("no-pattern outcome", $g_sPatchAttemptOutcome = "no-pattern", $g_sPatchAttemptOutcome)
+
+; UXP files with no matching verified input/correction are no-pattern, not errors.
+Local $sUxpShared = $sTestRoot & "\Common Files\Adobe\UXP\extensions\com.adobe.ccx.start-10.16.4\js\6.js"
+DirCreate(StringRegExpReplace($sUxpShared, "\\[^\\]+$", ""))
+FileWrite($sUxpShared, "unverified UXP content")
+Local $sUxpBefore = _PatchStatusMD5($sUxpShared)
+$g_sPatchAttemptOutcome = ""
+$g_bUxpHandledFile = False
+MyGlobalPatternSearch($sUxpShared)
+Check("unmatched verified UXP input is no-pattern", $g_sPatchAttemptOutcome = "no-pattern", $g_sPatchAttemptOutcome)
+Check("unmatched verified UXP file unchanged", _PatchStatusMD5($sUxpShared) = $sUxpBefore)
+
+Local $sMissingUxp = $sTestRoot & "\missing-uxp.js"
+$g_sPatchAttemptOutcome = ""
+$g_bUxpHandledFile = False
+MyGlobalPatternSearch($sMissingUxp)
+Check("missing UXP file stays an error", $g_sPatchAttemptOutcome = "error", $g_sPatchAttemptOutcome)
+
+Local $sPs143 = $sTestRoot & "\Adobe Photoshop 2027\Required\UXP\com.adobe.nfp.gallery\js\143.js"
+DirCreate(StringRegExpReplace($sPs143, "\\[^\\]+$", ""))
+FileWrite($sPs143, "unsupported UXP content")
+Local $iPs143 = _PatchAdobeUXPComponent($sPs143)
+Check("unsupported 143.js is no applicable UXP", $iPs143 = -2, String($iPs143))
 
 If $sReport <> "" Then FileWriteLine($sReport, "FAILURES: " & $iFail)
 DirRemove($sTestRoot, 1)

@@ -1015,3 +1015,44 @@ that context.
   closed with a link to the release. Release body first line:
   "yoooooooo, small fix from the issues. do ya'll know what topaz is? might
   add it later on (something big for 4.2.3)".
+
+## 25. Issue #5 status fix (2026-12-16, unreleased)
+
+- GitHub issue #5: after v4.2.2.9, **Patch all** left 11 files under **Needs
+  patch**: 7 `Modified` files that logged "No patterns were found or file
+  already patched." and 4 `Unpatched` files (three UXP correction failures and
+  one Creative Cloud file restored to its original state).
+- Root cause for the 7 `Modified` files: `_UiScanAndPatch` set the
+  `[Unverified]` marker for a no-match attempt, but `_ResolvePatchStatus` only
+  let a matching marker override `Unknown` or `Unpatched`. `Modified` files
+  therefore never became `Unverified`. `Modified` is now included in the
+  marker check, so a no-match attempt moves the file to `Unverified` and later
+  Patch all runs skip it until the file, patching configuration or engine
+  version changes.
+- Root cause for UXP results: `_PatchAdobeUXPComponent` used `-1` for both real
+  I/O/backup/verification failures and for cases where no verified UXP input or
+  correction exists. It now returns `-2` for the no-applicable cases:
+  unsupported `143.js` without the neural profile, unrecognized verified UXP
+  input hashes, a missing expected pattern, unchanged expected output, a
+  verified-output hash mismatch and an exact-build output mismatch.
+  `MyGlobalPatternSearch` maps `-2` to a `no-pattern` outcome and logs
+  `No verified UXP correction applies to this file; no changes made: <path>`.
+  Genuine failures (read, backup, write, rollback or verification) still
+  return `-1` and keep the file under **Needs patch** with the specific log
+  lines.
+- Tests: expanded `analysis/test_patch_status.au3` with `Modified` + matching
+  marker -> `Unverified`, unmatched verified UXP input -> `no-pattern` with the
+  file unchanged, missing UXP file -> `error`, and unsupported `143.js` -> `-2`.
+- Docs: `docs/PATCH_STATUS.md`, `README.md` and `GenP-Auto/README.md` now
+  explain that a real failed attempt stays under **Needs patch** while a
+  no-match result, including an inapplicable UXP correction, becomes
+  `Unverified`.
+- Verification: `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`
+  **14 passed / 0 failed / 0 skipped** (54.4 s); source/config 4.2.2.9; Au3Check
+  exit 0; doc links OK (26 files); `verify_cc6111.py` PASS; `verify_matrix.py`
+  exit 0; manifest/migration tests `FAILURES: 0`; test EXE rebuilt at
+  72,214,096 bytes; source EXE 72,214,608 bytes, PE x64,
+  `requireAdministrator`, self-hash OK.
+- Not released yet: the version remains 4.2.2.9 and no new installer, ZIP or
+  GitHub release was produced. The published v4.2.2.9 release still has the old
+  behavior.

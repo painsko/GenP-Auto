@@ -1,6 +1,7 @@
 # Patch statuses, skipped files and log checks
 
-Last checked against the engine source in GenP-Auto v4.2.2.9, 2026-12-16.
+Last checked against the engine source in GenP-Auto v4.2.2.9 plus the
+unreleased issue #5 status fix, 2026-12-16.
 
 This page explains what the Home status labels mean, why a file can be left
 unpatched without breaking the app, and which engine log lines need action.
@@ -22,7 +23,7 @@ The engine reports one status per scanned file:
 | `Unknown` | No verified state is known yet. **Patch all** checks this file once. |
 | `Not required` | The engine knows the file needs no additional patch. |
 | `Skipped` | An optional support/feature helper for an app build that has no verified helper profile. No file was changed. |
-| `Unverified` | A patch attempt found no applicable verified patch for this build. It is remembered for the current file, patching configuration and engine version. |
+| `Unverified` | A patch attempt found no applicable verified patch or UXP correction for this build. It is remembered for the current file, patching configuration and engine version. |
 | `Unsupported` | A core licensing file whose Adobe build has no verified profile yet. |
 | `Missing` | The scanned path no longer exists. |
 
@@ -47,6 +48,13 @@ optional or unmatched helpers are visible without being treated as pending
 work. **Patch all** still tries `Unknown` files once; files that produce no
 verified change become `Unverified` and are not retried until the app file,
 the patching configuration or GenP-Auto's engine version changes.
+
+After a no-match attempt, `Unknown`, `Unpatched` and `Modified` files resolve to
+`Unverified` when the remembered entry matches. A real failure while reading,
+backing up, writing or verifying a file is different: the file stays
+`Unpatched` or `Modified` and under **Needs patching**, and the log line names
+the failure. A UXP correction that does not match the file's verified input is
+treated as a no-match (`Unverified`), not as an error.
 
 **Needs patch is a file-state label, not an error message.** It does not say
 that the app is corrupted or that the current patch failed. It says at least
@@ -132,6 +140,9 @@ file, or it put the original back.
 | `No additional patch required for <App> <version>.` | The file is intentionally not patched and is normally reported as `Not required`. No action. |
 | `<App> support files belong to an unverified newer build; no changes made.` | Helper files were left alone because their exact build is not in the profile. The core file may already be patched. No file was changed. Reported as `Skipped`. |
 | `No patterns were found or file already patched.` / `No patterns resolved for this file - skipping.` | No patch bytes were applied. Common for already-patched files or a build with no matching profile. The headless UI marks it `Unverified` after the attempt. |
+| `No verified UXP correction applies to this file; no changes made: <path>` | The UXP file has no matching verified input or correction for this build. No file was changed. Reported as `Unverified`. |
+| `UXP exact-build output differs from the verified profile; file preserved: <file>` | The computed UXP output did not match the verified profile; no file was changed. Reported as `Unverified`. |
+| `UXP correction rejected or failed; generic patterns were not applied: <path>` | A real UXP failure or a state/backup problem; the file stays pending. Close the app, retry, or check the specific lines before this one. |
 | `Patch ABORTED - ... File left unchanged.` / `... File left unpatched.` / `... Backup preserved.` | The tool aborted before changing the live file. For `could not create .bak (file in use?)` close all Adobe apps and retry. |
 | `... output verification failed; verified original restored.` | The patch did not verify, so the original was restored. Retry after closing Adobe apps. A repeated failure needs a profile update. |
 | `Large-file output is incomplete; restoring the preserved original.` | Same safe abort for a large file. Check that no `Rollback failed` line follows it. |

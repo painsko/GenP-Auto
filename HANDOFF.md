@@ -10,7 +10,26 @@ Maintainer / credits: Pyno (painsko)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | post-release docs commit; tag `v4.2.2.9` at `a13b901` | `origin/main` | v4.2.2.9 published as installer + portable ZIP under `painsko/GenP-Auto`; previous release v4.2.2.8.1 |
+| `main` (this worktree) | post-release docs commit + unreleased issue #5 fix; tag `v4.2.2.9` at `a13b901` | `origin/main` | v4.2.2.9 published as installer + portable ZIP under `painsko/GenP-Auto`; previous release v4.2.2.8.1 |
+
+### Unreleased main work (issue #5 status fix, 2026-12-16)
+
+- GitHub issue #5 reported that after v4.2.2.9 **Patch all** left 11 files under
+  **Needs patch** with no changes: 7 `Modified` files that logged no matching
+  pattern and 4 `Unpatched` files (three UXP failures and one Creative Cloud
+  file restored to its original state).
+- Engine fix: `_ResolvePatchStatus` now also lets a matching `[Unverified]`
+  marker override `Modified`; `_PatchAdobeUXPComponent` returns `-2` for
+  no-applicable UXP cases and `MyGlobalPatternSearch` maps that to
+  `no-pattern`. Real read/backup/write/rollback/verification failures remain
+  `-1` and stay under **Needs patch**.
+- Tests: `analysis/test_patch_status.au3` covers Modified+marker, unmatched
+  verified UXP input, a missing UXP file and unsupported `143.js`. Strict fast
+  checks passed 14/0/0 (54.4 s) with the rebuilt test EXE and source EXE.
+- The source fix is on `main` but unreleased. Not done yet: version bump,
+  release notes, installer/ZIP rebuild, GitHub release and issue #5
+  comment/close. Version remains 4.2.2.9; the published v4.2.2.9 artifacts
+  still have the old behavior.
 
 - **v4.2.2.9 is published** (2026-12-16): fixes GitHub issue #4 (Home
   separates needed patches from not-verified files; new `Skipped`,
@@ -675,8 +694,8 @@ docs/release notes. The GitHub release can be created with
   that require restoring a `.bak`.
 - `docs/PLUGIN_DOWNLOADS.md` - curated third-party plugin download store:
   feasibility, catalogue/package format, engine/UI plan and limits.
-- `docs/VERIFICATION.md` - full evidence, tests, limits (section 20 for
-  v4.2.2.9, section 19 for v4.2.2.8.1, section 18 for v4.2.2.8, section 17 for v4.2.2.7, section 16 for
+- `docs/VERIFICATION.md` - full evidence, tests, limits (section 21 for the
+  unreleased issue #5 fix, section 20 for v4.2.2.9, section 19 for v4.2.2.8.1, section 18 for v4.2.2.8, section 17 for v4.2.2.7, section 16 for
   v4.2.2.6, section 15 for v4.2.2.5, section 14 for v4.2.2.4, section 13 for
   v4.2.2.3).
 - `docs/SESSION_LOG.md` - chronological work log.

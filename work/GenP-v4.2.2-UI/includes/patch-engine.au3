@@ -308,7 +308,7 @@ Func _ResolvePatchStatus($sPath)
     If $sKind = "not-required" Then Return "Not required"
     If $sKind = "support-skipped" Then Return "Skipped"
     If $sKind = "unsupported-build" Then Return "Unsupported"
-    If ($sBase = "Unknown" Or $sBase = "Unpatched") And _PatchMarkerMatches($sPath) Then Return "Unverified"
+    If ($sBase = "Unknown" Or $sBase = "Unpatched" Or $sBase = "Modified") And _PatchMarkerMatches($sPath) Then Return "Unverified"
     Return $sBase
 EndFunc
 
@@ -558,6 +558,11 @@ Func MyGlobalPatternSearch($MyFileToParse)
 		ElseIf $iUxpResult = 2 Then
 			LogWrite(1, $MyFileToParse)
 			LogWrite(1, "File already patched by GenP" & @CRLF)
+			$g_bUxpHandledFile = True
+			$g_sPatchAttemptOutcome = "no-pattern"
+			Return
+		ElseIf $iUxpResult = -2 Then
+			LogWrite(1, "No verified UXP correction applies to this file; no changes made: " & $MyFileToParse)
 			$g_bUxpHandledFile = True
 			$g_sPatchAttemptOutcome = "no-pattern"
 			Return
@@ -1302,7 +1307,7 @@ Func _PatchAdobeUXPComponent($sFilePath)
 	Local $bCcxSharedHome = StringRegExp($sFilePath, "(?i)\\Common Files\\Adobe\\UXP\\extensions\\com\.adobe\.ccx\.start-10\.16\.4\\js\\6\.js$")
 	Local $bCcxSixJs = StringRegExp($sFilePath, "(?i)\\com\.adobe\.ccx\.start\\js\\6\.js$")
 	Local $bPanelJs = StringRegExp($sFilePath, "(?i)\\com\.adobe\.unifiedpanel\\js\\524\.js$")
-	If StringRegExp($sFilePath, "(?i)\\Required\\UXP\\com\.adobe\.nfp\.gallery\\js\\143\.js$") And Not $bPhotoshopNeural Then Return -1
+	If StringRegExp($sFilePath, "(?i)\\Required\\UXP\\com\.adobe\.nfp\.gallery\\js\\143\.js$") And Not $bPhotoshopNeural Then Return -2
 	Local $sFileName = StringLower(StringRegExpReplace($sFilePath, "^.*\\", ""))
 	Local $bIsPremierePath = (StringInStr($sFilePath, "Premiere Pro") > 0)
 	If $sFileName = "manifest.json" Then
@@ -1345,7 +1350,7 @@ Func _PatchAdobeUXPComponent($sFilePath)
 			If Not FileExists($sFilePath & ".bak") Or _VerifiedPatchFileHash($sFilePath & ".bak") <> $sVerifiedOriginal Then Return -1
 			Return 2
 		EndIf
-		If $sVerifiedInputHash <> $sVerifiedOriginal Then Return -1
+		If $sVerifiedInputHash <> $sVerifiedOriginal Then Return -2
 		If FileExists($sFilePath & ".bak") Then
 			If _VerifiedPatchFileHash($sFilePath & ".bak") <> $sVerifiedOriginal Then Return -1
 		EndIf
@@ -1356,7 +1361,7 @@ Func _PatchAdobeUXPComponent($sFilePath)
 			Local $sHomeNeedle = 'e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""'
 			$sData = StringReplace($sData, $sHomeNeedle, 'e.AppLicenseMode="PAID"', 0, 1)
 		EndIf
-		If @extended <> 1 Then Return -1
+		If @extended <> 1 Then Return -2
 		$iApplied = 1
 		$iTotal = 1
 	EndIf
@@ -1482,13 +1487,14 @@ Func _PatchAdobeUXPComponent($sFilePath)
 	EndIf
 	Local $bExpectedData = Binary($sData)
 	Local $bExpectedHash = _Crypt_HashData($bExpectedData, $CALG_SHA_256)
-	If BinaryLen($bExpectedHash) <> 32 Or $bExpectedHash = $bInputHash Then Return -1
-	If $bVerifiedPhotoshopUXP And StringUpper(StringTrimLeft(String($bExpectedHash), 2)) <> $sVerifiedPatched Then Return -1
+	If BinaryLen($bExpectedHash) <> 32 Then Return -1
+	If $bExpectedHash = $bInputHash Then Return -2
+	If $bVerifiedPhotoshopUXP And StringUpper(StringTrimLeft(String($bExpectedHash), 2)) <> $sVerifiedPatched Then Return -2
 	Local $aExactUxp = _UpdatedBuildProfile($sFilePath)
 	If $aExactUxp[0] <> "" Then
 		If StringUpper(StringTrimLeft(String($bExpectedHash), 2)) <> $aExactUxp[2] Then
 			LogWrite(1, "UXP exact-build output differs from the verified profile; file preserved: " & $sFileName)
-			Return -1
+			Return -2
 		EndIf
 	EndIf
 	Local $sBak = $sFilePath & ".bak"

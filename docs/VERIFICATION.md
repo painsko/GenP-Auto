@@ -1303,6 +1303,45 @@ The test used the real 2026-12-08 CC 6.11.1.1.9 package, not the 2019
   installer install/uninstall run. No new compatibility profiles were added
   for the builds reported in issue #4.
 
+## 21. Issue #5 status fix (2026-12-16, unreleased)
+
+- GitHub issue #5: after v4.2.2.9, **Patch all** changed no files and left 11
+  files under **Needs patch**. Seven were `Modified` files whose attempt logged
+  "No patterns were found or file already patched."; four were `Unpatched`
+  files (three UXP correction failures and one Creative Cloud file restored to
+  its original state).
+- `Modified` marker fix: `_ResolvePatchStatus` now lets the
+  `patch_states.ini` `[Unverified]` marker override `Modified` as well as
+  `Unknown` and `Unpatched`. A no-match patch attempt on a `Modified` file
+  therefore resolves to `Unverified` after the run and on later scans. The
+  marker is invalidated by a changed file MD5, patching configuration or engine
+  version.
+- UXP outcome fix: `_PatchAdobeUXPComponent` now returns `-2` for "no
+  applicable verified UXP correction" instead of `-1`: unsupported `143.js`
+  without the neural profile, unrecognized verified UXP input hashes, a missing
+  expected pattern, unchanged expected output, a verified-output hash mismatch
+  and an exact-build output mismatch. `MyGlobalPatternSearch` maps `-2` to
+  `no-pattern` and logs
+  `No verified UXP correction applies to this file; no changes made: <path>`.
+  Genuine read, backup, write, rollback and verification failures remain `-1`
+  and keep their files under **Needs patch**.
+- Tests: `analysis/test_patch_status.au3` now covers `Modified` + marker ->
+  `Unverified`, unmatched verified UXP input -> `no-pattern` with unchanged
+  file, missing UXP file -> `error`, and unsupported `143.js` -> `-2`.
+- Docs updated: `docs/PATCH_STATUS.md`, `README.md` and `GenP-Auto/README.md`
+  distinguish a real failed attempt (stays under **Needs patch**) from a
+  no-match/Unverified result.
+- Verification run on 2026-12-16 with the full workspace access available in
+  this session (so the test EXE could be rebuilt normally):
+  `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`: **14 passed,
+  0 failed, 0 skipped** (54.4 s); source/config 4.2.2.9; Au3Check exit 0;
+  doc-link check OK (26 files); `verify_cc6111.py` PASS; `verify_matrix.py`
+  exit 0; manifest/migration tests `FAILURES: 0`; test EXE 72,214,096 bytes;
+  source EXE 72,214,608 bytes, PE x64, `requireAdministrator`, self-hash OK.
+- Not released yet: version remains 4.2.2.9; no installer/ZIP/GitHub release
+  was rebuilt for this fix. The published v4.2.2.9 release still has the old
+  behavior.
+
 ## Reproduce the checks (minimal)
 
 ```powershell

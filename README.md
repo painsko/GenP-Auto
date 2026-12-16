@@ -82,6 +82,11 @@ pattern or UXP correction matched becomes `Unverified`. The engine remembers
 that against the current file hash, patching configuration and engine version,
 so Patch all does not retry it until one of those changes.
 
+A real failed read, backup, write or verification attempt is different: the
+file stays under **Needs patch**, and the full log names the failure. A UXP
+file whose verified input or correction does not match is treated as
+`Unverified` instead.
+
 Examples of files that can often remain unpatched without stopping the app:
 
 - After Effects support helpers such as `dvaappsupport.dll`,
