@@ -38,16 +38,23 @@ Maintainer / credits: Pyno (painsko)
 
 ### Unreleased local work (Topaz integration scaffold, 2026-12-16)
 
-- A new Topaz page/asset pipeline is being prepared, separate from the Adobe
-  workflow: `Topaz/catalog.ini` (product detection), patch packs under
-  `Topaz/patches/<id>/<folder>/pack.ini`, `includes/topaz.au3` (detect, apply
-  copy+backup+verify, restore, local MSI install, `-ui-topaz-*` CLI), Tauri
-  commands in `commands/topaz.rs`, the Topaz screen in `ui/web`, and
+- The Topaz work lives on branch `wip/topaz-1.8.0` (created from the preserved
+  WIP commit `4bb428f`), separate from the `main` release work.
+- A new Topaz page/asset pipeline, separate from the Adobe workflow:
+  `Topaz/catalog.ini` (product detection + pinned official installer source),
+  patch packs under `Topaz/patches/<id>/<folder>/pack.ini` (copy and bytes
+  actions with expected file hashes, optional missing targets),
+  `includes/topaz.au3` (detect, download with progress, apply
+  copy/bytes+backup+verify, restore, silent MSI install, `-ui-topaz-*` CLI),
+  Tauri commands in `commands/topaz.rs`, the Topaz screen in `ui/web`, and
   `analysis/test_topaz_patch.py` (wired into `run_fast_checks.ps1`).
-- Waiting on the operator's Topaz downloader and real patch files. The page
-  currently supports local `.msi` install, **Apply patch** and **Restore
-  original**; the download catalogue and the first real pack are added once
-  those assets arrive. Details: `docs/TOPAZ.md`.
+- The first real pack is `Topaz/patches/video-ai/1.8.0/` (RLM 16.1.1 checkout
+  patch at 0x2A80E on the main app and both plugin copies, ProgramData RLM
+  licence, TAuth tier-helper patch in network.dll at 0x28691). The official
+  Topaz Video 1.8.0 MSI URL/hash/size is in the catalogue. The pack was
+  applied to copies of the real 1.8.0 binaries and restored in a harness, but
+  a live test against an installed Topaz Video 1.8.0 is still needed.
+- Details: `docs/TOPAZ.md` and `docs/TOPAZ_1.8.0_ANALYSIS.md`.
 
 - **v4.2.2.8.1 is published** (2026-12-16): fixes the two latest GitHub
   issues (#3 patch-result/full-log, #2 portable ZIP) and adds five-part

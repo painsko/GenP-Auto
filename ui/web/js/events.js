@@ -91,6 +91,19 @@ export function bindEvents() {
       else startTopazAction(action, product);
     });
   }
+  const topazDownloadList = $("topazDownloadList");
+  if (topazDownloadList) {
+    topazDownloadList.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest("button[data-topaz-download]");
+      if (!button || button.disabled) return;
+      const product = button.dataset.product;
+      const version = button.dataset.topazDownload;
+      if (!product || !version) return;
+      startTopazAction("download-install", product, null, version);
+    });
+  }
   document.querySelectorAll("input[data-option]").forEach((input) => {
     input.addEventListener("change", () => {
       if (!state.options) return;

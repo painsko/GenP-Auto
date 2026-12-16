@@ -9,6 +9,7 @@ const ACTION_TITLES = {
   patch: "Applying the custom patch",
   restore: "Restoring the original files",
   install: "Installing the Topaz app",
+  "download-install": "Downloading and installing the Topaz app",
 };
 
 function el(tag, className = "", text = null) {
@@ -40,6 +41,15 @@ function initials(name) {
   if (words.length === 0) return "Tz";
   if (words.length === 1) return words[0].slice(0, 2);
   return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+function formatSize(bytes) {
+  const value = Number(bytes);
+  if (!Number.isFinite(value) || value <= 0) return "";
+  if (value >= 1024 * 1024 * 1024) return `${(value / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  if (value >= 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+  if (value >= 1024) return `${Math.round(value / 1024)} KB`;
+  return `${value} B`;
 }
 
 function patchSummary(product) {
@@ -159,6 +169,10 @@ function renderDownloadArea() {
     note.textContent = `Could not check Topaz installer sources: ${state.topaz.error}`;
     return;
   }
+  if (!data && state.topaz.loading) {
+    note.textContent = "Loading Topaz installer sources…";
+    return;
+  }
   const downloads = [];
   for (const product of topazProducts()) {
     if (Array.isArray(product.downloads)) {
@@ -166,11 +180,21 @@ function renderDownloadArea() {
     }
   }
   if (downloads.length > 0) {
-    note.textContent = "Pick a version to download and install it, then apply the matching patch pack.";
+    note.textContent =
+      "Downloads are verified against the pinned SHA-256, then installed silently. Close Topaz before starting a download.";
+    const busy = actionBusy();
     for (const { product, download } of downloads) {
       const row = el("div", "topaz-download-row");
-      row.append(el("strong", "", `${product.name} ${download.version || ""}`.trim()));
-      row.append(el("span", "meta", download.size ? `${download.size} bytes` : ""));
+      const info = el("div", "topaz-download-copy");
+      info.append(el("strong", "", `${product.name} ${download.version || ""}`.trim()));
+      const meta = [formatSize(download.size), download.file].filter(Boolean).join(" · ");
+      info.append(el("span", "meta", meta));
+      const button = el("button", "primary small", "Download & install");
+      button.type = "button";
+      button.dataset.topazDownload = download.version || "";
+      button.dataset.product = product.id;
+      button.disabled = busy;
+      row.append(info, button);
       list.append(row);
     }
     return;
@@ -299,7 +323,7 @@ export function startTopazPolling() {
   pollTopazAction();
 }
 
-export async function startTopazAction(action, productId, installer = null) {
+export async function startTopazAction(action, productId, installer = null, version = null) {
   if (actionBusy()) return;
   const product = topazProduct(productId);
   state.topaz.action = {
@@ -318,6 +342,7 @@ export async function startTopazAction(action, productId, installer = null) {
       action,
       product: productId,
       installer,
+      version,
     });
     if (!state.topaz.action.running) return;
     state.topaz.action.starting = false;

@@ -121,12 +121,12 @@ export const demoTopaz = {
       id: "video-ai",
       name: "Topaz Video AI",
       installed: true,
-      version: "7.1.5",
-      file_version: "7.1.5.0",
-      install_path: "C:\\Program Files\\Topaz Labs LLC\\Topaz Video AI",
-      exe_path: "C:\\Program Files\\Topaz Labs LLC\\Topaz Video AI\\Topaz Video AI.exe",
-      models_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Video AI\\models",
-      data_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Video AI",
+      version: "1.8.0",
+      file_version: "1.8.0.0",
+      install_path: "C:\\Program Files\\Topaz Labs LLC\\Topaz Video",
+      exe_path: "C:\\Program Files\\Topaz Labs LLC\\Topaz Video\\Topaz Video.exe",
+      models_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Video\\models",
+      data_path: "C:\\ProgramData\\Topaz Labs LLC\\Topaz Video",
       patch: {
         state: "Not patched",
         verified: 0,
@@ -135,11 +135,19 @@ export const demoTopaz = {
         applied_pack_name: "",
         applied_pack_version: "",
         pack_available: true,
-        pack_version: "7.1.5",
-        pack_name: "Topaz Video AI 7.1.5 custom patch",
-        pack_path: "Topaz\\patches\\video-ai\\7.1.5",
+        pack_version: "1.8.0",
+        pack_name: "Topaz Video 1.8.0 custom patch",
+        pack_path: "Topaz\\patches\\video-ai\\1.8.0",
       },
-      downloads: [],
+      downloads: [
+        {
+          version: "1.8.0",
+          url: "https://downloads.topazlabs.com/deploy/TopazVideoStudio/1.8.0/TopazVideo-1.8.0.msi",
+          sha256: "9ffda35fab0f7755300cd642462040ee51faee66eac602785d2eae28339d067e",
+          size: 322076672,
+          file: "TopazVideo-1.8.0.msi",
+        },
+      ],
     },
     {
       id: "photo-ai",
@@ -358,7 +366,7 @@ export async function demoInvoke(cmd, args = {}) {
   if (cmd === "start_topaz_action") {
     const action = String(args.action || "");
     const product = String(args.product || "");
-    if (!["patch", "restore", "install"].includes(action)) {
+    if (!["patch", "restore", "install", "download-install"].includes(action)) {
       throw new Error("Unknown Topaz action.");
     }
     demoTopazAction = {
@@ -367,6 +375,7 @@ export async function demoInvoke(cmd, args = {}) {
       action,
       product,
       installer: args.installer || null,
+      version: args.version || null,
     };
     demoLog(`=== Topaz ${action} ${product} ===`);
     return true;
@@ -379,7 +388,7 @@ export async function demoInvoke(cmd, args = {}) {
         done: false,
         ok: false,
         phase: "WORKING",
-        message: `${demoTopazAction.action === "install" ? "Installing" : "Working on"} ${demoTopazAction.product}…`,
+        message: `${demoTopazAction.action === "download-install" ? "Downloading and installing" : demoTopazAction.action === "install" ? "Installing" : "Working on"} ${demoTopazAction.product}…`,
         detail: "",
       };
     }
@@ -416,16 +425,16 @@ export async function demoInvoke(cmd, args = {}) {
         product.patch.applied_pack_name = "";
         product.patch.applied_pack_version = "";
         demoTopazAction.message = "Restored 1 file(s) from the patch backup.";
-      } else if (action === "install") {
+      } else if (action === "install" || action === "download-install") {
         product.installed = true;
-        product.version = "7.1.5";
-        product.file_version = "7.1.5.0";
+        product.version = "1.8.0";
+        product.file_version = "1.8.0.0";
         product.install_path = `C:\\Program Files\\Topaz Labs LLC\\${product.name}`;
         product.exe_path = `${product.install_path}\\${product.name}.exe`;
         product.patch.state = "Not patched";
         demoTopaz.installed_count = demoTopaz.products.filter((item) => item.installed).length;
         demoTopaz.message = `${demoTopaz.installed_count} installed Topaz product(s) found.`;
-        demoTopazAction.message = `Installed ${product.name} 7.1.5.`;
+        demoTopazAction.message = `Installed ${product.name} 1.8.0.`;
       }
       if (demoTopazAction.ok) {
         demoTopaz.installed_count = demoTopaz.products.filter((item) => item.installed).length;
@@ -701,7 +710,7 @@ export async function demoInvoke(cmd, args = {}) {
     return demoCatalog.wintrust.path;
   }
   if (cmd === "pick_installer") {
-    return "C:\\Users\\pyno\\Downloads\\TopazVideoAI-7.1.5.msi";
+    return "C:\\Users\\pyno\\Downloads\\TopazVideo-1.8.0.msi";
   }
   if (cmd === "open_classic" || cmd === "open_downloads") return true;
   throw new Error(`Unknown command: ${cmd}`);

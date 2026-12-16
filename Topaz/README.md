@@ -5,6 +5,7 @@ This folder is the operator-visible source for the Topaz part of GenP-Auto:
 ```text
 Topaz\
   catalog.ini        product definitions (detection names, exe names, model folders)
+                     plus [Download.<product>.<version>] installer sources
   patches\           custom patch packs (custom patch for Topaz apps)
   examples\          example pack manifest
   downloads\         downloaded Topaz installers (created at runtime; ignored)
@@ -27,17 +28,25 @@ release EXEs, so the packaged app ships the catalogue and patch packs.
 display name (`Aliases`) and falls back to the standard install folders under
 `Program Files\Topaz Labs LLC` and `Program Files\Topaz Labs`. `Models` names
 the folder under `C:\ProgramData\Topaz Labs LLC` used for model and licence
-files.
+files. `[Download.<product>.<version>]` sections add official installer
+sources (`Url`, `Sha256`, `Size`, `File`); the Topaz page shows one
+**Download & install** button per entry.
 
 ## Patch packs
 
 See `patches\README.md` and `examples\video-ai\pack.ini`. The patcher never
-runs commands from a manifest; it copies files, verifies SHA-256 and keeps a
-backup for Restore.
+runs commands from a manifest. It can copy a file or patch a fixed byte range
+(with an expected SHA-256 and expected bytes), verifies the written SHA-256 and
+keeps a backup for Restore.
 
 ## Downloads
 
-The Topaz downloader and its per-version installer sources are wired in here
-once available. Until then the Topaz page supports installing a local Topaz
-`.msi` file (select it in the app), applying a patch pack and restoring the
-originals.
+`Download & install` on the Topaz page downloads to `Topaz\downloads`, verifies
+the pinned size and SHA-256, then installs the MSI silently. If the file is
+already in `Topaz\downloads` with the right hash it is reused. **Install from
+file…** on a product card still installs a local Topaz `.msi`.
+
+The shipped 1.8.0 pack is in `patches\video-ai\1.8.0`. It applies the RLM
+16.1.1 checkout patch to the main app and the two plugin copies, writes the
+RLM licence and adjusts the TAuth tier helper. Live verification on an
+installed Topaz Video 1.8.0 is still pending.

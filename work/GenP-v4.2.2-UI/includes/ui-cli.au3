@@ -46,7 +46,8 @@ Func _CliHelperMode()
 			Or $sMode = "-dlplanbytes" Or $sMode = "-dlfindws" Or $sMode = "-updatecheck" _
 			Or $sMode = "-ui-scan" Or $sMode = "-ui-patch" Or $sMode = "-ui-install" _
 			Or $sMode = "-ui-popup" Or $sMode = "-ui-topaz-status" Or $sMode = "-ui-topaz-patch" _
-			Or $sMode = "-ui-topaz-restore" Or $sMode = "-ui-topaz-install"
+			Or $sMode = "-ui-topaz-restore" Or $sMode = "-ui-topaz-install" _
+			Or $sMode = "-ui-topaz-download-install"
 EndFunc
 
 Func _CliRunHelper()
@@ -88,6 +89,8 @@ Func _CliRunHelper()
 			If $CmdLine[0] >= 3 Then Exit(_TopazCliRestore($CmdLine[2], $CmdLine[3]))
 		Case "-ui-topaz-install"
 			If $CmdLine[0] >= 4 Then Exit(_TopazCliInstall($CmdLine[2], $CmdLine[3], $CmdLine[4]))
+		Case "-ui-topaz-download-install"
+			If $CmdLine[0] >= 4 Then Exit(_TopazCliDownloadInstall($CmdLine[2], $CmdLine[3], $CmdLine[4]))
 	EndSwitch
 	Exit 2
 EndFunc

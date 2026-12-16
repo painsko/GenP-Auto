@@ -3330,6 +3330,20 @@ html:not(.has-view-transitions) .fix-advanced > * {
   gap: 12px;
 }
 
+.topaz-download-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.topaz-download-row .primary {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
 @media (max-width: 700px) {
   .topaz-grid {
     grid-template-columns: minmax(0, 1fr);

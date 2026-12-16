@@ -1,6 +1,8 @@
 #include-once
-; GenP-Auto engine module: Topaz product detection, local MSI install,
-; custom patch packs (copy + SHA-256 verify + backup/restore) and their CLI.
+#include <InetConstants.au3>
+; GenP-Auto engine module: Topaz product detection, online download, MSI
+; install, custom patch packs (copy/bytes + SHA-256 verify + backup/restore)
+; and their CLI.
 ;
 ; Assets live in <engine>\Topaz (or $GENP_TOPAZ_DIR for development):
 ;   catalog.ini                 product definitions
@@ -8,7 +10,8 @@
 ;   topaz_state.ini             applied patch state
 ;   backups\<id>\<stamp>\       originals saved by Apply patch
 ;
-; Only file-copy actions are allowed. A pack never supplies a command line.
+; Only declared copy and byte-patch actions are allowed. A pack never supplies
+; a command line.
 
 Global $g_sTopazLogFile = ""
 Global $g_sTopazRootCache = ""
@@ -95,6 +98,24 @@ Func _TopazSHA256($sPath)
 	Return StringLower(StringTrimLeft(String($bHash), 2))
 EndFunc
 
+Func _TopazHashData($vData)
+	_Crypt_Startup()
+	Local $bHash = _Crypt_HashData($vData, $CALG_SHA_256, True)
+	Local $iError = @error
+	_Crypt_Shutdown()
+	If $iError Or BinaryLen($bHash) <> 32 Then Return ""
+	Return StringLower(StringTrimLeft(String($bHash), 2))
+EndFunc
+
+Func _TopazCleanHex($sText)
+	Local $s = StringStripWS(String($sText), 3)
+	If StringLeft($s, 2) = "0x" Or StringLeft($s, 2) = "0X" Then $s = StringMid($s, 3)
+	$s = StringRegExpReplace($s, "[ \t]", "")
+	If $s = "" Or StringRegExp($s, "^[0-9A-Fa-f]+$") <> 1 Then Return ""
+	If Mod(StringLen($s), 2) <> 0 Then Return ""
+	Return $s
+EndFunc
+
 Func _TopazTimestamp()
 	Return @YEAR & "-" & @MON & "-" & @MDAY & " " & @HOUR & ":" & @MIN & ":" & @SEC
 EndFunc
@@ -145,6 +166,161 @@ Func _TopazProductRow($aProducts, $iRow)
 	For $c = 0 To 5
 		$aOut[$c] = $aProducts[$iRow][$c]
 	Next
+	Return $aOut
+EndFunc
+
+; Returns one row per [Download.<product>.<version>] catalogue section:
+; [product id, version, url, sha256, size, file name].
+Func _TopazLoadDownloads()
+	Local $aOut[0][6]
+	Local $sCatalog = _TopazRootDir() & "\catalog.ini"
+	If Not FileExists($sCatalog) Then Return $aOut
+	Local $aNames = IniReadSectionNames($sCatalog)
+	If Not IsArray($aNames) Then Return $aOut
+	For $i = 1 To $aNames[0]
+		Local $sSection = $aNames[$i]
+		If StringLower(StringLeft($sSection, 9)) <> "download." Then ContinueLoop
+		Local $sRest = StringMid($sSection, 10)
+		Local $iDot = StringInStr($sRest, ".")
+		If $iDot = 0 Then ContinueLoop
+		Local $sId = StringLower(StringLeft($sRest, $iDot - 1))
+		Local $sVer = StringStripWS(StringMid($sRest, $iDot + 1), 3)
+		If Not _TopazSafeId($sId) Or $sVer = "" Then ContinueLoop
+		Local $sUrl = StringStripWS(IniRead($sCatalog, $sSection, "Url", ""), 3)
+		Local $sSha = StringLower(StringStripWS(IniRead($sCatalog, $sSection, "Sha256", ""), 3))
+		If StringRegExp($sUrl, "(?i)^https://") <> 1 Then ContinueLoop
+		If StringRegExp($sSha, "^[0-9a-f]{64}$") <> 1 Then ContinueLoop
+		Local $sFile = StringStripWS(IniRead($sCatalog, $sSection, "File", ""), 3)
+		If $sFile = "" Then $sFile = StringRegExpReplace($sUrl, "^.*/", "")
+		If StringRegExp($sFile, "^[A-Za-z0-9][A-Za-z0-9 ._-]*$") <> 1 Then ContinueLoop
+		Local $iSize = Number(IniRead($sCatalog, $sSection, "Size", "0"))
+		If $iSize < 0 Then $iSize = 0
+		Local $iRow = UBound($aOut)
+		ReDim $aOut[$iRow + 1][6]
+		$aOut[$iRow][0] = $sId
+		$aOut[$iRow][1] = $sVer
+		$aOut[$iRow][2] = $sUrl
+		$aOut[$iRow][3] = $sSha
+		$aOut[$iRow][4] = $iSize
+		$aOut[$iRow][5] = $sFile
+	Next
+	Return $aOut
+EndFunc
+
+Func _TopazFindDownloadIndex($aDownloads, $sId, $sVersion)
+	Local $sWantId = StringLower(StringStripWS($sId, 3))
+	For $i = 0 To UBound($aDownloads) - 1
+		If $aDownloads[$i][0] <> $sWantId Then ContinueLoop
+		If _TopazVersionEqual($aDownloads[$i][1], $sVersion) Then Return $i
+	Next
+	Return -1
+EndFunc
+
+Func _TopazDownloadsJson($sId)
+	Local $aDownloads = _TopazLoadDownloads()
+	Local $sOut = "["
+	Local $bFirst = True
+	For $i = 0 To UBound($aDownloads) - 1
+		If $aDownloads[$i][0] <> $sId Then ContinueLoop
+		If Not $bFirst Then $sOut &= ","
+		$bFirst = False
+		$sOut &= '{"version":"' & _TopazJsonEscape($aDownloads[$i][1]) & '"' & _
+				',"url":"' & _TopazJsonEscape($aDownloads[$i][2]) & '"' & _
+				',"sha256":"' & _TopazJsonEscape($aDownloads[$i][3]) & '"' & _
+				',"size":' & $aDownloads[$i][4] & _
+				',"file":"' & _TopazJsonEscape($aDownloads[$i][5]) & '"}'
+	Next
+	Return $sOut & "]"
+EndFunc
+
+Func _TopazWriteProgress($sStatusFile, $sPhase, $sMessage, $sDetail = "")
+	If $sStatusFile = "" Then Return
+	_TopazWriteText($sStatusFile, '{"done":false,"ok":false,"phase":"' & _TopazJsonEscape($sPhase) & _
+			'","message":"' & _TopazJsonEscape($sMessage) & '","detail":"' & _TopazJsonEscape($sDetail) & '"}')
+EndFunc
+
+; Returns [ok, installer path, message]. Downloads to <Topaz>\downloads and
+; verifies the pinned size and SHA-256 before moving the .part file into place.
+Func _TopazDownloadFile($aDownload, $sStatusFile, $sDisplayName)
+	Local $aOut[3] = [False, "", ""]
+	Local $sUrl = $aDownload[2]
+	Local $sSha = StringLower($aDownload[3])
+	Local $iSize = Number($aDownload[4])
+	Local $sFile = $aDownload[5]
+	Local $sDestDir = _TopazRootDir() & "\downloads"
+	If Not FileExists($sDestDir) Then DirCreate($sDestDir)
+	Local $sDest = $sDestDir & "\" & $sFile
+	If FileExists($sDest) And StringLower(_TopazSHA256($sDest)) = $sSha Then
+		$aOut[0] = True
+		$aOut[1] = $sDest
+		$aOut[2] = "Using the already downloaded installer."
+		Return $aOut
+	EndIf
+	Local $sPart = $sDest & ".part"
+	If FileExists($sPart) Then FileDelete($sPart)
+	_TopazWriteProgress($sStatusFile, "DOWNLOAD", "Downloading " & $sDisplayName & " " & $aDownload[1] & "...", $sUrl)
+	Local $hDownload = InetGet($sUrl, $sPart, BitOR($INET_FORCERELOAD, $INET_BINARYTRANSFER), $INET_DOWNLOADBACKGROUND)
+	If @error Or $hDownload = 0 Then
+		$aOut[2] = "The Topaz download could not be started."
+		Return $aOut
+	EndIf
+	Local $iLastPercent = -1
+	Local $tLastWrite = TimerInit()
+	While True
+		Local $aInfo = InetGetInfo($hDownload)
+		If @error Or Not IsArray($aInfo) Then
+			InetClose($hDownload)
+			If FileExists($sPart) Then FileDelete($sPart)
+			$aOut[2] = "The Topaz download status could not be read."
+			Return $aOut
+		EndIf
+		If $aInfo[$INET_DOWNLOADCOMPLETE] Then ExitLoop
+		Local $iRead = Number($aInfo[$INET_DOWNLOADREAD])
+		Local $iTotal = Number($aInfo[$INET_DOWNLOADSIZE])
+		If $iTotal <= 0 And $iSize > 0 Then $iTotal = $iSize
+		Local $iPercent = -1
+		If $iTotal > 0 Then $iPercent = Int(($iRead * 100) / $iTotal)
+		If $iPercent <> $iLastPercent And TimerDiff($tLastWrite) > 700 Then
+			$iLastPercent = $iPercent
+			$tLastWrite = TimerInit()
+			Local $sProgress = Round($iRead / 1048576, 1) & " / " & Round($iTotal / 1048576, 1) & " MB"
+			If $iPercent >= 0 Then $sProgress = $iPercent & "% (" & $sProgress & ")"
+			_TopazWriteProgress($sStatusFile, "DOWNLOAD", "Downloading " & $sDisplayName & " " & $aDownload[1] & "...", $sProgress)
+		EndIf
+		Sleep(250)
+	WEnd
+	Local $aDone = InetGetInfo($hDownload)
+	Local $bSuccess = False
+	Local $iDownloadError = 0
+	If IsArray($aDone) Then
+		$bSuccess = $aDone[$INET_DOWNLOADSUCCESS]
+		$iDownloadError = Number($aDone[$INET_DOWNLOADERROR])
+	EndIf
+	InetClose($hDownload)
+	If Not $bSuccess Then
+		If FileExists($sPart) Then FileDelete($sPart)
+		$aOut[2] = "The Topaz download failed (network error " & $iDownloadError & ")."
+		Return $aOut
+	EndIf
+	If $iSize > 0 And FileGetSize($sPart) <> $iSize Then
+		If FileExists($sPart) Then FileDelete($sPart)
+		$aOut[2] = "The downloaded Topaz installer is incomplete."
+		Return $aOut
+	EndIf
+	Local $sGot = _TopazSHA256($sPart)
+	If $sGot = "" Or $sGot <> $sSha Then
+		If FileExists($sPart) Then FileDelete($sPart)
+		$aOut[2] = "The downloaded Topaz installer failed the SHA-256 check."
+		Return $aOut
+	EndIf
+	If Not FileMove($sPart, $sDest, $FC_OVERWRITE) Then
+		If FileExists($sPart) Then FileDelete($sPart)
+		$aOut[2] = "The Topaz installer could not be stored in " & $sDestDir & "."
+		Return $aOut
+	EndIf
+	$aOut[0] = True
+	$aOut[1] = $sDest
+	$aOut[2] = "Downloaded " & $sDisplayName & " " & $aDownload[1] & "."
 	Return $aOut
 EndFunc
 
@@ -502,6 +678,135 @@ Func _TopazApplyPack($aProduct, $aInst, $aPack)
 	For $i = 0 To UBound($aActions) - 1
 		Local $sAction = $aActions[$i]
 		Local $sType = StringLower(StringStripWS(IniRead($sIni, $sAction, "Type", "copy"), 3))
+		If $sType = "bytes" Then
+			Local $sBToRaw = IniRead($sIni, $sAction, "To", "")
+			If StringStripWS($sBToRaw, 3) = "" Then
+				$bFailed = True
+				$sFailMsg = "Patch action " & $sAction & " is missing To."
+				ExitLoop
+			EndIf
+			Local $sBDst = _TopazExpandTarget($sBToRaw, $aInst, $aProduct)
+			If StringInStr($sBDst, "{") > 0 Or Not StringRegExp($sBDst, "^[A-Za-z]:\\") Then
+				$bFailed = True
+				$sFailMsg = "Patch action " & $sAction & " has an invalid target path: " & $sBDst
+				ExitLoop
+			EndIf
+			If StringInStr(FileGetAttrib($sBDst), "D") > 0 Then
+				$bFailed = True
+				$sFailMsg = "Patch target is a folder: " & $sBDst
+				ExitLoop
+			EndIf
+			If Not FileExists($sBDst) Then
+				If IniRead($sIni, $sAction, "Optional", "0") = "1" Then
+					_TopazLog("SKIPPED optional action " & $sAction & " (target missing): " & $sBDst)
+					ContinueLoop
+				EndIf
+				$bFailed = True
+				$sFailMsg = "Patch target is missing: " & $sBDst
+				ExitLoop
+			EndIf
+			Local $sBExpect = StringLower(StringStripWS(IniRead($sIni, $sAction, "ExpectSha256", ""), 3))
+			If $sBExpect = "" Then
+				$bFailed = True
+				$sFailMsg = "Patch action " & $sAction & " needs ExpectSha256 for a bytes patch."
+				ExitLoop
+			EndIf
+			Local $sBHash = _TopazSHA256($sBDst)
+			If $sBHash = "" Or $sBHash <> $sBExpect Then
+				$bFailed = True
+				$sFailMsg = "The file does not match the expected build: " & $sBDst
+				ExitLoop
+			EndIf
+			Local $sBMode = StringLower(StringStripWS(IniRead($sIni, $sAction, "Mode", "offset"), 3))
+			If $sBMode <> "offset" Then
+				$bFailed = True
+				$sFailMsg = "Unsupported bytes action mode in " & $sAction & ": " & $sBMode
+				ExitLoop
+			EndIf
+			Local $sBOffsetRaw = StringStripWS(IniRead($sIni, $sAction, "Offset", ""), 3)
+			If StringRegExp($sBOffsetRaw, "^(0x[0-9A-Fa-f]+|\d+)$") <> 1 Then
+				$bFailed = True
+				$sFailMsg = "Patch action " & $sAction & " has an invalid Offset."
+				ExitLoop
+			EndIf
+			Local $iBOffset = Number($sBOffsetRaw)
+			Local $sBFind = _TopazCleanHex(IniRead($sIni, $sAction, "Find", ""))
+			Local $sBReplace = _TopazCleanHex(IniRead($sIni, $sAction, "Replace", ""))
+			If $sBFind = "" Or $sBReplace = "" Then
+				$bFailed = True
+				$sFailMsg = "Patch action " & $sAction & " needs Find and Replace hex bytes."
+				ExitLoop
+			EndIf
+			If StringLen($sBFind) <> StringLen($sBReplace) Then
+				$bFailed = True
+				$sFailMsg = "Patch action " & $sAction & " must replace the same number of bytes it finds."
+				ExitLoop
+			EndIf
+			Local $hBRead = FileOpen($sBDst, $FO_READ + $FO_BINARY)
+			If $hBRead = -1 Then
+				$bFailed = True
+				$sFailMsg = "Could not read " & $sBDst & "."
+				ExitLoop
+			EndIf
+			Local $bBData = FileRead($hBRead)
+			FileClose($hBRead)
+			Local $iBFindLen = StringLen($sBFind) / 2
+			If $iBOffset < 0 Or $iBOffset + $iBFindLen > BinaryLen($bBData) Then
+				$bFailed = True
+				$sFailMsg = "Patch action " & $sAction & " points outside " & $sBDst & "."
+				ExitLoop
+			EndIf
+			If BinaryMid($bBData, $iBOffset + 1, $iBFindLen) <> Binary("0x" & $sBFind) Then
+				$bFailed = True
+				$sFailMsg = "Unexpected bytes at offset " & $sBOffsetRaw & " in " & $sBDst & "."
+				ExitLoop
+			EndIf
+			Local $bBNew = BinaryMid($bBData, 1, $iBOffset) & Binary("0x" & $sBReplace)
+			If $iBOffset + $iBFindLen < BinaryLen($bBData) Then
+				$bBNew &= BinaryMid($bBData, $iBOffset + $iBFindLen + 1, BinaryLen($bBData) - ($iBOffset + $iBFindLen))
+			EndIf
+			If BinaryLen($bBNew) <> BinaryLen($bBData) Then
+				$bFailed = True
+				$sFailMsg = "The bytes patch for " & $sBDst & " changed the file length."
+				ExitLoop
+			EndIf
+			Local $sBBakDir = _TopazRootDir() & "\backups\" & $sId & "\" & $sStamp
+			If Not FileExists($sBBakDir) Then DirCreate($sBBakDir)
+			Local $sBBak = $sBBakDir & "\" & ($i + 1) & "_" & StringRegExpReplace($sBDst, "^.*\\", "")
+			If FileExists($sBBak) Then FileDelete($sBBak)
+			If Not FileCopy($sBDst, $sBBak, $FC_OVERWRITE) Then
+				$bFailed = True
+				$sFailMsg = "Could not back up " & $sBDst & "."
+				ExitLoop
+			EndIf
+			Local $sBOrigHash = _TopazSHA256($sBBak)
+			FileSetAttrib($sBDst, "-R")
+			Local $hBWrite = FileOpen($sBDst, $FO_OVERWRITE + $FO_BINARY)
+			If $hBWrite = -1 Then
+				$bFailed = True
+				$sFailMsg = "Could not write " & $sBDst & "."
+				ExitLoop
+			EndIf
+			FileWrite($hBWrite, $bBNew)
+			FileClose($hBWrite)
+			Local $sBWriteHash = _TopazSHA256($sBDst)
+			Local $sBWantHash = _TopazHashData($bBNew)
+			If $sBWriteHash = "" Or $sBWantHash = "" Or $sBWriteHash <> $sBWantHash Then
+				FileCopy($sBBak, $sBDst, $FC_OVERWRITE)
+				$bFailed = True
+				$sFailMsg = "Verification failed after writing " & $sBDst & "."
+				ExitLoop
+			EndIf
+			Local $iBRow = UBound($aRecords)
+			ReDim $aRecords[$iBRow + 1][5]
+			$aRecords[$iBRow][0] = $sBDst
+			$aRecords[$iBRow][1] = $sBBak
+			$aRecords[$iBRow][2] = True
+			$aRecords[$iBRow][3] = $sBWriteHash
+			$aRecords[$iBRow][4] = $sBOrigHash
+			_TopazLog("PATCHED BYTES: " & $sBDst & " @ " & $sBOffsetRaw)
+			ContinueLoop
+		EndIf
 		If $sType <> "copy" Then
 			$bFailed = True
 			$sFailMsg = "Unsupported patch action type in " & $sAction & ": " & $sType
@@ -716,7 +1021,7 @@ Func _TopazProductJson($aProduct, $aInst, $aPack)
 			',"exe_path":"' & _TopazJsonEscape($aInst[4]) & '"' & _
 			',"models_path":"' & _TopazJsonEscape($aInst[5]) & '"' & _
 			',"data_path":"' & _TopazJsonEscape($aInst[6]) & '"' & _
-			',"patch":' & $sPatch & '}'
+			',"patch":' & $sPatch & ',"downloads":' & _TopazDownloadsJson($sId) & '}'
 EndFunc
 
 Func _TopazStatusJson()
@@ -827,6 +1132,62 @@ Func _TopazCliRestore($sId, $sOutFile)
 	Return 2
 EndFunc
 
+; Returns [ok, message, detail]. Validates the installer and runs msiexec.
+Func _TopazRunInstaller($aProduct, $sInstaller, $sStatusFile = "")
+	Local $aOut[3] = [False, "", ""]
+	Local $sIdNorm = $aProduct[0]
+	If Not FileExists($sInstaller) Then
+		$aOut[1] = "The installer file was not found."
+		$aOut[2] = $sInstaller
+		Return $aOut
+	EndIf
+	Local $sExt = StringLower(StringRegExpReplace($sInstaller, "^.*\.", ""))
+	If $sExt <> "msi" Then
+		$aOut[1] = "Only Topaz .msi installers can be installed unattended."
+		$aOut[2] = $sInstaller
+		Return $aOut
+	EndIf
+	Local $sRunning = _TopazRunningProcess($aProduct)
+	If $sRunning <> "" Then
+		$aOut[1] = "Close " & $sRunning & " before installing."
+		Return $aOut
+	EndIf
+	If Not IsAdmin() Then
+		$aOut[1] = "Administrator rights are required to install Topaz apps."
+		Return $aOut
+	EndIf
+	Local $sLogDir = _TopazRootDir() & "\logs"
+	If Not FileExists($sLogDir) Then DirCreate($sLogDir)
+	Local $sLog = $sLogDir & "\topaz-install-" & $sIdNorm & ".log"
+	_TopazLog("Installing " & $aProduct[1] & " from " & $sInstaller)
+	_TopazWriteProgress($sStatusFile, "INSTALL", "Installing " & $aProduct[1] & "...", $sInstaller)
+	Local $iExit = RunWait('msiexec.exe /i "' & $sInstaller & '" /qn /norestart /l*v "' & $sLog & '"', "", @SW_HIDE)
+	If $iExit <> 0 And $iExit <> 3010 Then
+		$aOut[1] = "The Topaz installer exited with code " & $iExit & "."
+		$aOut[2] = $sLog
+		Return $aOut
+	EndIf
+	_TopazWriteProgress($sStatusFile, "INSTALL", "Waiting for " & $aProduct[1] & " to appear...", $sLog)
+	Local $aInst = _TopazDetectProduct($aProduct)
+	For $t = 1 To 20
+		If $aInst[0] Then ExitLoop
+		Sleep(500)
+		$aInst = _TopazDetectProduct($aProduct)
+	Next
+	If Not $aInst[0] Then
+		$aOut[1] = "The installer finished, but " & $aProduct[1] & " was not detected."
+		$aOut[2] = $sLog
+		Return $aOut
+	EndIf
+	Local $sMessage = "Installed " & $aProduct[1]
+	If $aInst[1] <> "" Then $sMessage &= " " & $aInst[1]
+	$sMessage &= "."
+	$aOut[0] = True
+	$aOut[1] = $sMessage
+	$aOut[2] = $sLog
+	Return $aOut
+EndFunc
+
 Func _TopazCliInstall($sId, $sInstaller, $sOutFile)
 	$g_sTopazLogFile = $sOutFile & ".log"
 	FileDelete($g_sTopazLogFile)
@@ -842,50 +1203,46 @@ Func _TopazCliInstall($sId, $sInstaller, $sOutFile)
 		Return 2
 	EndIf
 	Local $aProduct = _TopazProductRow($aProducts, $i)
-	If Not FileExists($sInstaller) Then
-		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, False, "The installer file was not found.", $sInstaller))
+	Local $aResult = _TopazRunInstaller($aProduct, $sInstaller, $sOutFile)
+	_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, $aResult[0], $aResult[1], $aResult[2]))
+	If $aResult[0] Then Return 0
+	Return 2
+EndFunc
+
+Func _TopazCliDownloadInstall($sId, $sVersion, $sOutFile)
+	$g_sTopazLogFile = $sOutFile & ".log"
+	FileDelete($g_sTopazLogFile)
+	Local $sIdNorm = StringLower(StringStripWS($sId, 3))
+	If Not _TopazSafeId($sIdNorm) Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("download-install", $sId, False, "Invalid Topaz product id.", ""))
 		Return 2
 	EndIf
-	Local $sExt = StringLower(StringRegExpReplace($sInstaller, "^.*\.", ""))
-	If $sExt <> "msi" Then
-		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, False, _
-				"Only Topaz .msi installers can be installed unattended.", $sInstaller))
+	Local $aProducts = _TopazLoadProducts()
+	Local $i = _TopazFindProductIndex($aProducts, $sIdNorm)
+	If $i < 0 Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("download-install", $sIdNorm, False, "Unknown Topaz product.", ""))
 		Return 2
 	EndIf
-	Local $sRunning = _TopazRunningProcess($aProduct)
-	If $sRunning <> "" Then
-		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, False, "Close " & $sRunning & " before installing.", ""))
+	Local $aProduct = _TopazProductRow($aProducts, $i)
+	Local $aDownloads = _TopazLoadDownloads()
+	Local $iDownload = _TopazFindDownloadIndex($aDownloads, $sIdNorm, $sVersion)
+	If $iDownload < 0 Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("download-install", $sIdNorm, False, _
+				"No Topaz installer source is configured for version " & $sVersion & ".", ""))
 		Return 2
 	EndIf
-	If Not IsAdmin() Then
-		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, False, _
-				"Administrator rights are required to install Topaz apps.", ""))
+	Local $aDownload = $aDownloads[$iDownload]
+	Local $aDl = _TopazDownloadFile($aDownload, $sOutFile, $aProduct[1])
+	If Not $aDl[0] Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("download-install", $sIdNorm, False, $aDl[2], ""))
 		Return 2
 	EndIf
-	Local $sLogDir = _TopazRootDir() & "\logs"
-	If Not FileExists($sLogDir) Then DirCreate($sLogDir)
-	Local $sLog = $sLogDir & "\topaz-install-" & $sIdNorm & ".log"
-	_TopazLog("Installing " & $aProduct[1] & " from " & $sInstaller)
-	Local $iExit = RunWait('msiexec.exe /i "' & $sInstaller & '" /qn /norestart /l*v "' & $sLog & '"', "", @SW_HIDE)
-	If $iExit <> 0 And $iExit <> 3010 Then
-		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, False, _
-				"The Topaz installer exited with code " & $iExit & ".", $sLog))
+	_TopazLog($aDl[2] & " " & $aDl[1])
+	Local $aInstall = _TopazRunInstaller($aProduct, $aDl[1], $sOutFile)
+	If Not $aInstall[0] Then
+		_TopazWriteText($sOutFile, _TopazActionResultJson("download-install", $sIdNorm, False, $aInstall[1], $aInstall[2]))
 		Return 2
 	EndIf
-	Local $aInst = _TopazDetectProduct($aProduct)
-	For $t = 1 To 20
-		If $aInst[0] Then ExitLoop
-		Sleep(500)
-		$aInst = _TopazDetectProduct($aProduct)
-	Next
-	If Not $aInst[0] Then
-		_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, False, _
-				"The installer finished, but " & $aProduct[1] & " was not detected.", $sLog))
-		Return 2
-	EndIf
-	Local $sMessage = "Installed " & $aProduct[1]
-	If $aInst[1] <> "" Then $sMessage &= " " & $aInst[1]
-	$sMessage &= "."
-	_TopazWriteText($sOutFile, _TopazActionResultJson("install", $sIdNorm, True, $sMessage, $sLog))
+	_TopazWriteText($sOutFile, _TopazActionResultJson("download-install", $sIdNorm, True, $aInstall[1], $aDl[1]))
 	Return 0
 EndFunc

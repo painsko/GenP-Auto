@@ -13,7 +13,7 @@ use crate::ini::safe_token;
 use crate::state::AppState;
 use crate::util::{read_json, short_text};
 
-const TOPAZ_ACTIONS: [&str; 3] = ["patch", "restore", "install"];
+const TOPAZ_ACTIONS: [&str; 4] = ["patch", "restore", "install", "download-install"];
 
 #[tauri::command]
 pub(crate) fn topaz_status(state: State<AppState>) -> Result<Value, String> {
@@ -48,6 +48,7 @@ pub(crate) fn start_topaz_action(
     action: String,
     product: String,
     installer: Option<String>,
+    version: Option<String>,
 ) -> Result<bool, String> {
     let engine = state
         .engine
@@ -77,6 +78,15 @@ pub(crate) fn start_topaz_action(
             return Err("The selected Topaz installer was not found.".to_string());
         }
         args.push(installer);
+    }
+    if action == "download-install" {
+        let version = version
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| "Choose a Topaz version to download.".to_string())?;
+        if !safe_token(&version, "._") {
+            return Err("Invalid Topaz version.".to_string());
+        }
+        args.push(version);
     }
     args.push(status_path.display().to_string());
 

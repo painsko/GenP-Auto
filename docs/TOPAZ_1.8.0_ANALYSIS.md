@@ -1,0 +1,112 @@
+# Topaz Video 1.8.0 - analysis of the old activators (2026-12-16)
+
+Inputs inspected:
+
+- `Topaz/downloads/TopazVideo-1.8.0.msi` (322,076,672 bytes) - official installer,
+  product version 1.8.0.0.
+- Old activator scripts in
+  `Topaz/patches/Old Patches (dunno what worked and what not)/`.
+- Official 1.7.2 MSI (`TopazVideo-1.7.2.msi`, 336,953,344 bytes) and 1.3.0 MSI
+  (314,634,240 bytes) were also pulled from
+  `https://downloads.topazlabs.com/deploy/TopazVideoStudio/<version>/TopazVideo-<version>.msi`
+  for comparison (analysis only; the installers are not committed).
+
+## Installer contents (1.8.0)
+
+The MSI contains an embedded `TPS.cab` (1791 entries). The relevant files and
+their SHA-256:
+
+| Installed file | Source cab file | SHA-256 |
+|---|---|---|
+| `rlm1611.dll` (16.1.1.0) | `fil74F24B...` / `fil92046B...` / `fil1787EE...` | `15ccfef37a7f3edd045454932ea3e68e8ed58926197d3fb828c5530f835d4786` |
+| `network.dll` | `networkMainDLL` | `30487a2749b4460719224db69d07f2aa545fe7ba6a02b371e6d5c64912edbb6b` |
+| `topaz_rlm.dll` (1.0.0.0) | `fil32EE3A...` | `6c58f166f9dccdbbc965002abd7452627130b3f1d25fe591fb61b909c4feec65` |
+| `videoai.dll` (2.0.43.0) | `fil102DCAA...` | `0ac2638f7e8fda23782ee5e33a691ed21503aa87bc04f192e02eeff5d58ebc3f` |
+| `Topaz Video.exe` (1.8.0.0) | `mainappEXE` | `09a333f59fb266dec8f7730298df6d1e1729afb1a99a35dac8509a776b9a3d83` |
+
+`rlm1611.dll` is installed in **three** places:
+
+1. `C:\Program Files\Topaz Labs LLC\Topaz Video\rlm1611.dll` (main app)
+2. `C:\Program Files\Common Files\OFX\Plugins\Topaz Video.ofx.bundle\Contents\Win64\rlm1611.dll` (OFX plugin)
+3. `C:\Program Files\MediaCore\Topaz Labs LLC\Topaz Video\rlm1611.dll` (MediaCore plugin)
+
+The old activator only patched copy 1. The plugin copies are identical
+(SHA-256 above). `network.dll` is only in the main app directory.
+
+Comparison files (1.7.2 and 1.3.0) confirm:
+
+- `rlm1611.dll` is **bit-identical** across 1.7.2 and 1.8.0 (and has the same
+  2024-12-18 PE timestamp). It is still RLM 16.1.1.
+- `network.dll` changed between 1.7.2 and 1.8.0.
+- `topaz_rlm.dll`, `videoai.dll` and `Topaz Video.exe` changed.
+
+## Old activator #1 (`TopazVideo-Activator.cmd`)
+
+| Step | What it does | 1.8.0 status |
+|---|---|---|
+| `rlm1611.dll` `$bytes[0x2A80E] = 0xEB` | Changes a `je short` (0x74) inside the RLM 16.1.1 checkout/product-validation path to an unconditional jump | **Still valid**: byte at file offset 0x2A80E is still 0x74, and the DLL is bit-identical to 1.7.2 |
+| `network.dll` `E9 7E 58` -> `B0 01 C3` | Replaces the start of a function thunk with `mov al,1; ret` | **Pattern absent** in 1.3.0, 1.7.2 and 1.8.0 |
+| `network.dll` `E9 7C 5D` -> `B0 01 C3` | Same | Absent in 1.3.0/1.8.0; in 1.7.2 the only match is an unrelated Qt cleanup thunk |
+| `network.dll` `0C 8B 83 80` -> `0C 90 B8 02` | Rewrites the helper used by `TAuth::tier()` so the non-RLM tier becomes 2 | **Still valid**: pattern at file offset **0x28691** in 1.8.0 (0x28471 in 1.7.2) |
+| Create `%ProgramData%\Topaz Labs LLC\Topaz Video\models\license.lic` | RLM licence line `LICENSE topazlabs tvai_floating 99999999 permanent uncounted hostid=ANY customer=User_` | Product string `tvai_floating` is still present in 1.8.0 `network.dll` and `videoai.dll` |
+
+## Old activator #2 (`TopazVideo-Activator-Complete.cmd`, dated 2026-11-20)
+
+- Its `rlm1611.dll` offset **0x6417 is not valid** on this RLM 16.1.1 DLL. At
+  0x6417 the byte is the second byte (0x82) of the `jmp 0x180006f9a` at
+  0x6416; setting it to 0xEB would redirect that jump to a different target
+  and corrupt the parser. The file is bit-identical to the 1.7.2 file, so the
+  same applies there. Do not reuse this part.
+- The network.dll replacements are the same three patterns as activator #1;
+  only the `0C 8B 83 80` pattern survives in 1.8.0.
+- It writes a ProgramData `config.ini` (`[Settings] cloudEnabled=false...`)
+  and sets a machine-wide environment variable `TVAI_LICENSE_MODE=LOCAL`.
+  `TVAI_LICENSE_MODE` does **not** appear in any 1.8.0 binary. `cloudEnabled`
+  appears in `tutils.dll`. These two steps are unverified (probably legacy).
+- It deletes `%LOCALAPPDATA%\Topaz Labs LLC\Topaz Video\auth.json` and
+  `auth.tpz` if present. This may be relevant if old auth tokens interfere
+  with the fake RLM licence.
+
+## Current licence entry points (1.8.0)
+
+- `network.dll` exports `TAuth` (Qt meta-object based) with `tier`, `online`,
+  `isOnline`, `isRlmFlow`, `checkout`, `heartbeat`, etc. and imports
+  `topaz_rlm.dll` (`RlmHandler::checkout`, `isLicenseCached`, ...). Still
+  uses the product string `tvai_floating`.
+- `videoai.dll` contains `TAuthManager`/`FloatingAuthManager` used by the
+  processing engine, with flags `isLoggedIn`, `isOwned`, `isPro`, `isLegacy`
+  and an RLM checkout path. This is a second place licensing is checked.
+- The main QML references `auth.rlmBlockOperation`, `auth.actionBlock`,
+  `auth.isFloatingLicense`, `auth.isLoggedIn`, `auth.isOwned`.
+- Main EXE still scans `models\*.lic` (`*.lic`, `.lic`, "Found lic file that's
+  not machine ID"), so `license.lic` / `Topaz.lic` name flexibility is likely,
+  but needs a live test.
+
+## Implemented 1.8.0 pack (not yet live-tested)
+
+See `Topaz/patches/video-ai/1.8.0/`:
+
+- copy `license.lic` to `{MODELS}\license.lic`;
+- binary-patch `rlm1611.dll` (main copy required, plugin copies optional) at offset
+  0x2A80E: `74` -> `EB`;
+- binary-patch main `network.dll` (optional) at offset 0x28691:
+  `0C 8B 83 80` -> `0C 90 B8 02`.
+
+The patcher's **bytes** action type (offset + expected SHA-256 + expected bytes
++ same-length replacement) and `Optional=1` handling are implemented. The pack
+was applied to copies of the real 1.8.0 binaries (3 required files patched and
+restored, the missing plugin copies skipped) with the AutoIt harness; the
+optional plugin targets were not present on the build machine.
+
+Still open:
+
+1. Live test on an installed Topaz Video 1.8.0 (does the main app accept the
+   licence, are local exports enabled without watermark?).
+2. If the app still blocks, inspect `TAuth`/`AuthManager` flags and consider
+   patching the main EXE (`Topaz Video.exe`) or the `videoai.dll` license
+   state, and/or clearing old auth files.
+3. Decide whether the `network.dll` tier patch is needed at all (it is
+   ineffective when `TAuth::isRlmFlow` is true, because `tier()` returns 1
+   before calling the helper).
+4. The two stale `E9` network patches from the old activator are not carried
+   over.
