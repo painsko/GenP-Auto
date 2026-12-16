@@ -1009,3 +1009,9 @@ that context.
   `057F4B1F53CD220409D31302862D53BEAE3B5D422418939408F8ABBFAD6FC7D0`.
 - Not run for this release: fresh multi-GB Adobe download/install/patch E2E,
   live elevated UI click tests and a silent installer install/uninstall run.
+- Published v4.2.2.9 at commit `a13b901` (tag `v4.2.2.9`): release id
+  `485099168`, installer asset `891325711`, ZIP asset `891325713`; uploaded
+  asset digests match the local SHA-256 values. Issue #4 was commented and
+  closed with a link to the release. Release body first line:
+  "yoooooooo, small fix from the issues. do ya'll know what topaz is? might
+  add it later on (something big for 4.2.3)".

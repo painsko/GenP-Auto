@@ -1,0 +1,68 @@
+GenP-Auto v4.2.2.9 release record
+=================================
+
+Date: 2026-12-16
+Tag: v4.2.2.9
+Target branch: main
+Release URL: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.9
+Release state: PUBLISHED (2026-12-16) under painsko/GenP-Auto
+Release id: 485099168
+Release assets:
+- 891325711 (GenP-Auto-Setup-v4.2.2.9.exe)
+- 891325713 (GenP-Auto-v4.2.2.9.zip)
+Release target: commit a13b901e8cd5bdcfb1d75141946c524cab680dc9 (v4.2.2.9)
+Release notes: docs/RELEASE_NOTES_v4.2.2.9.md
+Release title: GenP-Auto v4.2.2.9
+Latest: yes
+Release body first line: yoooooooo, small fix from the issues. do ya'll know what topaz is? might add it later on (something big for 4.2.3)
+Uploaded asset digests match the local SHA-256 values below.
+
+What changed
+------------
+- GitHub issue #4: Home counts only Unpatched/Modified files under
+  "Needs patch"; Unknown/Skipped/Unverified/Unsupported are shown under a new
+  "Not verified" stat. The engine adds Skipped, Unverified and Unsupported
+  statuses and remembers no-match patch attempts in patch_states.ini under
+  [Unverified] by file MD5 plus patching-config/engine-version fingerprint.
+- The patch result card gets an info state for no-op runs, and the full log
+  records SKIPPED reasons for Skipped/Unverified/Unsupported files.
+- Reduced-motion spinner fix: both prefers-reduced-motion CSS blocks now also
+  set animation-iteration-count: 1 and animation-delay: 0ms, so spinners stay
+  still instead of looping at 1 ms when Windows animations are off.
+- Version bumped to 4.2.2.9 (four-part): g_Version, both config.ini files,
+  wrapper metadata, installer AppVersion/AppFileVersion, Tauri config
+  version 4.2.2+9; Cargo package stays 4.2.2.
+- Topaz integration scaffold is not part of this release.
+
+Artifacts
+---------
+- GenP-Auto-Setup-v4.2.2.9.exe: 75,589,084 bytes, SHA-256
+  65062C30A7BCE5B4CB2AEC3FCFFD9A1B8022B82075366D9A2138BEF02FAB5153,
+  text version 4.2.2.9, numeric metadata 4.2.2.9.
+- GenP-Auto-v4.2.2.9.zip: 74,673,536 bytes, SHA-256
+  66E4943B89353383B1374947EF51FB6F3643DF270CFD4A41E400F1A7B421CDFE,
+  entries GenP-Auto-engine.exe, GenP-Auto.exe, README.md, config.ini;
+  testzip clean.
+- GenP-Auto/GenP-Auto.exe (new UI, inside both packages): 9,498,624 bytes,
+  SHA-256 1E2406424CCC4A9AAEAA94F2A6617B6058B0BED6ADCC18F26CDD2C481378BDF2,
+  FileVersion string 4.2.2+9 / numeric 4.2.2.9.
+- GenP-Auto/GenP-Auto-engine.exe (engine/classic window, inside both):
+  72,214,608 bytes, SHA-256
+  057F4B1F53CD220409D31302862D53BEAE3B5D422418939408F8ABBFAD6FC7D0,
+  FileVersion/ProductVersion 4.2.2.9, self-hash trailer valid.
+
+Verification
+------------
+- run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe: 14 passed,
+  0 failed, 0 skipped (44.2 s); source/config 4.2.2.9; Au3Check exit 0;
+  check_doc_links OK (26 files); verify_cc6111 PASS; verify_matrix exit 0;
+  manifest/migration tests FAILURES: 0; source EXE version check 4.2.2.9.
+- Issue #4 tests: analysis/test_patch_status.py, test_ui_status_model.mjs and
+  test_ui_motion_css.mjs passed; all UI modules passed node --check.
+- Tauri release build, Inno Setup 7.1.1 compile and ZIP testzip passed.
+- Environment note: the Defender-flagged mitmdump.exe could not be hardlinked
+  for the test EXE build; analysis/make_clitest.py was temporarily changed to
+  copy the resource for that build and reverted afterwards.
+- Not rerun for this release: fresh multi-GB Adobe download/install/patch E2E,
+  live elevated UI clicks against installed Adobe files, and a silent
+  installer install/uninstall run.

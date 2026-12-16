@@ -10,12 +10,13 @@ Maintainer / credits: Pyno (painsko)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | release/tag `v4.2.2.9` | `origin/main` | v4.2.2.9 published as installer + portable ZIP under `painsko/GenP-Auto`; previous release v4.2.2.8.1 |
+| `main` (this worktree) | post-release docs commit; tag `v4.2.2.9` at `a13b901` | `origin/main` | v4.2.2.9 published as installer + portable ZIP under `painsko/GenP-Auto`; previous release v4.2.2.8.1 |
 
 - **v4.2.2.9 is published** (2026-12-16): fixes GitHub issue #4 (Home
   separates needed patches from not-verified files; new `Skipped`,
   `Unverified` and `Unsupported` statuses; no-match attempts are remembered;
-  new **Not verified** stat) and the reduced-motion loading-spinner fix. Both
+  new **Not verified** stat) and the reduced-motion loading-spinner fix.
+  Issue #4 is closed with a link to the release. Both
   `GenP-Auto-Setup-v4.2.2.9.exe` and `GenP-Auto-v4.2.2.9.zip` are on the
   release page. Details: `docs/RELEASE_NOTES_v4.2.2.9.md` and
   `docs/evidence/`.
@@ -299,7 +300,8 @@ binaries in this worktree):
   `057F4B1F53CD220409D31302862D53BEAE3B5D422418939408F8ABBFAD6FC7D0`
   (x64, admin manifest, valid self-hash, numeric metadata 4.2.2.9).
 - GitHub release: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.9
-  (release and asset IDs to be filled after publication).
+  (id `485099168`; installer asset id `891325711`, ZIP asset id `891325713`;
+  target commit `a13b901`).
 
 Checks on the v4.2.2.9 `main` tree:
 
