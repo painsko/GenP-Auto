@@ -10,7 +10,7 @@ Maintainer / credits: Pyno (painsko)
 
 | Branch | Commit | Remote | Contents |
 |---|---|---|---|
-| `main` (this worktree) | `dc13f91` (v4.2.2.8.1), tagged and pushed | `origin/main` | v4.2.2.8.1 published as installer + portable ZIP under `painsko/GenP-Auto`; previous release v4.2.2.8 |
+| `main` (this worktree) | post-release docs/test commits; tag `v4.2.2.8.1` at `dc13f91` | `origin/main` | v4.2.2.8.1 published as installer + portable ZIP under `painsko/GenP-Auto`; previous release v4.2.2.8 |
 
 - **v4.2.2.8.1 is published** (2026-12-16): fixes the two latest GitHub
   issues (#3 patch-result/full-log, #2 portable ZIP) and adds five-part
