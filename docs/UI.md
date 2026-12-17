@@ -441,6 +441,53 @@ launch still requires a normal user-run release test.
   flow. The Rust command surface is checked by the Tauri build; a live
   click-through of the built Topaz page is still pending.
 
+## Main UI localization (2026-12-17, unreleased)
+
+The Tauri main UI can be displayed in English (`en`) or Simplified Chinese
+(`zh-CN`). Engine output, the classic AutoIt window, the installer and the
+README/AGB/CREDITS stay English. The plan and scope decisions are in
+[UI_LOCALIZATION_PLAN.md](UI_LOCALIZATION_PLAN.md).
+
+- Runtime: `ui/web/js/i18n/index.js` exports `t(key, vars)`, `setLanguage`,
+  `getLanguage`, `resolveUiLanguage`, `normalizeLanguage` and
+  `applyTranslations`. Dictionaries are plain ES modules: `en.js` is the
+  source of truth and `zh-CN.js` must define the same keys. `{name}` is
+  interpolated; plural entries are `{ one, other }`, selected with
+  `Intl.PluralRules`.
+- Static markup: `data-i18n` replaces an element's text; `data-i18n-aria-label`,
+  `-title`, `-placeholder` and `-alt` translate attributes. Put `data-i18n` on
+  a text-only leaf. Elements that mix an icon or spinner with text need a
+  wrapping `<span>`. `data-i18n-rich` templates use `{slotName}` tokens for
+  inline `<em>`, `<strong>` or `<code>` children marked `data-i18n-slot`. The
+  runtime moves those children into the translated template and never injects
+  HTML.
+- Language choice: Options > Appearance > Display language. The select stores
+  `genp-auto-ui-language` in `localStorage`, in the same profile as the theme.
+  With no stored value the UI follows `navigator.language`: a `zh-*` tag
+  becomes `zh-CN`, everything else becomes `en`. `?lang=zh-CN` or `?lang=en`
+  overrides the choice for demo previews, like `?theme=`.
+- Switching applies the static translations, sets `<html lang>`, reruns the
+  render functions and refreshes the update banner, an open pop-up detail and
+  busy button labels, then persists the value. No reload and no Rust command.
+- Do not translate protocol values: file status strings, phase codes, option
+  keys, Topaz action ids and Adobe language codes stay untouched. Display text
+  for statuses, phases and the five `POPUP_TOOLS` entries lives in the
+  dictionaries; `STEP_NAMES` holds display keys.
+- Engine `message` fields, logs and Rust error strings stay English. Toasts
+  that wrap them translate only the surrounding sentence.
+- Fonts: `--font` lists `Microsoft YaHei UI`, `Microsoft YaHei` and
+  `Noto Sans SC` after Segoe; the monospace stacks keep the same CJK fallbacks.
+  The display-language select uses the auto-width `language-select` class.
+- Tests: `analysis/test_ui_i18n.mjs`, registered in
+  `analysis/run_fast_checks.ps1`, checks dictionary parity, non-empty values,
+  placeholder parity, plural shape, `data-i18n` and JS key references,
+  language normalization/resolution and the dynamic key families (Adobe
+  language labels, step labels, `POPUP_TOOLS`).
+- Verified 2026-12-17 in the demo backend with headless Chrome: every screen,
+  all five pop-up detail panels, live switches (including rich text, an open
+  pop-up detail and an in-flight scan) with no console errors and no horizontal
+  overflow at 1080 x 760 or 920 x 640. See `VERIFICATION.md` section 25.
+
 ## Ideas / not done
 
 - The tool tabs have a lot of vertical whitespace; a future UI pass could add

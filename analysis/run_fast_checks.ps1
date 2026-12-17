@@ -13,6 +13,7 @@
       * analysis/test_ui_status_model.mjs  (Home status counts and patch selection helpers; uses Node)
       * analysis/test_ui_motion_css.mjs    (loading spinner and reduced-motion guard; uses Node)
       * analysis/test_ui_topaz_models.mjs  (Topaz model demo flow; uses Node)
+      * analysis/test_ui_i18n.mjs          (UI dictionary parity, placeholders and language resolution; uses Node)
       * Topaz CLI status                   (full engine test EXE; catches module globals missing before the UI-CLI dispatch)
       * Topaz download action              (full engine test EXE; catches 2D catalogue rows passed to actions)
       * analysis/verify_cc6111.py            (needs ignored extracted CC fixtures)
@@ -867,6 +868,10 @@ function Invoke-UiTopazModels {
     Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_topaz_models.mjs'
 }
 
+function Invoke-UiI18n {
+    Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_i18n.mjs'
+}
+
 function Invoke-VerifyCC6111 {
     if (-not $script:PythonExe) {
         Add-CheckResult -Name 'verify_cc6111.py' -Status 'SKIP' -Detail 'Python not available'
@@ -1250,6 +1255,7 @@ Invoke-TopazPatchTest
 Invoke-UiStatusModel
 Invoke-UiMotionCss
 Invoke-UiTopazModels
+Invoke-UiI18n
 
 # 2) Fixture-dependent report checks (local-only unless the ignored extracts exist).
 Invoke-VerifyCC6111

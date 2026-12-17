@@ -4,7 +4,7 @@ import { SCREENS, systemDark, state, requestedScreen, requestedAutoInstall, prun
 import { applyTheme, renderBrand } from "./ui.js";
 import { bindEvents } from "./events.js";
 import { renderHelp } from "./screens/help.js";
-import { closePopupTool } from "./screens/popups.js";
+import { closePopupTool, renderPopupDetailNow } from "./screens/popups.js";
 import { invoke } from "./api.js";
 import { loadLogs, renderLogs } from "./screens/logs.js";
 import { loadOptions, renderOptions } from "./screens/options.js";
@@ -12,6 +12,45 @@ import { renderHero, renderPatchResult, renderStats, renderAppToolbar, renderApp
 import { renderInstall, loadManifest, startInstall } from "./screens/install.js";
 import { renderTopaz, loadTopazStatus } from "./screens/topaz.js";
 import { renderUpdateState, checkForUpdates } from "./update.js";
+import { applyDocumentLanguage, applyTranslations, normalizeLanguage, resolveUiLanguage, setLanguage, UI_LANGUAGE_KEY } from "./i18n/index.js";
+
+
+function readStoredUiLanguage() {
+  try {
+    return localStorage.getItem(UI_LANGUAGE_KEY);
+  } catch (error) {
+    return null;
+  }
+}
+
+export function initialUiLanguage() {
+  try {
+    const query = normalizeLanguage(new URLSearchParams(window.location.search).get("lang"));
+    if (query) return query;
+  } catch (error) {}
+  return resolveUiLanguage(readStoredUiLanguage(), navigator.language || "");
+}
+
+export function applyUiLanguage(language) {
+  const next = resolveUiLanguage(language, "");
+  setLanguage(next);
+  state.uiLanguage = next;
+  try {
+    localStorage.setItem(UI_LANGUAGE_KEY, next);
+  } catch (error) {}
+  applyDocumentLanguage();
+  applyTranslations(document);
+  // A busy button holds a translated busy label and a saved idle label. The
+  // static pass above refreshed the visible text; refresh the saved idle
+  // label too so finishing the action restores the new language.
+  document.querySelectorAll("button[data-idle-label]").forEach((button) => {
+    button.dataset.idleLabel = button.textContent.trim();
+  });
+  render();
+  renderUpdateState();
+  if (state.popupTool) renderPopupDetailNow();
+  return next;
+}
 
 
 /* ------------------------------------------------------------------ */
@@ -58,6 +97,11 @@ export function render() {
 }
 
 export async function boot() {
+  const language = initialUiLanguage();
+  setLanguage(language);
+  state.uiLanguage = language;
+  applyDocumentLanguage();
+  applyTranslations(document);
   applyTheme(state.theme, false);
   if (systemDark) {
     const onSystemThemeChange = () => {

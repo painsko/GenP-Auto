@@ -4,6 +4,7 @@ import { $, toast, makeLoading } from "../ui.js";
 import { SCAN_OPTION_KEYS, state } from "../state.js";
 import { invoke } from "../api.js";
 import { startScan } from "./home.js";
+import { t } from "../i18n/index.js";
 
 
 export async function loadOptions() {
@@ -37,7 +38,7 @@ export async function saveOptions(changedKey) {
     }
   } catch (error) {
     state.optionsError = String(error);
-    toast(`Could not save options: ${error}`, true);
+    toast(t("options.saveFailed", { error }), true);
   } finally {
     state.optionsSaving = false;
     renderOptions();
@@ -59,21 +60,23 @@ export function renderOptions() {
     input.checked = Boolean(optionsReady && state.options[key]);
     input.disabled = !optionsReady || state.optionsLoading || state.optionsSaving;
   });
+  const languageSelect = $("uiLanguageSelect");
+  if (languageSelect) languageSelect.value = state.uiLanguage;
   const status = $("optionsStatus");
   if (!status) return;
   status.classList.toggle("is-busy", state.optionsLoading || state.optionsSaving);
   status.classList.remove("saved", "error");
   if (state.optionsLoading) {
-    status.replaceChildren(makeLoading("Loading settings…"));
+    status.replaceChildren(makeLoading(t("options.loading")));
   } else if (state.optionsError) {
     status.classList.add("error");
-    status.textContent = `Could not update settings: ${state.optionsError}`;
+    status.textContent = t("options.updateFailed", { error: state.optionsError });
   } else if (state.optionsSaving) {
-    status.replaceChildren(makeLoading("Saving changes…"));
+    status.replaceChildren(makeLoading(t("options.saving")));
   } else if (optionsReady) {
     status.classList.add("saved");
-    status.textContent = "All changes saved.";
+    status.textContent = t("options.saved");
   } else {
-    status.replaceChildren(makeLoading("Loading settings…"));
+    status.replaceChildren(makeLoading(t("options.loading")));
   }
 }

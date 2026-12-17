@@ -3,6 +3,7 @@
 import { $, toast, setButtonLoading } from "./ui.js";
 import { invoke } from "./api.js";
 import { state } from "./state.js";
+import { t } from "./i18n/index.js";
 
 
 export function currentVersion() {
@@ -43,12 +44,12 @@ export function renderUpdateState() {
     const show = Boolean(state.update.available && state.update.tag && !state.update.dismissed);
     banner.hidden = !show;
     if (show && text) {
-      text.textContent = `GenP-Auto ${state.update.tag} is available. You are on v${currentVersion()}.`;
+      text.textContent = t("update.available", { tag: state.update.tag, version: currentVersion() });
     }
   }
   const button = $("helpCheckUpdateBtn");
   if (button) {
-    setButtonLoading(button, state.update.loading, "Checking…");
+    setButtonLoading(button, state.update.loading, t("common.checking"));
     if (!state.update.loading) button.disabled = false;
   }
 }
@@ -70,15 +71,15 @@ export async function checkForUpdates(manual = false) {
     if (available) state.update.dismissed = false;
     if (manual) {
       toast(available
-        ? `Update available: ${result.tag}`
-        : `You are using the latest version (v${currentVersion()}).`);
+        ? t("update.availableToast", { tag: result.tag })
+        : t("update.latest", { version: currentVersion() }));
     }
   } catch (error) {
     const message = error && error.message ? error.message : String(error);
     state.update.checked = true;
     state.update.available = false;
     state.update.error = message;
-    if (manual) toast(`Update check failed: ${message}`, true);
+    if (manual) toast(t("update.checkFailed", { error: message }), true);
   } finally {
     state.update.loading = false;
     renderUpdateState();

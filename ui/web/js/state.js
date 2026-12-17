@@ -1,5 +1,7 @@
 /* GenP-Auto UI - shared state, constants and selection/scan helpers. */
 
+import { getLanguage, t } from "./i18n/index.js";
+
 export const tauriCore = window.__TAURI__ && window.__TAURI__.core;
 export const tauriInternals = window.__TAURI_INTERNALS__;
 export const DEMO = !(
@@ -8,23 +10,23 @@ export const DEMO = !(
 );
 
 export const LANGUAGES = [
-  ["en_US", "English (US)"],
-  ["en_GB", "English (UK)"],
-  ["de_DE", "German"],
-  ["fr_FR", "French"],
-  ["es_ES", "Spanish"],
-  ["it_IT", "Italian"],
-  ["nl_NL", "Dutch"],
-  ["pl_PL", "Polish"],
-  ["pt_BR", "Portuguese (Brazil)"],
-  ["ja_JP", "Japanese"],
-  ["ko_KR", "Korean"],
-  ["zh_CN", "Chinese (Simplified)"],
-  ["zh_TW", "Chinese (Traditional)"],
-  ["ru_RU", "Russian"],
-  ["sv_SE", "Swedish"],
-  ["tr_TR", "Turkish"],
-  ["ALL", "All languages"],
+  ["en_US", "adobeLang.en_US"],
+  ["en_GB", "adobeLang.en_GB"],
+  ["de_DE", "adobeLang.de_DE"],
+  ["fr_FR", "adobeLang.fr_FR"],
+  ["es_ES", "adobeLang.es_ES"],
+  ["it_IT", "adobeLang.it_IT"],
+  ["nl_NL", "adobeLang.nl_NL"],
+  ["pl_PL", "adobeLang.pl_PL"],
+  ["pt_BR", "adobeLang.pt_BR"],
+  ["ja_JP", "adobeLang.ja_JP"],
+  ["ko_KR", "adobeLang.ko_KR"],
+  ["zh_CN", "adobeLang.zh_CN"],
+  ["zh_TW", "adobeLang.zh_TW"],
+  ["ru_RU", "adobeLang.ru_RU"],
+  ["sv_SE", "adobeLang.sv_SE"],
+  ["tr_TR", "adobeLang.tr_TR"],
+  ["ALL", "adobeLang.ALL"],
 ];
 
 // Confirmed states that the patch engine can work on, and states that still
@@ -32,7 +34,15 @@ export const LANGUAGES = [
 export const NEEDS_PATCH = new Set(["Unpatched", "Modified"]);
 export const NEEDS_CHECK = new Set(["Unknown"]);
 export const NEEDS_ATTEMPT = new Set([...NEEDS_PATCH, ...NEEDS_CHECK]);
-export const STEP_NAMES = ["Download", "Installer data", "Install", "Migrate", "Patch"];
+// Display keys, one per progress step. The phase codes and their order are
+// protocol values and must stay unchanged.
+export const STEP_NAMES = [
+  "install.step.download",
+  "install.step.installerData",
+  "install.step.install",
+  "install.step.migrate",
+  "install.step.patch",
+];
 export const PHASE_INDEX = {
   PREPARE: 0,
   DOWNLOAD: 0,
@@ -72,63 +82,43 @@ export function prefersReducedMotion() {
 
 export const POPUP_TOOLS = {
   hosts: {
-    title: "Hosts",
-    lead: "Blocks the Adobe domains that trigger licence and service pop-ups.",
-    points: [
-      "Merges the current Adobe block list into the Windows hosts file.",
-      "Keeps existing entries and creates a backup before it writes.",
-      "Useful when an Adobe update resets or extends the block list.",
-    ],
-    note: "Update rewrites the blocklist, Remove drops it without touching the rest of the hosts file, and Restore copies the original backup back. Manual editing and scheduled updates are available below.",
-    action: "Open full Hosts tool",
+    title: "popups.hosts.title",
+    lead: "popups.hosts.lead",
+    points: ["popups.hosts.point1", "popups.hosts.point2", "popups.hosts.point3"],
+    note: "popups.hosts.note",
+    action: "popups.hosts.action",
     classicTab: "hosts",
   },
   wintrust: {
-    title: "WinTrust",
-    lead: "Trusts redirected DLLs so Adobe stops repeating its security prompt.",
-    points: [
-      "Toggles the WinTrust registry entry GenP needs for DLL redirection.",
-      "Keeps one trust path so you can add or remove it again later.",
-      "Reduces repeated prompts after an Adobe update changes the target.",
-    ],
-    note: "Enable trusts all eligible apps; Disable removes the override and trusted app files. Pick individual apps, change the trust path, or toggle only the registry keys below.",
-    action: "Open full WinTrust tool",
+    title: "popups.wintrust.title",
+    lead: "popups.wintrust.lead",
+    points: ["popups.wintrust.point1", "popups.wintrust.point2", "popups.wintrust.point3"],
+    note: "popups.wintrust.note",
+    action: "popups.wintrust.action",
     classicTab: "wintrust",
   },
   proxy: {
-    title: "Proxy",
-    lead: "Neutralises Adobe heartbeat traffic through a local mitmproxy.",
-    points: [
-      "Routes matching Adobe licence requests through the bundled proxy.",
-      "Answers the matching pop-up requests locally instead of online.",
-      "Shows the current proxy status and lets you switch it off again.",
-    ],
-    note: "Setup installs mitmproxy and trusts its certificate; Start and Stop switch the Windows proxy. Targeting and the proxy log are available below.",
-    action: "Open full Proxy tool",
+    title: "popups.proxy.title",
+    lead: "popups.proxy.lead",
+    points: ["popups.proxy.point1", "popups.proxy.point2", "popups.proxy.point3"],
+    note: "popups.proxy.note",
+    action: "popups.proxy.action",
     classicTab: "proxy",
   },
   firewall: {
-    title: "Firewall",
-    lead: "Creates outbound Windows Firewall rules for selected Adobe processes.",
-    points: [
-      "Adds or removes outbound rules for the Adobe executables you pick.",
-      "Lets you enable or disable individual rules again.",
-      "Removes every GenP-managed rule in one step when you need a clean slate.",
-    ],
-    note: "Add rules creates outbound block rules for the detected Adobe apps; Remove drops every Adobe-Block rule. Pick individual apps or open Windows Firewall below.",
-    action: "Open full Firewall tool",
+    title: "popups.firewall.title",
+    lead: "popups.firewall.lead",
+    points: ["popups.firewall.point1", "popups.firewall.point2", "popups.firewall.point3"],
+    note: "popups.firewall.note",
+    action: "popups.firewall.action",
     classicTab: "firewall",
   },
   ags: {
-    title: "Adobe Genuine Service",
-    lead: "Stops 'Genuine Service Alert' pop-ups by removing or dummying the service.",
-    points: [
-      "Removes the Adobe Genuine Service components that trigger the alert.",
-      "Alternatively dummies the service files to stop the background activity.",
-      "Restore AGS removes the dummies and brings the originals back.",
-    ],
-    note: "Use dummy replaces the AGS executables with placeholders and disables the services. Remove AGS deletes the components; Restore AGS brings the backups back. A restart may be required.",
-    action: "Open full AGS tool",
+    title: "popups.ags.title",
+    lead: "popups.ags.lead",
+    points: ["popups.ags.point1", "popups.ags.point2", "popups.ags.point3"],
+    note: "popups.ags.note",
+    action: "popups.ags.action",
     classicTab: "ags",
   },
 };
@@ -146,6 +136,7 @@ export const state = {
   scanError: null,
   screen: "home",
   theme: initialThemePreference(),
+  uiLanguage: "en",
   popupTool: null,
   popupStatus: null,
   popupStatusRequest: 0,
@@ -320,13 +311,13 @@ export function appGroups(scan) {
 }
 
 export function relativeTime(timestamp) {
-  if (!timestamp) return "not checked yet";
+  if (!timestamp) return t("home.scan.notChecked");
   const seconds = Math.max(0, Math.round((Date.now() - timestamp) / 1000));
-  if (seconds < 10) return "just now";
-  if (seconds < 60) return `${seconds}s ago`;
+  if (seconds < 10) return t("time.justNow");
+  if (seconds < 60) return t("time.secondsAgo", { seconds });
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
-  return new Date(timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (minutes < 60) return t("time.minutesAgo", { minutes });
+  return new Date(timestamp).toLocaleTimeString(getLanguage(), { hour: "2-digit", minute: "2-digit" });
 }
 
 export function appBadge(name) {

@@ -4,13 +4,14 @@ import { $, setButtonLoading, toast } from "../ui.js";
 import { state } from "../state.js";
 import { invoke } from "../api.js";
 import { render } from "../boot.js";
+import { t } from "../i18n/index.js";
 
 const ACTION_TITLES = {
-  patch: "Applying the custom patch",
-  restore: "Restoring the original files",
-  install: "Installing the Topaz app",
-  "download-install": "Downloading and installing the Topaz app",
-  "download-model": "Installing a Topaz model",
+  patch: "topaz.actionTitle.patch",
+  restore: "topaz.actionTitle.restore",
+  install: "topaz.actionTitle.install",
+  "download-install": "topaz.actionTitle.downloadInstall",
+  "download-model": "topaz.actionTitle.downloadModel",
 };
 
 function el(tag, className = "", text = null) {
@@ -48,21 +49,29 @@ function formatSize(bytes) {
 
 function patchSummary(product) {
   const patch = product.patch || {};
-  if (!product.installed) return { text: "Install the app to check the patch", tone: "muted" };
+  if (!product.installed) return { text: t("topaz.patch.installToCheck"), tone: "muted" };
   if (patch.state === "Patched") {
-    const pack = patch.applied_pack_version ? ` · pack ${patch.applied_pack_version}` : "";
-    return { text: `Custom patch applied${pack}`, tone: "ok" };
+    const version = patch.applied_pack_version;
+    return {
+      text: version ? t("topaz.patch.appliedWithPack", { version }) : t("topaz.patch.applied"),
+      tone: "ok",
+    };
   }
   if (patch.state === "Modified") {
-    return { text: "Patched files changed — apply the patch again", tone: "warn" };
+    return { text: t("topaz.patch.modified"), tone: "warn" };
   }
   if (patch.pack_available) {
     return {
-      text: `Not patched — patch pack for ${patch.pack_version || product.version || "this version"} available`,
+      text: t("topaz.patch.available", {
+        version: patch.pack_version || product.version || t("topaz.thisVersion"),
+      }),
       tone: "info",
     };
   }
-  return { text: `No patch pack for ${product.version || "this version"}`, tone: "muted" };
+  return {
+    text: t("topaz.patch.noPack", { version: product.version || t("topaz.thisVersion") }),
+    tone: "muted",
+  };
 }
 
 function samePackApplied(patch) {
@@ -94,10 +103,10 @@ function buildProductCard(product) {
   const copy = el("div", "topaz-card-copy");
   copy.append(el("h4", "", product.name));
   const version = product.installed
-    ? `Version ${product.version || "unknown"}`
-    : "Not installed";
+    ? t("topaz.version", { version: product.version || t("topaz.unknownVersion") })
+    : t("topaz.notInstalled");
   copy.append(el("p", "meta", version));
-  head.append(mark, copy, el("span", product.installed ? "topaz-chip is-installed" : "topaz-chip", product.installed ? "Installed" : "Not installed"));
+  head.append(mark, copy, el("span", product.installed ? "topaz-chip is-installed" : "topaz-chip", product.installed ? t("topaz.installed") : t("topaz.notInstalled")));
 
   const patch = product.patch || {};
   const summary = patchSummary(product);
@@ -114,7 +123,7 @@ function buildProductCard(product) {
   }
 
   if (patch.pack_name) {
-    const packLine = el("p", "meta topaz-pack", `Patch pack: ${patch.pack_name}`);
+    const packLine = el("p", "meta topaz-pack", t("topaz.patchPackLabel", { name: patch.pack_name }));
     card.append(packLine);
   }
 
@@ -123,46 +132,46 @@ function buildProductCard(product) {
   const canPatch = product.installed && patch.pack_available && !samePackApplied(patch) && !busy;
   const canRestore = product.installed && (patch.state === "Patched" || patch.state === "Modified") && !busy;
   const patchTitle = !product.installed
-    ? "Install the app first."
+    ? t("topaz.action.installFirstTitle")
     : !patch.pack_available
-      ? "No patch pack matches this installed version."
+      ? t("topaz.action.noPackMatchesTitle")
       : samePackApplied(patch)
-        ? "This patch pack is already applied."
+        ? t("topaz.action.packAlreadyApplied")
         : "";
 
   const downloadButtons = [];
   if (!product.installed && Array.isArray(product.downloads)) {
     for (const download of product.downloads) {
-      const button = el("button", "primary small", "Download & install");
+      const button = el("button", "primary small", t("topaz.action.downloadInstall"));
       button.type = "button";
       button.dataset.topazAction = "download-install";
       button.dataset.product = product.id;
       button.dataset.topazDownload = download.version || "";
       button.disabled = busy;
       const meta = [product.name, download.version, formatSize(download.size)].filter(Boolean).join(" ");
-      button.title = `Download and install ${meta}. The SHA-256 is verified before the installer runs. Close Topaz first.`;
+      button.title = t("topaz.action.downloadInstallTitle", { meta });
       downloadButtons.push(button);
     }
   }
 
   actions.append(
     ...downloadButtons,
-    makeTopazButton("patch", product, "Apply patch", "primary small", !canPatch, patchTitle),
+    makeTopazButton("patch", product, t("topaz.action.applyPatch"), "primary small", !canPatch, patchTitle),
     makeTopazButton(
       "restore",
       product,
-      "Restore original",
+      t("topaz.action.restoreOriginal"),
       "secondary small",
       !canRestore,
-      canRestore ? "" : "No custom patch is applied.",
+      canRestore ? "" : t("topaz.action.noPatchApplied"),
     ),
     makeTopazButton(
       "install",
       product,
-      product.installed ? "Install / update…" : "Install from file…",
+      product.installed ? t("topaz.action.installUpdate") : t("topaz.action.installFromFile"),
       "secondary small",
       busy,
-      "Choose a Topaz .msi installer.",
+      t("topaz.action.chooseInstaller"),
     ),
   );
   card.append(actions);
@@ -177,11 +186,11 @@ function renderModelArea() {
   list.replaceChildren();
   const data = topazData();
   if (state.topaz.error) {
-    note.textContent = `Could not check Topaz model sources: ${state.topaz.error}`;
+    note.textContent = t("topaz.models.checkFailed", { error: state.topaz.error });
     return;
   }
   if (!data && state.topaz.loading) {
-    note.textContent = "Loading Topaz model sources…";
+    note.textContent = t("topaz.loadingSources");
     return;
   }
   const rows = [];
@@ -190,34 +199,39 @@ function renderModelArea() {
     for (const model of product.models) rows.push({ product, model });
   }
   if (rows.length === 0) {
-    note.textContent = "No Topaz model sources are configured for this installation.";
+    note.textContent = t("topaz.models.noneConfigured");
     return;
   }
-  note.textContent =
-    "Neuroserver model packages are downloaded directly, checked against the pinned server ETag and size, extracted into the Topaz model store, and registered for local export. Close Topaz first. On RTX cards with more than 20 GB VRAM use the RTX Starlight mini package.";
+  note.textContent = t("topaz.models.note");
   const busy = actionBusy();
   for (const { product, model } of rows) {
     const row = el("div", "topaz-download-row");
     const info = el("div", "topaz-download-copy");
     info.append(el("strong", "", model.name));
-    let stateText = "Not installed";
-    if (!product.installed) stateText = "Install Topaz first";
-    else if (model.installed && model.app_ready) stateText = "Installed";
-    else if (model.installed) stateText = "Files present — register";
-    else if (model.status === "Incomplete") stateText = `Incomplete (${model.present}/${model.expected} files)`;
+    let stateText = t("topaz.notInstalled");
+    if (!product.installed) stateText = t("topaz.models.installTopazFirst");
+    else if (model.installed && model.app_ready) stateText = t("topaz.installed");
+    else if (model.installed) stateText = t("topaz.models.filesPresentRegister");
+    else if (model.status === "Incomplete") {
+      stateText = t("topaz.models.incomplete", { present: model.present, expected: model.expected });
+    }
     const meta = [formatSize(model.size), stateText].filter(Boolean).join(" · ");
     info.append(el("span", "meta", meta));
     const ready = Boolean(model.installed && model.app_ready);
     const needsRegister = Boolean(model.installed && !model.app_ready);
-    const label = ready ? "Installed" : needsRegister ? "Register" : "Download";
+    const label = ready
+      ? t("topaz.installed")
+      : needsRegister
+        ? t("topaz.models.register")
+        : t("topaz.models.download");
     const button = el("button", "primary small", label);
     button.type = "button";
     button.dataset.topazModel = model.id;
     button.dataset.product = product.id;
     button.disabled = busy || !product.installed || ready;
-    if (!product.installed) button.title = "Install Topaz first.";
-    else if (ready) button.title = "This model is installed and registered in Topaz.";
-    else if (needsRegister) button.title = "Model files are present; restore the Topaz registration settings.";
+    if (!product.installed) button.title = t("topaz.models.installFirstTitle");
+    else if (ready) button.title = t("topaz.models.installedTitle");
+    else if (needsRegister) button.title = t("topaz.models.registerTitle");
     row.append(info, button);
     list.append(row);
   }
@@ -232,18 +246,19 @@ function renderActionCard() {
   const show = Boolean(action.starting || action.running || action.error || (status && status.done));
   card.hidden = !show;
   if (!show) return;
-  const baseTitle = ACTION_TITLES[action.action] || "Topaz";
-  const productName = action.productName ? ` — ${action.productName}` : "";
+  const baseTitle = t(ACTION_TITLES[action.action] || "topaz.actionTitle.generic");
   const title = $("topazActionTitle");
   const message = $("topazActionMessage");
   const detail = $("topazActionDetail");
   const spinner = $("topazActionSpinner");
   const glyph = $("topazActionGlyph");
-  title.textContent = `${baseTitle}${productName}`;
+  title.textContent = action.productName
+    ? t("topaz.actionTitleWithProduct", { title: baseTitle, product: action.productName })
+    : baseTitle;
   message.textContent =
     action.error ||
     (status && status.message) ||
-    (action.starting ? "Starting…" : "Working…");
+    (action.starting ? t("topaz.starting") : t("common.working"));
   detail.textContent = (status && status.detail) || "";
   const failed = Boolean(action.error) || done && status && status.ok === false;
   const running = !done && !action.error;
@@ -263,7 +278,7 @@ export function renderTopaz() {
     setButtonLoading(
       refresh,
       state.topaz.loading,
-      state.topaz.loaded ? "Refreshing…" : "Loading…",
+      state.topaz.loaded ? t("common.refreshing") : t("common.loading"),
     );
     if (!state.topaz.loading) refresh.disabled = false;
   }
@@ -273,18 +288,18 @@ export function renderTopaz() {
   if (!meta || !grid || !empty) return;
   const data = topazData();
   const products = topazProducts();
-  if (state.topaz.loading) meta.textContent = "Checking…";
-  else if (state.topaz.error) meta.textContent = "Check failed";
+  if (state.topaz.loading) meta.textContent = t("common.checking");
+  else if (state.topaz.error) meta.textContent = t("topaz.checkFailed");
   else if (data && data.message) meta.textContent = data.message;
   else meta.textContent = "";
   grid.replaceChildren();
   if (products.length === 0) {
     empty.hidden = false;
     empty.textContent = state.topaz.error
-      ? `Topaz check failed: ${state.topaz.error}`
+      ? t("topaz.checkFailedWithError", { error: state.topaz.error })
       : state.topaz.loading
-        ? "Checking Topaz products…"
-        : (data && data.message) || "No Topaz products were found.";
+        ? t("topaz.checkingProducts")
+        : (data && data.message) || t("topaz.noProducts");
     return;
   }
   empty.hidden = true;
@@ -303,7 +318,7 @@ export async function loadTopazStatus(force = false) {
   try {
     const timeout = new Promise((_, reject) => {
       timeoutId = setTimeout(
-        () => reject(new Error("The Topaz status check timed out.")),
+        () => reject(new Error(t("topaz.statusTimeout"))),
         20000,
       );
     });
@@ -348,7 +363,10 @@ export async function pollTopazAction() {
           state.topaz.loaded = true;
         }
         render();
-        toast(status.message || (status.ok ? "Done." : "The Topaz action did not finish."), status.ok === false);
+        toast(
+          status.message || (status.ok ? t("topaz.done") : t("topaz.actionNotFinished")),
+          status.ok === false
+        );
         return;
       }
       if (action.starting) action.starting = false;
@@ -403,7 +421,7 @@ export async function startTopazAction(action, productId, installer = null, vers
     state.topaz.action.starting = false;
     state.topaz.action.error = String(error);
     render();
-    toast(`Topaz action could not start: ${error}`, true);
+    toast(t("topaz.toast.startFailed", { error }), true);
   }
 }
 
@@ -412,10 +430,10 @@ export async function chooseTopazInstaller(productId) {
   const product = topazProduct(productId);
   try {
     const installer = await invoke("pick_installer", {
-      title: `Choose the ${product ? product.name : "Topaz"} installer`,
+      title: t("topaz.chooseInstallerTitle", { product: product ? product.name : "Topaz" }),
     });
     if (installer) startTopazAction("install", productId, installer);
   } catch (error) {
-    toast(`Could not choose the installer: ${error}`, true);
+    toast(t("topaz.toast.chooseInstallerFailed", { error }), true);
   }
 }

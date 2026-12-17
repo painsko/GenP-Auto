@@ -1,6 +1,7 @@
 # Main UI localization plan (zh-CN first)
 
-Status: final plan, decisions confirmed 2026-12-17. Not implemented.
+Status: implemented 2026-12-17 on `feat/ui-i18n` (unreleased). See UI.md and
+VERIFICATION.md section 25 for the result.
 
 Scope of this round: translate the Tauri main UI (`ui/web`) to Simplified
 Chinese and let the user choose the display language inside the app. The
@@ -464,5 +465,5 @@ installer, `config.ini`, version fields, release artifacts.
 5. The installer follow-up gets a separate app-language choice, not tied to
    the installer wizard language.
 
-All open decisions are resolved. The plan is final and implementation can
-start.
+All open decisions are resolved. The plan was implemented on `feat/ui-i18n`
+on 2026-12-17; the verification record is in section 25 of VERIFICATION.md.

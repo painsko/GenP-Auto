@@ -5,9 +5,10 @@ import { RING_CIRCUMFERENCE, state, scanCounts, appGroups, relativeTime, appIcon
 import { invoke } from "../api.js";
 import { loadLogs } from "./logs.js";
 import { render } from "../boot.js";
+import { t } from "../i18n/index.js";
 
-function countLabel(count, one, many) {
-  return `${count} ${count === 1 ? one : many}`;
+function countLabel(count) {
+  return t("common.fileCount", { count });
 }
 
 export async function startScan(silent = false) {
@@ -22,7 +23,7 @@ export async function startScan(silent = false) {
     pruneSelectedApps();
   } catch (error) {
     if (!silent || !state.scan) state.scanError = String(error);
-    if (!silent) toast(`Check failed: ${error}`, true);
+    if (!silent) toast(t("home.toast.checkFailed", { error }), true);
   } finally {
     state.scanning = false;
     render();
@@ -34,7 +35,7 @@ export async function startPatch(target = "all") {
   if (state.scanning || state.patching) return;
   const selected = target === "selected" ? selectedPatchGroups() : [];
   if (target === "selected" && selected.length === 0) {
-    toast("Select at least one app to patch.", true);
+    toast(t("home.toast.selectAtLeastOne"), true);
     return;
   }
   state.patching = true;
@@ -46,7 +47,7 @@ export async function startPatch(target = "all") {
   try {
     if (target === "selected") {
       const apps = rawAppNamesForSelection(new Set(selected.map((group) => group.app)));
-      if (apps.length === 0) throw new Error("No patchable files were found for the selected apps.");
+      if (apps.length === 0) throw new Error(t("home.toast.noPatchableFiles"));
       const patch = await invoke("run_patch_selected", { apps });
       state.scan = mergeScanWithPatch(state.scan, patch);
       state.scanAt = Date.now();
@@ -71,15 +72,16 @@ export async function startPatch(target = "all") {
         counts: scanCounts(scan),
         changed: Number(scan.changed) || 0,
       };
-      if (!scan.ok) toast(scan.message || "Some files still need patching.", true);
+      if (!scan.ok) toast(scan.message || t("home.toast.someFilesNeedPatch"), true);
     }
   } catch (error) {
     state.scanError = String(error);
-    toast(`Patch failed: ${error}`, true);
+    toast(t("home.toast.patchFailed", { error }), true);
     patchResult = {
       target,
       ok: false,
-      message: `Patch failed: ${String(error)}`,
+      message: "",
+      error: String(error),
       counts: state.scan ? scanCounts(state.scan) : null,
       changed: 0,
     };
@@ -117,38 +119,38 @@ export function renderHero() {
     view = {
       state: "error",
       icon: "×",
-      title: "Engine not found",
-      detail: "Put GenP-Auto-engine.exe next to the app or set the GENP_ENGINE environment variable.",
+      title: t("home.hero.engineMissingTitle"),
+      detail: t("home.hero.engineMissingDetail"),
       actions: [],
     };
   } else if (state.patching) {
     view = {
       state: "active",
       icon: '<span class="spinner"></span>',
-      title: "Patching…",
+      title: t("common.patching"),
       detail:
         state.patchTarget === "selected"
-          ? "Applying verified patches to the apps you selected."
-          : "Checking unverified files and applying verified patches.",
+          ? t("home.hero.patchingSelectedDetail")
+          : t("home.hero.patchingDetail"),
       actions: [],
     };
   } else if (state.scanning) {
     view = {
       state: "loading",
       icon: '<span class="spinner"></span>',
-      title: "Checking your Adobe apps…",
+      title: t("home.hero.scanningTitle"),
       detail: state.scan
-        ? "Refreshing installed apps and patch status."
-        : "Looking for installed Adobe apps and their patch status.",
+        ? t("home.hero.refreshingDetail")
+        : t("home.hero.scanningDetail"),
       actions: [],
     };
   } else if (!state.scan) {
     view = {
       state: "error",
       icon: "!",
-      title: "Could not check your apps",
-      detail: state.scanError || "Please try again.",
-      actions: [heroAction("Try again", "check", true)],
+      title: t("home.hero.checkFailedTitle"),
+      detail: state.scanError || t("home.hero.tryAgainDetail"),
+      actions: [heroAction(t("home.hero.action.tryAgain"), "check", true)],
     };
   } else {
     const counts = scanCounts(state.scan);
@@ -157,26 +159,28 @@ export function renderHero() {
     const patchActions = () =>
       selected.length > 0
         ? [
-            heroAction(`Patch selected (${selected.length})`, "patch-selected", true),
-            heroAction("Patch all", "patch-all", false),
+            heroAction(t("home.hero.action.patchSelected", { count: selected.length }), "patch-selected", true),
+            heroAction(t("home.hero.action.patchAll"), "patch-all", false),
           ]
-        : [heroAction("Patch all", "patch-all", true)];
+        : [heroAction(t("home.hero.action.patchAll"), "patch-all", true)];
     const progress = counts.patched + counts.needed + counts.unknown + counts.unsupported;
     if (counts.total === 0) {
       view = {
         state: "warning",
         icon: "!",
-        title: "No Adobe apps found",
-        detail: "Install an app to get started.",
-        actions: [heroAction("Install an app", "install", true)],
+        title: t("home.hero.noAppsTitle"),
+        detail: t("home.hero.noAppsDetail"),
+        actions: [heroAction(t("home.hero.action.installApp"), "install", true)],
       };
     } else if (counts.needed > 0) {
       const needing = groups.filter((group) => group.needed > 0);
       view = {
         state: "warning",
         icon: "!",
-        title: counts.needed === 1 ? "1 file needs patching" : `${counts.needed} files need patching`,
-        detail: `${needing.map((group) => group.app).join(", ")} — not patched yet.`,
+        title: t("home.hero.needsPatchTitle", { count: counts.needed }),
+        detail: t("home.hero.needsPatchDetail", {
+          names: needing.map((group) => group.app).join(", "),
+        }),
         actions: patchActions(),
       };
       showRing = true;
@@ -187,8 +191,10 @@ export function renderHero() {
       view = {
         state: "info",
         icon: "?",
-        title: counts.unknown === 1 ? "1 file is not verified yet" : `${counts.unknown} files are not verified yet`,
-        detail: `${pending.map((group) => group.app).join(", ")} — Patch all checks them; files without a verified patch stay unchanged.`,
+        title: t("home.hero.notVerifiedYetTitle", { count: counts.unknown }),
+        detail: t("home.hero.notVerifiedYetDetail", {
+          names: pending.map((group) => group.app).join(", "),
+        }),
         actions: patchActions(),
       };
       showRing = true;
@@ -199,12 +205,11 @@ export function renderHero() {
       view = {
         state: "warning",
         icon: "!",
-        title:
-          counts.unsupported === 1
-            ? "1 file needs a newer compatibility profile"
-            : `${counts.unsupported} files need a newer compatibility profile`,
-        detail: `${unsupported.map((group) => group.app).join(", ")} — no verified patch is available for this build.`,
-        actions: [heroAction("Check again", "check", false)],
+        title: t("home.hero.unsupportedTitle", { count: counts.unsupported }),
+        detail: t("home.hero.unsupportedDetail", {
+          names: unsupported.map((group) => group.app).join(", "),
+        }),
+        actions: [heroAction(t("home.hero.action.checkAgain"), "check", false)],
       };
     } else {
       const unbacked = groups.filter(
@@ -214,26 +219,33 @@ export function renderHero() {
         const names = unbacked.map((group) => group.app).join(", ");
         const problem =
           unbacked.length === 1
-            ? "No verified patch matches this build. Files were left unchanged."
-            : `${names} — no verified patch matches this build. Files were left unchanged.`;
+            ? t("home.hero.unbackedDetailSingle")
+            : t("home.hero.unbackedDetailMany", { names });
         view = {
           state: "info",
           icon: "?",
-          title: unbacked.length === 1 ? `${unbacked[0].app} has no verified patch` : `${unbacked.length} apps have no verified patch`,
+          title:
+            unbacked.length === 1
+              ? t("home.hero.unbackedTitleSingle", { app: unbacked[0].app })
+              : t("home.hero.unbackedTitleMany", { count: unbacked.length }),
           detail: problem,
-          actions: [heroAction("Check again", "check", false)],
+          actions: [heroAction(t("home.hero.action.checkAgain"), "check", false)],
         };
       } else if (counts.patched > 0) {
         const extra =
           counts.notVerified > 0
-            ? ` ${countLabel(counts.notVerified, "file", "files")} not verified for this build were left unchanged.`
+            ? t("home.hero.patchedDetailExtra", { files: countLabel(counts.notVerified) })
             : "";
         view = {
           state: "success",
           icon: "✓",
-          title: "No verified patches pending",
-          detail: `${countLabel(counts.patched, "file", "files")} patched.${extra} Last checked ${relativeTime(state.scanAt)}.`,
-          actions: [heroAction("Check again", "check", false)],
+          title: t("home.hero.noPendingTitle"),
+          detail: t("home.hero.patchedDetail", {
+            patched: countLabel(counts.patched),
+            extra,
+            time: relativeTime(state.scanAt),
+          }),
+          actions: [heroAction(t("home.hero.action.checkAgain"), "check", false)],
         };
         showRing = true;
         ringRatio = progress > 0 ? counts.patched / progress : 1;
@@ -242,17 +254,17 @@ export function renderHero() {
         view = {
           state: "success",
           icon: "✓",
-          title: "No verified patch needed",
-          detail: "These files do not need an additional patch for this build.",
-          actions: [heroAction("Check again", "check", false)],
+          title: t("home.hero.noPatchNeededTitle"),
+          detail: t("home.hero.noPatchNeededDetail"),
+          actions: [heroAction(t("home.hero.action.checkAgain"), "check", false)],
         };
       } else {
         view = {
           state: "success",
           icon: "✓",
-          title: "All set — nothing left to patch",
-          detail: `Last checked ${relativeTime(state.scanAt)}.`,
-          actions: [heroAction("Check again", "check", false)],
+          title: t("home.hero.allSetTitle"),
+          detail: t("home.hero.lastCheckedDetail", { time: relativeTime(state.scanAt) }),
+          actions: [heroAction(t("home.hero.action.checkAgain"), "check", false)],
         };
       }
     }
@@ -285,7 +297,7 @@ export function renderHero() {
   }
   const checkButton = $("homeCheckBtn");
   if (checkButton) {
-    setButtonLoading(checkButton, state.scanning, "Checking…");
+    setButtonLoading(checkButton, state.scanning, t("common.checking"));
     if (!state.scanning) checkButton.disabled = state.patching;
   }
 }
@@ -317,16 +329,20 @@ export function renderPatchResult() {
     const openFiles = counts ? counts.needed + counts.unknown : 0;
     title.textContent =
       counts && changed === 0 && openFiles === 0 && counts.notVerified > 0
-        ? "No verified patch was applied"
+        ? t("home.patchResult.noVerifiedApplied")
         : result.target === "selected"
-          ? "Selected patch finished"
-          : "Patch run finished";
+          ? t("home.patchResult.selectedFinished")
+          : t("home.patchResult.runFinished");
   }
   const message = $("patchResultMessage");
   if (message) {
     message.textContent =
       result.message ||
-      (result.ok ? "The patch run finished." : "The patch run finished with files still needing a patch.");
+      (result.error
+        ? t("home.toast.patchFailed", { error: result.error })
+        : result.ok
+          ? t("home.patchResult.defaultMessageOk")
+          : t("home.patchResult.defaultMessageWarn"));
   }
   const meta = $("patchResultMeta");
   if (meta) {
@@ -334,24 +350,22 @@ export function renderPatchResult() {
       meta.textContent = "";
     } else {
       const parts = [];
-      if (counts.patched > 0) parts.push(countLabel(counts.patched, "file", "files") + " patched");
+      if (counts.patched > 0) parts.push(t("home.patchResult.partPatched", { count: counts.patched }));
       if (counts.needed > 0) {
-        parts.push(counts.needed === 1 ? "1 file still needs patching" : `${counts.needed} files still need patching`);
+        parts.push(t("home.patchResult.partNeedPatching", { count: counts.needed }));
       }
       if (counts.unknown > 0) {
-        parts.push(counts.unknown === 1 ? "1 file is not verified yet" : `${counts.unknown} files are not verified yet`);
+        parts.push(t("home.patchResult.partNotVerifiedYet", { count: counts.unknown }));
       }
       const unresolved = counts.notVerified - counts.unknown;
       if (unresolved > 0) {
-        parts.push(
-          unresolved === 1
-            ? "1 file has no verified patch for this build"
-            : `${unresolved} files have no verified patch for this build`,
-        );
+        parts.push(t("home.patchResult.partNoVerifiedPatch", { count: unresolved }));
       }
-      let text = parts.length > 0 ? `${parts.join(" · ")}.` : "No files were changed.";
+      let text = parts.length > 0
+        ? t("home.patchResult.parts", { parts: parts.join(t("home.patchResult.separator")) })
+        : t("home.patchResult.noFilesChanged");
       if (counts.needed > 0 || counts.unknown > 0 || counts.notVerified > 0) {
-        text += " Open the full log to see each file and why it was left unchanged.";
+        text += t("home.patchResult.openLogHint");
       }
       meta.textContent = text;
     }
@@ -392,10 +406,15 @@ export function renderAppToolbar() {
   if (selectAll) {
     selectAll.disabled = state.scanning || state.patching;
     const allSelected = selected.length === groups.length;
-    selectAll.textContent = allSelected ? "Clear selection" : "Select all";
+    selectAll.textContent = allSelected ? t("home.toolbar.clearSelection") : t("home.toolbar.selectAll");
     selectAll.setAttribute("aria-pressed", allSelected ? "true" : "false");
   }
-  if (count) count.textContent = `${selected.length} of ${groups.length} selected`;
+  if (count) {
+    count.textContent = t("home.toolbar.selectedCount", {
+      selected: selected.length,
+      total: groups.length,
+    });
+  }
 }
 
 export function renderSelectionState() {
@@ -404,8 +423,8 @@ export function renderSelectionState() {
     card.dataset.selected = selected ? "true" : "false";
     if (card.dataset.selectable === "true") {
       card.title = selected
-        ? `Click to remove ${card.dataset.app} from the selection`
-        : `Click to include ${card.dataset.app} when patching`;
+        ? t("home.card.titleRemove", { app: card.dataset.app })
+        : t("home.card.titleInclude", { app: card.dataset.app });
     }
     const check = card.querySelector(".app-check");
     if (check) check.checked = selected;
@@ -456,9 +475,9 @@ export function renderApps() {
   if (groups.length === 0) {
     empty.hidden = false;
     if (state.scanning) {
-      empty.replaceChildren(makeLoading("Checking installed Adobe apps…"));
+      empty.replaceChildren(makeLoading(t("home.loadingApps")));
     } else {
-      empty.textContent = "No Adobe apps were found.";
+      empty.textContent = t("home.noAppsFound");
     }
     return;
   }
@@ -482,22 +501,22 @@ export function renderApps() {
     card.dataset.app = group.app;
     card.title = selectable
       ? selected
-        ? `Click to remove ${group.app} from the selection`
-        : `Click to include ${group.app} when patching`
+        ? t("home.card.titleRemove", { app: group.app })
+        : t("home.card.titleInclude", { app: group.app })
       : "";
 
     const select = document.createElement("label");
     select.className = "app-select";
     select.title = selectable
-      ? `Select ${group.app} for patching`
-      : "Nothing to check for this app";
+      ? t("home.card.selectAria", { app: group.app })
+      : t("home.nothingToCheckTitle");
     const check = document.createElement("input");
     check.type = "checkbox";
     check.className = "app-check";
     check.dataset.app = group.app;
     check.checked = selected;
     check.disabled = !selectable;
-    check.setAttribute("aria-label", `Select ${group.app} for patching`);
+    check.setAttribute("aria-label", t("home.card.selectAria", { app: group.app }));
     const checkUi = document.createElement("span");
     checkUi.className = "app-check-ui";
     checkUi.setAttribute("aria-hidden", "true");
@@ -520,26 +539,19 @@ export function renderApps() {
     const detail = document.createElement("div");
     detail.className = "app-detail";
     if (group.needed > 0) {
-      detail.textContent = group.needed === 1 ? "1 file needs patching" : `${group.needed} files need patching`;
+      detail.textContent = t("home.hero.needsPatchTitle", { count: group.needed });
     } else if (group.unknown > 0) {
-      detail.textContent =
-        group.unknown === 1 ? "1 file is not verified yet" : `${group.unknown} files are not verified yet`;
+      detail.textContent = t("home.hero.notVerifiedYetTitle", { count: group.unknown });
     } else if (group.unsupported > 0) {
-      detail.textContent =
-        group.unsupported === 1
-          ? "1 file needs a newer profile"
-          : `${group.unsupported} files need a newer profile`;
+      detail.textContent = t("home.card.needsNewerProfile", { count: group.unsupported });
     } else if (group.patched > 0) {
-      detail.textContent = `${group.patched} patched`;
+      detail.textContent = t("home.card.patched", { count: group.patched });
       const leftover = group.unverified + group.skipped;
-      if (leftover > 0) detail.textContent += ` · ${leftover} left unchanged`;
+      if (leftover > 0) detail.textContent += t("home.card.leftUnchanged", { count: leftover });
     } else if (group.notVerified > 0) {
-      detail.textContent =
-        group.notVerified === 1
-          ? "1 file has no verified patch for this build"
-          : `${group.notVerified} files have no verified patch for this build`;
+      detail.textContent = t("home.card.noVerifiedPatch", { count: group.notVerified });
     } else {
-      detail.textContent = "No patch needed";
+      detail.textContent = t("home.card.noPatchNeeded");
     }
     const bar = document.createElement("div");
     bar.className = "app-bar";
@@ -552,22 +564,25 @@ export function renderApps() {
     const chip = document.createElement("span");
     if (group.needed > 0) {
       chip.className = "chip warn";
-      chip.textContent = "Needs patch";
+      chip.textContent = t("home.chip.needsPatch");
     } else if (group.unknown > 0) {
       chip.className = "chip neutral";
-      chip.textContent = "Not verified";
+      chip.textContent = t("home.chip.notVerified");
     } else if (group.unsupported > 0) {
       chip.className = "chip warn";
-      chip.textContent = "Unsupported build";
+      chip.textContent = t("home.chip.unsupported");
     } else if (group.patched > 0) {
       chip.className = "chip ok";
-      chip.textContent = group.unverified + group.skipped > 0 ? "No action needed" : "Up to date";
+      chip.textContent =
+        group.unverified + group.skipped > 0
+          ? t("home.chip.noActionNeeded")
+          : t("home.chip.upToDate");
     } else if (group.notVerified > 0) {
       chip.className = "chip neutral";
-      chip.textContent = "Not verified";
+      chip.textContent = t("home.chip.notVerified");
     } else {
       chip.className = "chip neutral";
-      chip.textContent = "No patch needed";
+      chip.textContent = t("home.chip.noPatchNeeded");
     }
 
     const meta = document.createElement("div");
@@ -583,12 +598,14 @@ export function renderScanMeta() {
   const meta = $("scanMeta");
   if (!meta) return;
   if (state.scanning) {
-    meta.replaceChildren(makeLoading(state.scan ? "Refreshing…" : "Checking…", "meta-loading"));
+    meta.replaceChildren(
+      makeLoading(state.scan ? t("common.refreshing") : t("common.checking"), "meta-loading")
+    );
   } else if (state.patching) {
-    meta.replaceChildren(makeLoading("Patching…", "meta-loading"));
+    meta.replaceChildren(makeLoading(t("common.patching"), "meta-loading"));
   } else if (state.scanError && !state.scan) {
-    meta.textContent = "Check failed";
+    meta.textContent = t("home.scan.failed");
   } else {
-    meta.textContent = `Last checked ${relativeTime(state.scanAt)}`;
+    meta.textContent = t("home.scan.lastChecked", { time: relativeTime(state.scanAt) });
   }
 }

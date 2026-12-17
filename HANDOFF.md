@@ -8,7 +8,7 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 
 ## Status
 
-🟡 v4.2.2.10 is published with installer, portable ZIP, and release notes. Main is six commits past tag `v4.2.2.10` and contains the unreleased issue #6 fix, CI hardening, and release checksum tooling. Reporter evidence for issue #6 and several live release checks remain open. GitHub-side restrictions and Immutable Releases are enabled for future releases; v4.2.2.10 predates Immutable Releases and was not republished.
+🟡 v4.2.2.10 is published with installer, portable ZIP, and release notes. Main is six commits past tag `v4.2.2.10` and contains the unreleased issue #6 fix, CI hardening, and release checksum tooling. Reporter evidence for issue #6 and several live release checks remain open. GitHub-side restrictions and Immutable Releases are enabled for future releases; v4.2.2.10 predates Immutable Releases and was not republished. Main also contains the unreleased zh-CN localization of the Tauri UI (`feat/ui-i18n`, 2026-12-17).
 
 ## Next up
 
@@ -30,10 +30,11 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 - [ ] Topaz Photo AI and Gigapixel AI support; MediaCore plugin copy coverage (low until data and patch packs exist).
 - [ ] Third-party plugin download store: design only. Decide first plugins, package host, copy-only versus installer recipes, and catalogue visibility (low).
 - [ ] Installer-set asset remains on the v4.2.2.1 release; move it only if the old release is removed (low).
-- [ ] Tauri main UI localization (zh-CN first) | Final plan in [docs/UI_LOCALIZATION_PLAN.md](docs/UI_LOCALIZATION_PLAN.md); decisions confirmed 2026-12-17; scope is the frontend only, installer and engine output are later phases | implementation not started.
+- [ ] Tauri UI localization follow-ups | The zh-CN main UI is done; the installer app-language choice (separate from the wizard language) and engine/Rust output translation are separate later tasks from [docs/UI_LOCALIZATION_PLAN.md](docs/UI_LOCALIZATION_PLAN.md) section 9 | not started.
 
 ## Done (recent)
 
+- [x] Localized the Tauri main UI to Simplified Chinese with an in-app display-language selector and an `en` / `zh-CN` dictionary runtime (`feat/ui-i18n`, merged to main 2026-12-17). Engine/log/Rust output, the classic window and the installer stay English. Evidence: `docs/VERIFICATION.md` section 25. No version or release change.
 - [x] Published v4.2.2.10 installer and portable ZIP with release notes and checksums (2026-12-16).
 - [x] Merged the issue #6 CC override-gate fix and clearer UXP diagnostics on main; not part of the published v4.2.2.10 packages (2026-12-16, `065b58d`).
 - [x] Hardened the verification workflow, added release checksum tooling, and recorded its verification evidence on main (`6e1646b`, `bfaae02`, `fd0d497`).
@@ -58,8 +59,16 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 - Use `GENP_ENGINE` and `GENP_UI_CACHE_DIR` in UI tests; use `GENP_UI_NO_ADMIN=1` only for test manifests. `-Strict` turns skipped fixture checks into failures.
 - Release inputs in `GenP-Auto/` and root artifacts are not scratch space. Many local work dirs are untracked; do not run `git clean`.
 - GitHub Actions is limited to SHA-pinned `actions/checkout`, `actions/setup-python`, and `actions/upload-artifact`. Add another allowed action in repository settings only when needed. The solo-maintainer bypass on `main` is the repository admin role, so direct pushes keep working.
+- UI strings live in `ui/web/js/i18n/en.js` and `zh-CN.js`; add both keys and run `analysis/test_ui_i18n.mjs` (registered in fast checks). `data-i18n` belongs on a text-only leaf; put icons or slots in sibling nodes. Engine messages, logs and Rust errors stay English by decision. The `?lang=` query override is for demo previews. A fresh worktree misses ignored `tools/` and `work/GenP-clitest/`; link them from the main checkout to run the AutoIt fast checks.
 
 ## Session log
+
+### 2026-12-17 | Tauri UI localization (zh-CN)
+
+- Did: Committed the plan on `main` (`f1ecdd7`), created worktree `work/wt-ui-i18n` on `feat/ui-i18n`, added the i18n runtime and 491-key `en` / `zh-CN` dictionaries, localized all screens and static HTML, added the Options display-language select with localStorage and Windows-language default, `?lang=` preview override, CJK font fallbacks, the new `analysis/test_ui_i18n.mjs` check, UI/plan/verification docs. Merged `feat/ui-i18n` back to `main`.
+- Changed files: `ui/web/index.html`, `ui/web/styles.css`, `ui/web/js/**` (including new `ui/web/js/i18n/*`), `analysis/test_ui_i18n.mjs`, `analysis/run_fast_checks.ps1`, `docs/UI.md`, `docs/UI_LOCALIZATION_PLAN.md`, `docs/VERIFICATION.md`, `HANDOFF.md`. No engine, Rust, installer, config, version or release input changed.
+- Verified: `node analysis\test_ui_i18n.mjs` PASS; `node --check` for all UI JS PASS; fast checks in the worktree PASS (10 passed, 0 failed, 7 skipped, 5.5s) after linking the main checkout's ignored tools; Tauri release build to scratch `work/i18n-build` succeeded (9,591,296 bytes, final SHA-256 `8A8124D1C5935A2DE7F6B196DB42313581945170389DEF83FC4555B52E8DABE4`); headless Chrome demo smoke passed all screens, pop-up panels and live language switches with 0 console errors and no horizontal overflow at 1080 x 760 or 920 x 640 in dark and light themes.
+- Left off: No live Tauri click-through or native-speaker review; engine/Rust/log text and installer language stay English, installer app-language choice and engine translation are follow-up tasks. No version, tag, push, release or binary in `GenP-Auto/` changed.
 
 ### 2026-12-17 | Localization plan decisions
 

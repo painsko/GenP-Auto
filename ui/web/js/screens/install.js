@@ -5,6 +5,7 @@ import { LANGUAGES, STEP_NAMES, PHASE_INDEX, state, selectedApp, syncSelection }
 import { invoke } from "../api.js";
 import { render } from "../boot.js";
 import { startScan } from "./home.js";
+import { t } from "../i18n/index.js";
 
 
 export async function loadManifest() {
@@ -57,7 +58,7 @@ export async function pollInstall() {
         if (status.ok) {
           startScan(true);
         } else {
-          toast(status.message || "The installation did not finish.", true);
+          toast(status.message || t("install.toast.notFinished"), true);
         }
         return;
       }
@@ -105,7 +106,7 @@ export async function startInstall() {
     state.install.starting = false;
     state.install.error = String(error);
     render();
-    toast(`Install could not start: ${error}`, true);
+    toast(t("install.toast.startFailed", { error }), true);
   }
 }
 
@@ -152,7 +153,7 @@ export function renderInstallForm() {
   if (loading) loading.hidden = !state.manifestLoading;
 
   if (state.manifestLoading) {
-    fillSelect(appSelect, [["", "Loading apps…"]], "");
+    fillSelect(appSelect, [["", t("install.loadingApps")]], "");
     appSelect.disabled = true;
     versionSelect.disabled = true;
     versionSelect.innerHTML = "";
@@ -160,7 +161,7 @@ export function renderInstallForm() {
     error.hidden = true;
     retry.hidden = true;
   } else if (state.manifestError) {
-    fillSelect(appSelect, [["", "Could not load apps"]], "");
+    fillSelect(appSelect, [["", t("install.couldNotLoadApps")]], "");
     appSelect.disabled = true;
     versionSelect.disabled = true;
     versionSelect.innerHTML = "";
@@ -183,7 +184,7 @@ export function renderInstallForm() {
     error.hidden = true;
     retry.hidden = true;
   } else {
-    fillSelect(appSelect, [["", "Open Install to load apps"]], "");
+    fillSelect(appSelect, [["", t("install.openInstallToLoad")]], "");
     appSelect.disabled = true;
     versionSelect.disabled = true;
     startButton.disabled = true;
@@ -191,7 +192,11 @@ export function renderInstallForm() {
     retry.hidden = true;
   }
 
-  fillSelect(langSelect, LANGUAGES, state.selectedLang);
+  fillSelect(
+    langSelect,
+    LANGUAGES.map(([code, labelKey]) => [code, t(labelKey)]),
+    state.selectedLang
+  );
   if (state.install.error && !state.install.running && !state.install.starting) {
     error.hidden = false;
     error.textContent = state.install.error;
@@ -251,20 +256,23 @@ export function renderInstallProgress() {
   const classicButton = $("installClassicBtn");
 
   if (done) {
-    eyebrow.textContent = ok ? "Setup complete" : "Setup stopped";
-    title.textContent = ok ? "Done" : "Not finished";
+    eyebrow.textContent = ok ? t("install.setupComplete") : t("install.setupStopped");
+    title.textContent = ok ? t("install.done") : t("install.notFinished");
   } else {
-    eyebrow.textContent = "Setup";
-    title.textContent = `Installing ${`${state.install.appName || "Adobe app"} ${state.install.version || ""}`.trim()}`;
+    eyebrow.textContent = t("install.setup");
+    const subject = `${state.install.appName || t("install.adobeApp")} ${state.install.version || ""}`.trim();
+    title.textContent = t("install.installing", { app: subject });
   }
   spinner.hidden = done;
   statusGlyph.hidden = !done;
   statusGlyph.textContent = ok ? "✓" : "!";
   statusGlyph.className = `status-glyph ${ok ? "success" : "error"}`;
   statusIcon.dataset.state = done ? (ok ? "success" : "error") : "running";
-  message.textContent = (status && status.message) || (state.install.starting ? "Starting…" : "Preparing…");
+  message.textContent =
+    (status && status.message) ||
+    (state.install.starting ? t("install.starting") : t("install.preparing"));
   detail.textContent =
-    (status && status.detail) || (state.install.starting ? "Waiting for the engine to start…" : "");
+    (status && status.detail) || (state.install.starting ? t("install.waitingForEngine") : "");
   homeButton.hidden = !done;
   homeButton.className = ok ? "primary" : "ghost";
   againButton.hidden = !(done && ok);
@@ -294,7 +302,7 @@ export function renderInstallProgress() {
       marker = "active";
     }
     if (marker) step.classList.add(marker);
-    step.textContent = STEP_NAMES[index];
+    step.textContent = t(STEP_NAMES[index]);
     steps.appendChild(step);
   }
 

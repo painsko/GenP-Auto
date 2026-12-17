@@ -2,6 +2,7 @@
 
 import { DEMO, THEME_KEY, THEME_CHOICES, systemDark, state } from "./state.js";
 import { invoke } from "./api.js";
+import { t } from "./i18n/index.js";
 
 
 export const $ = (id) => document.getElementById(id);
@@ -61,7 +62,7 @@ export function makeLoading(label, className = "") {
   return wrapper;
 }
 
-export function setButtonLoading(button, loading, busyLabel = "Working…") {
+export function setButtonLoading(button, loading, busyLabel = t("common.working")) {
   if (!button) return;
   if (loading) {
     if (!button.dataset.idleLabel) {
@@ -132,7 +133,7 @@ export function clearNumber(element) {
 export async function openClassic(tab = null) {
   try {
     await invoke("open_classic", { tab });
-    toast(tab ? "Opened in the full GenP-Auto window." : "GenP-Auto window opened.");
+    toast(tab ? t("classic.openedTab") : t("classic.opened"));
   } catch (error) {
     toast(String(error), true);
   }
@@ -146,7 +147,7 @@ export function renderBrand() {
   const brandVersion = $("brandVersion");
   if (!brandVersion) return;
   if (!state.boot) {
-    brandVersion.replaceChildren(makeLoading("Loading…"));
+    brandVersion.replaceChildren(makeLoading(t("common.loading")));
     return;
   }
   const version = state.boot.config_version ? `v${state.boot.config_version}` : "GenP-Auto";

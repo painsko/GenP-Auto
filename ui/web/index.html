@@ -29,33 +29,33 @@
         <img class="brand-mark" src="logo.ico" alt="">
         <div class="brand-copy">
           <strong>GenP-Auto</strong>
-          <span id="brandVersion">Loading…</span>
+          <span id="brandVersion" data-i18n="common.loading">Loading…</span>
         </div>
       </div>
 
-      <nav class="nav" aria-label="Main">
-        <div class="nav-caption">Workspace</div>
-        <button class="nav-item active" data-screen="home"><span class="nav-icon" aria-hidden="true"></span>Home</button>
-        <button class="nav-item" data-screen="install"><span class="nav-icon" aria-hidden="true"></span>Install</button>
-        <button class="nav-item" data-screen="topaz"><span class="nav-icon" aria-hidden="true"></span>Topaz</button>
+      <nav class="nav" aria-label="Main" data-i18n-aria-label="nav.main">
+        <div class="nav-caption" data-i18n="nav.captionWorkspace">Workspace</div>
+        <button class="nav-item active" data-screen="home"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.home">Home</span></button>
+        <button class="nav-item" data-screen="install"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.install">Install</span></button>
+        <button class="nav-item" data-screen="topaz"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.topaz">Topaz</span></button>
 
         <div class="nav-separator"></div>
-        <div class="nav-caption">Settings</div>
-        <button class="nav-item" data-screen="options"><span class="nav-icon" aria-hidden="true"></span>Options</button>
-        <button class="nav-item" data-screen="popups"><span class="nav-icon" aria-hidden="true"></span>Pop-up fixes</button>
+        <div class="nav-caption" data-i18n="nav.captionSettings">Settings</div>
+        <button class="nav-item" data-screen="options"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.options">Options</span></button>
+        <button class="nav-item" data-screen="popups"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.popups">Pop-up fixes</span></button>
 
         <div class="nav-separator"></div>
-        <div class="nav-caption">Activity</div>
-        <button class="nav-item" data-screen="log"><span class="nav-icon" aria-hidden="true"></span>Log</button>
+        <div class="nav-caption" data-i18n="nav.captionActivity">Activity</div>
+        <button class="nav-item" data-screen="log"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.log">Log</span></button>
 
         <div class="nav-separator"></div>
-        <div class="nav-caption">Support</div>
-        <button class="nav-item" data-screen="help"><span class="nav-icon" aria-hidden="true"></span>Help</button>
+        <div class="nav-caption" data-i18n="nav.captionSupport">Support</div>
+        <button class="nav-item" data-screen="help"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.help">Help</span></button>
       </nav>
 
       <div class="sidebar-footer">
         <button class="classic-button" id="classicBtn">
-          <span class="nav-icon" aria-hidden="true"></span>Open full window
+          <span class="nav-icon" aria-hidden="true"></span><span data-i18n="common.openFullWindow">Open full window</span>
         </button>
       </div>
     </aside>
@@ -63,22 +63,22 @@
     <main class="main">
       <div class="update-banner" id="updateBanner" role="status" aria-live="polite" hidden>
         <div class="update-copy">
-          <span class="update-label">Update available</span>
+          <span class="update-label" data-i18n="update.label">Update available</span>
           <p id="updateBannerText"></p>
         </div>
         <div class="update-actions">
-          <button class="primary" id="updateOpenBtn" type="button">View release</button>
-          <button class="ghost" id="updateDismissBtn" type="button">Dismiss</button>
+          <button class="primary" id="updateOpenBtn" type="button" data-i18n="update.viewRelease">View release</button>
+          <button class="ghost" id="updateDismissBtn" type="button" data-i18n="update.dismiss">Dismiss</button>
         </div>
       </div>
 
-      <section class="screen active" id="screen-home" aria-label="Home">
+      <section class="screen active" id="screen-home" aria-label="Home" data-i18n-aria-label="nav.home">
         <header class="screen-head">
           <div>
-            <p class="eyebrow">Overview</p>
-            <h1>Your Adobe apps</h1>
+            <p class="eyebrow" data-i18n="home.eyebrow">Overview</p>
+            <h1 data-i18n="home.title">Your Adobe apps</h1>
           </div>
-          <button class="ghost" id="homeCheckBtn">Check again</button>
+          <button class="ghost" id="homeCheckBtn" data-i18n="home.hero.action.checkAgain">Check again</button>
         </header>
 
         <section class="hero" id="hero" data-state="loading" aria-live="polite">
@@ -93,8 +93,8 @@
             <div class="hero-icon" id="heroIcon">…</div>
           </div>
           <div class="hero-copy">
-            <h2 id="heroTitle">Checking your Adobe apps…</h2>
-            <p id="heroDetail">Looking for installed Adobe apps and their patch status.</p>
+            <h2 id="heroTitle" data-i18n="home.hero.scanningTitle">Checking your Adobe apps…</h2>
+            <p id="heroDetail" data-i18n="home.hero.scanningDetail">Looking for installed Adobe apps and their patch status.</p>
           </div>
           <div class="hero-actions" id="heroActions"></div>
         </section>
@@ -102,97 +102,97 @@
         <section class="patch-result" id="patchResult" role="status" aria-live="polite" hidden>
           <div class="patch-result-icon" id="patchResultIcon" aria-hidden="true"></div>
           <div class="patch-result-copy">
-            <strong id="patchResultTitle">Last patch run</strong>
+            <strong id="patchResultTitle" data-i18n="home.patchResult.lastRun">Last patch run</strong>
             <p id="patchResultMessage"></p>
             <p class="patch-result-meta" id="patchResultMeta"></p>
           </div>
-          <button class="ghost" id="patchResultLogBtn" type="button">Open full log</button>
+          <button class="ghost" id="patchResultLogBtn" type="button" data-i18n="common.openFullLog">Open full log</button>
         </section>
 
-        <section class="stats" id="stats" aria-label="Summary">
+        <section class="stats" id="stats" aria-label="Summary" data-i18n-aria-label="home.stats.ariaLabel">
           <article class="stat stat-apps">
             <div>
-              <span class="stat-label">Adobe apps</span>
+              <span class="stat-label" data-i18n="home.stats.adobeApps">Adobe apps</span>
               <strong id="statApps">–</strong>
             </div>
           </article>
           <article class="stat stat-patched">
             <div>
-              <span class="stat-label">Patched files</span>
+              <span class="stat-label" data-i18n="home.stats.patchedFiles">Patched files</span>
               <strong id="statPatched">–</strong>
             </div>
           </article>
           <article class="stat stat-open">
             <div>
-              <span class="stat-label">Needs patching</span>
+              <span class="stat-label" data-i18n="home.stats.needsPatching">Needs patching</span>
               <strong id="statOpen">–</strong>
             </div>
           </article>
-          <article class="stat stat-unverified" title="Files that still need a patch check or have no verified patch for this build.">
+          <article class="stat stat-unverified" title="Files that still need a patch check or have no verified patch for this build." data-i18n-title="home.stats.notVerifiedTitle">
             <div>
-              <span class="stat-label">Not verified</span>
+              <span class="stat-label" data-i18n="home.stats.notVerified">Not verified</span>
               <strong id="statUnverified">–</strong>
             </div>
           </article>
         </section>
 
         <div class="section-head">
-          <h3>Installed apps</h3>
+          <h3 data-i18n="home.installedApps">Installed apps</h3>
           <span id="scanMeta" class="meta"></span>
         </div>
         <div class="app-toolbar" id="appToolbar" hidden>
-          <button class="ghost small" type="button" id="selectAllBtn">Select all</button>
+          <button class="ghost small" type="button" id="selectAllBtn" data-i18n="home.toolbar.selectAll">Select all</button>
           <span class="selection-count" id="selectionCount">0 of 0 selected</span>
         </div>
         <div id="appGrid" class="app-grid"></div>
         <div id="homeEmpty" class="empty" hidden></div>
       </section>
 
-      <section class="screen" id="screen-install" aria-label="Install">
+      <section class="screen" id="screen-install" aria-label="Install" data-i18n-aria-label="nav.install">
         <header class="screen-head">
           <div>
-            <p class="eyebrow">Install</p>
-            <h1>Install or update an app</h1>
-            <p class="sub">We download it, keep your plugins and patch it. One button.</p>
+            <p class="eyebrow" data-i18n="nav.install">Install</p>
+            <h1 data-i18n="install.title">Install or update an app</h1>
+            <p class="sub" data-i18n="install.subtitle">We download it, keep your plugins and patch it. One button.</p>
           </div>
         </header>
 
-        <ol class="wizard-rail" id="installWizardRail" aria-label="Install steps">
-          <li data-wizard="choose"><span class="wizard-dot">1</span><span>Choose app</span></li>
-          <li data-wizard="install"><span class="wizard-dot">2</span><span>Install</span></li>
-          <li data-wizard="done"><span class="wizard-dot">3</span><span>Done</span></li>
+        <ol class="wizard-rail" id="installWizardRail" aria-label="Install steps" data-i18n-aria-label="install.stepsAria">
+          <li data-wizard="choose"><span class="wizard-dot">1</span><span data-i18n="install.wizard.choose">Choose app</span></li>
+          <li data-wizard="install"><span class="wizard-dot">2</span><span data-i18n="nav.install">Install</span></li>
+          <li data-wizard="done"><span class="wizard-dot">3</span><span data-i18n="install.wizard.done">Done</span></li>
         </ol>
 
         <section class="card form-card" id="installFormCard">
           <p class="form-loading" id="manifestLoading" role="status" hidden>
             <span class="spinner" aria-hidden="true"></span>
-            <span>Loading available Adobe apps…</span>
+            <span data-i18n="install.loadingAdobeApps">Loading available Adobe apps…</span>
           </p>
           <div class="form-row">
-            <label for="appSelect">App</label>
-            <select id="appSelect" disabled><option>Loading apps…</option></select>
+            <label for="appSelect" data-i18n="install.labelApp">App</label>
+            <select id="appSelect" disabled><option data-i18n="install.loadingApps">Loading apps…</option></select>
           </div>
           <div class="form-row two">
             <div>
-              <label for="versionSelect">Version</label>
+              <label for="versionSelect" data-i18n="install.labelVersion">Version</label>
               <select id="versionSelect" disabled></select>
             </div>
             <div>
-              <label for="langSelect">Language</label>
+              <label for="langSelect" data-i18n="install.labelAdobeLanguage">Adobe app language</label>
               <select id="langSelect"></select>
             </div>
           </div>
-          <button class="primary big" id="installStartBtn" disabled>Install &amp; patch</button>
-          <p class="form-note">Close open Adobe apps first. This can take a while; you can keep the window open.</p>
+          <button class="primary big" id="installStartBtn" disabled data-i18n="install.startButton">Install &amp; patch</button>
+          <p class="form-note" data-i18n="install.note">Close open Adobe apps first. This can take a while; you can keep the window open.</p>
           <p class="form-error" id="installError" hidden></p>
-          <button class="ghost small" id="manifestRetryBtn" hidden>Retry app list</button>
+          <button class="ghost small" id="manifestRetryBtn" hidden data-i18n="install.retryList">Retry app list</button>
         </section>
 
         <section class="card progress-card wizard-card" id="installProgressCard" hidden>
           <div class="progress-head">
             <div>
-              <p class="eyebrow" id="installProgressEyebrow">Setup</p>
-              <h2 id="installProgressTitle">Installing</h2>
+              <p class="eyebrow" id="installProgressEyebrow" data-i18n="install.setup">Setup</p>
+              <h2 id="installProgressTitle" data-i18n="install.progressTitle">Installing</h2>
             </div>
             <div class="wizard-status" id="installStatusIcon" data-state="running" aria-hidden="true">
               <span class="spinner" id="installSpinner"></span>
@@ -200,29 +200,29 @@
             </div>
           </div>
           <ol class="steps" id="installSteps"></ol>
-          <div class="wizard-progress" id="installProgressMeter" role="progressbar" aria-label="Install progress"
+          <div class="wizard-progress" id="installProgressMeter" role="progressbar" aria-label="Install progress" data-i18n-aria-label="install.progressAria"
             aria-valuemin="0" aria-valuemax="100" aria-valuenow="4">
             <span id="installProgressFill"></span>
           </div>
-          <p class="progress-message" id="installMessage">Preparing…</p>
+          <p class="progress-message" id="installMessage" data-i18n="install.preparing">Preparing…</p>
           <p class="progress-detail" id="installDetail"></p>
           <div class="progress-actions">
-            <button class="primary" id="installRetryBtn" hidden>Try again</button>
-            <button class="secondary" id="installClassicBtn" hidden>Open full window</button>
-            <button class="primary" id="installHomeBtn" hidden>Back to Home</button>
-            <button class="secondary" id="installAgainBtn" hidden>Install another</button>
+            <button class="primary" id="installRetryBtn" hidden data-i18n="common.tryAgain">Try again</button>
+            <button class="secondary" id="installClassicBtn" hidden data-i18n="common.openFullWindow">Open full window</button>
+            <button class="primary" id="installHomeBtn" hidden data-i18n="install.backHome">Back to Home</button>
+            <button class="secondary" id="installAgainBtn" hidden data-i18n="install.installAnother">Install another</button>
           </div>
         </section>
       </section>
 
-      <section class="screen" id="screen-topaz" aria-label="Topaz">
+      <section class="screen" id="screen-topaz" aria-label="Topaz" data-i18n-aria-label="nav.topaz">
         <header class="screen-head">
           <div>
             <p class="eyebrow">Topaz</p>
-            <h1>Topaz apps</h1>
-            <p class="sub">Download a Topaz app, apply its custom patch, restore originals, and install AI models.</p>
+            <h1 data-i18n="topaz.title">Topaz apps</h1>
+            <p class="sub" data-i18n="topaz.subtitle">Download a Topaz app, apply its custom patch, restore originals, and install AI models.</p>
           </div>
-          <button class="ghost" id="topazRefreshBtn" type="button">Refresh</button>
+          <button class="ghost" id="topazRefreshBtn" type="button" data-i18n="common.refresh">Refresh</button>
         </header>
 
         <section class="card topaz-action" id="topazAction" role="status" aria-live="polite" hidden>
@@ -236,161 +236,171 @@
         </section>
 
         <div class="section-head">
-          <h3>Topaz products</h3>
-          <span class="meta" id="topazMeta">Loading…</span>
+          <h3 data-i18n="topaz.products">Topaz products</h3>
+          <span class="meta" id="topazMeta" data-i18n="common.loading">Loading…</span>
         </div>
         <div class="topaz-grid" id="topazGrid"></div>
         <p class="empty" id="topazEmpty" hidden></p>
 
         <div class="section-head">
-          <h3>AI models</h3>
+          <h3 data-i18n="topaz.aiModels">AI models</h3>
         </div>
         <section class="card topaz-download-card">
-          <p class="form-note" id="topazModelNote">Loading Topaz model sources…</p>
+          <p class="form-note" id="topazModelNote" data-i18n="topaz.loadingSources">Loading Topaz model sources…</p>
           <div class="topaz-download-list" id="topazModelList"></div>
         </section>
 
       </section>
 
-      <section class="screen" id="screen-options" aria-label="Options">
+      <section class="screen" id="screen-options" aria-label="Options" data-i18n-aria-label="nav.options">
         <header class="screen-head">
           <div>
-            <p class="eyebrow">Settings</p>
-            <h1>Options</h1>
-            <p class="sub">Changes are written to config.ini and apply to the next scan, patch or install.</p>
+            <p class="eyebrow" data-i18n="nav.captionSettings">Settings</p>
+            <h1 data-i18n="nav.options">Options</h1>
+            <p class="sub" data-i18n="options.subtitle">Changes are written to config.ini and apply to the next scan, patch or install.</p>
           </div>
-          <button class="ghost" id="optionsClassicBtn">Open full options</button>
+          <button class="ghost" id="optionsClassicBtn" data-i18n="options.openFullOptions">Open full options</button>
         </header>
 
         <div class="option-group card appearance-group" style="--i:0">
-          <h3>Appearance</h3>
+          <h3 data-i18n="options.appearance">Appearance</h3>
           <div class="option-row appearance-row">
             <span class="option-copy">
-              <strong>Theme</strong>
-              <small>Pick light or dark, or follow the Windows setting.</small>
+              <strong data-i18n="options.theme">Theme</strong>
+              <small data-i18n="options.themeHint">Pick light or dark, or follow the Windows setting.</small>
             </span>
-            <div class="theme-switcher" role="group" aria-label="Theme">
+            <div class="theme-switcher" role="group" aria-label="Theme" data-i18n-aria-label="options.theme">
               <button class="theme-option" type="button" data-theme-choice="system" aria-pressed="false">
-                <span class="theme-icon theme-system" aria-hidden="true"></span>System
+                <span class="theme-icon theme-system" aria-hidden="true"></span><span data-i18n="options.themeSystem">System</span>
               </button>
               <button class="theme-option" type="button" data-theme-choice="light" aria-pressed="false">
-                <span class="theme-icon theme-light" aria-hidden="true"></span>Light
+                <span class="theme-icon theme-light" aria-hidden="true"></span><span data-i18n="options.themeLight">Light</span>
               </button>
               <button class="theme-option" type="button" data-theme-choice="dark" aria-pressed="false">
-                <span class="theme-icon theme-dark" aria-hidden="true"></span>Dark
+                <span class="theme-icon theme-dark" aria-hidden="true"></span><span data-i18n="options.themeDark">Dark</span>
               </button>
             </div>
+          </div>
+          <div class="option-row appearance-row display-language-row">
+            <span class="option-copy">
+              <strong data-i18n="options.displayLanguage">Display language</strong>
+              <small data-i18n="options.displayLanguageHint">Pick the language of this app. The choice is stored on this PC.</small>
+            </span>
+            <select class="language-select" id="uiLanguageSelect" data-i18n-aria-label="options.displayLanguage">
+              <option value="en">English</option>
+              <option value="zh-CN">简体中文</option>
+            </select>
           </div>
         </div>
 
         <div class="option-group card" style="--i:1">
-          <h3>Scanning</h3>
+          <h3 data-i18n="options.sectionScanning">Scanning</h3>
           <label class="option-row">
-            <span class="option-copy"><strong>Search shared Adobe files</strong><small>Include Common Files and Creative Cloud components.</small></span>
+            <span class="option-copy"><strong data-i18n="options.findAcc.title">Search shared Adobe files</strong><small data-i18n="options.findAcc.hint">Include Common Files and Creative Cloud components.</small></span>
             <input class="switch" type="checkbox" data-option="FindACC" disabled>
           </label>
           <label class="option-row">
-            <span class="option-copy"><strong>Only scan default folders</strong><small>Limit scans to the standard Adobe folder names.</small></span>
+            <span class="option-copy"><strong data-i18n="options.onlyDefaultFolders.title">Only scan default folders</strong><small data-i18n="options.onlyDefaultFolders.hint">Limit scans to the standard Adobe folder names.</small></span>
             <input class="switch" type="checkbox" data-option="OnlyDefaultFolders" disabled>
           </label>
           <label class="option-row">
-            <span class="option-copy"><strong>Show beta apps</strong><small>Include Adobe Beta products in the list.</small></span>
+            <span class="option-copy"><strong data-i18n="options.showBetaApps.title">Show beta apps</strong><small data-i18n="options.showBetaApps.hint">Include Adobe Beta products in the list.</small></span>
             <input class="switch" type="checkbox" data-option="ShowBetaApps" disabled>
           </label>
         </div>
 
         <div class="option-group card" style="--i:2">
-          <h3>Patching</h3>
+          <h3 data-i18n="options.sectionPatching">Patching</h3>
           <label class="option-row">
-            <span class="option-copy"><strong>Enable Good1 patch profile</strong><small>Apply the additional Good1 patch when a target offers it.</small></span>
+            <span class="option-copy"><strong data-i18n="options.enableGood1.title">Enable Good1 patch profile</strong><small data-i18n="options.enableGood1.hint">Apply the additional Good1 patch when a target offers it.</small></span>
             <input class="switch" type="checkbox" data-option="EnableGood1" disabled>
           </label>
           <label class="option-row">
-            <span class="option-copy"><strong>Clear license caches after patching</strong><small>Remove per-user Adobe OOBE and NGL cache folders.</small></span>
+            <span class="option-copy"><strong data-i18n="options.clearLicenseCaches.title">Clear license caches after patching</strong><small data-i18n="options.clearLicenseCaches.hint">Remove per-user Adobe OOBE and NGL cache folders.</small></span>
             <input class="switch" type="checkbox" data-option="ClearLicenseCaches" disabled>
           </label>
           <label class="option-row">
-            <span class="option-copy"><strong>Add NGL firewall isolation</strong><small>Add the outbound block rule after a patch run.</small></span>
+            <span class="option-copy"><strong data-i18n="options.nglFirewall.title">Add NGL firewall isolation</strong><small data-i18n="options.nglFirewall.hint">Add the outbound block rule after a patch run.</small></span>
             <input class="switch" type="checkbox" data-option="NGLFirewall" disabled>
           </label>
         </div>
 
         <div class="option-group card" style="--i:3">
-          <h3>App</h3>
+          <h3 data-i18n="options.sectionApp">App</h3>
           <label class="option-row">
-            <span class="option-copy"><strong>Show launch toolbar</strong><small>Keep the floating launch bar enabled.</small></span>
+            <span class="option-copy"><strong data-i18n="options.showLaunchBar.title">Show launch toolbar</strong><small data-i18n="options.showLaunchBar.hint">Keep the floating launch bar enabled.</small></span>
             <input class="switch" type="checkbox" data-option="ShowLaunchBar" disabled>
           </label>
           <label class="option-row">
-            <span class="option-copy"><strong>Check for updates at startup</strong><small>Ask GitHub for a newer GenP-Auto release and show it here.</small></span>
+            <span class="option-copy"><strong data-i18n="options.checkForUpdates.title">Check for updates at startup</strong><small data-i18n="options.checkForUpdates.hint">Ask GitHub for a newer GenP-Auto release and show it here.</small></span>
             <input class="switch" type="checkbox" data-option="CheckForUpdates" disabled>
           </label>
           <label class="option-row">
-            <span class="option-copy"><strong>Delete installer sources after install</strong><small>Remove downloaded app packages after a successful install.</small></span>
+            <span class="option-copy"><strong data-i18n="options.deleteSources.title">Delete installer sources after install</strong><small data-i18n="options.deleteSources.hint">Remove downloaded app packages after a successful install.</small></span>
             <input class="switch" type="checkbox" data-option="DeleteSourcesAfterInstall" disabled>
           </label>
         </div>
 
-        <p class="options-status" id="optionsStatus">Loading settings…</p>
+        <p class="options-status" id="optionsStatus" data-i18n="options.loading">Loading settings…</p>
       </section>
 
-      <section class="screen" id="screen-popups" aria-label="Pop-up fixes">
+      <section class="screen" id="screen-popups" aria-label="Pop-up fixes" data-i18n-aria-label="nav.popups">
         <header class="screen-head">
           <div>
-            <p class="eyebrow">Settings</p>
-            <h1>Pop-up fixes</h1>
-            <p class="sub">Stop Adobe pop-ups, license prompts and background phone-home traffic.</p>
+            <p class="eyebrow" data-i18n="nav.captionSettings">Settings</p>
+            <h1 data-i18n="nav.popups">Pop-up fixes</h1>
+            <p class="sub" data-i18n="popups.subtitle">Stop Adobe pop-ups, license prompts and background phone-home traffic.</p>
           </div>
         </header>
 
         <div id="popupOverview">
           <div class="tool-grid">
             <article class="tool-card" style="--i:0">
-              <h3>Hosts</h3>
-              <p>Block the domains that trigger pop-ups and update the Windows hosts list.</p>
-              <button class="secondary" data-popup-tool="hosts">View fix</button>
+              <h3 data-i18n="popups.hosts.title">Hosts</h3>
+              <p data-i18n="popups.card.hosts">Block the domains that trigger pop-ups and update the Windows hosts list.</p>
+              <button class="secondary" data-popup-tool="hosts" data-i18n="popups.viewFix">View fix</button>
             </article>
             <article class="tool-card" style="--i:1">
-              <h3>WinTrust</h3>
-              <p>Trust DLL redirection to reduce repeated Adobe security prompts.</p>
-              <button class="secondary" data-popup-tool="wintrust">View fix</button>
+              <h3 data-i18n="popups.wintrust.title">WinTrust</h3>
+              <p data-i18n="popups.card.wintrust">Trust DLL redirection to reduce repeated Adobe security prompts.</p>
+              <button class="secondary" data-popup-tool="wintrust" data-i18n="popups.viewFix">View fix</button>
             </article>
             <article class="tool-card" style="--i:2">
-              <h3>Proxy</h3>
-              <p>Intercept and neutralise Adobe heartbeat traffic with mitmproxy.</p>
-              <button class="secondary" data-popup-tool="proxy">View fix</button>
+              <h3 data-i18n="popups.proxy.title">Proxy</h3>
+              <p data-i18n="popups.card.proxy">Intercept and neutralise Adobe heartbeat traffic with mitmproxy.</p>
+              <button class="secondary" data-popup-tool="proxy" data-i18n="popups.viewFix">View fix</button>
             </article>
             <article class="tool-card" style="--i:3">
-              <h3>Firewall</h3>
-              <p>Create outbound firewall rules for selected Adobe processes.</p>
-              <button class="secondary" data-popup-tool="firewall">View fix</button>
+              <h3 data-i18n="popups.firewall.title">Firewall</h3>
+              <p data-i18n="popups.card.firewall">Create outbound firewall rules for selected Adobe processes.</p>
+              <button class="secondary" data-popup-tool="firewall" data-i18n="popups.viewFix">View fix</button>
             </article>
             <article class="tool-card" style="--i:4">
-              <h3>Adobe Genuine Service</h3>
-              <p>Remove or dummy the genuine-service components and their pop-ups.</p>
-              <button class="secondary" data-popup-tool="ags">View fix</button>
+              <h3 data-i18n="popups.ags.title">Adobe Genuine Service</h3>
+              <p data-i18n="popups.card.ags">Remove or dummy the genuine-service components and their pop-ups.</p>
+              <button class="secondary" data-popup-tool="ags" data-i18n="popups.viewFix">View fix</button>
             </article>
           </div>
-          <p class="form-note">Choose a fix to see what it does, then open the matching tool.</p>
+          <p class="form-note" data-i18n="popups.overviewNote">Choose a fix to see what it does, then open the matching tool.</p>
         </div>
 
         <div id="popupDetail" class="popup-detail" hidden>
-          <button class="ghost back-link" id="popupBackBtn">← All pop-up fixes</button>
+          <button class="ghost back-link" id="popupBackBtn" data-i18n="popups.backAll">← All pop-up fixes</button>
           <section class="card popup-detail-card">
             <div class="popup-detail-head">
               <div>
-                <p class="eyebrow">Pop-up fix</p>
+                <p class="eyebrow" data-i18n="popups.detailEyebrow">Pop-up fix</p>
                 <h2 id="popupDetailTitle"></h2>
                 <p class="popup-detail-lead" id="popupDetailLead"></p>
               </div>
             </div>
             <div class="fix-panel" id="popupFixPanel">
               <div class="fix-panel-head">
-                <h3>Current state</h3>
-                <button class="ghost small" type="button" id="popupRefreshBtn">Refresh</button>
+                <h3 data-i18n="popups.currentState">Current state</h3>
+                <button class="ghost small" type="button" id="popupRefreshBtn" data-i18n="common.refresh">Refresh</button>
               </div>
               <div class="fix-status-row" id="popupDetailStatus" aria-live="polite"></div>
-              <p class="fix-hint">Windows asks for administrator approval when a fix changes the system.</p>
+              <p class="fix-hint" data-i18n="popups.adminHint">Windows asks for administrator approval when a fix changes the system.</p>
               <div class="fix-result" id="popupDetailResult" role="status" hidden></div>
               <div class="fix-actions" id="popupDetailActions"></div>
             </div>
@@ -402,48 +412,48 @@
         </div>
       </section>
 
-      <section class="screen" id="screen-help" aria-label="Help">
+      <section class="screen" id="screen-help" aria-label="Help" data-i18n-aria-label="nav.help">
         <header class="screen-head">
           <div>
-            <p class="eyebrow">Support</p>
-            <h1>Help</h1>
-            <p class="sub">Quick answers, a short walkthrough, and links to the full guides.</p>
+            <p class="eyebrow" data-i18n="nav.captionSupport">Support</p>
+            <h1 data-i18n="nav.help">Help</h1>
+            <p class="sub" data-i18n="help.subtitle">Quick answers, a short walkthrough, and links to the full guides.</p>
           </div>
           <div class="head-actions">
-            <button class="ghost" type="button" data-external-url="https://wiki.dbzer0.com/genp-guides/guide/">GenP Wiki &amp; guides</button>
+            <button class="ghost" type="button" data-external-url="https://wiki.dbzer0.com/genp-guides/guide/" data-i18n="help.wikiGuidesTop">GenP Wiki &amp; guides</button>
           </div>
         </header>
 
         <section class="card help-card help-quick">
-          <p class="eyebrow">Quick start</p>
-          <h2>From installed app to patched app</h2>
+          <p class="eyebrow" data-i18n="help.quickStart">Quick start</p>
+          <h2 data-i18n="help.quickTitle">From installed app to patched app</h2>
           <ol class="help-steps">
             <li>
               <span class="help-step-num" aria-hidden="true">1</span>
               <div>
-                <strong>Check what is installed</strong>
-                <p>Home lists your Adobe apps and shows whether each one already has the expected patches.</p>
+                <strong data-i18n="help.step1Title">Check what is installed</strong>
+                <p data-i18n="help.step1Body">Home lists your Adobe apps and shows whether each one already has the expected patches.</p>
               </div>
             </li>
             <li>
               <span class="help-step-num" aria-hidden="true">2</span>
               <div>
-                <strong>Patch</strong>
-                <p>If Home says files need patching, select the apps you want (or <em>Select all</em>) and press <em>Patch selected</em>, or use <em>Patch all</em>. The result stays visible when the run finishes.</p>
+                <strong data-i18n="help.step2Title">Patch</strong>
+                <p data-i18n-rich="help.step2Body">If Home says files need patching, select the apps you want (or <em data-i18n-slot="selectAll" data-i18n="home.toolbar.selectAll">Select all</em>) and press <em data-i18n-slot="patchSelected" data-i18n="home.actionLabel.patchSelected">Patch selected</em>, or use <em data-i18n-slot="patchAll" data-i18n="home.actionLabel.patchAll">Patch all</em>. The result stays visible when the run finishes.</p>
               </div>
             </li>
             <li>
               <span class="help-step-num" aria-hidden="true">3</span>
               <div>
-                <strong>Install or update</strong>
-                <p>On Install, pick the app, version and language, then press <em>Install &amp; patch</em>. GenP-Auto downloads the installer, installs the app, keeps your plugins and presets, and patches it.</p>
+                <strong data-i18n="help.step3Title">Install or update</strong>
+                <p data-i18n-rich="help.step3Body">On Install, pick the app, version and language, then press <em data-i18n-slot="installPatch" data-i18n="install.startButton">Install &amp; patch</em>. GenP-Auto downloads the installer, installs the app, keeps your plugins and presets, and patches it.</p>
               </div>
             </li>
             <li>
               <span class="help-step-num" aria-hidden="true">4</span>
               <div>
-                <strong>Stop pop-ups</strong>
-                <p>On Pop-up fixes, open a fix to see its state, then use the action buttons. Per-app choices, schedules, targeting and registry controls are available in the same panel.</p>
+                <strong data-i18n="help.step4Title">Stop pop-ups</strong>
+                <p data-i18n="help.step4Body">On Pop-up fixes, open a fix to see its state, then use the action buttons. Per-app choices, schedules, targeting and registry controls are available in the same panel.</p>
               </div>
             </li>
           </ol>
@@ -451,74 +461,74 @@
 
         <div class="help-grid">
           <article class="card help-card">
-            <h3>Before you install</h3>
-            <p>Close every Adobe app first. The installer can take a while; keep this window open until the Done panel appears.</p>
+            <h3 data-i18n="help.beforeInstallTitle">Before you install</h3>
+            <p data-i18n="help.beforeInstallBody">Close every Adobe app first. The installer can take a while; keep this window open until the Done panel appears.</p>
           </article>
           <article class="card help-card">
-            <h3>If an install fails</h3>
-            <p>Use <em>Try again</em> for the same selection, or <em>Open full window</em> to run the prepared installer yourself. The full window shows the installer folder and any Adobe apps still running.</p>
+            <h3 data-i18n="help.installFailsTitle">If an install fails</h3>
+            <p data-i18n-rich="help.installFailsBody">Use <em data-i18n-slot="tryAgain" data-i18n="common.tryAgain">Try again</em> for the same selection, or <em data-i18n-slot="openFullWindow" data-i18n="common.openFullWindow">Open full window</em> to run the prepared installer yourself. The full window shows the installer folder and any Adobe apps still running.</p>
           </article>
           <article class="card help-card">
-            <h3>The app cannot find the engine</h3>
-            <p>Put <code>GenP-Auto-engine.exe</code> next to this app or in an <code>engine</code> folder beside it, or set the <code>GENP_ENGINE</code> environment variable to its full path.</p>
+            <h3 data-i18n="help.engineMissingTitle">The app cannot find the engine</h3>
+            <p data-i18n-rich="help.engineMissingBody">Put <code data-i18n-slot="engineExe">GenP-Auto-engine.exe</code> next to this app or in an <code data-i18n-slot="engineFolder">engine</code> folder beside it, or set the <code data-i18n-slot="envVar">GENP_ENGINE</code> environment variable to its full path.</p>
           </article>
           <article class="card help-card">
-            <h3>What the statuses mean</h3>
-            <p><strong>Up to date</strong> and <strong>No action needed</strong> mean the verified files for that app are patched. <strong>Needs patch</strong> means a verified original or changed file is waiting for the patch engine. <strong>Not verified</strong> means no verified patch matches this build yet, or the file still needs a first check; Patch all tries those files once and leaves files without a verified patch unchanged. <strong>Unsupported build</strong> means no verified profile exists for that app version yet.</p>
+            <h3 data-i18n="help.statusTitle">What the statuses mean</h3>
+            <p data-i18n-rich="help.statusBody"><strong data-i18n-slot="upToDate" data-i18n="home.chip.upToDate">Up to date</strong> and <strong data-i18n-slot="noActionNeeded" data-i18n="home.chip.noActionNeeded">No action needed</strong> mean the verified files for that app are patched. <strong data-i18n-slot="needsPatch" data-i18n="home.chip.needsPatch">Needs patch</strong> means a verified original or changed file is waiting for the patch engine. <strong data-i18n-slot="notVerified" data-i18n="home.chip.notVerified">Not verified</strong> means no verified patch matches this build yet, or the file still needs a first check; Patch all tries those files once and leaves files without a verified patch unchanged. <strong data-i18n-slot="unsupportedBuild" data-i18n="home.chip.unsupported">Unsupported build</strong> means no verified profile exists for that app version yet.</p>
           </article>
           <article class="card help-card">
-            <h3>Options and theme</h3>
-            <p>Options writes its switches to <code>config.ini</code>; changes apply to the next scan, patch or install. The theme switcher stores System, Light or Dark for this app only.</p>
+            <h3 data-i18n="help.optionsThemeTitle">Options and theme</h3>
+            <p data-i18n-rich="help.optionsThemeBody">Options writes its switches to <code data-i18n-slot="config">config.ini</code>; changes apply to the next scan, patch or install. The theme switcher stores System, Light or Dark for this app only.</p>
           </article>
           <article class="card help-card">
-            <h3>Requirements</h3>
-            <p>Windows 10 or 11 (x64), Microsoft Edge WebView2 Runtime, internet access for Adobe downloads, and administrator rights for installs and patches. The release is unsigned, so Windows SmartScreen may warn.</p>
+            <h3 data-i18n="help.requirementsTitle">Requirements</h3>
+            <p data-i18n="help.requirementsBody">Windows 10 or 11 (x64), Microsoft Edge WebView2 Runtime, internet access for Adobe downloads, and administrator rights for installs and patches. The release is unsigned, so Windows SmartScreen may warn.</p>
           </article>
         </div>
 
         <section class="card help-card help-links">
-          <h3>More help</h3>
-          <p>Open the GenP Wiki, report an issue, or follow updates. These links open in your normal browser.</p>
+          <h3 data-i18n="help.moreHelp">More help</h3>
+          <p data-i18n="help.moreHelpBody">Open the GenP Wiki, report an issue, or follow updates. These links open in your normal browser.</p>
           <div class="help-actions">
-            <button class="secondary" type="button" id="helpCheckUpdateBtn">Check for updates</button>
-            <button class="secondary" type="button" data-external-url="https://wiki.dbzer0.com/genp-guides/guide/">Wiki &amp; guides</button>
-            <button class="secondary" type="button" data-external-url="https://github.com/painsko/GenP-Auto">Source / issues</button>
-            <button class="secondary" type="button" data-external-url="https://github.com/painsko/GenP-Auto/releases">Releases</button>
+            <button class="secondary" type="button" id="helpCheckUpdateBtn" data-i18n="help.checkUpdates">Check for updates</button>
+            <button class="secondary" type="button" data-external-url="https://wiki.dbzer0.com/genp-guides/guide/" data-i18n="help.wikiGuides">Wiki &amp; guides</button>
+            <button class="secondary" type="button" data-external-url="https://github.com/painsko/GenP-Auto" data-i18n="help.sourceIssues">Source / issues</button>
+            <button class="secondary" type="button" data-external-url="https://github.com/painsko/GenP-Auto/releases" data-i18n="help.releases">Releases</button>
           </div>
-          <p class="help-meta"><span id="helpVersion"></span>Unofficial community build. Not affiliated with Adobe.</p>
+          <p class="help-meta"><span id="helpVersion"></span><span data-i18n="help.disclaimer">Unofficial community build. Not affiliated with Adobe.</span></p>
         </section>
 
         <section class="card help-card help-credits">
-          <h3>Credits</h3>
+          <h3 data-i18n="help.creditsTitle">Credits</h3>
           <ul class="credit-list">
-            <li><strong>Pyno (painsko)</strong> — GenP-Auto, the redesigned UI, download and install automation, the migration engine, automatic patching, releases and maintenance.</li>
-            <li><strong>Uncia</strong> — the original GenP.</li>
-            <li><strong>MP79 / MP7909</strong> — the embedded Adobe Previous Version Downloader.</li>
-            <li><strong>TheMythologist and the upstream contributors</strong> referenced in the source — earlier work this build is based on.</li>
-            <li><strong>The GenP and CGP communities</strong> — guides, testing and support.</li>
+            <li data-i18n-rich="help.credit.pyno"><strong data-i18n-slot="name">Pyno (painsko)</strong> — GenP-Auto, the redesigned UI, download and install automation, the migration engine, automatic patching, releases and maintenance.</li>
+            <li data-i18n-rich="help.credit.uncia"><strong data-i18n-slot="name">Uncia</strong> — the original GenP.</li>
+            <li data-i18n-rich="help.credit.mp79"><strong data-i18n-slot="name">MP79 / MP7909</strong> — the embedded Adobe Previous Version Downloader.</li>
+            <li data-i18n-rich="help.credit.themythologist"><strong data-i18n-slot="name" data-i18n="help.credit.themythologistName">TheMythologist and the upstream contributors</strong> referenced in the source — earlier work this build is based on.</li>
+            <li data-i18n-rich="help.credit.communities"><strong data-i18n-slot="name" data-i18n="help.credit.communitiesName">The GenP and CGP communities</strong> — guides, testing and support.</li>
           </ul>
         </section>
       </section>
 
-      <section class="screen" id="screen-log" aria-label="Log">
+      <section class="screen" id="screen-log" aria-label="Log" data-i18n-aria-label="nav.log">
         <header class="screen-head">
           <div>
-            <p class="eyebrow">Activity</p>
-            <h1>Log</h1>
-            <p class="sub">What the engine did in the last scan, patch or install.</p>
+            <p class="eyebrow" data-i18n="nav.captionActivity">Activity</p>
+            <h1 data-i18n="nav.log">Log</h1>
+            <p class="sub" data-i18n="logs.subtitle">What the engine did in the last scan, patch or install.</p>
           </div>
           <div class="head-actions">
-            <button class="ghost" id="logRefreshBtn">Refresh</button>
-            <button class="ghost" id="logClassicBtn">Open full log</button>
+            <button class="ghost" id="logRefreshBtn" data-i18n="common.refresh">Refresh</button>
+            <button class="ghost" id="logClassicBtn" data-i18n="common.openFullLog">Open full log</button>
           </div>
         </header>
 
         <section class="card log-card" id="logCard">
           <div class="log-toolbar">
-            <span class="log-title">Engine log</span>
-            <span class="log-meta" id="logMeta">Loading…</span>
+            <span class="log-title" data-i18n="logs.engineLog">Engine log</span>
+            <span class="log-meta" id="logMeta" data-i18n="common.loading">Loading…</span>
           </div>
-          <pre class="log-view" id="logView">Loading activity…</pre>
+          <pre class="log-view" id="logView" data-i18n="logs.loadingActivity">Loading activity…</pre>
         </section>
       </section>
     </main>

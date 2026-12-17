@@ -1619,3 +1619,61 @@ makes that test fail because the clicks go to the game, not to GenP.
 - Not verified: a real external fork PR approval flow (no external PR was
   submitted), an actual new immutable release publication (no release was
   created, per scope), and account-level controls such as 2FA/passkeys.
+
+## 25. Main UI localization (2026-12-17, unreleased)
+
+Work on branch `feat/ui-i18n` (worktree `work/wt-ui-i18n`), starting from the
+plan commit `f1ecdd7` on `main`. Scope was the Tauri frontend only; no engine,
+Rust, installer, config or release input was changed.
+
+- Added `ui/web/js/i18n/index.js` with `t()`, language normalization and
+  resolution, plural selection, `data-i18n*` attribute/markup translation and
+  `data-i18n-rich` slot handling. Dictionaries: `ui/web/js/i18n/en.js` and
+  `zh-CN.js`, 491 keys each, no missing keys and no
+  placeholder mismatches.
+- Added the Options > Appearance > Display language select, the
+  `genp-auto-ui-language` localStorage value, `?lang=` preview override and
+  `<html lang>` updates. Default resolution: stored value, then
+  `navigator.language` (`zh-*` becomes `zh-CN`, everything else `en`).
+- Localized the static HTML shell and all screens plus shared helpers:
+  `index.html`, `ui.js`, `boot.js`, `events.js`, `update.js`, `state.js` and
+  the eight files under `js/screens/`. Engine `message` fields, the Log
+  content and Rust error strings remain English as decided.
+- Added `analysis/test_ui_i18n.mjs` and registered it in
+  `analysis/run_fast_checks.ps1`; added `docs/UI.md` notes and updated
+  `docs/UI_LOCALIZATION_PLAN.md` status. CJK font fallbacks and the
+  `language-select` width rule are in `styles.css`.
+- `node analysis\test_ui_i18n.mjs`: PASS (dictionary parity, values,
+  placeholders, plural shape, HTML/JS key references, resolution and dynamic
+  key families).
+- `node --check` for every `ui/web/**/*.js`: PASS.
+- `powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1`
+  in the worktree: `RESULT: PASS (10 passed, 0 failed, 7 skipped, 5.5s)`.
+  The worktree linked the main checkout's ignored `tools/` and
+  `work/GenP-clitest/` folders (fresh worktrees do not contain them). Skips:
+  ignored CC extracts, the older test EXE for the engine fixture tests, and
+  the opt-in interactive UI test. A first run without the linked toolchain
+  failed only at the missing Au3Check/AutoIt executables.
+- `analysis\build_ui.ps1 -OutDir work\i18n-build` in the worktree: the first
+  release build succeeded (`Finished release ... in 1m 08s`). After the last
+  frontend edit an incremental rebuild finished in 15.96s and exited 0. Final
+  scratch UI EXE 9,591,296 bytes, SHA-256
+  `8A8124D1C5935A2DE7F6B196DB42313581945170389DEF83FC4555B52E8DABE4`.
+  The scratch output is under the ignored `work/` folder; no release artifact
+  or staged `GenP-Auto/` file was touched.
+- Demo-mode smoke test in headless Chrome 159 via CDP (ad-hoc script under
+  `work/i18n-smoke.mjs`, not committed): loaded `?lang=zh-CN`, exercised all
+  seven screens and all five pop-up detail panels, then switched through the
+  real `#uiLanguageSelect` control to `en` and back. Observed:
+  `document.documentElement.lang` changed, nav/heading/hero text changed,
+  the choice persisted in localStorage and survived reload; rich-text steps
+  kept all three `<em>` slots after switching both ways; an open pop-up detail
+  was rebuilt in the new language; switching during a scan left the button
+  with the new-language idle label (`Check again`) and the page error count
+  stayed at 0. Horizontal overflow check reported no offenders on any screen
+  at 1080 x 760 or 920 x 640 in the dark theme and, in a second pass with
+  `?theme=light`, in the light theme.
+- Not run or not verified: interactive Tauri window click-through with the
+  real engine (opt-in test needs an interactive desktop), a native-speaker
+  translation review, and translation of engine/Rust/log text (out of scope).
+  The built Tauri EXE was not launched in this session.

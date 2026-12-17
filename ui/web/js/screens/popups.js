@@ -3,12 +3,13 @@
 import { $, toast, makeSpinner, makeLoading, setButtonLoading, makeNode, makePopupActionButton } from "../ui.js";
 import { invoke } from "../api.js";
 import { prefersReducedMotion, POPUP_TOOLS, state } from "../state.js";
+import { t } from "../i18n/index.js";
 
 
 export function makeAdvancedWrapper() {
   const section = makeNode("section", "fix-advanced");
   section.id = "popupAdvanced";
-  section.appendChild(makeNode("h3", "fix-advanced-title", "Advanced"));
+  section.appendChild(makeNode("h3", "fix-advanced-title", t("popups.advanced")));
   return section;
 }
 
@@ -46,11 +47,11 @@ export function appendAppPicker(advanced, options) {
   const catalogReady = Boolean(options.catalogReady);
   const block = makeAdvancedBlock(options.title, options.note);
   if (options.loading && !catalogReady) {
-    block.appendChild(makeLoading("Loading app list…"));
+    block.appendChild(makeLoading(t("popups.loadingAppList")));
   } else {
     if (options.error) {
       block.appendChild(
-        makeNode("p", "fix-status-error", `App list unavailable: ${options.error}`)
+        makeNode("p", "fix-status-error", t("popups.appListUnavailable", { error: options.error }))
       );
       if (!catalogReady) {
         advanced.appendChild(block);
@@ -85,47 +86,47 @@ export function renderHostsAdvanced(status, locked) {
   const advanced = makeAdvancedWrapper();
 
   const scheduleBlock = makeAdvancedBlock(
-    "Schedule updates",
-    "Refresh the hosts blocklist automatically from the hosts list URL."
+    t("popups.hosts.scheduleTitle"),
+    t("popups.hosts.scheduleNote")
   );
   const schedule = hosts.schedule || "none";
   const scheduleText =
     schedule === "basic"
-      ? "Installed · daily at 00:00"
+      ? t("popups.hosts.scheduleBasic")
       : schedule === "advanced"
-        ? "Installed · every 3 hours"
-        : "No schedule installed";
+        ? t("popups.hosts.scheduleAdvanced")
+        : t("popups.hosts.scheduleNone");
   const scheduleStatus = makeNode("div", "adv-status");
   scheduleStatus.append(
-    makeNode("span", "adv-status-label", "Current schedule"),
+    makeNode("span", "adv-status-label", t("popups.hosts.currentSchedule")),
     makeNode("strong", "", scheduleText)
   );
   scheduleBlock.appendChild(scheduleStatus);
   const scheduleActions = makeNode("div", "adv-actions");
   scheduleActions.append(
-    makePopupActionButton("hosts-schedule-setup", "Set up daily", false, {
+    makePopupActionButton("hosts-schedule-setup", t("popups.hosts.setupDaily"), false, {
       arg: "basic",
-      popupLabel: "Set up daily hosts schedule",
+      popupLabel: t("popups.hosts.setupDailyLabel"),
     }),
-    makePopupActionButton("hosts-schedule-setup", "Set up every 3 hours", false, {
+    makePopupActionButton("hosts-schedule-setup", t("popups.hosts.setupEvery3Hours"), false, {
       arg: "advanced",
-      popupLabel: "Set up 3-hour hosts schedule",
+      popupLabel: t("popups.hosts.setupEvery3HoursLabel"),
     }),
-    makePopupActionButton("hosts-schedule-run", "Run now", false, {
+    makePopupActionButton("hosts-schedule-run", t("popups.hosts.runNow"), false, {
       alwaysDisabled: schedule === "none",
-      popupLabel: "Run scheduled hosts update",
+      popupLabel: t("popups.hosts.runNowLabel"),
     }),
-    makePopupActionButton("hosts-schedule-remove", "Remove schedule", false, {
+    makePopupActionButton("hosts-schedule-remove", t("popups.hosts.removeSchedule"), false, {
       alwaysDisabled: schedule === "none",
-      popupLabel: "Remove hosts schedule",
+      popupLabel: t("popups.hosts.removeScheduleLabel"),
     })
   );
   scheduleBlock.appendChild(scheduleActions);
   advanced.appendChild(scheduleBlock);
 
   const urlBlock = makeAdvancedBlock(
-    "Hosts list URL",
-    "The URL Update hosts downloads the blocklist from."
+    t("popups.hosts.urlTitle"),
+    t("popups.hosts.urlNote")
   );
   const urlRow = makeNode("div", "adv-input-row");
   const urlInput = document.createElement("input");
@@ -138,9 +139,9 @@ export function renderHostsAdvanced(status, locked) {
   urlInput.disabled = locked;
   urlRow.append(
     urlInput,
-    makePopupActionButton("hosts-set-url", "Save URL", false, {
+    makePopupActionButton("hosts-set-url", t("popups.hosts.saveUrl"), false, {
       input: "hostsUrlInput",
-      popupLabel: "Save hosts list URL",
+      popupLabel: t("popups.hosts.saveUrlLabel"),
     })
   );
   urlBlock.appendChild(urlRow);
@@ -153,12 +154,12 @@ export function renderWintrustAdvanced(status, catalog, locked, catalogLocked) {
   const advanced = makeAdvancedWrapper();
 
   const pathBlock = makeAdvancedBlock(
-    "Trust path",
-    "Apps in this folder are scanned for WinTrust."
+    t("popups.wintrust.pathTitle"),
+    t("popups.wintrust.pathNote")
   );
   const pathRow = makeNode("div", "adv-path-row");
-  pathRow.appendChild(makeNode("code", "adv-path", wintrust.path || "Not set"));
-  const pathButton = makeNode("button", "secondary", "Change path…");
+  pathRow.appendChild(makeNode("code", "adv-path", wintrust.path || t("common.notSet")));
+  const pathButton = makeNode("button", "secondary", t("popups.wintrust.changePath"));
   pathButton.type = "button";
   pathButton.dataset.pickFolder = "wintrust";
   pathButton.dataset.pickStart = wintrust.path || "";
@@ -168,8 +169,8 @@ export function renderWintrustAdvanced(status, catalog, locked, catalogLocked) {
   advanced.appendChild(pathBlock);
 
   const devBlock = makeAdvancedBlock(
-    "Registry override keys",
-    "The four WinTrust registry values that GenP manages."
+    t("popups.wintrust.devTitle"),
+    t("popups.wintrust.devNote")
   );
   const dev = wintrust.dev || {};
   const devChips = makeNode("div", "adv-chip-row");
@@ -179,39 +180,45 @@ export function renderWintrustAdvanced(status, catalog, locked, catalogLocked) {
     ["Wintrust 64", dev.wt64],
     ["Wintrust 32", dev.wt32],
   ].forEach(([label, on]) => {
-    devChips.appendChild(makeNode("span", `chip ${on ? "ok" : "neutral"}`, `${label} ${on ? "on" : "off"}`));
+    devChips.appendChild(
+      makeNode(
+        "span",
+        `chip ${on ? "ok" : "neutral"}`,
+        t(on ? "popups.wintrust.chipOn" : "popups.wintrust.chipOff", { label })
+      )
+    );
   });
   devBlock.appendChild(devChips);
   const devActions = makeNode("div", "adv-actions");
   devActions.append(
-    makePopupActionButton("wintrust-reg-on", "Enable registry keys"),
-    makePopupActionButton("wintrust-reg-off", "Restore registry keys")
+    makePopupActionButton("wintrust-reg-on", t("popups.wintrust.enableKeys")),
+    makePopupActionButton("wintrust-reg-off", t("popups.wintrust.restoreKeys"))
   );
   devBlock.appendChild(devActions);
   advanced.appendChild(devBlock);
 
   const catalogData = catalog && catalog.wintrust ? catalog.wintrust : null;
   appendAppPicker(advanced, {
-    title: "Trust selected apps",
-    note: "Pick apps to trust. The WinTrust registry keys are enabled automatically.",
+    title: t("popups.wintrust.trustSelectedTitle"),
+    note: t("popups.wintrust.trustSelectedNote"),
     id: "wintrustUntrustedList",
     apps: catalogData ? catalogData.untrustedApps : [],
     action: "wintrust-trust-selected",
-    actionLabel: "Trust selected",
-    emptyText: "No untrusted apps found in this path.",
+    actionLabel: t("popups.wintrust.trustSelected"),
+    emptyText: t("popups.wintrust.noUntrusted"),
     locked: catalogLocked,
     loading: state.popupCatalogLoading,
     error: state.popupCatalogError,
     catalogReady: Boolean(catalogData),
   });
   appendAppPicker(advanced, {
-    title: "Untrust selected apps",
-    note: "Pick trusted apps to remove from WinTrust.",
+    title: t("popups.wintrust.untrustSelectedTitle"),
+    note: t("popups.wintrust.untrustSelectedNote"),
     id: "wintrustTrustedList",
     apps: catalogData ? catalogData.trustedApps : [],
     action: "wintrust-untrust-selected",
-    actionLabel: "Untrust selected",
-    emptyText: "No trusted apps found in this path.",
+    actionLabel: t("popups.wintrust.untrustSelected"),
+    emptyText: t("popups.wintrust.noTrusted"),
     locked: catalogLocked,
     loading: state.popupCatalogLoading,
     error: state.popupCatalogError,
@@ -225,16 +232,16 @@ export function renderProxyAdvanced(status, catalog, locked, catalogLocked) {
   const advanced = makeAdvancedWrapper();
 
   const targetBlock = makeAdvancedBlock(
-    "Targeting",
-    "Send all Adobe traffic through the proxy, or only the apps you pick (maximum 4)."
+    t("popups.proxy.targetingTitle"),
+    t("popups.proxy.targetingNote")
   );
   const mode = String(proxy.mode || "Global").toLowerCase() === "target" ? "Target" : "Global";
   const modeGroup = makeNode("div", "mode-switcher");
   modeGroup.setAttribute("role", "group");
-  modeGroup.setAttribute("aria-label", "Proxy targeting mode");
+  modeGroup.setAttribute("aria-label", t("popups.proxy.targetingModeAria"));
   [
-    ["Global", "Global"],
-    ["Target", "Targeted"],
+    ["Global", t("popups.proxy.modeGlobal")],
+    ["Target", t("popups.proxy.modeTargeted")],
   ].forEach(([value, label]) => {
     const button = makeNode("button", "mode-option", label);
     button.type = "button";
@@ -258,19 +265,25 @@ export function renderProxyAdvanced(status, catalog, locked, catalogLocked) {
       : []
   );
   if (state.popupCatalogLoading && !catalogData) {
-    targetBlock.appendChild(makeLoading("Loading app list…"));
+    targetBlock.appendChild(makeLoading(t("popups.loadingAppList")));
   } else {
     let canShowList = true;
     if (state.popupCatalogError) {
       targetBlock.appendChild(
-        makeNode("p", "fix-status-error", `App list unavailable: ${state.popupCatalogError}`)
+        makeNode(
+          "p",
+          "fix-status-error",
+          t("popups.appListUnavailable", { error: state.popupCatalogError })
+        )
       );
       if (!catalogData) canShowList = false;
     }
     if (!canShowList) {
       // Keep the error readable instead of also showing an "empty" list message.
     } else if (availableApps.length === 0) {
-      targetBlock.appendChild(makeNode("p", "fix-advanced-empty", "No Adobe apps found for targeting."));
+      targetBlock.appendChild(
+        makeNode("p", "fix-advanced-empty", t("popups.proxy.noApps"))
+      );
     } else {
       const list = makeToggleList(
         "proxyAppList",
@@ -286,19 +299,22 @@ export function renderProxyAdvanced(status, catalog, locked, catalogLocked) {
       targetBlock.appendChild(list);
       const actions = makeNode("div", "adv-actions");
       actions.appendChild(
-        makePopupActionButton("proxy-set-targeting", "Save targeting", false, {
-          popupLabel: "Save proxy targeting",
+        makePopupActionButton("proxy-set-targeting", t("popups.proxy.saveTargeting"), false, {
+          popupLabel: t("popups.proxy.saveTargetingLabel"),
         })
       );
       targetBlock.appendChild(actions);
       targetBlock.appendChild(
-        makeNode("p", "fix-advanced-note", "Restart the proxy after changing targeting.")
+        makeNode("p", "fix-advanced-note", t("popups.proxy.restartHint"))
       );
     }
   }
   advanced.appendChild(targetBlock);
 
-  const logBlock = makeAdvancedBlock("Proxy log", "Recent output from the local mitmdump process.");
+  const logBlock = makeAdvancedBlock(
+    t("popups.proxy.logTitle"),
+    t("popups.proxy.logNote")
+  );
   const logActions = makeNode("div", "adv-actions");
   const logButton = makeNode("button", "secondary");
   logButton.type = "button";
@@ -306,22 +322,28 @@ export function renderProxyAdvanced(status, catalog, locked, catalogLocked) {
   if (state.proxyLogLoading) {
     logButton.classList.add("is-loading");
     logButton.disabled = true;
-    logButton.append(makeSpinner(), makeNode("span", "", "Loading…"));
+    logButton.append(makeSpinner(), makeNode("span", "", t("common.loading")));
   } else {
-    logButton.textContent = state.proxyLog ? "Refresh log" : "Show log";
+    logButton.textContent = state.proxyLog
+      ? t("popups.proxy.refreshLog")
+      : t("popups.proxy.showLog");
     logButton.disabled = locked;
   }
   logActions.appendChild(logButton);
   logBlock.appendChild(logActions);
   if (state.proxyLogError) {
     logBlock.appendChild(
-      makeNode("p", "fix-status-error", `Proxy log unavailable: ${state.proxyLogError}`)
+      makeNode(
+        "p",
+        "fix-status-error",
+        t("popups.proxy.logUnavailable", { error: state.proxyLogError })
+      )
     );
   }
   const logView = makeNode("pre", "adv-log");
-  if (state.proxyLogLoading) logView.textContent = "Loading log…";
+  if (state.proxyLogLoading) logView.textContent = t("popups.proxy.loadingLog");
   else if (state.proxyLog && state.proxyLog.text) logView.textContent = state.proxyLog.text;
-  else logView.textContent = "No proxy log yet. Start the proxy, then show the log.";
+  else logView.textContent = t("popups.proxy.noLog");
   logBlock.appendChild(logView);
   advanced.appendChild(logBlock);
   return advanced;
@@ -331,13 +353,13 @@ export function renderFirewallAdvanced(catalog, catalogLocked) {
   const advanced = makeAdvancedWrapper();
   const catalogData = catalog && catalog.firewall ? catalog.firewall : null;
   appendAppPicker(advanced, {
-    title: "Apps to block",
-    note: "Pick the Adobe apps that should get outbound block rules.",
+    title: t("popups.firewall.appsTitle"),
+    note: t("popups.firewall.appsNote"),
     id: "firewallAppList",
     apps: catalogData ? catalogData.apps : [],
     action: "firewall-create",
-    actionLabel: "Add rules for selected",
-    emptyText: "No Adobe apps found.",
+    actionLabel: t("popups.firewall.addSelected"),
+    emptyText: t("popups.firewall.noAppsFound"),
     locked: catalogLocked,
     loading: state.popupCatalogLoading,
     error: state.popupCatalogError,
@@ -386,50 +408,58 @@ export function popupActionsFor(key, status) {
   if (!status) return [];
   if (key === "hosts") {
     const hosts = status.hosts || {};
-    const actions = [{ id: "hosts-update", label: "Update hosts file", primary: true }];
-    actions.push({ id: "hosts-edit", label: "Edit hosts file" });
-    if (hosts.active) actions.push({ id: "hosts-clean", label: "Remove blocklist" });
-    if (hosts.backup) actions.push({ id: "hosts-restore", label: "Restore backup" });
+    const actions = [
+      { id: "hosts-update", label: t("popups.actions.hostsUpdate"), primary: true },
+    ];
+    actions.push({ id: "hosts-edit", label: t("popups.actions.hostsEdit") });
+    if (hosts.active) actions.push({ id: "hosts-clean", label: t("popups.actions.hostsClean") });
+    if (hosts.backup) actions.push({ id: "hosts-restore", label: t("popups.actions.hostsRestore") });
     return actions;
   }
   if (key === "wintrust") {
     const wintrust = status.wintrust || {};
     return [
       wintrust.enabled
-        ? { id: "wintrust-off", label: "Disable WinTrust", primary: true }
-        : { id: "wintrust-on", label: "Enable WinTrust", primary: true },
+        ? { id: "wintrust-off", label: t("popups.actions.wintrustOff"), primary: true }
+        : { id: "wintrust-on", label: t("popups.actions.wintrustOn"), primary: true },
     ];
   }
   if (key === "proxy") {
     const proxy = status.proxy || {};
-    if (!proxy.installed) return [{ id: "proxy-setup", label: "Set up proxy", primary: true }];
+    if (!proxy.installed) {
+      return [{ id: "proxy-setup", label: t("popups.actions.proxySetup"), primary: true }];
+    }
     const actions = [];
     if (proxy.running || proxy.windowsProxy) {
-      actions.push({ id: "proxy-stop", label: "Stop proxy", primary: true });
+      actions.push({ id: "proxy-stop", label: t("popups.actions.proxyStop"), primary: true });
     } else {
-      actions.push({ id: "proxy-start", label: "Start proxy", primary: true });
+      actions.push({ id: "proxy-start", label: t("popups.actions.proxyStart"), primary: true });
     }
-    actions.push({ id: "proxy-remove", label: "Remove proxy" });
+    actions.push({ id: "proxy-remove", label: t("popups.actions.proxyRemove") });
     return actions;
   }
   if (key === "firewall") {
     const firewall = status.firewall || {};
-    const actions = [{ id: "firewall-create", label: "Add rules for all apps", primary: true }];
+    const actions = [
+      { id: "firewall-create", label: t("popups.actions.firewallCreateAll"), primary: true },
+    ];
     if (firewall.rules > 0) {
-      actions.push({ id: "firewall-enable", label: "Enable all rules" });
-      actions.push({ id: "firewall-disable", label: "Disable all rules" });
-      actions.push({ id: "firewall-remove", label: "Remove all rules" });
+      actions.push({ id: "firewall-enable", label: t("popups.actions.firewallEnable") });
+      actions.push({ id: "firewall-disable", label: t("popups.actions.firewallDisable") });
+      actions.push({ id: "firewall-remove", label: t("popups.actions.firewallRemove") });
     }
-    actions.push({ id: "firewall-open", label: "Open Windows Firewall" });
+    actions.push({ id: "firewall-open", label: t("popups.actions.firewallOpen") });
     return actions;
   }
   if (key === "ags") {
     const ags = status.ags || {};
-    if (ags.dummy) return [{ id: "ags-restore", label: "Restore AGS files", primary: true }];
+    if (ags.dummy) {
+      return [{ id: "ags-restore", label: t("popups.actions.agsRestore"), primary: true }];
+    }
     if (ags.present) {
       return [
-        { id: "ags-remove", label: "Remove AGS", primary: true },
-        { id: "ags-dummy", label: "Use dummy AGS" },
+        { id: "ags-remove", label: t("popups.actions.agsRemove"), primary: true },
+        { id: "ags-dummy", label: t("popups.actions.agsDummy") },
       ];
     }
     return [];
@@ -443,41 +473,76 @@ export function popupStatusChips(key, status) {
   const add = (label, tone = "neutral") => chips.push({ label, tone });
   if (key === "hosts") {
     const hosts = status.hosts || {};
-    add(hosts.active ? `${hosts.entries} blocked entries in hosts` : "No blocklist in hosts", hosts.active ? "ok" : "neutral");
-    if (hosts.backup) add("Hosts backup available");
-    if (hosts.schedule && hosts.schedule !== "none") add("Hosts schedule active", "ok");
+    add(
+      hosts.active
+        ? t("popups.chips.blockedEntries", { count: hosts.entries })
+        : t("popups.chips.noBlocklist"),
+      hosts.active ? "ok" : "neutral"
+    );
+    if (hosts.backup) add(t("popups.chips.backupAvailable"));
+    if (hosts.schedule && hosts.schedule !== "none") add(t("popups.chips.scheduleActive"), "ok");
   } else if (key === "wintrust") {
     const wintrust = status.wintrust || {};
-    add(wintrust.enabled ? "WinTrust override enabled" : "WinTrust override off", wintrust.enabled ? "ok" : "neutral");
-    add(`${wintrust.trusted || 0} apps trusted`);
-    add(`${wintrust.untrusted || 0} apps untrusted`, wintrust.untrusted > 0 ? "warn" : "neutral");
+    add(
+      wintrust.enabled ? t("popups.chips.wintrustEnabled") : t("popups.chips.wintrustOff"),
+      wintrust.enabled ? "ok" : "neutral"
+    );
+    add(t("popups.chips.appsTrusted", { count: wintrust.trusted || 0 }));
+    add(
+      t("popups.chips.appsUntrusted", { count: wintrust.untrusted || 0 }),
+      wintrust.untrusted > 0 ? "warn" : "neutral"
+    );
   } else if (key === "proxy") {
     const proxy = status.proxy || {};
-    add(proxy.installed ? "mitmproxy installed" : "mitmproxy not installed", proxy.installed ? "ok" : "neutral");
+    add(
+      proxy.installed
+        ? t("popups.chips.mitmproxyInstalled")
+        : t("popups.chips.mitmproxyNotInstalled"),
+      proxy.installed ? "ok" : "neutral"
+    );
     if (proxy.installed) {
-      add(proxy.running ? "Proxy running" : "Proxy stopped", proxy.running ? "ok" : "neutral");
-      add(proxy.windowsProxy ? "Windows proxy on" : "Windows proxy off");
-      add(proxy.certTrusted ? "Certificate trusted" : "Certificate not trusted", proxy.certTrusted ? "ok" : "neutral");
-      add(`Targeting: ${String(proxy.mode || "Global").toLowerCase() === "target" ? "targeted" : "global"}`);
+      add(
+        proxy.running ? t("popups.chips.proxyRunning") : t("popups.chips.proxyStopped"),
+        proxy.running ? "ok" : "neutral"
+      );
+      add(proxy.windowsProxy ? t("popups.chips.windowsProxyOn") : t("popups.chips.windowsProxyOff"));
+      add(
+        proxy.certTrusted ? t("popups.chips.certTrusted") : t("popups.chips.certNotTrusted"),
+        proxy.certTrusted ? "ok" : "neutral"
+      );
+      add(
+        t("popups.chips.targeting", {
+          mode:
+            String(proxy.mode || "Global").toLowerCase() === "target"
+              ? t("popups.chips.modeTargeted")
+              : t("popups.chips.modeGlobal"),
+        })
+      );
     }
   } else if (key === "firewall") {
     const firewall = status.firewall || {};
     if (firewall.rules < 0) {
-      add("Firewall rules unavailable", "warn");
+      add(t("popups.chips.firewallUnavailable"), "warn");
     } else {
-      add(`${firewall.rules} Adobe block rules`, firewall.rules > 0 ? "ok" : "neutral");
+      add(
+        t("popups.chips.adobeRules", { count: firewall.rules }),
+        firewall.rules > 0 ? "ok" : "neutral"
+      );
       if (firewall.rules > 0) {
-        add(`${firewall.enabled} enabled`, firewall.enabled === firewall.rules ? "ok" : "neutral");
+        add(
+          t("popups.chips.enabled", { count: firewall.enabled }),
+          firewall.enabled === firewall.rules ? "ok" : "neutral"
+        );
       }
     }
   } else if (key === "ags") {
     const ags = status.ags || {};
     if (!ags.present) {
-      add("Adobe Genuine Service not found");
+      add(t("popups.chips.agsNotFound"));
     } else {
-      add(`${ags.services} services`);
-      add(`${ags.files} files`);
-      if (ags.dummy) add("Dummy mode active", "ok");
+      add(t("popups.chips.services", { count: ags.services }));
+      add(t("popups.chips.files", { count: ags.files }));
+      if (ags.dummy) add(t("popups.chips.dummyActive"), "ok");
     }
   }
   return chips;
@@ -494,9 +559,9 @@ export async function loadPopupStatus() {
     const result = await invoke("popup_action", { action: "status" });
     if (requestId !== state.popupStatusRequest) return;
     if (!result || result.ok === false) {
-      throw new Error((result && result.message) || "Status unavailable.");
+      throw new Error((result && result.message) || t("popups.statusUnavailable"));
     }
-    if (!result.status) throw new Error("The engine did not return a status.");
+    if (!result.status) throw new Error(t("popups.noStatusReturned"));
     state.popupStatus = result.status;
   } catch (error) {
     if (requestId !== state.popupStatusRequest) return;
@@ -519,9 +584,9 @@ export async function loadPopupCatalog() {
     const result = await invoke("popup_action", { action: "catalog" });
     if (requestId !== state.popupCatalogRequest) return;
     if (!result || result.ok === false) {
-      throw new Error((result && result.message) || "App list unavailable.");
+      throw new Error((result && result.message) || t("popups.appListUnavailableFallback"));
     }
-    if (!result.catalog) throw new Error("The engine did not return the app lists.");
+    if (!result.catalog) throw new Error(t("popups.noCatalogsReturned"));
     state.popupCatalog = result.catalog;
   } catch (error) {
     if (requestId !== state.popupCatalogRequest) return;
@@ -569,18 +634,18 @@ export async function chooseWinTrustPath(startPath = "") {
   if (state.popupBusy || state.popupStatusLoading || state.popupCatalogLoading) return;
   try {
     const folder = await invoke("pick_folder", {
-      title: "Select the Adobe installation folder for WinTrust",
+      title: t("popups.wintrust.pickFolderTitle"),
       start: startPath || null,
     });
     if (!folder) return;
     await runPopupAction(
       "wintrust-set-path",
-      "Change WinTrust path",
+      t("popups.wintrust.changePathBusy"),
       [folder],
-      "Set WinTrust path"
+      t("popups.wintrust.setPathBusy")
     );
   } catch (error) {
-    toast(`Could not open the folder picker: ${error}`, true);
+    toast(t("popups.folderPickerFailed", { error }), true);
   }
 }
 
@@ -609,7 +674,7 @@ export async function runPopupAction(actionId, label, args = [], busyLabel = "")
     resultRecord = {
       tool: toolKey,
       ok: !(result && result.ok === false),
-      message: (result && result.message) || "Action finished.",
+      message: (result && result.message) || t("popups.actionFinished"),
       detail: (result && result.detail) || "",
     };
   } catch (error) {
@@ -698,7 +763,7 @@ export function applyPopupActionBusy() {
     if (state.popupBusy && state.popupBusyAction === button.dataset.popupAction) {
       button.classList.add("is-loading");
       button.setAttribute("aria-busy", "true");
-      const label = makeNode("span", "", "Applying…");
+      const label = makeNode("span", "", t("popups.applying"));
       button.replaceChildren(makeSpinner(), label);
     }
   });
@@ -711,23 +776,23 @@ export function renderPopupDetailNow() {
   const key = state.popupTool;
   const tool = POPUP_TOOLS[key];
   if (!tool) return;
-  $("popupDetailTitle").textContent = tool.title;
-  $("popupDetailLead").textContent = tool.lead;
+  $("popupDetailTitle").textContent = t(tool.title);
+  $("popupDetailLead").textContent = t(tool.lead);
 
   const body = $("popupDetailBody");
   body.innerHTML = "";
   const heading = document.createElement("h3");
-  heading.textContent = "What it does";
+  heading.textContent = t("popups.whatItDoes");
   const list = document.createElement("ul");
   list.className = "popup-points";
   for (const point of tool.points) {
     const item = document.createElement("li");
-    item.textContent = point;
+    item.textContent = t(point);
     list.appendChild(item);
   }
   const note = document.createElement("p");
   note.className = "popup-note";
-  note.textContent = tool.note;
+  note.textContent = t(tool.note);
   body.append(heading, list, note);
 
   const busy = state.popupBusy || state.popupStatusLoading;
@@ -752,7 +817,7 @@ export function renderPopupDetailNow() {
   if (state.popupStatusLoading && !state.popupStatus) {
     const loading = document.createElement("div");
     loading.className = "fix-loading";
-    loading.appendChild(makeLoading("Checking current state…"));
+    loading.appendChild(makeLoading(t("popups.checkingState")));
     const skeleton = document.createElement("div");
     skeleton.className = "fix-skeleton";
     skeleton.setAttribute("aria-hidden", "true");
@@ -772,13 +837,13 @@ export function renderPopupDetailNow() {
       statusNode.appendChild(element);
     }
     if (state.popupStatusLoading) {
-      statusNode.appendChild(makeLoading("Refreshing state…", "fix-refreshing"));
+      statusNode.appendChild(makeLoading(t("popups.refreshingState"), "fix-refreshing"));
     }
   }
   if (state.popupStatusError) {
     const error = document.createElement("span");
     error.className = "fix-status-error";
-    error.textContent = `Status unavailable: ${state.popupStatusError}`;
+    error.textContent = t("popups.statusUnavailableWithError", { error: state.popupStatusError });
     statusNode.appendChild(error);
   }
 
@@ -794,12 +859,14 @@ export function renderPopupDetailNow() {
     row.appendChild(makeSpinner());
     const copy = document.createElement("div");
     const title = document.createElement("strong");
-    title.textContent = "Applying fix…";
+    title.textContent = t("popups.applyFixTitle");
     const detail = document.createElement("small");
     detail.textContent =
-      state.popupBusyLabel === "Edit hosts file in Notepad"
-        ? "Running: Edit hosts file in Notepad — save your changes and close Notepad to continue."
-        : `Running: ${state.popupBusyLabel || "fix"} — this can take a moment.`;
+      state.popupBusyAction === "hosts-edit"
+        ? t("popups.runningHostsEdit")
+        : t("popups.runningDetail", {
+            label: state.popupBusyLabel || t("popups.fixFallback"),
+          });
     copy.append(title, detail);
     row.appendChild(copy);
     const progress = document.createElement("div");
@@ -816,7 +883,7 @@ export function renderPopupDetailNow() {
       const details = document.createElement("details");
       details.className = "fix-detail";
       const summary = document.createElement("summary");
-      summary.textContent = "Engine details";
+      summary.textContent = t("popups.engineDetails");
       const pre = document.createElement("pre");
       pre.textContent = state.popupResult.detail;
       details.append(summary, pre);
@@ -832,12 +899,12 @@ export function renderPopupDetailNow() {
       const empty = document.createElement("span");
       empty.className = "fix-empty";
       empty.textContent =
-        key === "ags" ? "Adobe Genuine Service was not found on this PC." : "Nothing to do here.";
+        key === "ags" ? t("popups.agsNotFound") : t("popups.nothingToDo");
       actionsNode.appendChild(empty);
     } else if (state.popupStatusLoading && !state.popupStatus) {
       const waiting = document.createElement("span");
       waiting.className = "fix-empty";
-      waiting.textContent = "Fix actions will appear when the current state is known.";
+      waiting.textContent = t("popups.actionsLater");
       actionsNode.appendChild(waiting);
     }
   } else {
@@ -850,10 +917,10 @@ export function renderPopupDetailNow() {
   setButtonLoading(
     refreshButton,
     state.popupStatusLoading,
-    state.popupStatus ? "Refreshing…" : "Loading…"
+    state.popupStatus ? t("common.refreshing") : t("common.loading")
   );
   if (!state.popupStatusLoading) refreshButton.disabled = state.popupBusy;
-  $("popupDetailOpenBtn").textContent = tool.action;
+  $("popupDetailOpenBtn").textContent = t(tool.action);
 }
 
 export function openPopupTool(key) {

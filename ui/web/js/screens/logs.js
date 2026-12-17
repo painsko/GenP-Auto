@@ -3,6 +3,7 @@
 import { $, makeLoading, setButtonLoading } from "../ui.js";
 import { invoke } from "../api.js";
 import { state } from "../state.js";
+import { getLanguage, t } from "../i18n/index.js";
 
 
 export async function loadLogs() {
@@ -32,27 +33,33 @@ export function renderLogs() {
   if (card) card.setAttribute("aria-busy", state.logsLoading ? "true" : "false");
   const refresh = $("logRefreshBtn");
   if (refresh) {
-    setButtonLoading(refresh, state.logsLoading, state.logsLoaded ? "Refreshing…" : "Loading…");
+    setButtonLoading(
+      refresh,
+      state.logsLoading,
+      state.logsLoaded ? t("common.refreshing") : t("common.loading")
+    );
     if (!state.logsLoading) refresh.disabled = false;
   }
   if (state.logsLoading) {
     meta.replaceChildren(
-      makeLoading(state.logsLoaded ? "Refreshing log…" : "Loading log…", "log-loading")
+      makeLoading(state.logsLoaded ? t("logs.refreshing") : t("logs.loading"), "log-loading")
     );
   } else if (state.logsError) {
-    meta.textContent = "Could not load log";
+    meta.textContent = t("logs.loadFailed");
   } else {
-    meta.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+    meta.textContent = t("logs.updated", {
+      time: new Date().toLocaleTimeString(getLanguage()),
+    });
   }
   view.classList.toggle("is-loading", state.logsLoading);
   if (state.logsLoading && !state.logs.trim()) {
-    view.textContent = "Loading activity…";
+    view.textContent = t("logs.loadingActivity");
   } else if (state.logsError) {
     view.textContent = state.logsError;
   } else if (state.logs && state.logs.trim()) {
     view.textContent = state.logs;
   } else {
-    view.textContent = "No activity yet.\nRun Check again or use Patch selected / Patch all on Home.";
+    view.textContent = t("logs.empty");
   }
   if (!state.logsLoading) {
     view.scrollTop = view.scrollHeight;

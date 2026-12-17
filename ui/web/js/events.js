@@ -10,7 +10,8 @@ import { popupActionArgs, popupNeedsCatalog, loadPopupStatus, loadPopupCatalog, 
 import { renderSelectionState, setAppSelected, startScan, startPatch } from "./screens/home.js";
 import { renderUpdateState, checkForUpdates } from "./update.js";
 import { saveOptions } from "./screens/options.js";
-import { setScreen, render } from "./boot.js";
+import { applyUiLanguage, setScreen, render } from "./boot.js";
+import { t } from "./i18n/index.js";
 
 
 /* ------------------------------------------------------------------ */
@@ -116,6 +117,10 @@ export function bindEvents() {
   document.querySelectorAll("[data-theme-choice]").forEach((button) => {
     button.addEventListener("click", () => applyTheme(button.dataset.themeChoice, true));
   });
+  const languageSelect = $("uiLanguageSelect");
+  if (languageSelect) {
+    languageSelect.addEventListener("change", () => applyUiLanguage(languageSelect.value));
+  }
   document.querySelectorAll("[data-popup-tool]").forEach((button) => {
     button.addEventListener("click", () => openPopupTool(button.dataset.popupTool));
   });
@@ -143,14 +148,14 @@ export function bindEvents() {
     const actionId = button.dataset.popupAction;
     const args = popupActionArgs(actionId, button);
     if (button.dataset.popupList && args.length === 0) {
-      toast("Select at least one app first.", true);
+      toast(t("popups.selectAppFirst"), true);
       return;
     }
     if (actionId === "proxy-set-targeting" && args[0] === "Target" && !args[1]) {
-      toast("Select between 1 and 4 apps for targeted proxy mode.", true);
+      toast(t("popups.proxyTargetRange"), true);
       return;
     }
-    const busyLabel = actionId === "hosts-edit" ? "Edit hosts file in Notepad" : "";
+    const busyLabel = actionId === "hosts-edit" ? t("popups.editHostsNotepad") : "";
     runPopupAction(actionId, button.dataset.popupLabel || actionId, args, busyLabel);
   });
   $("popupDetail").addEventListener("change", (event) => {
@@ -161,7 +166,7 @@ export function bindEvents() {
     const max = Number(group.dataset.maxSelect || 0);
     if (max > 0 && group.querySelectorAll("input:checked").length > max) {
       input.checked = false;
-      toast(`Choose at most ${max} apps.`, true);
+      toast(t("popups.maxApps", { max }), true);
     }
   });
   $("popupRefreshBtn").addEventListener("click", () => {
@@ -187,7 +192,7 @@ export function bindEvents() {
     try {
       await invoke("open_external", { url: state.update.url });
     } catch (error) {
-      toast(`Could not open the update page: ${error}`, true);
+      toast(t("update.openPageFailed", { error }), true);
     }
   });
   document.querySelectorAll("[data-external-url]").forEach((button) => {
@@ -195,7 +200,7 @@ export function bindEvents() {
       try {
         await invoke("open_external", { url: button.dataset.externalUrl });
       } catch (error) {
-        toast(`Could not open the link: ${error}`, true);
+        toast(t("help.openLinkFailed", { error }), true);
       }
     });
   });
