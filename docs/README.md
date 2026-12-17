@@ -11,6 +11,7 @@ in [handoff-log.md](handoff-log.md).
 | [WORKSPACE_MAP.md](WORKSPACE_MAP.md) | What exists where, source provenance, large downloads, how to tell final release from scratch. |
 | [BUILD.md](BUILD.md) | AutoIt toolchain, compile command, metadata/self-hash, validation, and every build/environment trap encountered. |
 | [UI.md](UI.md) | UI redesign details, code map, preview/test workflow, screenshots. |
+| [UI_LOCALIZATION_PLAN.md](UI_LOCALIZATION_PLAN.md) | Plan for translating the Tauri main UI (Simplified Chinese first); scope, design, steps, and tests. |
 | [MODULARIZATION_PLAN.md](MODULARIZATION_PLAN.md) | Engine/frontend/Rust modularization and UI rename (2026-12-15). |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | Creative Cloud 6.11.0 vs 6.11.1, package extraction, pattern-match evidence, implemented 6.11.1 fallback and its limits. |
 | [DOWNLOADER.md](DOWNLOADER.md) | The embedded Adobe app downloader, the new human-friendly automated download/install flow, migration rules and open limits. |

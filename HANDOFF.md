@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated: 2026-12-16 by DSH agent (deepseek-flash) | Branch: main | Version: 4.2.2.10
+Last updated: 2026-12-17 by DSH agent (deepseek-flash) | Branch: main | Version: 4.2.2.10
 
 ## Current goal
 
@@ -30,6 +30,7 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 - [ ] Topaz Photo AI and Gigapixel AI support; MediaCore plugin copy coverage (low until data and patch packs exist).
 - [ ] Third-party plugin download store: design only. Decide first plugins, package host, copy-only versus installer recipes, and catalogue visibility (low).
 - [ ] Installer-set asset remains on the v4.2.2.1 release; move it only if the old release is removed (low).
+- [ ] Tauri main UI localization (zh-CN first) | Final plan in [docs/UI_LOCALIZATION_PLAN.md](docs/UI_LOCALIZATION_PLAN.md); decisions confirmed 2026-12-17; scope is the frontend only, installer and engine output are later phases | implementation not started.
 
 ## Done (recent)
 
@@ -59,6 +60,20 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 - GitHub Actions is limited to SHA-pinned `actions/checkout`, `actions/setup-python`, and `actions/upload-artifact`. Add another allowed action in repository settings only when needed. The solo-maintainer bypass on `main` is the repository admin role, so direct pushes keep working.
 
 ## Session log
+
+### 2026-12-17 | Localization plan decisions
+
+- Did: Recorded the maintainer's answers in the plan. Default follows the Windows UI language, zh-CN only, engine/Rust output stays English this round, glossary confirmed, installer later gets a separate app-language choice. Plan marked final. No application code changed.
+- Changed files: `docs/UI_LOCALIZATION_PLAN.md`, `HANDOFF.md`.
+- Verified: `python analysis\check_doc_links.py` and `git diff --check` PASS.
+- Left off: Plan is final; implementation not started, no version, tag, release, or binary changed.
+
+### 2026-12-17 | DSH agent (deepseek-flash)
+
+- Did: Wrote the detailed plan for translating the Tauri main UI to Simplified Chinese, with scope, design, per-screen work, estimates, tests, risks, and later installer/engine phases. No application code changed.
+- Changed files: `docs/UI_LOCALIZATION_PLAN.md` (new), `docs/README.md`, `HANDOFF.md`.
+- Verified: `python analysis\check_doc_links.py` and `git diff --check` PASS.
+- Left off: Plan awaits maintainer decisions on default language, glossary, and scope; no implementation started, no version, tag, release, or binary changed.
 
 ### 2026-12-16 | DSH agent (deepseek-flash)
 
