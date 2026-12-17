@@ -8,13 +8,14 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 
 ## Status
 
-🟡 v4.2.2.10 is published with installer, portable ZIP, and release notes. Main is six commits past tag `v4.2.2.10` and contains the unreleased issue #6 fix, CI hardening, and release checksum tooling. Reporter evidence for issue #6 and several live release checks remain open. GitHub-side restrictions and Immutable Releases are enabled for future releases; v4.2.2.10 predates Immutable Releases and was not republished. Main also contains the unreleased zh-CN localization of the Tauri UI (`feat/ui-i18n`, 2026-12-17). Maintainer decision 2026-12-17: it will be included in a later release; v4.2.2.10 stays unchanged and no version or date is set. `main` was pushed to `origin/main` on 2026-12-17 after the plan, localization and release-note commits; no tag or GitHub release was created.
+🟡 v4.2.2.10 is published with installer, portable ZIP, and release notes. Main is six commits past tag `v4.2.2.10` and contains the unreleased issue #6 fix, CI hardening, and release checksum tooling. Reporter evidence for issue #6 and several live release checks remain open. GitHub-side restrictions and Immutable Releases are enabled for future releases; v4.2.2.10 predates Immutable Releases and was not republished. Main also contains the unreleased zh-CN localization of the Tauri UI (`feat/ui-i18n`, 2026-12-17). Maintainer decision 2026-12-17: it will be included in a later release; v4.2.2.10 stays unchanged and no version or date is set. `main` was pushed to `origin/main` on 2026-12-17 after the plan, localization and release-note commits; no tag or GitHub release was created. A static GitHub Pages landing page is prepared under `docs/`; Pages is not enabled and the page is not deployed. The page's two secondary screenshot figures were removed at operator request on 2026-12-17; the theme preview and all other sections remain.
 
 ## Next up
 
 1. Resolve GitHub issue #6: the root-cause fix is on main in `065b58d`, with local evidence in [docs/VERIFICATION.md](docs/VERIFICATION.md) section 23. Await the reporter's evidence or confirm the fixed behavior on the reported files, then decide with the maintainer whether to close it.
 2. Run the remaining Topaz checks on the built v4.2.2.10 release: Topaz page click-through, the app's own model download in a normal desktop session, process/export with Starlight mini, and the MediaCore plugin copy on a machine that has it. Record exact results in `docs/VERIFICATION.md`.
 3. Run a fresh multi-GB Adobe download -> install -> migrate -> patch E2E on v4.2.2.10 plus a live elevated UI click-through and an interactive installer/uninstall pass. The last full Adobe E2E was in the v4.2.2.3 cycle.
+4. If the public page is wanted, review the prepared landing page and enable GitHub Pages with Source `main` / folder `/docs`; no deployment or social-card fetch was performed yet.
 
 ## In progress
 
@@ -34,6 +35,8 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 
 ## Done (recent)
 
+- [x] Removed the two secondary screenshot figures ("Setup complete." and "Install or update an app.") from the prepared landing page at operator request, with their unused CSS and image files; the theme Light/Dark preview and all other sections remain. Evidence: `docs/VERIFICATION.md` section 26. No version, tag or release change.
+- [x] Built the static GPA landing page at [docs/index.html](docs/index.html) with self-hosted fonts, the selected Pressmark icon, vetted app screenshots, OG image, accessible real-content interactions and current v4.2.2.10 links. Ready for GitHub Pages (`main` / `/docs`), not deployed. Evidence: `docs/VERIFICATION.md` section 26. No version, tag or release artifact changed.
 - [x] Localized the Tauri main UI to Simplified Chinese with an in-app display-language selector and an `en` / `zh-CN` dictionary runtime (`feat/ui-i18n`, merged to main 2026-12-17). Engine/log/Rust output, the classic window and the installer stay English. Evidence: `docs/VERIFICATION.md` section 25. No version or release change.
 - [x] Published v4.2.2.10 installer and portable ZIP with release notes and checksums (2026-12-16).
 - [x] Merged the issue #6 CC override-gate fix and clearer UXP diagnostics on main; not part of the published v4.2.2.10 packages (2026-12-16, `065b58d`).
@@ -46,6 +49,7 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 - Issue #6 needs reporter evidence after the fix. Do not claim the published v4.2.2.10 artifacts contain it.
 - Any new release needs explicit operator approval. Tags and artifacts from immutable releases cannot be changed. Existing v4.2.2.10 was not republished and remains mutable.
 - CC 6.11.1.1.9 live installation is blocked at Adobe's sign-in. Code signing is unavailable; SmartScreen behavior is unassessed.
+- GitHub Pages is not enabled for the repository, so the prepared `docs/` site has only been tested locally (including a `/GenP-Auto/` subpath simulation), not at its public URL.
 
 ## Decisions
 
@@ -63,6 +67,20 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 - UI strings live in `ui/web/js/i18n/en.js` and `zh-CN.js`; add both keys and run `analysis/test_ui_i18n.mjs` (registered in fast checks). `data-i18n` belongs on a text-only leaf; put icons or slots in sibling nodes. Engine messages, logs and Rust errors stay English by decision. The `?lang=` query override is for demo previews. A fresh worktree misses ignored `tools/` and `work/GenP-clitest/`; link them from the main checkout to run the AutoIt fast checks.
 
 ## Session log
+
+### 2026-12-17 | Landing page: remove secondary screenshots
+
+- Did: At operator request, removed the two secondary screenshot figures ("Setup complete." and "Install or update an app.") and their captions from the Inside section of the prepared landing page. Deleted the matching unused CSS rules and the two now-unused image files `docs/assets/shots/setup-complete.png` and `docs/assets/shots/install-heading.png`. The theme Light/Dark preview, hero handoff slip and all other sections remain. Archived copies of the removed crops stay in ignored `work/archive/website-rev2-20261216/`.
+- Changed files: `docs/index.html`, `docs/assets/styles.css`, `docs/VERIFICATION.md`, `HANDOFF.md`; deleted `docs/assets/shots/setup-complete.png` and `docs/assets/shots/install-heading.png`; new ignored QA script `work/gpa-landing-20261217/qa/verify-removal.cjs`, updated `work/gpa-landing-20261217/qa/static_check.py`, and reports under `work/gpa-landing-20261217/removal-check/`.
+- Verified: `node work\gpa-landing-20261217\qa\verify-removal.cjs` 100/100 checks across six viewport widths (Chrome 159, served at `/GenP-Auto/`): no errors, failed requests or overflow; images load; removed markup and copy absent; theme switch and FAQ still work; visual check at 1440, 768 and 390 px. Adapted static check PASS (0 errors, 0 warnings); `node --check docs/assets/main.js` PASS, doc links PASS (33 files), default fast checks PASS (17 passed, 0 failed, 0 skipped, 28.3s). `-IncludeUiTest` was not run.
+- Left off: Not committed or pushed. GitHub Pages is still not enabled. No version, tag, release or artifact changed.
+
+### 2026-12-17 | Static GitHub Pages landing page
+
+- Did: Built the GPA English landing page under `docs/` for a GitHub Pages `main` / `/docs` deploy. Used the selected Pressmark icon (landing page only; the app keeps its existing icon), the dashboard and appearance palette (`#005FB8`, `#F6823B`, `#1F1F1F`), vetted real crops, self-hosted Instrument Sans and Fraunces, an original handoff-slip hero, a five-stop run rail, a real Light/Dark screenshot switch, honest release and licence notes, and v4.2.2.10 download links. Moved the prior untracked site attempt to ignored `work/archive/website-rev2-20261216/`; no existing docs, source, version or release files changed.
+- Changed files: `docs/index.html`, `docs/.nojekyll`, `docs/assets/**`, `docs/README.md`, `docs/VERIFICATION.md`, `HANDOFF.md`. Local design/QA evidence is under `work/gpa-landing-20261217/` (ignored).
+- Verified: static copy/HTML/CSS/JS check 0 errors; `node --check` PASS; Playwright + Chrome 159 at 1440, 1920, 768, 390 and 360 plus a 19-width sweep with no page overflow; local-subpath `/GenP-Auto/`, direct `file://`, theme click/keyboard, FAQ, skip link, focus rings, no-JS and reduced-motion scenarios pass; axe-core 0 violations; all 9 unique external URLs return 200. Independent design evaluator: PASS. Full results are in `docs/VERIFICATION.md` section 26.
+- Left off: Not committed or pushed. GitHub Pages is not enabled (API returned 404); live URL, social-card fetching and a second browser were not tested.
 
 ### 2026-12-17 | Localization pushed to origin/main
 

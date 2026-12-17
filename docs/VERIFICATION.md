@@ -1683,3 +1683,118 @@ Rust, installer, config or release input was changed.
 - Release note (2026-12-17, maintainer decision): the zh-CN Tauri main UI
   localization will be included in a later release. v4.2.2.10 remains the
   published release unchanged; no version bump, tag, or release date is set.
+
+## 26. GitHub Pages landing page (2026-12-17, unreleased)
+
+Prepared the static GPA landing page at `docs/index.html` with assets under
+`docs/assets/` and `docs/.nojekyll`, ready for GitHub Pages source `main` and
+folder `/docs`. No build step was added. The prior untracked landing page was
+archived at ignored `work/archive/website-rev2-20261216/`. No existing source,
+config, version, tag, release note or release artifact was changed.
+
+- Page content is English and uses the repo-backed v4.2.2.10 release:
+  installer 75,631,355 bytes, portable ZIP 74,735,221 bytes, release date
+  16 December 2026, and only the nine approved GitHub URLs. The headline and
+  copy describe supported creative apps, plugin/preset/script carry-over,
+  verified build-matched file changes, the Windows requirements, unsigned
+  binaries, current limits, and the absence of a repository-wide licence.
+- Brand and assets: the selected Pressmark icon (original landing-page art:
+  Instrument Sans letterforms, paper letters on ink with an orange rule;
+  supplied as 256 px `gpa-mark.png` and multi-size `favicon.ico`). It was
+  chosen from five finished options and is landing-page only; the app and
+  installer retain their existing icon. The palette is the app's UI palette
+  (`#005FB8` blue, `#F6823B` orange, `#1F1F1F` dark surface), with
+  self-hosted Instrument Sans and Fraunces WOFF2 files and their OFL texts,
+  and five vetted real app crops (`setup-done.png`,
+  `setup-complete.png`, `theme-light.png`, `theme-dark.png`,
+  `install-heading.png`). No raw screenshot, stock image, invented UI, remote
+  font or third-party runtime request is loaded. A custom 1200 x 630
+  `docs/assets/og.png` (97,908 bytes) was rendered from real assets and the
+  two self-hosted fonts.
+- Copy guardrail: visible text, metadata, alt/aria/title text, comments, CSS,
+  JS and new filenames have no banned vendor or mechanism terms and no
+  fabricated testimonials, counts or benchmarks. The repo name occurs only
+  inside required URLs (`href`, canonical, `og:url`, `og:image`,
+  `twitter:image`). URL-valued metadata is excluded from the copy scan.
+- `python work\gpa-landing-20261217\qa\static_check.py`: 0 errors, 0 warnings.
+  `node --check docs\assets\main.js`: PASS. CSS braces balanced (339/339),
+  two `font-display: swap` declarations, reduced-motion block present.
+- `powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1`
+  after the initial docs edits: `RESULT: PASS (17 passed, 0 failed, 0 skipped, 18.8s)`.
+  The opt-in interactive UI click-through was not run. `check_doc_links.py`
+  reported 33 files and no missing links; `git diff --check` was clean.
+- Playwright with Chrome 159 served `docs/` under `/GenP-Auto/` to emulate a
+  project Pages path. Chrome console errors/warnings, page errors, failed
+  requests and non-local requests were all 0. A 19-width sweep from 360 to
+  1920 px had `scrollWidth === innerWidth` at every width and no overflowing
+  elements. At phone widths the four wide screenshot panes stayed at 680,
+  900, 860 and 560 px inside focusable swipe panes with fades and hints; wide
+  panes do not cause page-level overflow.
+- Interactions: theme preview starts on Light, click Dark switches the image,
+  `aria-pressed`/`aria-hidden` follow, arrow keys cycle, Enter toggles, and the
+  section height stays 956 px. FAQ starts with one open answer and enforces
+  one open at a time with `aria-expanded`/`hidden`. The first Tab stop is the
+  skip link; Enter focuses `#main-content`. 31 keyboard Tab stops had visible
+  focus outlines and 0 were missing. All images load with dimensions and alt
+  text; both fonts load. No copy-to-clipboard controls exist on this page.
+- Fallbacks and alternate loads: reduced motion gives `scroll-behavior: auto`,
+  0 running animations and no theme transition; no-JS shows all content and
+  all FAQ answers, hides the theme control and shows only the light image;
+  opening `docs/index.html` by `file://` loads fonts/images and works cleanly.
+- Accessibility: axe-core 4.10.3 reported 0 violations and 43 passes; one
+  `color-contrast` item was incomplete because some decorative labels sit on
+  pseudo-element backgrounds. The calculated palette pairs pass AA (ink on
+  paper 15.54, muted on paper 5.70, white on blue 6.31, ink on orange 6.78,
+  muted on dark 8.31). Landmarks and heading order were also checked; the two
+  `aside` landmarks were replaced with labelled groups after the first axe
+  pass flagged them.
+- Network and performance: all nine unique external URLs returned HTTP 200
+  via `curl -I -L`; both release download URLs resolve to the v4.2.2.10
+  assets. Local headless Chrome lab measurements: desktop 1440 px LCP about
+  0.57 s, CLS about 0.02; mobile 390 px LCP about 0.32 s, CLS about 0.0001;
+  11 requests, about 565 KB transferred. These are local lab figures, not
+  field data or a cross-browser benchmark.
+- Independent design evaluation: PASS (Design Quality 3/3, Originality 3/3,
+  Craft 2/3, Functionality 2/3). Two non-blocking polish items were then
+  applied: the orange stub wraps as phrase groups without orphaning
+  "scripts", and the 360 px H1 fits three balanced lines.
+- Icon follow-up: swapped the initial mascot in every landing-page icon slot
+  (header, handoff slip beside the real setup crop, footer, favicon and OG
+  image) for Pressmark. The adjacent `.brand-gpa`, `.slip-gpa` and
+  `.footer-gpa` duplicates were removed from the markup and CSS so the
+  header/footer/slip do not read "GPA GPA";
+  the header icon link has an explicit accessible label. The genuine app
+  screenshot crops were not altered because they contain no logo pixels.
+  Re-ran static, browser/axe, no-JS, reduced-motion, file://, width-sweep and
+  docs-link checks after the swap. The default fast-check suite also passed
+  again: `RESULT: PASS (17 passed, 0 failed, 0 skipped, 24.3s)`.
+- Not verified: GitHub Pages is not enabled for the repository (the Pages API
+  returned 404), so there is no live public URL, no deployment, and no live
+  social-card preview fetch. Testing was Chrome only, not a second browser or
+  a physical phone. No commit, push, tag or release was created.
+- Operator follow-up, later on 2026-12-17: removed the two secondary screenshot
+  figures ("Setup complete." and "Install or update an app.") from the Inside
+  section of `docs/index.html`, together with their now-unused CSS rules and
+  the files `docs/assets/shots/setup-complete.png` and
+  `docs/assets/shots/install-heading.png`. The theme Light/Dark preview, hero
+  handoff slip and all other sections stay. Copies of the removed crops
+  remain only in ignored `work/archive/website-rev2-20261216/assets/shots/`.
+  - `node work\gpa-landing-20261217\qa\verify-removal.cjs`: 100/100 checks
+    passed. The script served `docs/` at `/GenP-Auto/` and loaded it in
+    Chrome 159 at 1440, 1920, 1080, 768, 390 and 360 px. There were no
+    console messages, page errors, failed requests or page overflow; all six
+    remaining images loaded; the only `.shot-frame` panes left are the hero
+    crop and the theme preview; the removed elements, copy, CSS selectors and
+    files were absent; the theme switch and FAQ accordion still worked.
+    Screenshots in `work/gpa-landing-20261217/removal-check/` were checked at
+    1440, 768 and 390 px; no leftover gap appeared before the read-me section.
+  - `python work\gpa-landing-20261217\qa\static_check.py` (expected copy
+    updated for the removal): 0 errors, 0 warnings; 2 figures, 2 figcaptions
+    and 6 images remain, with no banned terms and all local references valid.
+  - `node --check docs\assets\main.js`, `python analysis\check_doc_links.py`
+    (33 files, no missing links) and the default
+    `analysis\run_fast_checks.ps1` passed: `RESULT: PASS (17 passed, 0 failed,
+    0 skipped, 28.3s)`. The opt-in UI click-through was not run.
+  - Not verified: no second browser or physical phone; GitHub Pages is still
+    not deployed. No version, release, tag, app source or other artifact
+    changed.
