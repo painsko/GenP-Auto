@@ -8,7 +8,7 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 
 ## Status
 
-🟡 v4.2.2.10 is published with installer, portable ZIP, and release notes. Main is six commits past tag `v4.2.2.10` and contains the unreleased issue #6 fix, CI hardening, and release checksum tooling. Reporter evidence for issue #6 and several live release checks remain open. GitHub-side restrictions and Immutable Releases are enabled for future releases; v4.2.2.10 predates Immutable Releases and was not republished. Main also contains the unreleased zh-CN localization of the Tauri UI (`feat/ui-i18n`, 2026-12-17). Maintainer decision 2026-12-17: it will be included in a later release; v4.2.2.10 stays unchanged and no version or date is set.
+🟡 v4.2.2.10 is published with installer, portable ZIP, and release notes. Main is six commits past tag `v4.2.2.10` and contains the unreleased issue #6 fix, CI hardening, and release checksum tooling. Reporter evidence for issue #6 and several live release checks remain open. GitHub-side restrictions and Immutable Releases are enabled for future releases; v4.2.2.10 predates Immutable Releases and was not republished. Main also contains the unreleased zh-CN localization of the Tauri UI (`feat/ui-i18n`, 2026-12-17). Maintainer decision 2026-12-17: it will be included in a later release; v4.2.2.10 stays unchanged and no version or date is set. `main` was pushed to `origin/main` on 2026-12-17 after the plan, localization and release-note commits; no tag or GitHub release was created.
 
 ## Next up
 
@@ -63,6 +63,13 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 - UI strings live in `ui/web/js/i18n/en.js` and `zh-CN.js`; add both keys and run `analysis/test_ui_i18n.mjs` (registered in fast checks). `data-i18n` belongs on a text-only leaf; put icons or slots in sibling nodes. Engine messages, logs and Rust errors stay English by decision. The `?lang=` query override is for demo previews. A fresh worktree misses ignored `tools/` and `work/GenP-clitest/`; link them from the main checkout to run the AutoIt fast checks.
 
 ## Session log
+
+### 2026-12-17 | Localization pushed to origin/main
+
+- Did: Pushed `main` (plan, localization, verification and release-note commits) to `origin/main` on explicit operator approval. No tag, GitHub release, version bump or asset was published; v4.2.2.10 stays the latest release.
+- Changed files: `HANDOFF.md`.
+- Verified: `git ls-remote origin refs/heads/main` matched local `HEAD` at push time (`8cdbc32`); the push was accepted through the repository admin bypass.
+- Left off: CI result for the pushed head was not awaited in this session; the new UI localization remains unreleased.
 
 ### 2026-12-17 | Localization release note
 
