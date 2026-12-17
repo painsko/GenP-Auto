@@ -1680,3 +1680,6 @@ Rust, installer, config or release input was changed.
   real engine (opt-in test needs an interactive desktop), a native-speaker
   translation review, and translation of engine/Rust/log text (out of scope).
   The built Tauri EXE was not launched in this session.
+- Release note (2026-12-17, maintainer decision): the zh-CN Tauri main UI
+  localization will be included in a later release. v4.2.2.10 remains the
+  published release unchanged; no version bump, tag, or release date is set.

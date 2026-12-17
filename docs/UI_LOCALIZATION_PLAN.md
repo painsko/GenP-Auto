@@ -1,6 +1,8 @@
 # Main UI localization plan (zh-CN first)
 
-Status: implemented 2026-12-17 on `feat/ui-i18n` (unreleased). See UI.md and
+Status: implemented 2026-12-17 on `feat/ui-i18n`, merged to `main`, and
+accepted for a later release by the maintainer on 2026-12-17. `v4.2.2.10`
+stays the published release; no version or date is set yet. See UI.md and
 VERIFICATION.md section 25 for the result.
 
 Scope of this round: translate the Tauri main UI (`ui/web`) to Simplified

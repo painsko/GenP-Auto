@@ -8,7 +8,7 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 
 ## Status
 
-🟡 v4.2.2.10 is published with installer, portable ZIP, and release notes. Main is six commits past tag `v4.2.2.10` and contains the unreleased issue #6 fix, CI hardening, and release checksum tooling. Reporter evidence for issue #6 and several live release checks remain open. GitHub-side restrictions and Immutable Releases are enabled for future releases; v4.2.2.10 predates Immutable Releases and was not republished. Main also contains the unreleased zh-CN localization of the Tauri UI (`feat/ui-i18n`, 2026-12-17).
+🟡 v4.2.2.10 is published with installer, portable ZIP, and release notes. Main is six commits past tag `v4.2.2.10` and contains the unreleased issue #6 fix, CI hardening, and release checksum tooling. Reporter evidence for issue #6 and several live release checks remain open. GitHub-side restrictions and Immutable Releases are enabled for future releases; v4.2.2.10 predates Immutable Releases and was not republished. Main also contains the unreleased zh-CN localization of the Tauri UI (`feat/ui-i18n`, 2026-12-17). Maintainer decision 2026-12-17: it will be included in a later release; v4.2.2.10 stays unchanged and no version or date is set.
 
 ## Next up
 
@@ -49,6 +49,7 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 
 ## Decisions
 
+- 2026-12-17: The zh-CN Tauri main UI localization will be included in a later release. v4.2.2.10 remains the published release and no version bump, tag, or release date is set. | Reason: maintainer decision 2026-12-17.
 - 2026-12-16: v4.2.2.10 remains the published release and fixes after its tag stay unreleased until explicit approval. | Reason: published packages were already built and recorded; release gates are intentional.
 - 2026-12-16: README is the concise project entry, AGENTS.md is the operating guide, ARCHITECTURE.md maps components, HANDOFF.md is the short live state, and docs/handoff-log.md archives the previous detailed handoff. | Reason: fresh agents need current truth without reading 848 lines first.
 
@@ -62,6 +63,13 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 - UI strings live in `ui/web/js/i18n/en.js` and `zh-CN.js`; add both keys and run `analysis/test_ui_i18n.mjs` (registered in fast checks). `data-i18n` belongs on a text-only leaf; put icons or slots in sibling nodes. Engine messages, logs and Rust errors stay English by decision. The `?lang=` query override is for demo previews. A fresh worktree misses ignored `tools/` and `work/GenP-clitest/`; link them from the main checkout to run the AutoIt fast checks.
 
 ## Session log
+
+### 2026-12-17 | Localization release note
+
+- Did: Recorded the maintainer decision that the zh-CN Tauri main UI localization will be included in a later release. v4.2.2.10 stays untouched; no version bump, tag, or date was set.
+- Changed files: `HANDOFF.md`, `docs/VERIFICATION.md`, `docs/UI_LOCALIZATION_PLAN.md`.
+- Verified: `python analysis\check_doc_links.py` and `git diff --check` PASS.
+- Left off: Implementation is done and merged; follow-ups (installer app-language choice and engine/Rust output translation) are still open.
 
 ### 2026-12-17 | Tauri UI localization (zh-CN)
 
