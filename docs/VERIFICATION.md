@@ -1654,6 +1654,9 @@ Rust, installer, config or release input was changed.
   ignored CC extracts, the older test EXE for the engine fixture tests, and
   the opt-in interactive UI test. A first run without the linked toolchain
   failed only at the missing Au3Check/AutoIt executables.
+- After the fast-forward merge to `main`, the same command on the provisioned
+  main worktree reported `RESULT: PASS (17 passed, 0 failed, 0 skipped, 20.7s)`
+  with its full fixture set. The opt-in interactive UI test was still not run.
 - `analysis\build_ui.ps1 -OutDir work\i18n-build` in the worktree: the first
   release build succeeded (`Finished release ... in 1m 08s`). After the last
   frontend edit an incremental rebuild finished in 15.96s and exited 0. Final
