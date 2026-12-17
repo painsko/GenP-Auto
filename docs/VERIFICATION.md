@@ -1795,6 +1795,36 @@ config, version, tag, release note or release artifact was changed.
     (33 files, no missing links) and the default
     `analysis\run_fast_checks.ps1` passed: `RESULT: PASS (17 passed, 0 failed,
     0 skipped, 28.3s)`. The opt-in UI click-through was not run.
-  - Not verified: no second browser or physical phone; GitHub Pages is still
-    not deployed. No version, release, tag, app source or other artifact
-    changed.
+  - Not verified in that local pass: no second browser or physical phone. No
+    version, release, tag, app source or other artifact changed; publication
+    followed separately (below).
+- Publication, later on 2026-12-17: staged only the landing page
+  (`docs/index.html`, `docs/assets/**`, `docs/.nojekyll`) plus its
+  `docs/README.md`, `docs/VERIFICATION.md` and `HANDOFF.md` records; committed
+  as `ee5b62e` (`docs: add GitHub Pages landing page`) and pushed `main` to
+  `origin/main`. Enabled the repository's GitHub Pages site from `main` /
+  `/docs` (`build_type: legacy`, `https_enforced: true`, public). The prepared
+  canonical URL now answers at https://painsko.github.io/GenP-Auto/. The
+  unrelated pre-existing `Topaz/patches/README.md` edit and all other
+  untracked work files were left out of the commit. No tag, GitHub release,
+  version bump or release asset changed.
+  - `Fast verification` workflow run `50137667527` on head `ee5b62e`
+    completed with conclusion `success` (job `Fast checks` success):
+    https://github.com/painsko/GenP-Auto/actions/runs/50137667527
+  - Live HTTP: `https://painsko.github.io/GenP-Auto/` returned 200 with
+    28,096 bytes and SHA-256
+    `3B95545E8959DA3060C8E58E4B183BE7A2F23C461B2B8B2CBA759D10B62F9133`,
+    identical to the committed `docs/index.html`. All referenced public assets
+    (CSS, JS, favicon, mark, OG image, two fonts, three screenshot crops)
+    returned 200. `assets/shots/setup-complete.png` and
+    `assets/shots/install-heading.png` returned 404, and the served HTML
+    contains none of the removed classes, copy or asset references.
+  - `node work\gpa-landing-20261217\qa\verify-live.cjs`: 28/28 checks passed in
+    Chrome 159 at 1440 x 1000 and 390 x 844. Covered HTTP 200, title, h1,
+    canonical and OG URLs, no horizontal overflow, no removed elements or
+    copy, two screenshot frames, six loaded images, fonts loaded, no external
+    runtime resources, no console warnings or errors, no page errors, no
+    failed or error responses, and a working theme switch. The live Inside
+    screenshot was visually checked and matches the local result.
+  - Remaining limits: no social-card preview was fetched from a third-party
+    crawler, and no second browser or physical phone was used.

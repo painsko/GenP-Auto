@@ -8,14 +8,13 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 
 ## Status
 
-🟡 v4.2.2.10 is published with installer, portable ZIP, and release notes. Main is six commits past tag `v4.2.2.10` and contains the unreleased issue #6 fix, CI hardening, and release checksum tooling. Reporter evidence for issue #6 and several live release checks remain open. GitHub-side restrictions and Immutable Releases are enabled for future releases; v4.2.2.10 predates Immutable Releases and was not republished. Main also contains the unreleased zh-CN localization of the Tauri UI (`feat/ui-i18n`, 2026-12-17). Maintainer decision 2026-12-17: it will be included in a later release; v4.2.2.10 stays unchanged and no version or date is set. `main` was pushed to `origin/main` on 2026-12-17 after the plan, localization and release-note commits; no tag or GitHub release was created. A static GitHub Pages landing page is prepared under `docs/`; Pages is not enabled and the page is not deployed. The page's two secondary screenshot figures were removed at operator request on 2026-12-17; the theme preview and all other sections remain.
+🟡 v4.2.2.10 is published with installer, portable ZIP, and release notes. Main is past tag `v4.2.2.10` and contains the unreleased issue #6 fix, CI hardening, and release checksum tooling. Reporter evidence for issue #6 and several live release checks remain open. GitHub-side restrictions and Immutable Releases are enabled for future releases; v4.2.2.10 predates Immutable Releases and was not republished. Main also contains the unreleased zh-CN localization of the Tauri UI (`feat/ui-i18n`, 2026-12-17). Maintainer decision 2026-12-17: it will be included in a later release; v4.2.2.10 stays unchanged and no version or date is set. `main` was pushed to `origin/main` on 2026-12-17 after the plan, localization and release-note commits; no tag or GitHub release was created. The static GPA landing page is live at https://painsko.github.io/GenP-Auto/ via GitHub Pages (source `main` / `/docs`, enabled 2026-12-17). Its two secondary screenshot figures were removed at operator request on 2026-12-17; the theme preview and all other sections remain.
 
 ## Next up
 
 1. Resolve GitHub issue #6: the root-cause fix is on main in `065b58d`, with local evidence in [docs/VERIFICATION.md](docs/VERIFICATION.md) section 23. Await the reporter's evidence or confirm the fixed behavior on the reported files, then decide with the maintainer whether to close it.
 2. Run the remaining Topaz checks on the built v4.2.2.10 release: Topaz page click-through, the app's own model download in a normal desktop session, process/export with Starlight mini, and the MediaCore plugin copy on a machine that has it. Record exact results in `docs/VERIFICATION.md`.
 3. Run a fresh multi-GB Adobe download -> install -> migrate -> patch E2E on v4.2.2.10 plus a live elevated UI click-through and an interactive installer/uninstall pass. The last full Adobe E2E was in the v4.2.2.3 cycle.
-4. If the public page is wanted, review the prepared landing page and enable GitHub Pages with Source `main` / folder `/docs`; no deployment or social-card fetch was performed yet.
 
 ## In progress
 
@@ -35,8 +34,9 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 
 ## Done (recent)
 
-- [x] Removed the two secondary screenshot figures ("Setup complete." and "Install or update an app.") from the prepared landing page at operator request, with their unused CSS and image files; the theme Light/Dark preview and all other sections remain. Evidence: `docs/VERIFICATION.md` section 26. No version, tag or release change.
-- [x] Built the static GPA landing page at [docs/index.html](docs/index.html) with self-hosted fonts, the selected Pressmark icon, vetted app screenshots, OG image, accessible real-content interactions and current v4.2.2.10 links. Ready for GitHub Pages (`main` / `/docs`), not deployed. Evidence: `docs/VERIFICATION.md` section 26. No version, tag or release artifact changed.
+- [x] Published the static landing page on `main` (`ee5b62e`) and enabled GitHub Pages at https://painsko.github.io/GenP-Auto/ from `main` / `/docs`; workflow run `50137667527` and live Chrome checks passed. Evidence: `docs/VERIFICATION.md` section 26. No tag, release or version change.
+- [x] Removed the two secondary screenshot figures ("Setup complete." and "Install or update an app.") from the landing page at operator request, with their unused CSS and image files; the theme Light/Dark preview and all other sections remain. Evidence: `docs/VERIFICATION.md` section 26. No version, tag or release change.
+- [x] Built the static GPA landing page at [docs/index.html](docs/index.html) with self-hosted fonts, the selected Pressmark icon, vetted app screenshots, OG image, accessible real-content interactions and current v4.2.2.10 links. Evidence: `docs/VERIFICATION.md` section 26. No version, tag or release artifact changed.
 - [x] Localized the Tauri main UI to Simplified Chinese with an in-app display-language selector and an `en` / `zh-CN` dictionary runtime (`feat/ui-i18n`, merged to main 2026-12-17). Engine/log/Rust output, the classic window and the installer stay English. Evidence: `docs/VERIFICATION.md` section 25. No version or release change.
 - [x] Published v4.2.2.10 installer and portable ZIP with release notes and checksums (2026-12-16).
 - [x] Merged the issue #6 CC override-gate fix and clearer UXP diagnostics on main; not part of the published v4.2.2.10 packages (2026-12-16, `065b58d`).
@@ -49,10 +49,10 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 - Issue #6 needs reporter evidence after the fix. Do not claim the published v4.2.2.10 artifacts contain it.
 - Any new release needs explicit operator approval. Tags and artifacts from immutable releases cannot be changed. Existing v4.2.2.10 was not republished and remains mutable.
 - CC 6.11.1.1.9 live installation is blocked at Adobe's sign-in. Code signing is unavailable; SmartScreen behavior is unassessed.
-- GitHub Pages is not enabled for the repository, so the prepared `docs/` site has only been tested locally (including a `/GenP-Auto/` subpath simulation), not at its public URL.
 
 ## Decisions
 
+- 2026-12-17: Publish the static landing page via GitHub Pages from `main` / `/docs` at https://painsko.github.io/GenP-Auto/; no new version, tag or GitHub release. | Reason: operator asked to publish the website on Git.
 - 2026-12-17: The zh-CN Tauri main UI localization will be included in a later release. v4.2.2.10 remains the published release and no version bump, tag, or release date is set. | Reason: maintainer decision 2026-12-17.
 - 2026-12-16: v4.2.2.10 remains the published release and fixes after its tag stay unreleased until explicit approval. | Reason: published packages were already built and recorded; release gates are intentional.
 - 2026-12-16: README is the concise project entry, AGENTS.md is the operating guide, ARCHITECTURE.md maps components, HANDOFF.md is the short live state, and docs/handoff-log.md archives the previous detailed handoff. | Reason: fresh agents need current truth without reading 848 lines first.
@@ -67,6 +67,13 @@ Keep v4.2.2.10 as the published stable release while validating the unreleased i
 - UI strings live in `ui/web/js/i18n/en.js` and `zh-CN.js`; add both keys and run `analysis/test_ui_i18n.mjs` (registered in fast checks). `data-i18n` belongs on a text-only leaf; put icons or slots in sibling nodes. Engine messages, logs and Rust errors stay English by decision. The `?lang=` query override is for demo previews. A fresh worktree misses ignored `tools/` and `work/GenP-clitest/`; link them from the main checkout to run the AutoIt fast checks.
 
 ## Session log
+
+### 2026-12-17 | Landing page published to GitHub Pages
+
+- Did: Committed the landing page and its local verification records as `ee5b62e` (`docs: add GitHub Pages landing page`) and pushed `main` to `origin/main`. Enabled GitHub Pages from `main` / `/docs`; the public site is https://painsko.github.io/GenP-Auto/. Updated the handoff, docs index and verification record for the live state. No tag, GitHub release, version or artifact was created.
+- Changed files: `HANDOFF.md`, `docs/README.md`, `docs/VERIFICATION.md` in this record update; the push also contained `docs/index.html`, `docs/.nojekyll`, `docs/assets/**` and the earlier local `docs/README.md`, `docs/VERIFICATION.md` and `HANDOFF.md` edits. The unrelated pre-existing `Topaz/patches/README.md` modification was not staged.
+- Verified: `Fast verification` run `50137667527` on `ee5b62e` completed with conclusion `success`. Live HTTP 200 and byte-identical `docs/index.html` (SHA-256 `3B95545E8959DA3060C8E58E4B183BE7A2F23C461B2B8B2CBA759D10B62F9133`); all referenced assets returned 200; the two removed screenshot URLs returned 404. `node work\gpa-landing-20261217\qa\verify-live.cjs` passed 28/28 checks in Chrome 159 at 1440 and 390 px, including loaded images and fonts, no overflow or console errors, and a working theme switch.
+- Left off: No social-card preview was fetched from a third-party crawler and no second browser or physical phone was tested. v4.2.2.10 remains the published release.
 
 ### 2026-12-17 | Landing page: remove secondary screenshots
 

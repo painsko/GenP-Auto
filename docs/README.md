@@ -8,7 +8,7 @@ in [handoff-log.md](handoff-log.md).
 | Document | Contents |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Component map, UI-to-engine data flow, runtime layout, dependencies, and boundaries. |
-| [index.html](index.html) | Static GPA landing page prepared for GitHub Pages from `main` / `/docs`; assets live under [assets/](assets/). Local verification is in section 26 of [VERIFICATION.md](VERIFICATION.md). |
+| [index.html](index.html) | GPA landing page, live at https://painsko.github.io/GenP-Auto/ via GitHub Pages (`main` / `/docs`); assets live under [assets/](assets/). Verification is in section 26 of [VERIFICATION.md](VERIFICATION.md). |
 | [WORKSPACE_MAP.md](WORKSPACE_MAP.md) | What exists where, source provenance, large downloads, how to tell final release from scratch. |
 | [BUILD.md](BUILD.md) | AutoIt toolchain, compile command, metadata/self-hash, validation, and every build/environment trap encountered. |
 | [UI.md](UI.md) | UI redesign details, code map, preview/test workflow, screenshots. |
