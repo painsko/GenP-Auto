@@ -73,7 +73,10 @@ The release must keep these items together:
 The installer deploys to `%LOCALAPPDATA%\Programs\GenP-Auto` by default. The
 portable ZIP contains the same runtime files at its root. `GenP-Auto/` in this
 repository is the staging folder for release inputs, not a development scratch
-area.
+area. Inno Setup also installs and registers `unins000.exe` in Windows
+Installed apps and the Start Menu. `installer/UninstallCleanup.iss` adds an
+optional post-uninstall cleanup for generated install-folder data and the
+per-user Tauri cache; it never recursively deletes a custom install folder.
 
 ## Build shape
 

@@ -52,7 +52,7 @@
 
 AutoItSetOption("GUICloseOnESC", 0)
 
-Global $g_Version = "4.2.2.10"
+Global $g_Version = "4.2.2.11"
 Global $g_bUiHeadless = False
 Global $g_aUiTrustSelection = 0
 Global $g_aUiFirewallSelection = 0
@@ -1924,6 +1924,8 @@ WEnd
 #include "includes\patch-engine.au3"
 #include "includes\patch-profiles.au3"
 #include "includes\system-cleanup.au3"
+#include "includes\hosts-domains.au3"
+#include "includes\ae-genuine-guard.au3"
 #include "includes\popup-hosts.au3"
 #include "includes\popup-proxy.au3"
 #include "includes\popup-firewall.au3"

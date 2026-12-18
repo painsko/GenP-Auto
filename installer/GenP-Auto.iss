@@ -2,8 +2,8 @@
 ; Build with: powershell -File analysis\build_installer.ps1
 
 #define AppName "GenP-Auto"
-#define AppVersion "4.2.2.10"
-#define AppFileVersion "4.2.2.10"
+#define AppVersion "4.2.2.11"
+#define AppFileVersion "4.2.2.11"
 #define AppPublisher "Pyno (painsko)"
 #define AppURL "https://github.com/painsko/GenP-Auto"
 #define AppExeName "GenP-Auto.exe"
@@ -28,12 +28,15 @@ DefaultGroupName={#AppName}
 DisableWelcomePage=no
 DisableProgramGroupPage=no
 PrivilegesRequired=lowest
+Uninstallable=yes
+CreateUninstallRegKey=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir=..
 OutputBaseFilename={#InstallerName}
 SetupIconFile=..\ui\src-tauri\icons\icon.ico
+UninstallDisplayName={#AppName} {#AppVersion}
 UninstallDisplayIcon={app}\{#AppExeName}
 Compression=lzma2
 SolidCompression=yes
@@ -63,6 +66,8 @@ de.Terms=AGB
 en.Terms=Terms and Conditions
 de.Credits=Credits und Danksagungen
 en.Credits=Credits
+de.UninstallPurgePrompt=GenP-Auto hat zusätzlich Downloads, Protokolle, Zustandsdateien und Cache-Daten gespeichert. Diese zusätzlichen Dateien ebenfalls entfernen? Wählen Sie Nein, um sie zu behalten.
+en.UninstallPurgePrompt=GenP-Auto also stored downloads, logs, state files and cached data. Remove these additional files too? Choose No to keep them.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -95,6 +100,7 @@ Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; W
 
 [Code]
 #include "MergeSettings.iss"
+#include "UninstallCleanup.iss"
 
 var
   CreditsPage: TOutputMsgMemoWizardPage;

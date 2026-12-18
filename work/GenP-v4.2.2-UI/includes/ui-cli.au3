@@ -721,6 +721,7 @@ Func _UiPopupCliRun($sAction, $sOutFile, $sArgsFile = "")
 			UpdateHostsFile()
 			Local $iHostsAfter = _UiHostsBlockCount()
 			$bOk = ($iHostsAfter > 0)
+			_StartAeGenuineGuard()
 			$sMessage = $bOk ? "Hosts blocklist updated (" & $iHostsAfter & " entries)." : "The hosts file was not updated. Check the network connection."
 		Case "hosts-clean"
 			Local $iHostsBeforeClean = _UiHostsBlockCount()

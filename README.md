@@ -19,6 +19,8 @@ unofficial community build and is not affiliated with Adobe or Topaz Labs.
 - Migrate existing plugins and presets for supported Adobe apps. After Effects
   migration also covers third-party preset folders and startup/shutdown scripts.
 - Apply pop-up fixes from the app: Hosts, WinTrust, Proxy, Firewall, and AGS.
+  The Hosts update also starts the minimal After Effects 27 Genuine-alert
+  watchdog; run it again after a reboot.
 - Install, patch, or restore Topaz Video 1.8.0 and download its Neuroserver
   models with pinned ETag and size checks.
 - Use the Tauri 2 UI for daily work or open the classic tabbed window for
@@ -29,20 +31,39 @@ unofficial community build and is not affiliated with Adobe or Topaz Labs.
 Get the newest packages from the
 [GitHub Releases page](https://github.com/painsko/GenP-Auto/releases). The
 current published release is
-[v4.2.2.10](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.10).
+[v4.2.2.11](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.11).
 
 | Package | Use it for |
 |---|---|
-| `GenP-Auto-Setup-v4.2.2.10.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
-| `GenP-Auto-v4.2.2.10.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, and `README.md` together. |
+| `GenP-Auto-Setup-v4.2.2.11.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
+| `GenP-Auto-v4.2.2.11.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, and `README.md` together. |
 
 Start `GenP-Auto.exe` as administrator. It needs Windows 10/11 x64, Microsoft
 Edge WebView2 Runtime, internet access for downloads and update checks, and
 enough free disk space for downloaded Adobe packages. Release notes for this
 version are in
-[docs/RELEASE_NOTES_v4.2.2.10.md](docs/RELEASE_NOTES_v4.2.2.10.md). The
+[docs/RELEASE_NOTES_v4.2.2.11.md](docs/RELEASE_NOTES_v4.2.2.11.md). The
 [installed user guide](GenP-Auto/README.md) describes the shipped build and
 its files.
+
+### Uninstall
+
+The installer registers an uninstaller under Windows **Installed apps** and
+adds **Uninstall GenP-Auto** to the Start Menu group. It removes the installed
+program files and shortcuts. An interactive uninstall asks whether to also
+remove app-generated downloads, logs, state files and the WebView cache;
+**No** is the default and keeps them. Cleanup only removes known GenP-Auto
+paths, so a custom install folder with unrelated files is preserved.
+
+For an unattended full cleanup, run the generated uninstaller with
+`/PURGEDATA`:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\GenP-Auto\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /PURGEDATA
+```
+
+Omit `/PURGEDATA` to keep downloads, logs, state files and cached data. The
+bundled uninstaller includes this prompt in v4.2.2.11.
 
 ## Quick start
 
@@ -137,12 +158,15 @@ GenP-Auto/                  Release inputs and binaries; do not edit by accident
 
 ## Known issues and limits
 
-- The published v4.2.2.10 packages were not exercised in a fresh multi-GB Adobe
+- The v4.2.2.11 packages were not exercised in a fresh multi-GB Adobe
   download-to-patch run, a full live elevated UI click-through, or a silent
   installer install/uninstall run. See [docs/VERIFICATION.md](docs/VERIFICATION.md).
-- The fix for [GitHub issue #6](https://github.com/painsko/GenP-Auto/issues/6)
-  is on `main` and is not part of the published v4.2.2.10 packages yet. A new
-  release requires explicit maintainer approval.
+- The code fix for [GitHub issue #6](https://github.com/painsko/GenP-Auto/issues/6)
+  is included; reporter confirmation remains open.
+- After Effects 27's **Adobe Genuine Service Alert** has a minimal watchdog
+  workaround only: after a reboot or sign-out, use **Pop-up fixes -> Hosts ->
+  Update hosts** once to restart the watchdog. A complete patch for the alert
+  remains under investigation.
 - Creative Cloud 6.11.1.1.9 profiles are binary-verified, but a live install
   and launch is blocked at Adobe's installer sign-in. The 4.9.0.515 fallback is
   binary-verified too. After Effects 27.0.1 is the main app tested end to end.

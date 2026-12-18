@@ -259,15 +259,15 @@ export async function demoInvoke(cmd, args = {}) {
       cached_scan: null,
       scan_mtime: null,
       system_language: "de_DE",
-      config_version: "4.2.2.10",
+      config_version: "4.2.2.11",
       check_for_updates: true,
     };
   }
   if (cmd === "check_update") {
     await sleep(700);
     return {
-      tag: "v4.2.2.10",
-      url: "https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.10",
+      tag: "v4.2.2.11",
+      url: "https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.11",
     };
   }
   if (cmd === "run_scan") {

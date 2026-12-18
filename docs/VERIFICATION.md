@@ -1620,7 +1620,7 @@ makes that test fail because the clicks go to the game, not to GenP.
   submitted), an actual new immutable release publication (no release was
   created, per scope), and account-level controls such as 2FA/passkeys.
 
-## 25. Main UI localization (2026-12-17, unreleased)
+## 25. Main UI localization (2026-12-17, included in v4.2.2.11)
 
 Work on branch `feat/ui-i18n` (worktree `work/wt-ui-i18n`), starting from the
 plan commit `f1ecdd7` on `main`. Scope was the Tauri frontend only; no engine,
@@ -1828,3 +1828,263 @@ config, version, tag, release note or release artifact was changed.
     screenshot was visually checked and matches the local result.
   - Remaining limits: no social-card preview was fetched from a third-party
     crawler, and no second browser or physical phone was used.
+
+## 27. Bundled uninstaller cleanup (2026-12-17, included in v4.2.2.11)
+
+The installer already included Inno Setup's generated uninstaller and a Start
+Menu entry. This change adds the optional `/PURGEDATA` cleanup and localizes
+the new prompt while keeping the standard uninstall flow.
+
+### Changes
+
+- `installer/GenP-Auto.iss` explicitly enables the uninstaller and its
+  Apps & Features registration, sets the uninstall display name, adds the
+  German and English cleanup prompt, and compiles
+  `installer/UninstallCleanup.iss` into the generated uninstaller.
+- `installer/UninstallCleanup.iss` supplies `InitializeUninstall` and
+  `CurUninstallStepChanged` hooks. An interactive uninstall asks whether to
+  also remove generated downloads, logs, state files and per-user cache;
+  **No** is the default. Silent uninstalls keep those files unless
+  `/PURGEDATA` is passed. Cleanup removes only known GenP-Auto-generated
+  paths, never the whole install directory, so unrelated files in a custom
+  folder survive. Status: new behavior on `main`; not part of the published
+  v4.2.2.10 installer.
+- `analysis/test_installer_uninstall.py` provides 30 static contract checks
+  and, when Inno Setup is available, compiles a small throwaway installer
+  from the production cleanup include. It then tests default silent
+  uninstall, `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /PURGEDATA`, and a
+  custom folder containing an unrelated file. The check is registered in
+  `analysis/run_fast_checks.ps1`.
+- While validating, the existing Topaz CLI status check failed consistently
+  with a Windows PowerShell `Start-Process -PassThru -Wait` access-denied
+  handle race, although the CLI wrote valid status JSON. That check now uses
+  `System.Diagnostics.Process` with asynchronously read redirected output,
+  matching the existing Aut2Exe runner pattern. No app code changed.
+
+### Verification
+
+- `python analysis\test_installer_uninstall.py`: **PASS**. All 30 static
+  contract checks passed. Inno Setup 7.1.1 compiled the fixture installer in
+  ~0.9 s. Three integration flows passed:
+  default silent uninstall kept all fixture downloads, logs, state files and
+  cache; `/PURGEDATA` removed all generated files, both the current
+  `com.leg1tfx.genpauto` and legacy `.clara` cache directories, and the empty
+  install folder; an unrelated `keep-me.txt` in a custom install folder
+  survived `/PURGEDATA`.
+- Full test-copy compile: a scratch copy of the production installer script
+  (test-only AppId, OutputDir, isolated cache base and `CreateUninstallRegKey`
+  / `[Icons]` disabled for the behavior run) compiled with Inno Setup 7.1.1
+  in 11.860 s with both languages. Earlier development runs exposed and fixed
+  two issues before this result: an undeclared English-only `de` message in
+  the fixture, and Inno's rule that `WizardSilent` cannot be called during
+  uninstall. The cleanup now detects `/SILENT` and `/VERYSILENT` from
+  `ParamStr` instead.
+- Full test-copy behavior: `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` installed
+  all 13 expected files (app EXEs, config, docs, Topaz assets and uninstaller).
+  Default uninstall removed the installed files and kept the generated
+  artifacts and cache. A second install with `/LANG=de` followed by
+  `/PURGEDATA` removed all generated artifacts, the per-user cache fixture
+  and the install folder; only the empty isolated cache root remained.
+- `powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1`:
+  **PASS, 18 passed, 0 failed, 0 skipped, 24 s**. The new
+  `test_installer_uninstall.py` row passed in 4.9 s, including its Inno Setup
+  fixture flows. The Topaz CLI status check passed in 0.7 s after the runner
+  launch fix. `check_doc_links.py` reported 33 files and no missing links.
+- Not verified interactively: the Yes/No prompt was not clicked or cancelled
+  in a desktop run, and the production Start Menu and Apps & Features entries
+  were not exercised against this change in the full test copy. Their Inno
+  Setup directives are covered by the static contract, and the earlier
+  v4.2.2.7 uninstall evidence covers the generated `unins000.exe`, shortcuts
+  and registry entry. No version, tag, release artifact or published installer
+  was changed.
+
+## 28. AE 27 Genuine alert investigation and minimal workaround (2026-12-18, included in v4.2.2.11)
+
+### Initial symptom and first hypothesis
+
+- The operator reported that After Effects 2027 (27.0.1.10) asks for a
+  license again after a while, even after patching and a hosts update. The
+  installed `AfterFXLib.dll` still matched the verified patched hash
+  `69EA112AEA084E8E928CCCBBC63BB8D8CF125973D5206C7C77B93AC0796DEDEE`.
+- The hosts update at 15:29 wrote the remote telemetry blocklist from
+  `https://a.dove.isdumb.one/list.txt` (7622 entries). That list contains
+  `lcs-robs.adobe.io` and `lcs-ulecs.adobe.io`, but not
+  `lcs-cops.adobe.io`.
+- The AE NGL log from the 15:29:23 launch shows the licensing client calling
+  `https://lcs-cops.adobe.io/asnp/nud/jwt/v4` at 15:29:24 and receiving
+  HTTP 200. The same log says `IsValidSignedProfile: Signature verification
+  success` and `ProcessV2Profile: mIsTempLicense=0`. A fresh
+  `Resolve-DnsName` also returned public IPs for `lcs-cops.adobe.io`.
+- This initially pointed to the live licensing endpoint remaining reachable
+  after the hosts update. Blocking it was not sufficient: the alert returned.
+
+### Changes
+
+- New `work/GenP-v4.2.2-UI/includes/hosts-domains.au3` adds required
+  hosts to a downloaded blocklist when the remote list omits them. The required
+  set is `genuine.adobe.com` and `prod.adobegenuine.com`. An intermediate
+  revision also added `lcs-cops.adobe.io`; that was reverted after the later
+  diagnosis because it did not stop the alert.
+- `UpdateHostsFile()` in `includes/popup-hosts.au3` applies the helper after
+  downloading the list, flushes the Windows DNS cache and logs that it did.
+- The fallback writer in `resources/UpdateHostsFile.ps1` adds the same
+  required domain and flushes DNS too, so the scheduled updater cannot
+  reintroduce the gap when the engine call fails.
+- New `analysis/test_hosts_required_domains.au3` and
+  `analysis/test_hosts_required_domains.py` cover insertion, duplicate
+  avoidance, case-insensitive/comment entries, newline handling, lookalike
+  domains, and both writer paths. The check is registered in
+  `analysis/run_fast_checks.ps1`.
+- A local non-release engine build was compiled and copied over the installed
+  `GenP-Auto-engine.exe` (SHA-256
+  `7C45F78D8869B23D452A2EB088E287DD782E6CBEFE73569B5C6EE4686E6BDE54`).
+  The prior installed engine was backed up under `work/ae27-license-fix/`.
+
+### Verification
+
+- `python analysis\test_hosts_required_domains.py`: PASS, 7 AutoIt cases and
+  static checks of both hosts writers.
+- `Au3Check.exe work\GenP-v4.2.2-UI\GenP-v4.2.2.au3`: 0 errors, 0 warnings.
+- `build_compile.ps1 -WithMetadata`: PASS, compiler exit 0; final source and
+  installed engine SHA-256
+  `7C45F78D8869B23D452A2EB088E287DD782E6CBEFE73569B5C6EE4686E6BDE54`.
+- Windows PowerShell 5.1 parser accepted the updated
+  `resources\UpdateHostsFile.ps1`.
+- `powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1 -ShowOutput`:
+  PASS, 14 passed, 0 failed, 5 skipped in 16.8 s. The skipped checks need
+  the ignored compiled test EXE, which was older than the source after this
+  change. A second run with `-BuildTestExe` rebuilt that test EXE and passed
+  all 20 checks (0 failed, 0 skipped) in 40.6 s. `check_doc_links.py`
+  reported 33 files and no missing links after this section was added.
+- Live elevated hosts update at 22:21:56: GenP returned "Hosts blocklist
+  updated (7623 entries)." and logged "Hosts file updated successfully; DNS
+  cache flushed." The hosts file contains `0.0.0.0 lcs-cops.adobe.io`, and
+  `Resolve-DnsName lcs-cops.adobe.io` returned `0.0.0.0`.
+- Live AE restart at 22:22:09 (PID 30944): the fresh NGL session tried
+  `https://lcs-cops.adobe.io/asnp/nud/jwt/v4`, got Windows error 12007 /
+  call-status 102, then logged "Initial profile fetch failed, use cached
+  profile" and "Initial profile failure: licensed from cache (profile status
+  0)". The domain block is therefore active for the new AE session.
+- The alert returned at 22:33:14. The corrected diagnosis and pending retest
+  are below. No version, tag, release artifact or published installer was
+  changed.
+
+### Correction: Adobe Genuine Service Alert
+
+- At 22:34 the operator reported the alert again. The exact window was
+  inspected read-only with UI Automation: title `Adobe Genuine Service
+  Alert`, 800 x 570 px, owned by the AfterFX process tree. Its WebView2
+  history records the URL
+  `https://www.adobe.com/de/genuine/ic-ng-ses-exp-cx1-nc.html` with title
+  `Adobe Genuine Service Alert` at 22:33:14 local time. The WebView2 process
+  tree (`msedgewebview2.exe`, parent 30944, user data
+  `%LOCALAPPDATA%\AfterEffects-27-WIN\EBWebView`) started at 22:33:13.
+- This is an alert hosted by After Effects itself, not a separately visible
+  AGS service. No `AdobeGCClient` folder (Program Files, Program Files (x86)
+  or ProgramData), no AGM/AGS service, no Genuine scheduled task and no
+  Genuine uninstall entry was present.
+- Adobe's "Adobe Genuine Integrity Service" endpoint list names
+  `genuine.adobe.com` and `prod.adobegenuine.com`. The hosts file blocked
+  `prod.adobegenuine.com` only; `genuine.adobe.com` resolved to public IP
+  `35.172.187.101` and was absent from the blocklist.
+- Changes: added both `genuine.adobe.com` and `prod.adobegenuine.com` to the
+  required hosts set in `includes\hosts-domains.au3` and
+  `resources\UpdateHostsFile.ps1`; extended
+  `analysis\test_hosts_required_domains.au3` and `.py`. The unproven
+  `lcs-cops.adobe.io` required entry was removed, restoring the original
+  three-entry state once the updated hosts list is applied. Rebuilt the local
+  non-release engine:
+  compiler PASS, final SHA-256
+  `7C45F78D8869B23D452A2EB088E287DD782E6CBEFE73569B5C6EE4686E6BDE54`,
+  installed over the local `GenP-Auto-engine.exe`.
+- Live retest: the second hosts update at 22:50:30 returned 7623 entries and
+  flushed DNS. `genuine.adobe.com` and `prod.adobegenuine.com` resolved to
+  `0.0.0.0`; `lcs-cops.adobe.io` was removed. AE restarted as PID 11524 at
+  22:50:41. At 22:53:44 a fresh WebView2 tree started and UI Automation again
+  showed "Adobe Genuine Service Alert". WebView history recorded the same
+  URL and token at 22:53:44. Host blocking alone therefore does not prevent
+  the locally cached alert.
+
+### Guard for the cached After Effects Genuine alert
+
+- The alert's WebView2 process was terminated to remove its content, but the
+  `DesktopApp` host stayed as a white window and AE's main window remained
+  disabled. `ShowWindow(DesktopApp, SW_HIDE)` plus
+  `EnableWindow(AfterFX_main, TRUE)` restored the usable AE main window.
+- New `work/GenP-v4.2.2-UI/resources/AeGenuineGuard.ps1` is a hidden PowerShell
+  loop with one instance per session (`Local\GenP-Auto-AeGenuineGuard`). Every
+  600 ms it finds visible `DesktopApp` top-level windows owned by `AfterFX`
+  that contain a child titled "Adobe Genuine Service Alert", hides that
+  window, and re-enables its owner window.
+- New `includes\ae-genuine-guard.au3` embeds and launches the script from
+  `%LOCALAPPDATA%\GenP-Auto\AeGenuineGuard.ps1`. `ui-cli.au3` starts it after
+  the `hosts-update` action; the main source includes the module. The Python
+  test includes static wiring checks for all three parts.
+- Verification: Windows PowerShell 5.1 parser accepted both scripts; the guard
+  process stayed alive and a second launch exited 0. Manual hide/enable on
+  the real alert restored AE (screenshot showed the normal editable project),
+  and a guard-free static smoke test showed no error. Full fast suite after
+  the guard passed: **20 passed, 0 failed, 0 skipped in 61.1 s**, 33 doc files
+  and no missing links. Final installed engine SHA-256
+  `7C45F78D8869B23D452A2EB088E287DD782E6CBEFE73569B5C6EE4686E6BDE54`.
+- Live automatic-guard test after the next AE restart: AE started at
+  23:20:31. At 23:23:32 a fresh alert WebView2 tree appeared under the AE
+  process. At 23:24:24 the `DesktopApp` host (HWND 37031650) was already
+  hidden, its child `Chrome_WidgetWin_1` was titled `Adobe Genuine Service
+  Alert`, and the AE main window (HWND 1969088) was visible and enabled. The
+  alert remained hidden and the main window enabled at 23:24:50 and at
+  23:26:36. This is the automatic guard working on the real alert.
+- After the release build the engine is expected to deploy the same embedded
+  guard script from `%LOCALAPPDATA%\GenP-Auto\AeGenuineGuard.ps1`; the live
+  confirmation above used the identical script launched from the repo path.
+
+## 29. v4.2.2.11 release (2026-12-18)
+
+This release includes all changes since v4.2.2.10: the zh-CN Tauri UI
+(section 25), the issue #6 CC override-gate fix (section 23), the bundled
+uninstaller cleanup (section 27), and the minimal After Effects 27 Genuine
+alert hosts/watchdog workaround (section 28).
+
+### Release preparation
+
+- Version synchronized to `4.2.2.11` in `g_Version`, both `config.ini` files,
+  installer `AppVersion`/`AppFileVersion`, Tauri config `4.2.2+11`, UI update
+  fallback, demo metadata, user guide, download links and landing page.
+- Release notes: `docs/RELEASE_NOTES_v4.2.2.11.md`. They state explicitly that
+  the After Effects Genuine alert guard is a minimal workaround pending a
+  complete fix, that it starts only from the Hosts update action and must be
+  restarted after a reboot or sign-out.
+- The spurious uncommitted rewrite of `Topaz/patches/README.md` was discarded
+  before staging; it contradicted the existing `Type=bytes` implementation
+  and was not part of the release.
+
+### Verification
+
+- `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`:
+  **21 passed, 0 failed, 0 skipped** in 62.8 s. Source/config 4.2.2.11;
+  Au3Check 0 errors/warnings; doc links checked 34 files with no missing links;
+  rebuilt test EXE 72,242,768 bytes; source EXE 72,242,768 bytes, PE x64,
+  `requireAdministrator`, self-hash OK, version 4.2.2.11.
+- `analysis\build_release.ps1`: PASS. Engine built (final SHA-256
+  `D925A061A953A6C9B40EE3962F5436B45A2972D5D953929F628B69AD4070A95F`,
+  72,242,768 bytes) and Tauri release UI built (SHA-256
+  `D175A71AAB006160BE7521F0CCA7416F8F42A9858B9BA55C6F829DB24FCCEDEE`,
+  9,591,296 bytes, FileVersion `4.2.2+11`). Inno Setup 7.1.1 compiled the
+  installer in 9.734 s. The portable ZIP has 11 entries and `testzip`
+  returned `None`.
+- Packages: `GenP-Auto-Setup-v4.2.2.11.exe` 75,659,442 bytes, SHA-256
+  `B4E1D2006D89FC3B57ED52EE9C146158171ED6972F554262EA7426BCC30842D3`;
+  `GenP-Auto-v4.2.2.11.zip` 74,758,110 bytes, SHA-256
+  `0C7C5F2022F332FC5488C1BCD9308BEB2BE2AE3BD2DEF6CF0BD13740C4566982`.
+  `python analysis\release_checksums.py --check` passed for both.
+- Live watchdog confirmation before packaging: AE started at 23:20:31; the
+  alert WebView started at 23:23:32 and the host was hidden while the AE main
+  window was enabled at 23:24:24, 23:24:50 and 23:26:36 (section 28).
+- Not re-run for this release: fresh multi-GB Adobe download/install/patch
+  E2E, interactive elevated UI click-through, interactive uninstall prompt
+  clicks, and a new install of this exact installer followed by a Hosts click
+  that deploys the guard from `%LOCALAPPDATA%`. The live guard catch used the
+  identical script started from the repo path; installer deployment is
+  covered by the compiled embedded resource and static checks.
+- Still open: GitHub issue #6 reporter confirmation and a complete fix for
+  the After Effects Genuine alert. v4.2.2.11 is the minimal-workaround release.

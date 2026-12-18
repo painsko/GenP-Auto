@@ -783,6 +783,7 @@ Func UpdateHostsFile()
 	EndIf
 	$sDomainList = FileRead($sTempFileDownload)
 	FileDelete($sTempFileDownload)
+	$sDomainList = _HostsApplyRequiredDomains($sDomainList)
 	MemoWrite("Downloaded remote list:" & @CRLF & $sDomainList & @CRLF)
 
 	$sHostsContent = FileRead($sHostsPath)
@@ -825,9 +826,10 @@ Func UpdateHostsFile()
 	EndIf
 	FileWrite($hFile, $sHostsContent)
 	FileClose($hFile)
+	RunWait("ipconfig /flushdns", "", @SW_HIDE)
 
 	FileSetAttrib($sHostsPath, "+R")
-	LogWrite(1, "Hosts file updated successfully." & @CRLF)
+	LogWrite(1, "Hosts file updated successfully; DNS cache flushed." & @CRLF)
 	ToggleLog(1)
 	GUICtrlSetState($idBtnUpdateHosts, $GUI_ENABLE)
 EndFunc

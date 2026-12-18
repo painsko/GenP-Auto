@@ -145,6 +145,12 @@ foreach ($line in $newBlocklist) {
     }
 }
 $filteredBlocklist = $newBlocklist | Where-Object { -not ($_.Trim().StartsWith("# Last update:")) -and $_.Trim() -ne "" }
+$requiredDomains = @("genuine.adobe.com", "prod.adobegenuine.com")
+foreach ($requiredDomain in $requiredDomains) {
+    if (-not ($filteredBlocklist | Where-Object { $_.Trim() -match ('^0\.0\.0\.0\s+' + [regex]::Escape($requiredDomain) + '(\s|$)') })) {
+        $filteredBlocklist += "0.0.0.0 $requiredDomain"
+    }
+}
 $finalContent = ""
 if (Test-Path $plainBackup) {
     $plainContent = Get-Content -Path $plainBackup -Raw -ErrorAction SilentlyContinue
@@ -183,4 +189,5 @@ for ($attempt = 1; $attempt -le $maxRetries; $attempt++) {
     }
 }
 Remove-Item -Path $tempFile -ErrorAction SilentlyContinue
+ipconfig /flushdns | Out-Null
 Write-Log "Script execution completed successfully. Hosts file is in a safe and consistent state."

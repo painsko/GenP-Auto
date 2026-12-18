@@ -1,11 +1,11 @@
-# GenP-Auto v4.2.2.10
+# GenP-Auto v4.2.2.11
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
 plugins and presets, then patch the new app**. A separate optional **Topaz**
 page handles Topaz Video 1.8.0 and its AI models.
 
-> **v4.2.2.10:** GenP-Auto is installed with a Windows installer, and the same
+> **v4.2.2.11:** GenP-Auto is installed with a Windows installer, and the same
 > release also ships as a portable ZIP. The default
 > window is the redesigned **Tauri 2 UI** (Home, Install, Topaz, Options,
 > Pop-up fixes, Help, Log). It uses the included AutoIt engine for all
@@ -41,7 +41,7 @@ them).
 The window/tray icon is embedded in the EXEs; no separate icon file is
 needed.
 
-Copy `GenP-Auto-Setup-v4.2.2.10.exe` to a normal writeable folder such as
+Copy `GenP-Auto-Setup-v4.2.2.11.exe` to a normal writeable folder such as
 Downloads and start it. The installer needs no administrator rights. Accept
 the terms and conditions,
 review the credits and follow the installer. It creates the Start Menu
@@ -49,12 +49,12 @@ entries for GenP-Auto, README, AGB and Credits; a desktop shortcut is
 optional. No separate ZIP extraction is needed. Keep `GenP-Auto.exe`,
 `GenP-Auto-engine.exe` and `config.ini` together in the install folder.
 
-Prefer no installation? Download `GenP-Auto-v4.2.2.10.zip` from the same
+Prefer no installation? Download `GenP-Auto-v4.2.2.11.zip` from the same
 release page, extract it to a normal writeable folder and start
 `GenP-Auto.exe` as administrator. The ZIP contains `GenP-Auto.exe`,
 `GenP-Auto-engine.exe`, `config.ini`, the `Topaz\` assets and this README. It
 creates no Start Menu entries or uninstaller; keep those files together. The
-release version is 4.2.2.10, and the Windows file-version metadata uses the
+release version is 4.2.2.11, and the Windows file-version metadata uses the
 same four-part number.
 
 When you install a newer version over an existing copy, your settings stay:
@@ -122,6 +122,14 @@ as `patch_states.ini` or custom hosts lists are kept.
   and list URL; WinTrust per-app selection, trust path and registry keys;
   proxy targeting and log; and per-app firewall rules plus the Windows
   Firewall shortcut. Results and loading states update in place.
+- **After Effects 27 Genuine alert (minimal workaround):** run **Update hosts**
+  once after installing v4.2.2.11. It adds `genuine.adobe.com` and
+  `prod.adobegenuine.com` to the hosts blocklist and starts a hidden watchdog
+  for this Windows session. The watchdog hides Adobe's `Adobe Genuine Service
+  Alert` window and re-enables the After Effects main window. Run **Update
+  hosts** once again after each reboot or sign-out to restart the watchdog.
+  This is a minimal workaround, not a complete fix: it does not patch After
+  Effects itself, and a future AE update may change the window.
 
 ### Help and Log
 

@@ -6,7 +6,7 @@ GenP-Auto is a Windows community build of GenP with a Tauri 2 interface. It
 downloads and installs Adobe apps, migrates existing plugins and presets, and
 patches the apps. A separate Topaz page handles Topaz Video 1.8.0 and its AI
 models. The project is active for Windows end users. The latest published
-release is v4.2.2.10; `main` also contains unreleased fixes.
+release is v4.2.2.11; `main` also contains unreleased fixes.
 
 ## Stack
 
@@ -93,7 +93,7 @@ Use the `github-issue-fix` workflow for GitHub issues:
 
 ## Release boundaries
 
-- Do not bump versions, tag, push, or publish without an approved release task. v4.2.2.10 is the published release and its artifacts are immutable. The source version stays 4.2.2.10 while post-release fixes wait.
+- Do not bump versions, tag, push, or publish without an approved release task. v4.2.2.11 is the published release and its artifacts are immutable. The source version stays 4.2.2.11 while post-release fixes wait.
 - Treat `GenP-Auto/*.exe`, `GenP-Auto/README.md`, root installer/ZIP artifacts, and `SHA256SUMS.txt` as release inputs or outputs. Touch them only during an approved release rebuild, following the checklist in [docs/BUILD.md](docs/BUILD.md).
 - Do not commit binaries, archives, installer-set downloads, generated test logs, caches, or local fixtures. `.gitignore` already excludes them.
 - Do not modify `.bak` or state files in a user's Adobe/Topaz installation during development or tests.

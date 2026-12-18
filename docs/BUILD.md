@@ -197,11 +197,11 @@ count mismatch by itself, so run the verifier manually.
    `{app}\docs\README.md` and installs `AGB.txt` / `CREDITS.txt` there; the
    README is not placed next to the EXEs. The `Skull.ico` source file is
    embedded into the EXE at compile time and is not shipped separately.
-3. Keep `installer/GenP-Auto.iss`, `installer/AGB.de.txt`,
-   `installer/AGB.en.txt`, `installer/CREDITS.de.txt` and
-   `installer/CREDITS.en.txt` in sync with the release version and the
-   engine source. `build_installer.ps1` verifies that the `AppVersion` in the
-   installer script matches `g_Version`.
+3. Keep `installer/GenP-Auto.iss`, `installer/UninstallCleanup.iss`,
+   `installer/AGB.de.txt`, `installer/AGB.en.txt`,
+   `installer/CREDITS.de.txt` and `installer/CREDITS.en.txt` in sync with the
+   release version and the engine source. `build_installer.ps1` verifies that
+   the `AppVersion` in the installer script matches `g_Version`.
 4. Build the installer and portable ZIP (`analysis\build_installer.ps1` for
    the installer; `analysis\build_release.ps1` for both), producing
    `GenP-Auto-Setup-v<g_Version>.exe` and `GenP-Auto-v<g_Version>.zip` at the
@@ -401,6 +401,12 @@ repeated extraction.
   section. It merges the previous `config.ini` backup into the newly installed
   config after files are copied (`[Options]`, `[Custom_Default]`,
   `[Custom_WinTrust]`).
+- `installer/UninstallCleanup.iss` is compiled into the generated uninstaller.
+  It asks whether to remove additional generated files, keeps them by default
+  in silent mode, and accepts `/PURGEDATA` for unattended cleanup. Run
+  `python analysis\test_installer_uninstall.py` to check the contract; when
+  `ISCC.exe` is available it also compiles a small fixture installer and
+  exercises the silent keep, purge and custom-folder safety flows.
 - Update the source `ConfigVer` (source and release folder), release README,
   release notes, verification results and HANDOFF together.
 
@@ -418,6 +424,30 @@ installer-script bug. The 4.2.2.7 installer was additionally switched to a
 per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
+
+Published release (v4.2.2.11, installer + portable ZIP, published 2026-12-18
+under `painsko/GenP-Auto`; includes the After Effects 27 Genuine-alert
+hosts/watchdog minimal workaround, the zh-CN Tauri UI, the issue #6 CC
+override fix and bundled uninstaller cleanup):
+- `GenP-Auto-Setup-v4.2.2.11.exe`: 75,659,442 bytes, SHA-256
+  `B4E1D2006D89FC3B57ED52EE9C146158171ED6972F554262EA7426BCC30842D3`;
+  text version 4.2.2.11, numeric metadata 4.2.2.11.
+- `GenP-Auto-v4.2.2.11.zip`: 74,758,110 bytes, SHA-256
+  `0C7C5F2022F332FC5488C1BCD9308BEB2BE2AE3BD2DEF6CF0BD13740C4566982`;
+  11 entries including the Topaz assets; `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,591,296 bytes, SHA-256
+  `D175A71AAB006160BE7521F0CCA7416F8F42A9858B9BA55C6F829DB24FCCEDEE`;
+  FileVersion string `4.2.2+11` / numeric 4.2.2.11.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,242,768 bytes, SHA-256
+  `D925A061A953A6C9B40EE3962F5436B45A2972D5D953929F628B69AD4070A95F`;
+  FileVersion/ProductVersion 4.2.2.11, valid self-hash, admin manifest.
+- Built with `analysis\build_release.ps1`; strict fast checks 21 passed /
+  0 failed / 0 skipped (62.8 s); source/config 4.2.2.11; Au3Check exit 0;
+  doc links reported 34 files and no missing links; Tauri release build,
+  Inno Setup 7.1.1 compile and portable ZIP `testzip` passed. No fresh
+  multi-GB Adobe E2E, live elevated UI click-through, interactive uninstall
+  prompt test or a fresh release-installer Hosts click was run. The watchdog
+  was live-confirmed on AE 27.0.1.10 from the identical repo script.
 
 Published release (v4.2.2.10, installer + portable ZIP, published 2026-12-16
 under `painsko/GenP-Auto`; adds the Topaz page

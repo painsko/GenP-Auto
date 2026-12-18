@@ -9,11 +9,13 @@
       * analysis/verify_source_config.py
       * analysis/check_doc_links.py
       * analysis/test_patch_status.py      (status model, markers and no-pattern outcome; uses the AutoIt interpreter)
+      * analysis/test_hosts_required_domains.py (required licensing hosts and DNS flush in both hosts update paths; uses the AutoIt interpreter)
       * analysis/test_topaz_patch.py       (Topaz catalogue/models, local-HTTP download flow, pack matching, apply/verify/restore; uses the AutoIt interpreter)
       * analysis/test_ui_status_model.mjs  (Home status counts and patch selection helpers; uses Node)
       * analysis/test_ui_motion_css.mjs    (loading spinner and reduced-motion guard; uses Node)
       * analysis/test_ui_topaz_models.mjs  (Topaz model demo flow; uses Node)
       * analysis/test_ui_i18n.mjs          (UI dictionary parity, placeholders and language resolution; uses Node)
+      * analysis/test_installer_uninstall.py (uninstaller contract; when ISCC.exe is available, also compiles a small fixture and tests silent keep/purge uninstall flows)
       * Topaz CLI status                   (full engine test EXE; catches module globals missing before the UI-CLI dispatch)
       * Topaz download action              (full engine test EXE; catches 2D catalogue rows passed to actions)
       * analysis/verify_cc6111.py            (needs ignored extracted CC fixtures)
@@ -832,6 +834,23 @@ function Invoke-TopazPatchTest {
     }
 }
 
+function Invoke-HostsRequiredDomainsTest {
+    if (-not $script:PythonExe) {
+        Add-CheckResult -Name 'test_hosts_required_domains.py' -Status 'SKIP' -Detail 'Python not available'
+        return
+    }
+    $r = Invoke-PythonFile -ScriptPath (Join-Path $Root 'analysis\test_hosts_required_domains.py') -DisplayPath 'analysis/test_hosts_required_domains.py'
+    $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
+    $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
+    if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name 'test_hosts_required_domains.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'AutoIt regression checks for the required licensing hosts and DNS flush in both hosts update paths.'
+    } else {
+        $detail = "exit $($r.ExitCode)"
+        if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
+        Add-CheckResult -Name 'test_hosts_required_domains.py' -Status 'FAIL' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
+    }
+}
+
 function Invoke-NodeTest {
     param(
         [Parameter(Mandatory = $true)][string]$ScriptRelPath,
@@ -870,6 +889,25 @@ function Invoke-UiTopazModels {
 
 function Invoke-UiI18n {
     Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_i18n.mjs'
+}
+
+function Invoke-InstallerUninstall {
+    if (-not $script:PythonExe) {
+        Add-CheckResult -Name 'test_installer_uninstall.py' -Status 'SKIP' -Detail 'Python not available'
+        return
+    }
+    $r = Invoke-PythonFile -ScriptPath (Join-Path $Root 'analysis\test_installer_uninstall.py') -DisplayPath 'analysis/test_installer_uninstall.py'
+    $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
+    $integration = Find-OutputLine -Output $r.Output -Pattern '^INTEGRATION:'
+    $detail = 'uninstaller contract PASS'
+    if ($integration) { $detail += '; ' + $integration }
+    if ($r.ExitCode -eq 0 -and $result -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name 'test_installer_uninstall.py' -Status 'PASS' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'Static checks always run. With Inno Setup available, a throwaway test installer uses the production UninstallCleanup.iss include to verify default silent keep, /PURGEDATA cleanup and preservation of unrelated files in a custom install folder.'
+    } else {
+        $failDetail = "exit $($r.ExitCode)"
+        if ($result) { $failDetail += '; ' + $result }
+        Add-CheckResult -Name 'test_installer_uninstall.py' -Status 'FAIL' -Detail $failDetail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
+    }
 }
 
 function Invoke-VerifyCC6111 {
@@ -964,8 +1002,6 @@ function Invoke-TopazCliStatus {
     if (Test-Path -LiteralPath $tmpDir) { Remove-Item -LiteralPath $tmpDir -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
     $statusPath = Join-Path $tmpDir 'status.json'
-    $stdoutPath = Join-Path $tmpDir 'status.out'
-    $stderrPath = Join-Path $tmpDir 'status.err'
     $hadTopazDir = Test-Path Env:GENP_TOPAZ_DIR
     $oldTopazDir = $env:GENP_TOPAZ_DIR
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -974,10 +1010,35 @@ function Invoke-TopazCliStatus {
     $passed = $false
     try {
         $env:GENP_TOPAZ_DIR = $topazDir
-        $proc = Start-Process -FilePath $script:ClitestExe -ArgumentList @('/ErrorStdOut', '-ui-topaz-status', $statusPath) -WorkingDirectory $script:ClitestDir -PassThru -Wait -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
-        $code = $proc.ExitCode
-        if (Test-Path -LiteralPath $stdoutPath) { $output += @(Get-Content -LiteralPath $stdoutPath) }
-        if (Test-Path -LiteralPath $stderrPath) { $output += @(Get-Content -LiteralPath $stderrPath) }
+        # Start-Process -PassThru -Wait can race the fast AutoIt exit and throw
+        # "access denied" while opening the process handle. Drive the process
+        # through the .NET API, as Invoke-Aut2Exe already does, so the exit
+        # code and redirected output are collected reliably.
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $script:ClitestExe
+        $psi.Arguments = '/ErrorStdOut -ui-topaz-status "' + $statusPath + '"'
+        $psi.WorkingDirectory = $script:ClitestDir
+        $psi.UseShellExecute = $false
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
+        $psi.CreateNoWindow = $true
+        $psi.EnvironmentVariables['GENP_TOPAZ_DIR'] = $topazDir
+        $proc = [System.Diagnostics.Process]::Start($psi)
+        try {
+            $outTask = $proc.StandardOutput.ReadToEndAsync()
+            $errTask = $proc.StandardError.ReadToEndAsync()
+            if (-not $proc.WaitForExit(30000)) {
+                try { $proc.Kill() } catch { }
+                throw 'timed out after 30 seconds'
+            }
+            $code = $proc.ExitCode
+            $stdout = $outTask.GetAwaiter().GetResult()
+            $stderr = $errTask.GetAwaiter().GetResult()
+        } finally {
+            if ($proc) { $proc.Dispose() }
+        }
+        if ($stdout) { $output += @($stdout -split "`r?`n" | Where-Object { $_ -ne '' }) }
+        if ($stderr) { $output += @($stderr -split "`r?`n" | Where-Object { $_ -ne '' }) }
         if ($code -ne 0) {
             $detail = "exit $code"
             if ($output.Count -gt 0) { $detail += '; ' + ($output | Select-Object -Last 1) }
@@ -1251,11 +1312,13 @@ Invoke-Au3Check
 Invoke-VerifySourceConfig
 Invoke-CheckDocLinks
 Invoke-PatchStatusTest
+Invoke-HostsRequiredDomainsTest
 Invoke-TopazPatchTest
 Invoke-UiStatusModel
 Invoke-UiMotionCss
 Invoke-UiTopazModels
 Invoke-UiI18n
+Invoke-InstallerUninstall
 
 # 2) Fixture-dependent report checks (local-only unless the ignored extracts exist).
 Invoke-VerifyCC6111
