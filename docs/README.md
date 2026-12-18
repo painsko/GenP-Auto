@@ -13,6 +13,7 @@ in [handoff-log.md](handoff-log.md).
 | [BUILD.md](BUILD.md) | AutoIt toolchain, compile command, metadata/self-hash, validation, and every build/environment trap encountered. |
 | [UI.md](UI.md) | UI redesign details, code map, preview/test workflow, screenshots. |
 | [UI_LOCALIZATION_PLAN.md](UI_LOCALIZATION_PLAN.md) | Plan for translating the Tauri main UI (Simplified Chinese first); scope, design, steps, and tests. |
+| [AE_GENUINE_ALERT_PLAN.md](AE_GENUINE_ALERT_PLAN.md) | Active complete-fix plan for the After Effects 27 Genuine alert, beyond the shipped v4.2.2.11 watchdog workaround. |
 | [MODULARIZATION_PLAN.md](MODULARIZATION_PLAN.md) | Engine/frontend/Rust modularization and UI rename (2026-12-15). |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | Creative Cloud 6.11.0 vs 6.11.1, package extraction, pattern-match evidence, implemented 6.11.1 fallback and its limits. |
 | [DOWNLOADER.md](DOWNLOADER.md) | The embedded Adobe app downloader, the new human-friendly automated download/install flow, migration rules and open limits. |

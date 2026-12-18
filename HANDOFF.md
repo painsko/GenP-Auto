@@ -4,7 +4,7 @@ Last updated: 2026-12-18 by DSH agent (deepseek-flash) | Branch: main | Version:
 
 ## Current goal
 
-Keep v4.2.2.11 as the published stable release, collect reporter confirmation for issue #6, and replace the After Effects 27 Genuine-alert watchdog with a complete fix when available. No further version, tag or release is authorized.
+Keep v4.2.2.11 as the published stable release, collect reporter confirmation for issue #6, and replace the After Effects 27 Genuine-alert watchdog with a complete fix using [docs/AE_GENUINE_ALERT_PLAN.md](docs/AE_GENUINE_ALERT_PLAN.md). No further version, tag or release is authorized.
 
 ## Status
 
@@ -13,14 +13,14 @@ Keep v4.2.2.11 as the published stable release, collect reporter confirmation fo
 ## Next up
 
 1. Resolve GitHub issue #6: the fix is included in v4.2.2.11 (source commit `065b58d`); await reporter evidence, then decide with the maintainer whether to close it.
-2. Complete the After Effects 27 Genuine-alert fix. The current watchdog is only a minimal workaround; the external deep-dive lab is `F:\Projekte\Apps\AE27-Genuine-DeepDive` (report: `DEEPDIVE.md`). Next technical step is tracing the cached alert trigger in a full copy of AE, likely in UXP/CCX Start or the WebView host.
+2. Execute [docs/AE_GENUINE_ALERT_PLAN.md](docs/AE_GENUINE_ALERT_PLAN.md) for the complete After Effects 27 Genuine-alert fix. Immediate order: (a) make a full AE copy and reproduce clean vs patched behavior with isolated state in `F:\Projekte\Apps\AE27-Genuine-DeepDive`; (b) trace the `DesktopApp` WebView2 creation and cached URL/token back to its decision branch; (c) test the CCX Start `VMStatusChanged` / WebView-profile path before attempting any byte patch; (d) report findings before porting or releasing a binary patch. The current watchdog remains the shipped minimal workaround until this definition of done is met.
 3. Run a fresh multi-GB Adobe download -> install -> migrate -> patch E2E on v4.2.2.11, a live elevated UI click-through and an interactive installer/uninstall pass.
 4. Re-run the remaining Topaz checks on the built release: page click-through, the app's own model download in a normal desktop session, process/export with Starlight mini, and the MediaCore plugin copy where installed.
 5. Exercise the uninstaller prompt interactively (Yes, No and cancel) and launch it from Start Menu / Windows Installed apps on an installed test build of v4.2.2.11. The silent keep/purge flows and test-installer cleanup are covered in `docs/VERIFICATION.md` section 27.
 
 ## In progress
 
-- [ ] AE 27 Genuine alert complete fix | The watchdog is live-confirmed and shipped as a minimal workaround; the persistent cached trigger still needs a root-cause patch | see `docs/VERIFICATION.md` section 28 and `F:\Projekte\Apps\AE27-Genuine-DeepDive\DEEPDIVE.md`.
+- [ ] AE 27 Genuine alert complete fix | Plan in [docs/AE_GENUINE_ALERT_PLAN.md](docs/AE_GENUINE_ALERT_PLAN.md); the watchdog is live-confirmed and shipped as a minimal workaround, while the persistent cached trigger still needs a root-cause patch | see `docs/VERIFICATION.md` section 28 and `F:\Projekte\Apps\AE27-Genuine-DeepDive\DEEPDIVE.md`.
 - [ ] Issue #6 reporter follow-up | Fix included in v4.2.2.11; regression evidence in `docs/VERIFICATION.md` section 23; reporter confirmation remains open.
 - [ ] Topaz live-release validation | Page and model install have partial live evidence; export and remaining controls are untested.
 
@@ -47,7 +47,7 @@ Keep v4.2.2.11 as the published stable release, collect reporter confirmation fo
 ## Blockers / open questions
 
 - Issue #6 needs reporter confirmation after the fix included in v4.2.2.11. Do not say it is confirmed resolved without that evidence.
-- The After Effects 27 Genuine alert still has no complete fix; the watchdog only hides the dialog and re-enables AE. It does not patch After Effects itself and may need updating after an AE update.
+- The After Effects 27 Genuine alert still has no complete fix; the watchdog only hides the dialog and re-enables AE. It does not patch After Effects itself and may need updating after an AE update. Follow [docs/AE_GENUINE_ALERT_PLAN.md](docs/AE_GENUINE_ALERT_PLAN.md) for the investigation and acceptance criteria.
 - The watchdog needs a Hosts update after sign-out/reboot to start again because it is per-session.
 - CC 6.11.1.1.9 live installation is blocked at Adobe's sign-in. Code signing is unavailable; SmartScreen behavior is unassessed.
 
