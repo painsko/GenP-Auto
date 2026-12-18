@@ -12,6 +12,12 @@ Service Alert" window at all, so the watchdog is no longer needed.
   (`DesktopApp` host, child title `Adobe Genuine Service Alert`). It is not a
   separate AGS service: no `AdobeGCClient`, AGM/AGS service, task or uninstall
   entry exists on the affected machine.
+- The alert page says "In 5 days you lose access to this application". The
+  watchdog only hides the window and re-enables AE; it does not stop this
+  countdown or change the underlying license/genuine status. Whether the
+  countdown is local-time based, tied to the cached alert token, or enforced
+  by an Adobe account/server is not yet known. A 15-minute soak cannot prove
+  that the five-day deadline has stopped.
 - It opens ca. 3 minutes after AE starts and disables the AE main window.
 - The loaded page is
   `https://www.adobe.com/de/genuine/ic-ng-ses-exp-cx1-nc.html?...`.
@@ -67,6 +73,12 @@ Service Alert" window at all, so the watchdog is no longer needed.
 5. **The alert is a standalone service / leftover AGS component.** Already
    unsupported on the affected machine: no component, service, task or
    uninstall entry is present.
+6. **The five-day access countdown continues independently of the hidden
+   dialog.** Likely and safety-critical. Prediction: after advancing the system
+   clock in an isolated VM or waiting through day boundaries, the alert text
+   changes to fewer days and access may be disabled even though the watchdog
+   kept the window hidden. If true, the minimal workaround does not prevent
+   the eventual access loss.
 
 ## Phased plan
 
@@ -100,6 +112,8 @@ Service Alert" window at all, so the watchdog is no longer needed.
      not just the genuine endpoints);
    - with WebView user data cleared or pointed at a new isolated folder;
    - with NGL cache/profile refreshed or removed.
+   - with the system clock advanced across a day boundary in an isolated VM
+     to observe whether the "5 days" text or app access state changes.
 4. Write down the exact condition that decides to create the alert window. A
    correct complete fix needs a verified condition, not a guessed offset.
 
@@ -141,6 +155,10 @@ flows are unaffected.
 
 - AE 27.0.1.10 starts and runs normally for at least the observed alert delay
   (and a longer soak, e.g. 15+ minutes) without a blocking genuine alert.
+- The five-day countdown is explicitly addressed: either the complete fix
+  stops/resets it, or the remaining deadline behavior is documented with a
+  tested recovery path. A clean 15-minute soak alone is not sufficient
+  evidence that AE will still work after the advertised deadline.
 - The fix is based on a proven trigger or supported setting, not only a hidden
   window or a backend hosts block.
 - The GenP license patch behavior and the AE main window remain intact.

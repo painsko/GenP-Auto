@@ -48,6 +48,7 @@ Keep v4.2.2.11 as the published stable release, collect reporter confirmation fo
 
 - Issue #6 needs reporter confirmation after the fix included in v4.2.2.11. Do not say it is confirmed resolved without that evidence.
 - The After Effects 27 Genuine alert still has no complete fix; the watchdog only hides the dialog and re-enables AE. It does not patch After Effects itself and may need updating after an AE update. Follow [docs/AE_GENUINE_ALERT_PLAN.md](docs/AE_GENUINE_ALERT_PLAN.md) for the investigation and acceptance criteria.
+- The alert says access is lost in 5 days. It is not yet verified whether that countdown keeps running while the watchdog hides the window; do not treat the minimal workaround as protection past the deadline. The complete-fix plan requires an explicit clock/expiry test.
 - The watchdog needs a Hosts update after sign-out/reboot to start again because it is per-session.
 - CC 6.11.1.1.9 live installation is blocked at Adobe's sign-in. Code signing is unavailable; SmartScreen behavior is unassessed.
 
