@@ -2060,6 +2060,14 @@ alert hosts/watchdog workaround (section 28).
 
 ### Verification
 
+- Publication: annotated tag `v4.2.2.11` (tag object
+  `cdb54f5b8fdc6feb63bc39570d2aef5cef3417a2`) targets release commit
+  `8c446ad2b88398c0f758b2a9556ea8233e0dfcbe`. GitHub release id 488554699 was
+  published 2026-12-18T22:36:24Z as latest and immutable with asset ids
+  903340996 (installer), 903340992 (portable ZIP) and 903340997
+  (`SHA256SUMS.txt`). GitHub's returned SHA-256 digests matched the local
+  values. Main-push CI run 50402737223 and tag CI run 50402740215 passed.
+  Record: `docs/evidence/release-v4.2.2.11-2026-12-18.txt`.
 - `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe`:
   **21 passed, 0 failed, 0 skipped** in 62.8 s. Source/config 4.2.2.11;
   Au3Check 0 errors/warnings; doc links checked 34 files with no missing links;

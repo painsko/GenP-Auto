@@ -429,6 +429,12 @@ Published release (v4.2.2.11, installer + portable ZIP, published 2026-12-18
 under `painsko/GenP-Auto`; includes the After Effects 27 Genuine-alert
 hosts/watchdog minimal workaround, the zh-CN Tauri UI, the issue #6 CC
 override fix and bundled uninstaller cleanup):
+- Published 2026-12-18T22:36:24Z, release id 488554699, immutable and latest;
+  annotated tag `v4.2.2.11` (tag object
+  `cdb54f5b8fdc6feb63bc39570d2aef5cef3417a2`) targets commit
+  `8c446ad2b88398c0f758b2a9556ea8233e0dfcbe`. Main-push CI run 50402737223
+  and tag CI run 50402740215 succeeded. Record:
+  `docs/evidence/release-v4.2.2.11-2026-12-18.txt`.
 - `GenP-Auto-Setup-v4.2.2.11.exe`: 75,659,442 bytes, SHA-256
   `B4E1D2006D89FC3B57ED52EE9C146158171ED6972F554262EA7426BCC30842D3`;
   text version 4.2.2.11, numeric metadata 4.2.2.11.

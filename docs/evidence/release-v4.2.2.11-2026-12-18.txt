@@ -1,0 +1,84 @@
+GenP-Auto v4.2.2.11 release record
+=================================
+
+Date: 2026-12-18
+Tag: v4.2.2.11 (annotated; tag object cdb54f5b8fdc6feb63bc39570d2aef5cef3417a2)
+Target branch: main
+Release URL: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.11
+Release state: PUBLISHED (2026-12-18T22:36:24Z) under painsko/GenP-Auto
+Release id: 488554699
+Release assets:
+- 903340996 (GenP-Auto-Setup-v4.2.2.11.exe), 75,659,442 bytes
+- 903340992 (GenP-Auto-v4.2.2.11.zip), 74,758,110 bytes
+- 903340997 (SHA256SUMS.txt), 186 bytes
+Release target: commit 8c446ad2b88398c0f758b2a9556ea8233e0dfcbe (v4.2.2.11)
+Release notes: docs/RELEASE_NOTES_v4.2.2.11.md
+Release title: GenP-Auto v4.2.2.11
+Latest: yes
+Immutable: true
+Release body first line: # GenP-Auto v4.2.2.11
+Uploaded asset digests returned by GitHub match the local SHA-256 values below:
+- GenP-Auto-Setup-v4.2.2.11.exe:
+  sha256:b4e1d2006d89fc3b57ed52ee9c146158171ed6972f554262ea7426bcc30842d3
+- GenP-Auto-v4.2.2.11.zip:
+  sha256:0c7c5f2022f332fc5488c1bcd9308beb2be2ae3bd2def6cf0bd13740c4566982
+- SHA256SUMS.txt:
+  sha256:a18788b873f2def21cb67f5cfb7bdcd1849ff3a5eebea444275bc9c0ffdc30a1
+CI:
+- main push run 50402737223: success
+- tag v4.2.2.11 run 50402740215: success
+
+What changed
+------------
+- After Effects 27 Genuine alert: minimal workaround only, explicitly not a
+  complete fix. Hosts update always adds genuine.adobe.com and
+  prod.adobegenuine.com and flushes DNS. It also installs and starts a hidden
+  per-session PowerShell watchdog that hides the alert DesktopApp window and
+  re-enables the AE main window. The guard must be started again with Update
+  hosts after sign-out/reboot. Live-confirmed on AE 27.0.1.10: alert WebView
+  started 23:23:32 and was hidden while AE's main window stayed enabled.
+- Includes the zh-CN Tauri UI localization with display-language selector.
+- Includes issue #6's Creative Cloud 6.11.1.1.9 override-gate fix and clearer
+  UXP diagnostics. Reporter confirmation remains open.
+- Includes the bundled uninstaller cleanup: localized prompt, default No,
+  silent keep, /PURGEDATA, custom-folder safety.
+- Version 4.2.2.11 across source, both configs, installer, Tauri config and UI;
+  GitHub Pages landing page points to v4.2.2.11.
+
+Artifacts
+---------
+- GenP-Auto-Setup-v4.2.2.11.exe: 75,659,442 bytes, SHA-256
+  B4E1D2006D89FC3B57ED52EE9C146158171ED6972F554262EA7426BCC30842D3,
+  text version 4.2.2.11.
+- GenP-Auto-v4.2.2.11.zip: 74,758,110 bytes, SHA-256
+  0C7C5F2022F332FC5488C1BCD9308BEB2BE2AE3BD2DEF6CF0BD13740C4566982,
+  11 entries including Topaz/, testzip clean.
+- GenP-Auto/GenP-Auto.exe (Tauri UI, in both packages): 9,591,296 bytes,
+  SHA-256 D175A71AAB006160BE7521F0CCA7416F8F42A9858B9BA55C6F829DB24FCCEDEE,
+  FileVersion string 4.2.2+11 / numeric 4.2.2.11.
+- GenP-Auto/GenP-Auto-engine.exe (engine/classic window, in both packages):
+  72,242,768 bytes, SHA-256
+  D925A061A953A6C9B40EE3962F5436B45A2972D5D953929F628B69AD4070A95F,
+  FileVersion/ProductVersion 4.2.2.11, self-hash trailer valid, admin manifest.
+
+Verification
+------------
+- run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe: 21 passed,
+  0 failed, 0 skipped (62.8 s final run); source/config 4.2.2.11; Au3Check
+  exit 0; check_doc_links OK (34 files); rebuilt test EXE and source EXE
+  72,242,768 bytes each; PE x64, requireAdministrator, self-hash OK; version
+  4.2.2.11.
+- analysis\build_release.ps1: PASS; engine and Tauri release UI built, Inno
+  Setup 7.1.1 compile (9.734 s), portable ZIP testzip clean.
+- python analysis\release_checksums.py --check: PASS.
+- Live watchdog: AE 27.0.1.10 started at 23:20:31; alert WebView started at
+  23:23:32; its DesktopApp host was hidden and the AE main window was enabled
+  at 23:24:24, 23:24:50 and 23:26:36. The hidden child title was Adobe
+  Genuine Service Alert. The test used the same guard script embedded by the
+  release engine, launched from the repo path.
+- Not verified in this release: fresh multi-GB Adobe download/install/patch
+  E2E, live elevated UI click-through, interactive uninstall prompt clicks,
+  processing/export with Topaz models, and a fresh install of this exact
+  installer followed by a Hosts click that deploys the guard from LocalAppData.
+- Open items: issue #6 reporter confirmation; complete fix for the AE Genuine
+  alert; Topaz live checks from the prior release remain open.
