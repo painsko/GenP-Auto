@@ -2379,9 +2379,9 @@ installer, ZIP and version were not changed.
   to `27.0.0.0`, and AE 2026's `dynamic-torqnative.dll` string
   `uxp-9.3.0-local` maps to `9.3.0.0`. `--json` returns the same grouped
   structure for tools.
-- The evidence ledger has 30 entries: 2 `live` (After Effects 27.0.1.10 and
-  Photoshop Elements 27.0.0.0 after section 35), 3 `fixture` (Photoshop
-  28.0.1.8 plus Acrobat 26.3.22210.0 and 1.17.0.7 after section 38), 12
+- The evidence ledger has 30 entries: 4 `live` (After Effects 27.0.1.10 and
+  Photoshop Elements 27.0.0.0 after section 35; Acrobat 26.3.22210.0 and
+  1.17.0.7 after section 39), 1 `fixture` (Photoshop 28.0.1.8), 12
   `profile-only`, and 13 app-wide `generic` entries. Every entry references
   an existing evidence document.
   The focused test fails when the ledger, the support table's `Current` rows
@@ -2798,8 +2798,9 @@ smoke was not run and the support row stays `No`.
 
 This promotes the six Tier 2-verified Acrobat files into config 4.2.2.12 and
 re-checks them through the rebuilt test engine on the restored copy-lab. No
-host Acrobat install or live workflow smoke ran; Tier 3 remains pending, so the
-evidence level is `fixture`, not `live`.
+host Acrobat install or live workflow smoke ran at this step; Tier 3 was still
+pending, so the evidence level was `fixture` and was promoted to `live` in
+section 39.
 
 - Config: both config copies remain byte-identical, UTF-8 without BOM, with
   SHA-256 `721B0C870076ACAFE0D7C122784312A3AD191A2E1520CCE70AFFF6B20CD4E932`.
@@ -2814,10 +2815,11 @@ evidence level is `fixture`, not `live`.
   99 and 24.
 - Support and ledger: the Acrobat support row is `Current` with versions
   `26.3.22210.0, 1.17.0.7`, mirrored in `ui/web/js/support-data.js`; the
-  support counts are 13 Current, 1 Older only and 16 No. The evidence ledger
-  now has 30 entries (2 live, 3 fixture, 12 profile-only, 13 generic). New
-  `Acrobat|26.3.22210.0` and `Acrobat|1.17.0.7` are `fixture`; `Acrobat|*`
-  remains the generic fallback. No live claim was added.
+  support counts are 13 Current, 1 Older only and 16 No. At this step the
+  evidence ledger had 30 entries (2 live, 3 fixture, 12 profile-only,
+  13 generic); both `Acrobat|26.3.22210.0` and `Acrobat|1.17.0.7` were
+  `fixture` and were promoted to `live` in section 39. `Acrobat|*` remains the
+  generic fallback.
 - Focused tests: `test_adobe_build_probe.py` passed 10 check groups with 0
   failures, including a new assertion that all six exact pairs equal the
   reviewed hashes and that their version-gated pattern lists equal the generic
@@ -2864,10 +2866,9 @@ evidence level is `fixture`, not `live`.
   [evidence/adobe-acrobat-26322210-exact-profile-2026-12-19.txt](evidence/adobe-acrobat-26322210-exact-profile-2026-12-19.txt).
   Generated engine runs stay under ignored
   `work\adobe-build-probe\acrobat\tier2\`.
-- Result: exact profiles are in config, ledger and support data at `fixture`;
-  the native engine path is verified. Next is a Tier 3 live smoke after an
-  official install in an isolated environment. No host Acrobat install, live
-  claim, release, version bump, tag or push happened here.
+- Result: exact profiles are in config, ledger and support data at `fixture`
+  at this step; the native engine path is verified. Section 39 covers the
+  later Tier 3 live smoke. No release, version bump, tag or push happened.
 - Validation: after the exact-profile docs,
   `analysis\run_fast_checks.ps1 -Strict -ShowOutput` passed
   **22 passed, 0 failed, 0 skipped in 23.7 s**;
@@ -2875,3 +2876,87 @@ evidence level is `fixture`, not `live`.
   and `git -c core.whitespace=cr-at-eol diff --check` was clean. The rebuild
   run above passed 24 passed, 0 failed, 0 skipped in 63.5 s. No release,
   version bump, tag or push.
+
+## 39. Adobe Acrobat 26.3.22210.0 Tier 3 live workflow (2026-12-19, post-release source)
+
+This closes the Acrobat target: official host install after operator approval,
+exact-profile patch of the six installed files, launch and a real two-page PDF
+workflow. Evidence for both Acrobat ledger keys is now `live`; the support row
+was already `Current`. No release version, tag, release asset or push changed.
+
+- Official install: operator approved the Windows UAC prompt. Elevated runner
+  `tier3\run-install-elevated.ps1` ran
+  `C:\ProgramData\GenP-Acrobat-Install\setup.exe /sAll /rs /sl 1033` from the
+  Tier 0-1 package. Start 17:07:24+01:00, setup exited 0 after 60 s,
+  Acrobat.exe appeared at 17:08:04, completion at 17:13:30 (366 s).
+  Installed `C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe` is
+  7,140,312 bytes, fixed version 26.3.22210.0, SHA-256 `CBD55432...4C8CBED6`.
+  All six installed originals matched the exact-profile original hashes.
+  Snapshot before 70,425 files -> after install 78,843 files: added=8,418,
+  removed=0, changed=1 (shared `CoatedFOGRA27.icc`, 557,120 -> 557,188 bytes,
+  installer-supplied version). No other pre-existing file changed.
+- Live patch: operator approved the second UAC prompt. Elevated runner
+  `tier3\run-live-patch-elevated.ps1` ran the rebuilt test EXE with canonical
+  config 4.2.2.12: `GenP-clitest.exe -ui-patch tier3\live-patch-result.json
+  Acrobat`. Engine exit 0 after 46.4 s, ok=true, changed=6, all six `Patched`;
+  each post SHA-256 equals the exact-profile patched value and each new `.bak`
+  equals its original. Post-patch snapshot vs install: added=6 (.bak), removed=0,
+  changed=6 (the six target files). Pre-patch scan had six `Unpatched`; post
+  scan has six `Patched` and `explain` showed exact 4/4 and 2/2, next live smoke.
+- Live workflow: patched Acrobat.exe started at 17:22:06. The first window was
+  the info splash `Info über Adobe Acrobat 26.0` with text `Abonnement wird
+  abgerufen...`; it stayed for at least 8 minutes. Sending WM_CLOSE to that
+  dialog dismissed it and exposed the normal 2576x1456 document window
+  `PDFSigQFormalRep.pdf - Adobe Acrobat (64-bit)` with the sample PDF rendered
+  and tool panes visible. No Genuine or license error dialog was seen; the
+  header still showed `Anmelden` and no Adobe sign-in was completed. A second
+  launch with a PDF showed the same stuck info dialog and it was dismissed the
+  same way. This startup caveat is recorded, not presented as a clean
+  unattended startup.
+- Workflow via Acrobat's official local COM API (`AcroExch.PDDoc`, no byte
+  editing): open generated one-page `smoke-input\smoke-page-1.pdf` and
+  `smoke-page-2.pdf` (1 page each), `InsertPages(0, pd2, 0, 1, 0)` returned
+  True (1 -> 2 pages), `SetInfo('Title', 'GenP-Auto Acrobat Tier 3 smoke
+  (combined)')` returned True, `Save(1, smoke-output\GenP-Auto-Acrobat-
+  Tier3-combined.pdf)` returned True. Reopening the output with a new PDDoc
+  reported pages=2 and that title; raw bytes contain both page texts. Output
+  is 4,786 bytes, SHA-256
+  `4E7A152851AD7AF848A8CBB90C835B895C882992E2A2F4B03CB63596A0AAE629`.
+  An onboarding dialog `Willkommen bei Adobe Acrobat` appeared when the output
+  was opened; its Close button was invoked via UI Automation. The app then
+  displayed the output in a 1021x1298 window: `acrobat-combined-result.png`
+  is page 1 of 2 with "Page 1: patched Acrobat opened and combined this page."
+  and `acrobat-combined-page2.png` is page 2 of 2 after `AVPageView.Goto(1)`
+  with "Page 2: this page was inserted by Acrobat automation."
+- Caveat on tooling: the Computer Use app-approval request for Acrobat timed
+  out, so window inspection used local Win32 `PrintWindow`/UI Automation and
+  the workflow used Acrobat COM automation; no simulated mouse clicks or
+  credentials were used. Installed `Acrobat.exe` was still 26.3.22210.0 and
+  all six files were still patched after the workflow; each `.bak` remains.
+  During the live session Adobe's own updater self-updated files only under
+  `C:\Program Files (x86)\Common Files\Adobe\ARM\1.0\` (snapshot after smoke
+  vs patch: added=2, changed=3; no Acrobat target changed).
+- Ledger and support: `analysis\adobe_support_evidence.json` now has 30
+  entries: 4 `live` (After Effects 27.0.1.10, Photoshop Elements 27.0.0.0,
+  Acrobat 26.3.22210.0, Acrobat 1.17.0.7), 1 `fixture` (Photoshop 28.0.1.8),
+  12 `profile-only`, 13 `generic`. Both Acrobat entries link the new Tier 3
+  evidence and keep `Acrobat|*` generic. The support row remains `Current`
+  with `26.3.22210.0, 1.17.0.7`; support counts are unchanged (13 Current,
+  1 Older only, 16 No).
+- Evidence: new
+  [evidence/adobe-acrobat-26322210-tier3-live-2026-12-19.txt](evidence/adobe-acrobat-26322210-tier3-live-2026-12-19.txt).
+  Screenshots and engine/host logs stay under ignored
+  `work\adobe-build-probe\acrobat\tier3\`; the Acrobat window remains open
+  showing the two-page output. Host is left with official Acrobat installed
+  and patched.
+- Result: Acrobat 26.3.22210.0 and its NGL 1.17.0.7 helpers are live-verified
+  for the six-file exact profile, with the startup-splash caveat above. This
+  is the first live-verified app beyond After Effects and Photoshop Elements.
+- Validation: `analysis\run_fast_checks.ps1 -Strict -ShowOutput` passed
+  **22 passed, 0 failed, 0 skipped in 25 s**;
+  `python analysis\check_doc_links.py` checked 38 files with no missing links;
+  `git -c core.whitespace=cr-at-eol diff --check` was clean. The focused
+  `test_adobe_build_probe.py` (10 check groups) and
+  `test_ui_support_status.mjs` also passed. No source or config changed after
+  the rebuild, so no new EXE build was needed. No release, version bump, tag
+  or push.

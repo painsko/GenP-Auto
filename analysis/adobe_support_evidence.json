@@ -134,24 +134,28 @@
       "note": "Generic fallback for Photoshop Elements builds other than the exact 27.0.0.0 editor profile; not version-verified."
     },
     "Acrobat|26.3.22210.0": {
-      "level": "fixture",
+      "level": "live",
       "references": [
         "docs/VERIFICATION.md",
+        "docs/evidence/adobe-acrobat-26322210-tier3-live-2026-12-19.txt",
+        "docs/evidence/adobe-acrobat-26322210-exact-profile-2026-12-19.txt",
         "docs/evidence/adobe-acrobat-26322210-tier2-copy-validation-2026-12-19.txt",
         "docs/evidence/adobe-acrobat-26322210-tier01-2026-12-19.txt",
         "docs/ADOBE_APP_BUILD_SUPPORT.md"
       ],
-      "note": "Exact profiles for the four 26.3.22210.0 Acrobat files: Acrobat.dll, acrodistdll.dll, acrotray.exe and AdobeCollabSync.exe. Tier 2 copy-lab patch, .bak equality, idempotence, hash guard and production restore passed; no live app workflow smoke recorded."
+      "note": "Live-verified installed Acrobat Pro 64-bit 26.3.22210.0 profile for Acrobat.dll, acrodistdll.dll, acrotray.exe and AdobeCollabSync.exe. Official build 26.3.22210.0 installed; six originals matched and were patched; patched Acrobat combined two generated PDFs into a saved two-page PDF with a new title, verified by reopening and screenshots. A first-launch subscription info splash stayed at 'Abonnement wird abgerufen...' and was dismissed before the document window was usable; no Adobe sign-in was completed. No Genuine/license error dialog was observed."
     },
     "Acrobat|1.17.0.7": {
-      "level": "fixture",
+      "level": "live",
       "references": [
         "docs/VERIFICATION.md",
+        "docs/evidence/adobe-acrobat-26322210-tier3-live-2026-12-19.txt",
+        "docs/evidence/adobe-acrobat-26322210-exact-profile-2026-12-19.txt",
         "docs/evidence/adobe-acrobat-26322210-tier2-copy-validation-2026-12-19.txt",
         "docs/evidence/adobe-acrobat-26322210-tier01-2026-12-19.txt",
         "docs/ADOBE_APP_BUILD_SUPPORT.md"
       ],
-      "note": "Exact profiles for the two Acrobat NGL helpers adobe_licensing_wf_acro.exe and adobe_licensing_wf_helper_acro.exe. Tier 2 copy-lab passed with the main files; no live app workflow smoke recorded."
+      "note": "Live-verified installed profiles for the two Acrobat NGL helpers adobe_licensing_wf_acro.exe and adobe_licensing_wf_helper_acro.exe (1.17.0.7). Installed originals matched and were patched; the same live Acrobat workflow as the 26.3.22210.0 files passed. A first-launch subscription info splash was dismissed before use; no Adobe sign-in was completed. No Genuine/license error dialog was observed."
     },
     "Acrobat|*": {
       "level": "generic",

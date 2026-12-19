@@ -31,7 +31,12 @@ def test_canonical_inputs() -> None:
     ledger = probe.load_evidence(probe.DEFAULT_EVIDENCE)
     assert ledger.updated == "2026-12-19"
     live = [key for key, value in ledger.entries.items() if value["level"] == "live"]
-    assert live == ["After Effects|27.0.1.10", "Photoshop Elements|27.0.0.0"]
+    assert live == [
+        "After Effects|27.0.1.10",
+        "Photoshop Elements|27.0.0.0",
+        "Acrobat|26.3.22210.0",
+        "Acrobat|1.17.0.7",
+    ]
     levels = {value["level"] for value in ledger.entries.values()}
     assert levels == {"live", "fixture", "profile-only", "generic"}
 
@@ -126,9 +131,9 @@ def test_support_table_and_config_drift() -> None:
     assert ledger.entries["Photoshop Elements|27.0.0.0"]["level"] == "live"
     assert ledger.entries["Photoshop Elements|27.0.0.0"]["references"]
     assert ledger.entries["Photoshop Elements|*"]["level"] == "generic"
-    assert ledger.entries["Acrobat|26.3.22210.0"]["level"] == "fixture"
+    assert ledger.entries["Acrobat|26.3.22210.0"]["level"] == "live"
     assert ledger.entries["Acrobat|26.3.22210.0"]["references"]
-    assert ledger.entries["Acrobat|1.17.0.7"]["level"] == "fixture"
+    assert ledger.entries["Acrobat|1.17.0.7"]["level"] == "live"
     assert ledger.entries["Acrobat|*"]["level"] == "generic"
 
 

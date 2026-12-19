@@ -1,0 +1,140 @@
+Adobe Acrobat 26.3.22210.0 - Tier 3 live smoke evidence
+Date: 2026-12-19 (Europe/Berlin)
+Result: PASS with a startup caveat (see Live workflow). Evidence level is live for
+both Acrobat 26.3.22210.0 and the NGL helper build 1.17.0.7.
+Scope: official host install after explicit operator permission, exact-profile
+patch of the six installed original files, launch and a real PDF workflow. No
+release version, tag, installer, ZIP, push or release artifact changed.
+
+Host and official install
+-------------------------
+Package source: work\adobe-build-probe\acrobat\extracted\Adobe Acrobat (copied
+to C:\ProgramData\GenP-Acrobat-Install for the elevated run; the zip digest and
+signed setup.exe are recorded in docs\evidence\adobe-acrobat-26322210-tier01-2026-12-19.txt).
+Command run by the elevated PowerShell script tier3\run-install-elevated.ps1:
+  C:\ProgramData\GenP-Acrobat-Install\setup.exe /sAll /rs /sl 1033
+The operator confirmed the Windows UAC prompt for this install.
+Start 2026-12-19T17:07:24+01:00; setup.exe exited 0 after 60 s; Acrobat.exe
+appeared at 17:08:04; msiexec finished and the runner logged completion at
+17:13:30, 366 s total. It did not request a reboot (the runner used /rs).
+Installed location: C:\Program Files\Adobe\Acrobat DC\Acrobat\
+  Acrobat.exe 7,140,312 bytes, fixed version 26.3.22210.0,
+  SHA-256 CBD55432177E481FCD94EAB527AD8E0B15CD6798BE8DAB86A7CDE4A04C8CBED6.
+Installed six target originals matched the exact values from Tier 0-1:
+  Acrobat.dll 0E253BB4...D639E719  -> 94,522,328 bytes, 26.3.22210.0
+  acrodistdll.dll 295A89E8...E4B780FE9 -> 10,615,256 bytes, 26.3.22210.0
+  acrotray.exe FF65B6F7...0D0B17E1A -> 9,546,200 bytes, 26.3.22210.0
+  AdobeCollabSync.exe 922D0DC5...D518D36EE5 -> 44,130,264 bytes, 26.3.22210.0
+  adobe_licensing_wf_acro.exe 60AFD41B...136A2B7EA8F -> 3,866,584 bytes, 1.17.0.7
+  adobe_licensing_wf_helper_acro.exe 872035DF...0014F70DB -> 477,656 bytes, 1.17.0.7
+Snapshot of the four host Adobe roots plus admin image: before 70,425 files;
+after install 78,843 files: added=8,418, removed=0, changed=1. The one changed
+pre-existing file is the shared color profile
+C:\Program Files\Common Files\Adobe\Color\Profiles\Recommended\CoatedFOGRA27.icc
+(557,120 -> 557,188 bytes, installer-supplied version). No other pre-existing
+file under those roots changed. Snapshot files: tier3\before-install-snapshot.json,
+after-install-snapshot.json, snapshot-install-compare.txt.
+
+Live patch
+----------
+Pre-patch scan of the host (work\GenP-clitest\GenP-clitest.exe -ui-scan
+tier3\scan-after-install.json; exit 2, 34 s, changed=0): all six installed
+Acrobat files are Unpatched; 46 scanned files total.
+A second elevated script (tier3\run-live-patch-elevated.ps1) ran the rebuilt
+test EXE against the real host with the canonical ConfigVer 4.2.2.12 config:
+  GenP-clitest.exe -ui-patch tier3\live-patch-result.json Acrobat
+The operator confirmed the Windows UAC prompt for this patch. Engine exit 0
+after 46.4 s: ok=true, changed=6, message "Done. 6 file(s) patched; no further
+verified patches are needed.", all six files Patched.
+Pre/post SHA-256 (each post value equals the exact-profile patched value; each
+new .bak equals the original):
+  Acrobat.dll D383D80262F0C7BF7B18AAE7DFCEEE7D96DB8EACB2EF5912F16C5958A98260F4, .bak 0E253BB4...D639E719
+  acrodistdll.dll 0DAAF93E6FE938B3426B8FB1DBCC5F74317794E684D66D56610AD71647D499F2, .bak 295A89E8...E4B780FE9
+  acrotray.exe 72A58CCB8DB537803B86E740DD80C64CBB330B384AE07312D884DFE993DA6209, .bak FF65B6F7...0D0B17E1A
+  AdobeCollabSync.exe 4994802F426877E5FA1448BD4E30291A5997E92FEED96B3E8978B0016EDCE0C8, .bak 922D0DC5...D518D36EE5
+  adobe_licensing_wf_acro.exe 599295DC61BF4D3504659318B2CB0D568BF8441972AA1D51B07554D1A1290F48, .bak 60AFD41B...136A2B7EA8F
+  adobe_licensing_wf_helper_acro.exe 7B75941D6F0D54048E9B8E41900C1C36012FFE57E1213223BA408553346601A8, .bak 872035DF...0014F70DB
+Snapshot after patch (vs after install): 78,849 files, added=6 (the .bak files),
+removed=0, changed=6 (the six target files); snapshot-patch-compare.txt.
+Post-patch scan (tier3\scan-after-patch.json; exit 2, 34 s, changed=0): all six
+Acrobat files Patched; 46 files total: 18 patched, 9 needed, 16 unknown, 1
+skipped, 2 unsupported. explain reports Acrobat 26.3.22210.0 exact: 4/4 and
+1.17.0.7 exact: 2/2, evidence fixture at that point, next "live smoke"
+(tier3\explain-after-patch.txt).
+
+Live workflow
+-------------
+Acrobat.exe was started at 17:22:06. Process state: Acrobat pids 26260 and
+28204, Responding=True; acrotray and AdobeCollabSync helper processes ran.
+The first window was the info/splash dialog "Info über Adobe Acrobat 26.0"
+showing "Abonnement wird abgerufen...". It was still showing that text after
+at least 8 minutes (UI Automation text checks at 17:22 and 17:30; screenshots
+acrobat-info-dialog.png / acrobat-info-dialog-2.png identical). Sending
+WM_CLOSE to that dialog dismissed it and the normal document window appeared
+at 2576x1456, title "PDFSigQFormalRep.pdf - Adobe Acrobat (64-bit)", with the
+sample PDF rendered and all Acrobat tool panes visible (acrobat-main-1.png;
+sha256 92E21423BCA5F1E2...). There was no Genuine/license error dialog. The
+header still showed "Anmelden"; no Adobe sign-in was completed.
+Computer-use access to the Acrobat app timed out without approval, so the
+smoke used local Win32 window capture (PrintWindow) and UI Automation text for
+window inspection, plus Acrobat's own local COM automation for the workflow.
+It did not use simulated mouse clicks or credentials.
+A second launch with a PDF argument showed the same stuck info dialog; it was
+dismissed the same way, after which the document window was usable.
+Opening the result showed the Acrobat onboarding dialog "Willkommen bei Adobe
+Acrobat" (acrobat-welcome.png); its Close button was invoked through UI
+Automation and the document window became "GenP-Auto-Acrobat-Tier3-combined.pdf
+- Adobe Acrobat (64-bit)" at 1021x1298.
+
+Acrobat COM workflow (official AcroExch API, no byte editing by the smoke):
+  1. New AcroExch.PDDoc objects opened smoke-input\smoke-page-1.pdf and
+     smoke-page-2.pdf; each had 1 page. The inputs are generated two-page-free
+     simple PDFs with text "GenP-Auto Acrobat Tier 3 smoke" on each page.
+  2. pd1.InsertPages(0, pd2, 0, 1, 0) returned True: pages 1 -> 2. (The fourth
+     argument is the page count; an earlier call with 0 returned False and was
+     not saved to the final output.)
+  3. pd1.SetInfo('Title', 'GenP-Auto Acrobat Tier 3 smoke (combined)') returned
+     True, then pd1.Save(1, smoke-output\GenP-Auto-Acrobat-Tier3-combined.pdf)
+     returned True.
+  4. Reopening the output with a new AcroExch.PDDoc returned pages=2 and that
+     exact Title. Raw bytes contain both page-1 and page-2 text strings. The
+     output is 4,786 bytes, SHA-256
+     4E7A152851AD7AF848A8CBB90C835B895C882992E2A2F4B03CB63596A0AAE629.
+  5. The app UI displayed the output: acrobat-combined-result.png is page 1
+     (shows "Page 1: patched Acrobat opened and combined this page." and page
+     counter 1 of 2); acrobat-combined-page2.png is after AVPageView.Goto(1)
+     (shows "Page 2: this page was inserted by Acrobat automation." and page
+     counter 2 of 2). The screenshot date is 2026-12-19, 1021x1298 each.
+
+Post-smoke state and caveats
+----------------------------
+- The six installed files were still Patched after the workflow; each .bak
+  remains next to its file and equals the original.
+- During the live Acrobat session Adobe's own updater (ARM) self-updated:
+  snapshot after smoke vs after patch: 78,851 files, added=2, changed=3, all
+  under C:\Program Files (x86)\Common Files\Adobe\ARM\1.0\
+  (AdobeARM.exe, AdobeARMHelper.exe, armsvc.exe, UCB\AdobeARM_UCB.exe and one
+  cache .msi). No Acrobat target file changed. snapshot-smoke-compare.txt.
+- Startup caveat: a first-launch (and repeat-launch) info dialog remained at
+  "Abonnement wird abgerufen..." for at least 8 minutes until dismissed with
+  WM_CLOSE. After dismissal the normal Acrobat window loaded, no Adobe sign-in
+  was required for the combine/set-title/save workflow, and no Genuine/license
+  error dialog was seen. The cause of the splash stall and whether signing in
+  would remove it were not investigated; this is recorded as a caveat, not as
+  a clean unattended startup.
+- Host is left with the official Acrobat installed and patched; the Acrobat
+  window remains open showing the two-page output. Temp install/patch runners
+  and screenshots are local scratch under ignored work only.
+- Evidence level is live: six installed originals matched exact profiles, six
+  files patched with backups, the app launched and completed the PDF workflow.
+
+Artifacts under ignored work\adobe-build-probe\acrobat\tier3\:
+install.log, install-complete.txt, patch.log, patch-complete.txt,
+live-patch-result.json(+.log), scan-after-install.json, scan-after-patch.json,
+explain-after-patch.txt, before-install-snapshot.json, after-install-snapshot.json,
+after-patch-snapshot.json, after-smoke-snapshot.json, snapshot-*-compare.txt,
+smoke-input\, smoke-output\GenP-Auto-Acrobat-Tier3-combined.pdf,
+acrobat-main-1.png, acrobat-info-dialog.png, acrobat-welcome.png,
+acrobat-combined-result.png, acrobat-combined-page2.png,
+run-install-elevated.ps1, run-live-patch-elevated.ps1, window_capture.ps1.
+The installed binary hashes in the host log match the Tier 3 ledger references.

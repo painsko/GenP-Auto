@@ -28,9 +28,10 @@ patch coverage are, in this order:
    Tier 3 workflow passed on the host. Only `PhotoshopElementsEditor.exe` is
    exact-covered.)
 2. **Acrobat** (Tier 0-1 finished 2026-12-19, section 36; Tier 2 copy
-   validation passed in section 37. Exact profiles for four 26.3.22210.0 files
-   and two 1.17.0.7 NGL helpers are in config since section 38; support row
-   `Current`, evidence `fixture`. Tier 3 live smoke is the remaining gate.)
+   validation passed in section 37; exact profiles for four 26.3.22210.0 files
+   and two 1.17.0.7 NGL helpers are in config since section 38. Support row
+   `Current`, evidence `live` after the Tier 3 host workflow in section 39;
+   its startup info splash had to be dismissed.)
 3. **Animate**
 4. **Adobe Bridge**
 5. **Premiere Elements**
@@ -40,10 +41,11 @@ Animate and Bridge still show **No** in
 patterns only; Premiere Elements has no patch target yet. Acrobat is now
 `Current` with exact profiles for its six configured files after sections 36,
 37 and 38 of [VERIFICATION.md](VERIFICATION.md); all six patch deterministically
-in isolated copies and restore to original. Its evidence is `fixture` until a
-Tier 3 live smoke passes. A `Current` row requires an exact original/patched
-profile and the Tier 0-2 copy checks; Tier 3 live smoke is recorded separately
-before calling a build live-verified. Photoshop Elements 27.0.0.0 is the first target with
+in isolated copies and restore to original. Its Tier 3 live workflow passed in
+section 39 (with the startup-splash caveat), so its evidence is `live`. A
+`Current` row requires an exact original/patched profile and the Tier 0-2 copy
+checks; Tier 3 live smoke is recorded separately before calling a build
+live-verified. Photoshop Elements 27.0.0.0 is the first target with
 copy-level evidence and a passed Tier 3 live workflow (sections 34 and 35 of
 [VERIFICATION.md](VERIFICATION.md)). The Organizer, HDPIM and PSE UXP hub
 files are not part of the exact editor profile.
@@ -281,11 +283,11 @@ Exit codes: `0` all files settled, `2` pending, unknown or unreadable files,
 7. **Operator-selected next patch targets.** Photoshop Elements 27.0.0.0 has
    its exact editor profile, Tier 0-2 copy evidence and a passed Tier 3 live
    create/edit/save PSD workflow (section 35). Acrobat build 26.3.22210.0 has
-   its Tier 0-1 probe (section 36), passed Tier 2 copy validation (section 37)
-   and now has exact profiles in config (section 38); its Tier 3 live smoke is
-   next. Then continue with Animate, Adobe Bridge and Premiere Elements in that
-   order and in line with the scope above. Other generic-only families wait
-   behind them.
+   its Tier 0-1 probe (section 36), passed Tier 2 copy validation (section 37),
+   has exact profiles in config (section 38) and passed the Tier 3 live
+   workflow (section 39, startup-splash caveat). Then continue with Animate,
+   Adobe Bridge and Premiere Elements in that order and in line with the scope
+   above. Other generic-only families wait behind them.
 
 ## Suggested delivery phases
 
@@ -320,9 +322,9 @@ Phase 1 is implemented and covered by `analysis\test_adobe_build_probe.py`.
 Photoshop Elements 27.0.0.0 is the first operator target with an exact editor
 profile and a passed Tier 3 live workflow; its ledger evidence is now `live`.
 Acrobat build 26.3.22210.0 completed its read-only Tier 0-1 probe on
-2026-12-19 (section 36 of [VERIFICATION.md](VERIFICATION.md)) and passed Tier 2
-copy validation of all six files the same day (section 37): deterministic
-patched hashes, byte-identical `.bak`, no-op repeat, production restore and
-zero outside changes. Its six exact profiles were added in section 38. Next is
-Tier 3 live smoke in an isolated environment. Then continue with Animate,
+2026-12-19 (section 36 of [VERIFICATION.md](VERIFICATION.md)), passed Tier 2
+copy validation of all six files (section 37), added six exact profiles
+(section 38) and passed the Tier 3 live workflow in section 39 (official host
+install, six-file exact patch, combined two-page PDF via Acrobat; the startup
+subscription info splash had to be dismissed). Then continue with Animate,
 Adobe Bridge and Premiere Elements in the priority order above.
