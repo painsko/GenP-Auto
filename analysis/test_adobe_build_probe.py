@@ -22,8 +22,8 @@ SUPPORT_DOC = ROOT / "docs" / "ADOBE_APP_BUILD_SUPPORT.md"
 def test_canonical_inputs() -> None:
     config = probe.load_config(probe.DEFAULT_CONFIG)
     assert config.version == "4.2.2.12"
-    assert len(config.exact_builds) == 18
-    assert len(config.custom_patterns) == 93
+    assert len(config.exact_builds) == 24
+    assert len(config.custom_patterns) == 99
     assert config.patch_count == 242
     assert config.default_path.lower() == r"c:\program files\adobe"
     assert config.default_patterns == ("ProfileExpired2",)
@@ -34,6 +34,41 @@ def test_canonical_inputs() -> None:
     assert live == ["After Effects|27.0.1.10", "Photoshop Elements|27.0.0.0"]
     levels = {value["level"] for value in ledger.entries.values()}
     assert levels == {"live", "fixture", "profile-only", "generic"}
+
+
+def test_acrobat_exact_profiles() -> None:
+    config = probe.load_config(probe.DEFAULT_CONFIG)
+    expected = {
+        "acrobat.dll|26.3.22210.0": (
+            "0E253BB427DDE852EA6F5E2059C588F5CC59E456C69B2A528AB1010BD639E719",
+            "D383D80262F0C7BF7B18AAE7DFCEEE7D96DB8EACB2EF5912F16C5958A98260F4",
+        ),
+        "acrodistdll.dll|26.3.22210.0": (
+            "295A89E8D47644827D1309803C912E2B48113BF42DB08D0DD3EE50EE4B780FE9",
+            "0DAAF93E6FE938B3426B8FB1DBCC5F74317794E684D66D56610AD71647D499F2",
+        ),
+        "acrotray.exe|26.3.22210.0": (
+            "FF65B6F7F0893BDC6457A297AA68DCF202B363B8995897489B733400D0B17E1A",
+            "72A58CCB8DB537803B86E740DD80C64CBB330B384AE07312D884DFE993DA6209",
+        ),
+        "adobecollabsync.exe|26.3.22210.0": (
+            "922D0DC5E34ACCFCCA36D68B5BB3BAC56DFE80959236F947B4DC30D518D36EE5",
+            "4994802F426877E5FA1448BD4E30291A5997E92FEED96B3E8978B0016EDCE0C8",
+        ),
+        "adobe_licensing_wf_acro.exe|1.17.0.7": (
+            "60AFD41BFDB8F5C09D0EF9B3A503096ED50690846EBFDDD890FD5136A2B7EA8F",
+            "599295DC61BF4D3504659318B2CB0D568BF8441972AA1D51B07554D1A1290F48",
+        ),
+        "adobe_licensing_wf_helper_acro.exe|1.17.0.7": (
+            "872035DF05EF7587B55CB09BC250ACCE3132A505C686E8DC565C9F70014F70DB",
+            "7B75941D6F0D54048E9B8E41900C1C36012FFE57E1213223BA408553346601A8",
+        ),
+    }
+    for key, (original, patched) in expected.items():
+        profile = config.exact_builds[key]
+        assert (profile.original, profile.patched) == (original, patched), key
+        name = key.rsplit("|", 1)[0]
+        assert config.custom_patterns[key].patterns == config.custom_patterns[name].patterns, key
 
 
 def _support_rows() -> list[tuple[str, str, str]]:
@@ -56,16 +91,21 @@ def test_support_table_and_config_drift() -> None:
     ledger = probe.load_evidence(probe.DEFAULT_EVIDENCE)
     rows = _support_rows()
     statuses = {app: {"status": status, "version": version} for app, status, version in rows}
-    current = {app: info["version"] for app, info in statuses.items() if info["status"] == "Current"}
-    assert len(current) == 12
+    current = {
+        app: [value.strip() for value in info["version"].split(",")]
+        for app, info in statuses.items()
+        if info["status"] == "Current"
+    }
+    assert len(current) == 13
     exact_versions = {
         value.key.rsplit("|", 1)[1] for value in config.exact_builds.values()
     }
-    assert set(current.values()) == exact_versions
-    for app, version in current.items():
-        entry = ledger.entries.get(f"{app}|{version}")
-        assert entry is not None, f"current support row has no evidence ledger entry: {app} {version}"
-        assert entry["level"] in {"live", "fixture", "profile-only"}
+    assert {version for versions in current.values() for version in versions} == exact_versions
+    for app, versions in current.items():
+        for version in versions:
+            entry = ledger.entries.get(f"{app}|{version}")
+            assert entry is not None, f"current support row has no evidence ledger entry: {app} {version}"
+            assert entry["level"] in {"live", "fixture", "profile-only"}
 
     for key, entry in ledger.entries.items():
         app, build = key.rsplit("|", 1)
@@ -74,11 +114,8 @@ def test_support_table_and_config_drift() -> None:
             assert build == "*", f"generic evidence must be app-wide: {key}"
         else:
             assert statuses[app]["status"] in {"Current", "Older only"}, key
-            if statuses[app]["status"] == "Current":
-                assert build == statuses[app]["version"], key
-            else:
-                allowed = {value.strip() for value in statuses[app]["version"].split(",")}
-                assert build in allowed, key
+            allowed = {value.strip() for value in statuses[app]["version"].split(",")}
+            assert build in allowed, key
 
     assert any(
         entry["level"] == "fixture"
@@ -89,6 +126,10 @@ def test_support_table_and_config_drift() -> None:
     assert ledger.entries["Photoshop Elements|27.0.0.0"]["level"] == "live"
     assert ledger.entries["Photoshop Elements|27.0.0.0"]["references"]
     assert ledger.entries["Photoshop Elements|*"]["level"] == "generic"
+    assert ledger.entries["Acrobat|26.3.22210.0"]["level"] == "fixture"
+    assert ledger.entries["Acrobat|26.3.22210.0"]["references"]
+    assert ledger.entries["Acrobat|1.17.0.7"]["level"] == "fixture"
+    assert ledger.entries["Acrobat|*"]["level"] == "generic"
 
 
 def test_family_mapping() -> None:
@@ -517,6 +558,7 @@ def test_cli_errors_exit_codes_and_read_only() -> None:
 def main() -> int:
     checks = [
         ("canonical config and evidence ledger", test_canonical_inputs),
+        ("Acrobat exact profiles", test_acrobat_exact_profiles),
         ("support table, config and ledger drift", test_support_table_and_config_drift),
         ("scan app family mapping", test_family_mapping),
         ("version fallback, legacy and pattern lookup", test_version_resolution_and_legacy_lookup),

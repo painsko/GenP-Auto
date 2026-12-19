@@ -1,0 +1,136 @@
+Adobe Acrobat 26.3.22210.0 and NGL 1.17.0.7 - exact profile promotion evidence
+Date: 2026-12-19 (Europe/Berlin)
+Scope: promote the six Tier 2-verified Acrobat files into config 4.2.2.12 and
+re-check them through the rebuilt test engine on the restored copy-lab. No host
+Acrobat install or live workflow smoke was run; Tier 3 is still pending. No
+release version, tag, installer, ZIP, push or release asset changed.
+
+Profile registry changes
+------------------------
+work\GenP-v4.2.2-UI\config.ini and GenP-Auto\config.ini remain byte-identical
+(SHA-256 721B0C870076ACAFE0D7C122784312A3AD191A2E1520CCE70AFFF6B20CD4E932),
+UTF-8 without BOM. Both gained six [ExactBuilds] original|patched pairs
+(24 total, up from 18) and six version-gated [CustomPatterns] entries that
+mirror their generic name lists (99 pattern sets, up from 93). TargetFiles stays
+85 and Patches stays 242. The g_aExpectedCounts block in GenP-v4.2.2.au3 and
+the expected-count assertions in the tests were updated for 99 and 24.
+
+[ExactBuilds] keys added (original SHA-256 | patched SHA-256):
+  acrobat.dll|26.3.22210.0 =
+    0E253BB427DDE852EA6F5E2059C588F5CC59E456C69B2A528AB1010BD639E719 |
+    D383D80262F0C7BF7B18AAE7DFCEEE7D96DB8EACB2EF5912F16C5958A98260F4
+  acrodistdll.dll|26.3.22210.0 =
+    295A89E8D47644827D1309803C912E2B48113BF42DB08D0DD3EE50EE4B780FE9 |
+    0DAAF93E6FE938B3426B8FB1DBCC5F74317794E684D66D56610AD71647D499F2
+  acrotray.exe|26.3.22210.0 =
+    FF65B6F7F0893BDC6457A297AA68DCF202B363B8995897489B733400D0B17E1A |
+    72A58CCB8DB537803B86E740DD80C64CBB330B384AE07312D884DFE993DA6209
+  adobecollabsync.exe|26.3.22210.0 =
+    922D0DC5E34ACCFCCA36D68B5BB3BAC56DFE80959236F947B4DC30D518D36EE5 |
+    4994802F426877E5FA1448BD4E30291A5997E92FEED96B3E8978B0016EDCE0C8
+  adobe_licensing_wf_acro.exe|1.17.0.7 =
+    60AFD41BFDB8F5C09D0EF9B3A503096ED50690846EBFDDD890FD5136A2B7EA8F |
+    599295DC61BF4D3504659318B2CB0D568BF8441972AA1D51B07554D1A1290F48
+  adobe_licensing_wf_helper_acro.exe|1.17.0.7 =
+    872035DF05EF7587B55CB09BC250ACCE3132A505C686E8DC565C9F70014F70DB |
+    7B75941D6F0D54048E9B8E41900C1C36012FFE57E1213223BA408553346601A8
+
+Version-gated patterns are the same as the existing generic lists:
+  acrobat.dll|26.3.22210.0: Acrobat3, Acrobat6, Acrobat7, Good1
+  acrodistdll.dll|26.3.22210.0: Acrodist4, AcroNew, AcroNew2
+  acrotray.exe|26.3.22210.0: AcroNew, AcroNew2
+  adobecollabsync.exe|26.3.22210.0: Banner2, Profile2, ValidateLicense2
+  adobe_licensing_wf_acro.exe|1.17.0.7: Acro_WF_A, Acro_WF_B, Acro_WF_B2
+  adobe_licensing_wf_helper_acro.exe|1.17.0.7: Acro_Helper, Acro_Helper2
+EnableGood1 remains 0.
+
+Evidence ledger and support
+---------------------------
+analysis\adobe_support_evidence.json now has 30 entries: 2 live, 3 fixture,
+12 profile-only and 13 generic. New `Acrobat|26.3.22210.0` and
+`Acrobat|1.17.0.7` entries are `fixture`, linking this evidence, the Tier 0-1
+and Tier 2 evidence, VERIFICATION and the support list. `Acrobat|*` stays the
+generic fallback for other builds. The support row changed from `No` to
+`Current` with version `26.3.22210.0, 1.17.0.7`; ui/web/js/support-data.js
+carries the same row, and the support drift tests expect 13 Current, 1 Older
+only and 16 No rows. No live claim or live-verification entry was added.
+
+Rebuild and tests
+-----------------
+Command:
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1
+    -Strict -RebuildTestExe -BuildSourceExe -ShowOutput -AutoItDir C:\ProgramData\GenP-AutoIt-Test
+Result: PASS, 24 passed, 0 failed, 0 skipped in 63.5 s.
+  test EXE: work\GenP-clitest\GenP-clitest.exe, 72,243,792 bytes,
+    SHA-256 FCF5BDCE8456B79B872608080BC38859C5E89516DBC95B2DD2815C4925AF6AA7
+    (built 18.4 s, no admin manifest).
+  source EXE: work\GenP-v4.2.2-UI\GenP-Auto.exe, 72,244,304 bytes,
+    SHA-256 9282E36FB96252524BE85D1251E942F095E7281453135AE011C5D74B70BCB92D
+    (built 8.3 s, PE x64, requireAdministrator, self-hash OK, version 4.2.2.12).
+Focused tests passed before the build: test_adobe_build_probe.py (10 check
+groups, 0 failures, including the new Acrobat exact-profile pair/pattern
+assertions and the multi-version Current support drift checks),
+test_ui_support_status.mjs and test_ae27_genuine_popup_patch.py.
+The first build attempt failed without writing an executable: Aut2Exe from
+tools\autoit\install returned exit 0 and an error dialog "Unable to create
+temporary files." even for a trivial script in C:\ProgramData. Copying the
+AutoIt install to C:\ProgramData\GenP-AutoIt-Test and passing that copy as
+-AutoItDir worked. The workspace ACL on tools\autoit\install is the cause; the
+tool copy is scratch and not committed.
+
+Exact-profile engine verification
+----------------------------------
+Copy-lab: work\adobe-build-probe\acrobat\tier2\copy-lab\Adobe\Acrobat DC\
+Acrobat\ (six files, original hashes from before.json; restored after the
+generic Tier 2 runs). Scratch exact engine: tier2\exact-engine, copied from
+the rebuilt work\GenP-clitest with the canonical ConfigVer 4.2.2.12 config and
+scratch-only UseCustomDefault=1, Custom_Default.Path=...\tier2\copy-lab\Adobe,
+ClearLicenseCaches=0; EnableGood1 stays 0.
+
+1. -ui-scan results\scan-copy-exact.json: exit 2, 38 s, changed=0. The six
+   Acrobat files are now `Unpatched` (the old generic scan had them as
+   `Unknown`). Total 46 files: 12 patched, 15 needed, 16 unknown, 1 skipped,
+   2 unsupported. The host files other than the six copy-lab Acrobat files are
+   unchanged in classification.
+2. python analysis\adobe_build_probe.py explain --scan results\scan-copy-exact.json
+   exit 2: Acrobat 26.3.22210.0 exact: 4/4 files, evidence fixture, next
+   "engine patch (exact profile)"; Acrobat 1.17.0.7 exact: 2/2 files, fixture,
+   same next. Each file's exact key, original hash and `Unpatched` scan status
+   are shown. Full output: results\explain-copy-exact.txt.
+3. -ui-patch results\patch-exact-1.json Acrobat: exit 0, 47 s, changed=6,
+   ok=true, message "Done. 6 file(s) patched; no further verified patches are
+   needed.", all six `Patched`. The six patched SHA-256 values and sizes are
+   identical to the earlier generic Tier 2 run (after-exact-patch-1.json vs
+   after-patch-1.json: 12 entries equal by name, size and SHA-256).
+4. -ui-patch results\patch-exact-2-idempotent.json Acrobat: exit 0, 27 s,
+   changed=0, ok=true, message "Patch finished; no files were changed.", all
+   six `Patched`; the full manifest is unchanged.
+5. Production RestoreFile via tier2\restore-harness.au3 + AutoIt3_x64.exe with
+   exact-engine\patch_states.ini: all six calls exit 0 and print
+   RESTORE_RESULT=True; after-exact-restore.json has all six original SHA-256
+   values again and no .bak remains.
+6. Tampered-hash guard: a separate one-file tamper-lab copy of Acrobat.dll
+   with the last byte flipped (00 -> FF; SHA-256
+   97AF789157B514C90B436BB327E2248FCD2CF5A6F8FCF610ECE3341408BC9037) in a
+   scratch tamper-engine (`-ui-patch results\patch-exact-tampered.json Acrobat`):
+   exit 2, 30 s, changed=0, ok=false, status Unknown. Log: "Exact build: input
+   does not match its original or complete output: acrobat.dll|26.3.22210.0.
+   Both files were preserved." The file is unchanged and no .bak was created.
+   This is one representative file; the same exact-hash gate covers all six
+   config keys.
+
+Result and limits
+-----------------
+Exact profiles are now in the config, evidence ledger and support data with
+evidence level `fixture`; the native patch path was re-verified through the
+rebuilt test engine. Tier 3 live smoke has not been run, so the support data
+does not claim live verification. Next: Tier 3 live smoke in an isolated
+environment after an official install; no host Acrobat install happened here.
+
+Artifacts under ignored work\adobe-build-probe\acrobat\tier2\:
+exact-engine\, tamper-engine\, tamper-lab\, results\scan-copy-exact.json,
+results\explain-copy-exact.txt, results\patch-exact-1.json(+.log),
+results\patch-exact-2-idempotent.json(+.log),
+results\patch-exact-tampered.json(+.log), results\restore-exact-1.txt..
+restore-exact-6.txt, after-exact-patch-1.json, after-exact-patch-2.json,
+after-exact-restore.json, fastchecks-promotion-build2.log.

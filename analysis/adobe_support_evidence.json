@@ -133,10 +133,33 @@
       ],
       "note": "Generic fallback for Photoshop Elements builds other than the exact 27.0.0.0 editor profile; not version-verified."
     },
+    "Acrobat|26.3.22210.0": {
+      "level": "fixture",
+      "references": [
+        "docs/VERIFICATION.md",
+        "docs/evidence/adobe-acrobat-26322210-tier2-copy-validation-2026-12-19.txt",
+        "docs/evidence/adobe-acrobat-26322210-tier01-2026-12-19.txt",
+        "docs/ADOBE_APP_BUILD_SUPPORT.md"
+      ],
+      "note": "Exact profiles for the four 26.3.22210.0 Acrobat files: Acrobat.dll, acrodistdll.dll, acrotray.exe and AdobeCollabSync.exe. Tier 2 copy-lab patch, .bak equality, idempotence, hash guard and production restore passed; no live app workflow smoke recorded."
+    },
+    "Acrobat|1.17.0.7": {
+      "level": "fixture",
+      "references": [
+        "docs/VERIFICATION.md",
+        "docs/evidence/adobe-acrobat-26322210-tier2-copy-validation-2026-12-19.txt",
+        "docs/evidence/adobe-acrobat-26322210-tier01-2026-12-19.txt",
+        "docs/ADOBE_APP_BUILD_SUPPORT.md"
+      ],
+      "note": "Exact profiles for the two Acrobat NGL helpers adobe_licensing_wf_acro.exe and adobe_licensing_wf_helper_acro.exe. Tier 2 copy-lab passed with the main files; no live app workflow smoke recorded."
+    },
     "Acrobat|*": {
       "level": "generic",
-      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
-      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/evidence/adobe-acrobat-26322210-tier01-2026-12-19.txt"
+      ],
+      "note": "Generic fallback for Acrobat builds other than the exact 26.3.22210.0 and NGL 1.17.0.7 profiles; not version-verified."
     },
     "Animate|*": {
       "level": "generic",

@@ -27,26 +27,23 @@ patch coverage are, in this order:
    after Tier 0-2; support row `Current`, evidence level `live` after the
    Tier 3 workflow passed on the host. Only `PhotoshopElementsEditor.exe` is
    exact-covered.)
-2. **Acrobat** (Tier 0-1 finished 2026-12-19, section 36: official Acrobat Pro
-   64-bit package 26.3.22210.0 admin-extracted; six generic-only files probed,
-   eight active candidate hits covering all six. Tier 2 copy validation passed
-   in section 37: patch, `.bak`, idempotence, restore and zero outside changes
-   for all six files. No exact profile or live smoke yet; next is profile
-   promotion and Tier 3.)
+2. **Acrobat** (Tier 0-1 finished 2026-12-19, section 36; Tier 2 copy
+   validation passed in section 37. Exact profiles for four 26.3.22210.0 files
+   and two 1.17.0.7 NGL helpers are in config since section 38; support row
+   `Current`, evidence `fixture`. Tier 3 live smoke is the remaining gate.)
 3. **Animate**
 4. **Adobe Bridge**
 5. **Premiere Elements**
 
-The remaining goals still show **No** in
-[ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md). Acrobat, Animate
-and Bridge have generic patterns only; Premiere Elements has no patch target
-yet. Acrobat's Tier 0-1 probe is in section 36 and its Tier 2 copy validation
-is in section 37 of [VERIFICATION.md](VERIFICATION.md): all six files patch
-deterministically in isolated copies and restore to original, with full
-original/patched SHA-256 pairs recorded. No exact profile is added and no live
-smoke exists yet. A `Current` row requires an exact original/patched profile
-and the Tier 0-2 copy checks; Tier 3 live smoke is recorded separately before
-calling a build live-verified. Photoshop Elements 27.0.0.0 is the first target with
+Animate and Bridge still show **No** in
+[ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md) and have generic
+patterns only; Premiere Elements has no patch target yet. Acrobat is now
+`Current` with exact profiles for its six configured files after sections 36,
+37 and 38 of [VERIFICATION.md](VERIFICATION.md); all six patch deterministically
+in isolated copies and restore to original. Its evidence is `fixture` until a
+Tier 3 live smoke passes. A `Current` row requires an exact original/patched
+profile and the Tier 0-2 copy checks; Tier 3 live smoke is recorded separately
+before calling a build live-verified. Photoshop Elements 27.0.0.0 is the first target with
 copy-level evidence and a passed Tier 3 live workflow (sections 34 and 35 of
 [VERIFICATION.md](VERIFICATION.md)). The Organizer, HDPIM and PSE UXP hub
 files are not part of the exact editor profile.
@@ -56,7 +53,7 @@ files are not part of the exact editor profile.
 The repository already has most of the building blocks. Do not replace them
 with a second patch engine.
 
-- `config.ini` has 85 target files, 93 pattern sets, 18 exact-build entries and
+- `config.ini` has 85 target files, 99 pattern sets, 24 exact-build entries and
   242 patch definitions. `[ExactBuilds]` pins original and patched SHA-256
   pairs; `[CustomPatterns]` lists candidate patch names per file.
 - The headless test engine accepts a read-only scan:
@@ -284,10 +281,11 @@ Exit codes: `0` all files settled, `2` pending, unknown or unreadable files,
 7. **Operator-selected next patch targets.** Photoshop Elements 27.0.0.0 has
    its exact editor profile, Tier 0-2 copy evidence and a passed Tier 3 live
    create/edit/save PSD workflow (section 35). Acrobat build 26.3.22210.0 has
-   its Tier 0-1 probe (section 36) and passed Tier 2 copy validation (section
-   37); the next step is exact-profile promotion and Tier 3 live smoke. Then
-   continue with Animate, Adobe Bridge and Premiere Elements in that order and
-   in line with the scope above. Other generic-only families wait behind them.
+   its Tier 0-1 probe (section 36), passed Tier 2 copy validation (section 37)
+   and now has exact profiles in config (section 38); its Tier 3 live smoke is
+   next. Then continue with Animate, Adobe Bridge and Premiere Elements in that
+   order and in line with the scope above. Other generic-only families wait
+   behind them.
 
 ## Suggested delivery phases
 
@@ -325,6 +323,6 @@ Acrobat build 26.3.22210.0 completed its read-only Tier 0-1 probe on
 2026-12-19 (section 36 of [VERIFICATION.md](VERIFICATION.md)) and passed Tier 2
 copy validation of all six files the same day (section 37): deterministic
 patched hashes, byte-identical `.bak`, no-op repeat, production restore and
-zero outside changes. Next is exact-profile promotion followed by Tier 3 live
-smoke in an isolated environment. Then continue with Animate, Adobe Bridge and
-Premiere Elements in the priority order above.
+zero outside changes. Its six exact profiles were added in section 38. Next is
+Tier 3 live smoke in an isolated environment. Then continue with Animate,
+Adobe Bridge and Premiere Elements in the priority order above.

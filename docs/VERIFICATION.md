@@ -2379,8 +2379,9 @@ installer, ZIP and version were not changed.
   to `27.0.0.0`, and AE 2026's `dynamic-torqnative.dll` string
   `uxp-9.3.0-local` maps to `9.3.0.0`. `--json` returns the same grouped
   structure for tools.
-- The evidence ledger has 28 entries: 2 `live` (After Effects 27.0.1.10 and
-  Photoshop Elements 27.0.0.0 after section 35), 1 `fixture` (Photoshop 28.0.1.8), 12
+- The evidence ledger has 30 entries: 2 `live` (After Effects 27.0.1.10 and
+  Photoshop Elements 27.0.0.0 after section 35), 3 `fixture` (Photoshop
+  28.0.1.8 plus Acrobat 26.3.22210.0 and 1.17.0.7 after section 38), 12
   `profile-only`, and 13 app-wide `generic` entries. Every entry references
   an existing evidence document.
   The focused test fails when the ledger, the support table's `Current` rows
@@ -2497,14 +2498,14 @@ version, tag, installer, ZIP and older assets were not changed.
   and `C:\Program Files\Common Files\Adobe` had added=0, removed=0,
   changed=0. The engine reported `0 cleared, 2 preserved, 1 skipped/locked`
   for its per-user license-cache clear step.
-- Config and tests: `work/GenP-v4.2.2-UI/config.ini` and
-  `GenP-Auto/config.ini` are byte-identical (SHA-256
+- Config and tests: at this PSE step the two config files were byte-identical
+  (SHA-256
   `00787D5CE36528C50BB12CCB098507C17D0A06E084681217D280449283714F3E`)
   with 85 targets, 93 custom pattern sets, 18 exact builds and 242 patches.
-  `g_aExpectedCounts` in `GenP-v4.2.2-UI.au3` is updated, along with the
+  `g_aExpectedCounts` in `GenP-v4.2.2-UI.au3` was updated, along with the
   AE27 count assertions, the probe canonical-count/drift test, the evidence
-  ledger (28 entries), the support table and UI support row (12 Current,
-  1 Older only, 17 No). `Photoshop Elements` is `Current` with version
+  ledger (then 28 entries), the support table and UI support row (then
+  12 Current, 1 Older only, 17 No). `Photoshop Elements` is `Current` with version
   `27.0.0.0`; evidence level is `fixture`, not live. The Organizer and
   HDPIM files are explicitly not covered by this exact profile.
 - Final build/check run for this profile:
@@ -2792,3 +2793,85 @@ smoke was not run and the support row stays `No`.
   did not change, so no EXE rebuild or UI JavaScript syntax check was needed;
   the opt-in UI click-through test was not run. No release, version bump, tag
   or push.
+
+## 38. Adobe Acrobat 26.3.22210.0 exact profiles and engine verification (2026-12-19, unreleased tooling)
+
+This promotes the six Tier 2-verified Acrobat files into config 4.2.2.12 and
+re-checks them through the rebuilt test engine on the restored copy-lab. No
+host Acrobat install or live workflow smoke ran; Tier 3 remains pending, so the
+evidence level is `fixture`, not `live`.
+
+- Config: both config copies remain byte-identical, UTF-8 without BOM, with
+  SHA-256 `721B0C870076ACAFE0D7C122784312A3AD191A2E1520CCE70AFFF6B20CD4E932`.
+  Six `[ExactBuilds]` original|patched pairs were added for:
+  `acrobat.dll|26.3.22210.0`, `acrodistdll.dll|26.3.22210.0`,
+  `acrotray.exe|26.3.22210.0`, `adobecollabsync.exe|26.3.22210.0`,
+  `adobe_licensing_wf_acro.exe|1.17.0.7` and
+  `adobe_licensing_wf_helper_acro.exe|1.17.0.7`. Six version-gated
+  `[CustomPatterns]` entries mirror the existing generic pattern lists.
+  Counts are now 99 CustomPatterns and 24 ExactBuilds (85 TargetFiles and 242
+  Patches unchanged). `g_aExpectedCounts` and test assertions now expect
+  99 and 24.
+- Support and ledger: the Acrobat support row is `Current` with versions
+  `26.3.22210.0, 1.17.0.7`, mirrored in `ui/web/js/support-data.js`; the
+  support counts are 13 Current, 1 Older only and 16 No. The evidence ledger
+  now has 30 entries (2 live, 3 fixture, 12 profile-only, 13 generic). New
+  `Acrobat|26.3.22210.0` and `Acrobat|1.17.0.7` are `fixture`; `Acrobat|*`
+  remains the generic fallback. No live claim was added.
+- Focused tests: `test_adobe_build_probe.py` passed 10 check groups with 0
+  failures, including a new assertion that all six exact pairs equal the
+  reviewed hashes and that their version-gated pattern lists equal the generic
+  lists. `test_ui_support_status.mjs` and `test_ae27_genuine_popup_patch.py`
+  also passed.
+- Build/checks: `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe
+  -BuildSourceExe -ShowOutput -AutoItDir C:\ProgramData\GenP-AutoIt-Test`
+  passed **24 passed, 0 failed, 0 skipped in 63.5 s**. It rebuilt
+  `work\GenP-clitest\GenP-clitest.exe` (72,243,792 bytes, SHA-256
+  `FCF5BDCE...5AF6AA7`) and `work\GenP-v4.2.2-UI\GenP-Auto.exe` (72,244,304
+  bytes, SHA-256 `9282E36F...B70BCB92D`, PE x64, `requireAdministrator`,
+  self-hash OK, version 4.2.2.12). Both are validation artifacts in `work`,
+  not release inputs. The first build attempt failed without an EXE because
+  Aut2Exe from `tools\autoit\install` returned exit 0 and reported "Unable to
+  create temporary files." even for a trivial script; a copy of the AutoIt
+  install at `C:\ProgramData\GenP-AutoIt-Test` worked and is passed via
+  `-AutoItDir` (scratch, not committed).
+- Exact-profile engine re-check (copy-lab restored to original hashes,
+  scratch `tier2\exact-engine` from the rebuilt test EXE, canonical config with
+  only the normal scratch overrides):
+  - `-ui-scan results\scan-copy-exact.json` (exit 2, 38 s, changed=0): the six
+    Acrobat files are now `Unpatched`; the generic scan had them as `Unknown`.
+    Totals 46 files: 12 patched, 15 needed, 16 unknown, 1 skipped, 2
+    unsupported. `explain` reports Acrobat 26.3.22210.0 exact: 4/4 and Acrobat
+    1.17.0.7 exact: 2/2, evidence `fixture`, next `engine patch (exact profile)`.
+  - `-ui-patch results\patch-exact-1.json Acrobat`: exit 0, 47 s, changed=6,
+    ok=true, all six `Patched`; patched sizes and SHA-256 equal the earlier
+    generic Tier 2 output exactly. The repeat run
+    (`patch-exact-2-idempotent.json`) exited 0 after 27 s with changed=0,
+    ok=true, all six `Patched`, and an unchanged full manifest.
+  - Production `RestoreFile` through `tier2\restore-harness.au3` and
+    `AutoIt3_x64.exe` with `exact-engine\patch_states.ini`: all six calls
+    exited 0 with `RESTORE_RESULT=True`; `after-exact-restore.json` matches all
+    six original SHA-256 values and no `.bak` remains.
+  - Tampered-hash guard: a one-file `tamper-lab` copy of Acrobat.dll with its
+    last byte flipped (`00` -> `FF`, SHA-256 `97AF7891...8BC9037`) was blocked
+    by `-ui-patch results\patch-exact-tampered.json Acrobat`: exit 2, 30 s,
+    changed=0, ok=false, status `Unknown`; the log says "Exact build: input
+    does not match its original or complete output:
+    acrobat.dll|26.3.22210.0. Both files were preserved." The file stayed
+    unchanged and no `.bak` was created. This is one representative file; the
+    same exact-hash gate covers all six keys.
+- Evidence: new
+  [evidence/adobe-acrobat-26322210-exact-profile-2026-12-19.txt](evidence/adobe-acrobat-26322210-exact-profile-2026-12-19.txt).
+  Generated engine runs stay under ignored
+  `work\adobe-build-probe\acrobat\tier2\`.
+- Result: exact profiles are in config, ledger and support data at `fixture`;
+  the native engine path is verified. Next is a Tier 3 live smoke after an
+  official install in an isolated environment. No host Acrobat install, live
+  claim, release, version bump, tag or push happened here.
+- Validation: after the exact-profile docs,
+  `analysis\run_fast_checks.ps1 -Strict -ShowOutput` passed
+  **22 passed, 0 failed, 0 skipped in 23.7 s**;
+  `python analysis\check_doc_links.py` checked 38 files with no missing links
+  and `git -c core.whitespace=cr-at-eol diff --check` was clean. The rebuild
+  run above passed 24 passed, 0 failed, 0 skipped in 63.5 s. No release,
+  version bump, tag or push.
