@@ -2,8 +2,9 @@
 
 GenP-Auto is a Windows desktop tool for a single Adobe workflow: download an
 Adobe app, install it, migrate existing plugins and presets, then patch it.
-A separate page handles Topaz Video 1.8.0 and its AI models. The project is an
-unofficial community build and is not affiliated with Adobe or Topaz Labs.
+A separate page handles Topaz Video 1.8.0 with its AI model packages and Topaz
+Photo 1.8.2. The project is an unofficial community build and is not
+affiliated with Adobe or Topaz Labs.
 
 ![GenP-Auto Home in the light Tauri UI](work/screenshots/ui-home-4.2.2.7-light.png)
 
@@ -16,14 +17,18 @@ unofficial community build and is not affiliated with Adobe or Topaz Labs.
   installer fallback, and automatic migration and patching afterwards.
 - Patch installed Adobe apps with verified build profiles. Unsupported builds
   stay unpatched and are reported per file instead of being changed blindly.
+  Recent coverage includes the complete Acrobat 26.3.22210.0 set with its NGL
+  1.17.0.7 helpers and the Photoshop Elements 27.0.0.0 editor.
+- Review per-app build coverage on the in-app **App support** page and report
+  an unsupported or broken build with the prefilled issue action.
 - Migrate existing plugins and presets for supported Adobe apps. After Effects
   migration also covers third-party preset folders and startup/shutdown scripts.
 - Stop the After Effects 27 Genuine alert with the verified exact-build fix,
   and apply pop-up fixes from the app: Hosts, WinTrust, Proxy, Firewall, and
   AGS. The Hosts update still starts the per-session Genuine-alert watchdog
   as a fallback for other builds; run it again after a reboot.
-- Install, patch, or restore Topaz Video 1.8.0 and download its Neuroserver
-  models with pinned ETag and size checks.
+- Install and patch Topaz Video 1.8.0 or Topaz Photo 1.8.2. Topaz Video also
+  has direct Neuroserver model downloads with pinned ETag and size checks.
 - Use the Tauri 2 UI for daily work or open the classic tabbed window for
   advanced downloader controls, logs, and the full option set.
 
@@ -32,18 +37,18 @@ unofficial community build and is not affiliated with Adobe or Topaz Labs.
 Get the newest packages from the
 [GitHub Releases page](https://github.com/painsko/GenP-Auto/releases). The
 current published release is
-[v4.2.2.12](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.12).
+[v4.2.2.13](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.13).
 
 | Package | Use it for |
 |---|---|
-| `GenP-Auto-Setup-v4.2.2.12.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
-| `GenP-Auto-v4.2.2.12.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, and `README.md` together. |
+| `GenP-Auto-Setup-v4.2.2.13.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
+| `GenP-Auto-v4.2.2.13.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, and `README.md` together. |
 
 Start `GenP-Auto.exe` as administrator. It needs Windows 10/11 x64, Microsoft
 Edge WebView2 Runtime, internet access for downloads and update checks, and
 enough free disk space for downloaded Adobe packages. Release notes for this
 version are in
-[docs/RELEASE_NOTES_v4.2.2.12.md](docs/RELEASE_NOTES_v4.2.2.12.md). The
+[docs/RELEASE_NOTES_v4.2.2.13.md](docs/RELEASE_NOTES_v4.2.2.13.md). The
 [installed user guide](GenP-Auto/README.md) describes the shipped build and
 its files.
 
@@ -64,7 +69,7 @@ For an unattended full cleanup, run the generated uninstaller with
 ```
 
 Omit `/PURGEDATA` to keep downloads, logs, state files and cached data. The
-bundled uninstaller includes this prompt in v4.2.2.12.
+bundled uninstaller includes this prompt in v4.2.2.13.
 
 ## Quick start
 
@@ -81,12 +86,15 @@ bundled uninstaller includes this prompt in v4.2.2.12.
 4. **Adjust:** Use **Options** for supported `config.ini` settings and
    **Appearance** for System, Light, or Dark. Use **Pop-up fixes** for Hosts,
    WinTrust, Proxy, Firewall, and AGS controls.
-5. **Topaz:** Use the **Topaz** page to download and install Topaz Video 1.8.0,
-   apply or restore its patch, and download or register AI models. Close
-   Topaz before changing its files.
-6. **Get help:** **Help / Log** contains quick answers, links, credits, update
-   checks, and recent engine activity. **Open full window** starts the classic
-   window with the advanced controls.
+5. **Topaz:** Use the **Topaz** page to download and install Topaz Video 1.8.0
+   or Topaz Photo 1.8.2, apply or restore a patch, and for Topaz Video also
+   download or register AI models. Close Topaz before changing its files.
+   Topaz Photo's installer downloads its own model set; those models are not
+   listed on the page.
+6. **Get help:** **App support** lists covered app builds. **Help / Log**
+   contains quick answers, links, credits, update checks, and recent engine
+   activity. **Open full window** starts the classic window with the advanced
+   controls.
 
 ## Patch status and safety
 
@@ -151,7 +159,7 @@ ui/                         Tauri 2 UI: web frontend and Rust host
 work/GenP-v4.2.2-UI/        Canonical AutoIt engine source, config, resources
 work/GenP-v4.2.2-UI/includes/  Engine feature modules (patch, install, Topaz, UI)
 installer/                  Inno Setup script, terms, and credits
-Topaz/                      Topaz catalogues and the Video 1.8.0 patch pack
+Topaz/                      Topaz catalogues and the Video 1.8.0 / Photo 1.8.2 patch packs
 analysis/                   Build, migration, patch, and verification scripts
 docs/                       Architecture, build, compatibility, and test evidence
 GenP-Auto/                  Release inputs and binaries; do not edit by accident
@@ -166,13 +174,13 @@ for fast validation of new builds is in
 Phase 1 of that plan is implemented as
 `python analysis\adobe_build_probe.py explain --scan <scan.json>`.
 
-- The v4.2.2.12 packages were not exercised in a fresh multi-GB Adobe
+- The v4.2.2.13 packages were not exercised in a fresh multi-GB Adobe
   download-to-patch run, a full live elevated UI click-through, or a silent
   installer install/uninstall run. See [docs/VERIFICATION.md](docs/VERIFICATION.md).
 - The code fix for [GitHub issue #6](https://github.com/painsko/GenP-Auto/issues/6)
   is included; reporter confirmation remains open.
 - After Effects 27.0.1.10's **Adobe Genuine Service Alert** is fixed at its
-  source: patch After Effects 2027 with v4.2.2.12 and restart it. The fix
+  source: patch After Effects 2027 with v4.2.2.13 and restart it. The fix
   disables the popup scheduler in `jpeg_wrapper.dll` for this exact build.
   Other builds still rely on the hosts update and per-session watchdog
   fallback. A literal five-day wall-clock test was not run; the alert page
@@ -180,8 +188,10 @@ Phase 1 of that plan is implemented as
 - Creative Cloud 6.11.1.1.9 profiles are binary-verified, but a live install
   and launch is blocked at Adobe's installer sign-in. The 4.9.0.515 fallback is
   binary-verified too. After Effects 27.0.1 is the main app tested end to end.
-- Topaz support currently covers Video 1.8.0 only. Photo AI and Gigapixel AI
-  are deferred. Processing and exporting video with the installed Starlight
+- Topaz support covers Video 1.8.0 and Photo 1.8.2. Gigapixel AI is not
+  included. Topaz Photo's image processing/export, built-in updater, uninstall
+  and plugin paths were not tested, and its models are not managed by the
+  Topaz page. Processing and exporting video with the installed Starlight
   mini model remains unverified.
 - The third-party plugin download store is a design proposal only. See
   [docs/PLUGIN_DOWNLOADS.md](docs/PLUGIN_DOWNLOADS.md).

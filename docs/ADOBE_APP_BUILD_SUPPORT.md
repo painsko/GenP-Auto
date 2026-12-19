@@ -1,8 +1,8 @@
 # Adobe app and build support
 
-Status: 2026-12-19, GenP-Auto v4.2.2.12
+Status: 2026-12-19, GenP-Auto v4.2.2.13
 
-The same list is in the app under **Support > App support** in the post-v4.2.2.12 UI source.
+The same list is in the app under **Support > App support**.
 
 | App | Patch | Version |
 |---|---|---|

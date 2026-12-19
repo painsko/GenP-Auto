@@ -3065,3 +3065,95 @@ was already `Current`. No release version, tag, release asset or push changed.
   sandbox permission passed, including that test. `test_topaz_patch.py`
   (AutoIt, including the shipped Photo pack checks) and
   `test_ui_topaz_models.mjs` passed separately.
+
+## 41. v4.2.2.13 release (2026-12-19)
+
+This release includes the post-v4.2.2.12 work: the in-app App support page
+(section 32), the read-only Adobe build probe Phase 1 (section 33), the
+Photoshop Elements 27.0.0.0 exact editor profile and Tier 3 workflow
+(sections 34-35), the Acrobat 26.3.22210.0 / NGL 1.17.0.7 exact profiles and
+Tier 0-3 validation (sections 36-39), and Topaz Photo 1.8.2 support
+(section 40). Older releases and their immutable artifacts remain untouched.
+
+### Release preparation
+
+- Version synchronized to `4.2.2.13` in `g_Version`, both `config.ini` files,
+  installer `AppVersion` and `AppFileVersion`, Tauri config `4.2.2+13`, UI
+  update fallback, demo metadata, both READMEs, download links and landing
+  page. `AGENTS.md` and `HANDOFF.md` record the new release state.
+- Release notes: `docs/RELEASE_NOTES_v4.2.2.13.md`. Its top heading is the
+  requested `YEEE HAW, NEW SUPPORTED APPS (ALSO TOPAZ PHOTO SUPPORT) ETC.`
+- The landing page points to v4.2.2.13 downloads and release notes, uses the
+  new App support highlight, and shows publication on 19 December 2026.
+- Both config copies were byte-identical before the build (SHA-256
+  `1CEB4ED82246AF73C279006D800DC17A912C228CD8B605F23453226ED54FA09D`).
+  Counts: TargetFiles 85, CustomPatterns 99, ExactBuilds 24, Patches 242,
+  RuntimeInstallers 2, FirewallTrust 36 and DefaultPatterns 1.
+- Updated the two tests that pin the current release string:
+  `analysis/test_adobe_build_probe.py` and
+  `analysis/test_ui_support_status.mjs`.
+
+### Verification
+
+- `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -ShowOutput -AutoItDir C:\ProgramData\GenP-AutoIt-Test`: final run on the
+  corrected source passed **24 passed, 0 failed, 0 skipped** in 55.5 s.
+  Source/config 4.2.2.13; Au3Check 0
+  errors/warnings; documentation links checked 40 files with no missing
+  links; rebuilt test EXE 72,243,792 bytes and rebuilt source EXE
+  72,244,304 bytes (PE x64, `requireAdministrator`, self-hash OK, version
+  4.2.2.13). The first strict run failed only
+  `test_ui_support_status.mjs`, which still expected the v4.2.2.12 support
+  status header; after updating that version assertion and restoring the
+  LF-only source lines, the final run was green.
+- Tauri JavaScript syntax: all 20 `ui\web` modules passed `node --check`;
+  `verify_source_config.py` passed; `git -c core.whitespace=cr-at-eol diff
+  --check` clean; both config copies byte-identical with no BOM.
+- Release build: the engine, Tauri release UI, Inno Setup 7.1.1 installer and
+  portable ZIP passed. The first full `build_release.ps1` invocation hit the
+  known workspace AutoIt ACL problem: Aut2Exe from `tools\autoit\install`
+  returned exit 0 without creating the EXE. The engine was compiled with the
+  identical `analysis\build_compile.ps1` flow from a temporary `work` copy
+  pointing at `C:\ProgramData\GenP-AutoIt-Test\Aut2Exe\Aut2exe_x64.exe`
+  (final compiler 9.5 s) and copied to `GenP-Auto\GenP-Auto-engine.exe`.
+  `analysis\build_release.ps1 -SkipEngine` built the Tauri UI (31.98 s on the
+  first run), refreshed `GenP-Auto\Topaz`, compiled the installer (9.047 s)
+  and built the ZIP.
+- After the version edit, the AutoIt source's three required LF-only lines
+  (`g_Version` and the two includes) had been normalized to CRLF. They were
+  restored to LF-only before the final build, and the engine was recompiled
+  and recopied; the cached Tauri rebuild took 0.41 s with the same UI hash,
+  Inno Setup compiled the installer in 8.954 s, and the ZIP was rebuilt. All
+  artifact hashes below are from this final rebuild; the final strict fast
+  checks on the corrected source passed 24/24 in 55.5 s.
+- Engine metadata: FileVersion/ProductVersion 4.2.2.13; PE machine 0x8664;
+  `requireAdministrator` manifest present, `asInvoker` absent; valid
+  `GENP_SELFHASH_01` trailer. The stored body SHA-256
+  `5AAFE4E94F8B213F721121044514F31CC835620B2BBF2599B6F63873D90F7F4D`
+  equals the computed hash of the 72,244,224-byte body.
+- UI metadata: 9,594,880 bytes, SHA-256
+  `40F628EE6CCE4BA1E288033A1F8241D11917A59E771088ACD4F66BFD10C660CA`,
+  FileVersion/ProductVersion string `4.2.2+13`, numeric Windows FileVersion
+  4.2.2.13, PE x64 and `requireAdministrator`.
+- Packages: `GenP-Auto-Setup-v4.2.2.13.exe` 75,665,372 bytes, SHA-256
+  `A758DB9741DEBDF36C79547D4280AD34E0F038902C5E8BF86CC660BD2407B4C1`,
+  FileVersion/ProductVersion 4.2.2.13. `GenP-Auto-v4.2.2.13.zip`
+  74,764,055 bytes, SHA-256
+  `1359AE80A375559D58ACC31C9B9797243D25A7CFD5C136507CAD17B1BB0E22E9`,
+  13 entries (the new `Topaz/patches/photo-ai/1.8.2/` pack and licence are
+  included), `testzip` returned None, and all 13 entries matched the staged
+  release files byte-for-byte. `python analysis\release_checksums.py --check`
+  passed. `SHA256SUMS.txt` is 186 bytes with SHA-256
+  `44E022E267EEDE8AFFF10A9D5A15BA2E8FD9F748EB69053BE249EBBF75387BB2`.
+- Live feature evidence remains in sections 35, 39 and 40: Photoshop
+  Elements 27.0.0.0 (exact editor patch plus saved PSD), Acrobat 26.3.22210.0
+  / NGL 1.17.0.7 (six exact files plus combined PDF), and Topaz Photo 1.8.2
+  (official install, engine patch 3/3 and patched launch). That evidence was
+  recorded before final packaging on the same product source and
+  configuration except for the version string; the final v4.2.2.13 installer
+  and ZIP were not installed and re-soaked.
+- Not re-run for this release: a fresh multi-GB Adobe download/install/patch
+  E2E, a full interactive elevated UI click-through, interactive
+  installer/uninstall prompts, and a fresh install of the final v4.2.2.13
+  packages. GitHub issue #6 reporter confirmation, Topaz Video export with
+  Starlight mini, and the literal five-day AE warning test remain open.

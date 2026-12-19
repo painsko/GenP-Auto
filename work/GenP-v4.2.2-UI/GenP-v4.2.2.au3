@@ -52,7 +52,7 @@
 
 AutoItSetOption("GUICloseOnESC", 0)
 
-Global $g_Version = "4.2.2.12"
+Global $g_Version = "4.2.2.13"
 Global $g_bUiHeadless = False
 Global $g_aUiTrustSelection = 0
 Global $g_aUiFirewallSelection = 0

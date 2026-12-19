@@ -113,9 +113,9 @@ per-user Tauri cache; it never recursively deletes a custom install folder.
   [VERIFICATION.md](VERIFICATION.md).
 - The engine is compiled AutoIt, not a native Rust implementation. A broad UI
   scan can take tens of seconds.
-- Topaz support currently ships only the Video 1.8.0 product/patch pack. The
-  third-party plugin download store is a design only; see
-  [PLUGIN_DOWNLOADS.md](PLUGIN_DOWNLOADS.md).
+- Topaz support ships the Video 1.8.0 and Photo 1.8.2 product/patch packs. Only
+  Topaz Video has rows in the shipped AI model list. The third-party plugin
+  download store is a design only; see [PLUGIN_DOWNLOADS.md](PLUGIN_DOWNLOADS.md).
 - Release artifacts are unsigned, and some live scenarios remain unverified.
   Check the current handoff and verification notes before claiming coverage.
 

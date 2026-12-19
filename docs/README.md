@@ -16,7 +16,7 @@ in [handoff-log.md](handoff-log.md).
 | [AE_GENUINE_ALERT_PLAN.md](AE_GENUINE_ALERT_PLAN.md) | Completed and live-verified plan for the After Effects 27 Genuine-alert popup-scheduler fix, shipped in v4.2.2.12. |
 | [MODULARIZATION_PLAN.md](MODULARIZATION_PLAN.md) | Engine/frontend/Rust modularization and UI rename (2026-12-15). |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | Creative Cloud 6.11.0 vs 6.11.1, package extraction, pattern-match evidence, implemented 6.11.1 fallback and its limits. |
-| [ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md) | Current Adobe app/build list; also available in the app under Support > App support in the post-v4.2.2.12 UI source. |
+| [ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md) | Current Adobe app/build list; also available in the app under Support > App support. |
 | [ADOBE_BUILD_VALIDATION_PLAN.md](ADOBE_BUILD_VALIDATION_PLAN.md) | Plan and tool design for fast, low-risk validation of new Adobe apps and builds, including the implemented Phase 1 read-only reporter and the operator-selected next patch targets. |
 | [DOWNLOADER.md](DOWNLOADER.md) | The embedded Adobe app downloader, the new human-friendly automated download/install flow, migration rules and open limits. |
 | [PATCH_STATUS.md](PATCH_STATUS.md) | Patch status labels, harmless skipped files, and the log messages that require restoring a backup. |
@@ -27,7 +27,8 @@ in [handoff-log.md](handoff-log.md).
 | [VERIFICATION.md](VERIFICATION.md) | Commands, outputs, test evidence and known unverified areas. |
 | [SESSION_LOG.md](SESSION_LOG.md) | Chronological record of the work, discoveries and dead ends. |
 | [handoff-log.md](handoff-log.md) | Archive of the detailed handoff that preceded the short living `HANDOFF.md`. |
-| [RELEASE_NOTES_v4.2.2.12.md](RELEASE_NOTES_v4.2.2.12.md) | v4.2.2.12 release notes (After Effects 27 Genuine-alert popup-scheduler fix). |
+| [RELEASE_NOTES_v4.2.2.13.md](RELEASE_NOTES_v4.2.2.13.md) | v4.2.2.13 release notes (App support page, Acrobat and Photoshop Elements profiles, Topaz Photo 1.8.2). |
+| [RELEASE_NOTES_v4.2.2.12.md](RELEASE_NOTES_v4.2.2.12.md) | Previous v4.2.2.12 release notes (After Effects 27 Genuine-alert popup-scheduler fix). |
 | [RELEASE_NOTES_v4.2.2.11.md](RELEASE_NOTES_v4.2.2.11.md) | Previous v4.2.2.11 release notes (After Effects Genuine-alert workaround, zh-CN UI, issue #6 fix, uninstaller cleanup). |
 | [RELEASE_NOTES_v4.2.2.10.md](RELEASE_NOTES_v4.2.2.10.md) | v4.2.2.10 release notes (Topaz page and direct AI model downloads; issue #5 status fix). |
 | [RELEASE_NOTES_v4.2.2.9.md](RELEASE_NOTES_v4.2.2.9.md) | Previous v4.2.2.9 release notes (issue #4 status display and reduced-motion spinner fix). |
@@ -41,20 +42,22 @@ in [handoff-log.md](handoff-log.md).
 | [evidence/](evidence/) | Generated check outputs (pattern matrix, source/config check, binary hashes, self-hash check, OVD help). |
 
 Current state (2026-12-19): `main` is the integration branch and the latest
-published release is **GenP-Auto v4.2.2.12**
-(`GenP-Auto-Setup-v4.2.2.12.exe` and `GenP-Auto-v4.2.2.12.zip`). The installer
+published release is **GenP-Auto v4.2.2.13**
+(`GenP-Auto-Setup-v4.2.2.13.exe` and `GenP-Auto-v4.2.2.13.zip`). The installer
 does a per-user installation to `%LOCALAPPDATA%\Programs\GenP-Auto` with no
 UAC needed; the portable ZIP holds the UI, engine, config, Topaz assets and
 README at its root. The release includes the Tauri 2 UI in English and
-Simplified Chinese, the issue #6 Creative Cloud override-gate fix, the
-bundled uninstaller with optional generated-data cleanup, and the complete
-After Effects 27 Genuine-alert popup-scheduler fix. The visible app version
-and Windows binary metadata use 4.2.2.12 (`tauri.conf.json` 4.2.2+12).
-The classic window remains available as **Open full window**. See
-[VERIFICATION.md](VERIFICATION.md) section 31 for the release evidence,
-section 30 for the AE popup-scheduler fix, section 29 for the previous
-release, section 27 for uninstaller cleanup, section 25 for localization and
-section 23 for issue #6. For what is verified for each Adobe app and build,
-and how new builds should be triaged, see
-[ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md) and
+Simplified Chinese, the in-app App support page with its prefilled issue
+report, exact-build profiles for Acrobat 26.3.22210.0 / NGL 1.17.0.7 and the
+Photoshop Elements 27.0.0.0 editor, Topaz Photo 1.8.2 support, the read-only
+Adobe build probe, the issue #6 Creative Cloud override-gate fix, the bundled
+uninstaller with optional generated-data cleanup, and the After Effects 27
+Genuine-alert popup-scheduler fix. The visible app version and Windows binary
+metadata use 4.2.2.13 (`tauri.conf.json` 4.2.2+13). The classic window
+remains available as **Open full window**. See [VERIFICATION.md](VERIFICATION.md)
+section 41 for the release evidence, section 40 for Topaz Photo, section 39
+for Acrobat, section 35 for Photoshop Elements, section 33 for the probe,
+section 32 for App support, and section 30 for the AE popup-scheduler fix.
+For what is verified for each Adobe app and build, and how new builds should
+be triaged, see [ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md) and
 [ADOBE_BUILD_VALIDATION_PLAN.md](ADOBE_BUILD_VALIDATION_PLAN.md).

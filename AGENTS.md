@@ -5,8 +5,8 @@
 GenP-Auto is a Windows community build of GenP with a Tauri 2 interface. It
 downloads and installs Adobe apps, migrates existing plugins and presets, and
 patches the apps. A separate Topaz page handles Topaz Video 1.8.0 and its AI
-models. The project is active for Windows end users. The latest published
-release is v4.2.2.12; `main` also contains unreleased fixes.
+models, plus Topaz Photo 1.8.2. The project is active for Windows end users.
+The latest published release is v4.2.2.13; `main` also contains unreleased fixes.
 
 ## Stack
 
@@ -48,7 +48,7 @@ Get-ChildItem ui\web -Recurse -Filter *.js | ForEach-Object { node --check $_.Fu
 | `ui/src-tauri/` | Rust host, Tauri commands, manifests, Cargo files, Windows resources. |
 | `analysis/` | Build, migration, patch, download, and verification scripts. |
 | `installer/` | Inno Setup scripts plus AGB and Credits texts in German and English. |
-| `Topaz/` | Topaz catalogues, models, examples, and Video 1.8.0 patch pack. |
+| `Topaz/` | Topaz catalogues, models, examples, and the Video 1.8.0 / Photo 1.8.2 patch packs. |
 | `docs/` | Architecture, build, compatibility, user-facing status, and evidence docs. |
 | `GenP-Auto/` | Staged release inputs and local binaries. Release-only files. |
 | `work/` | Scratch, generated evidence, fixtures, local build trees. Mostly ignored. |
@@ -93,7 +93,7 @@ Use the `github-issue-fix` workflow for GitHub issues:
 
 ## Release boundaries
 
-- Do not bump versions, tag, push, or publish without an approved release task. v4.2.2.12 is the published release and its artifacts are immutable. The source version stays 4.2.2.12 while post-release fixes wait.
+- Do not bump versions, tag, push, or publish without an approved release task. v4.2.2.13 is the published release and its artifacts are immutable. The source version stays 4.2.2.13 while post-release fixes wait.
 - Treat `GenP-Auto/*.exe`, `GenP-Auto/README.md`, root installer/ZIP artifacts, and `SHA256SUMS.txt` as release inputs or outputs. Touch them only during an approved release rebuild, following the checklist in [docs/BUILD.md](docs/BUILD.md).
 - Do not commit binaries, archives, installer-set downloads, generated test logs, caches, or local fixtures. `.gitignore` already excludes them.
 - Do not modify `.bak` or state files in a user's Adobe/Topaz installation during development or tests.

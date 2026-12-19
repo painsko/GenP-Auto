@@ -16,7 +16,7 @@ const read = (relative) => readFileSync(path.join(root, relative), "utf8");
 
 const markdown = read("docs/ADOBE_APP_BUILD_SUPPORT.md");
 const lines = markdown.split(/\r?\n/);
-assert.match(markdown, new RegExp(`^Status: ${SUPPORT_CHECKED}, GenP-Auto v4\\.2\\.2\\.12$`, "m"));
+assert.match(markdown, new RegExp(`^Status: ${SUPPORT_CHECKED}, GenP-Auto v4\\.2\\.2\\.13$`, "m"));
 
 const tableStart = lines.findIndex((line) => line.trim() === "| App | Patch | Version |");
 assert.notEqual(tableStart, -1, "support markdown table header not found");

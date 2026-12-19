@@ -489,7 +489,7 @@ README/AGB/CREDITS stay English. The plan and scope decisions are in
   pop-up detail and an in-flight scan) with no console errors and no horizontal
   overflow at 1080 x 760 or 920 x 640. See `VERIFICATION.md` section 25.
 
-## App support page (post-v4.2.2.12, unreleased)
+## App support page (shipped in v4.2.2.13)
 
 - The Tauri main UI adds an **App support** screen in the sidebar Support
   group, next to **Help**. It is `#screen-support`, registered in `SCREENS` in
@@ -497,7 +497,7 @@ README/AGB/CREDITS stay English. The plan and scope decisions are in
   `ui/web/js/screens/support.js` from `ui/web/js/support-data.js`.
 - The page shows a semantic table with **App | Patch | Version** for the same
   30 apps as [ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md):
-  11 `Current`, 1 `Older only` (Lightroom Classic) and 18 `No`. Statuses are
+  13 `Current`, 1 `Older only` (Lightroom Classic) and 16 `No`. Statuses are
   badges with text (not color only) and use existing success, warning and
   neutral theme tokens. The table is rebuilt through `textContent` when the
   language changes.
@@ -521,8 +521,8 @@ README/AGB/CREDITS stay English. The plan and scope decisions are in
   live language switching, Help-to-App-support navigation, and no horizontal
   overflow. The Tauri release UI was compiled to a scratch output to confirm
   the assets bundle. See `VERIFICATION.md` section 32.
-- This page is in the post-v4.2.2.12 source on `main` only. The published
-  v4.2.2.12 UI binary and release artifacts were not changed.
+- This page was added after v4.2.2.12 and first shipped in the v4.2.2.13 UI
+  binary and release packages.
 
 ## Ideas / not done
 

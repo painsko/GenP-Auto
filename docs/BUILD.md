@@ -48,8 +48,8 @@ This is the build knowledge that was expensive to rediscover. Use
   time.
 - `GenP-v4.2.2.orig.au3` - backup of the unmodified source used for the final
   base. The diff between this and the working source is the UI/Downloads change.
-- `config.ini` - 4.2.2 config, counts 84 target files / 86 custom patterns /
-  241 patches / 11 exact builds / 2 runtime installers / 36 firewall trust
+- `config.ini` - 4.2.2 config, counts 85 target files / 99 custom patterns /
+  242 patches / 24 exact builds / 2 runtime installers / 36 firewall trust
   entries / 1 default pattern.
 - `resources/` - resources embedded by `FileInstall`. Includes:
   - `mitmproxy/main.exe` (OVD app downloader)
@@ -424,6 +424,35 @@ installer-script bug. The 4.2.2.7 installer was additionally switched to a
 per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
+
+Published release (v4.2.2.13, installer + portable ZIP, published 2026-12-19
+under `painsko/GenP-Auto`; includes the App support page, Acrobat and
+Photoshop Elements profiles, Topaz Photo 1.8.2 and the read-only Adobe build
+probe):
+- `GenP-Auto-Setup-v4.2.2.13.exe`: 75,665,372 bytes, SHA-256
+  `A758DB9741DEBDF36C79547D4280AD34E0F038902C5E8BF86CC660BD2407B4C1`;
+  text version 4.2.2.13, numeric metadata 4.2.2.13.
+- `GenP-Auto-v4.2.2.13.zip`: 74,764,055 bytes, SHA-256
+  `1359AE80A375559D58ACC31C9B9797243D25A7CFD5C136507CAD17B1BB0E22E9`;
+  13 entries including the Topaz Video and Photo assets; `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,594,880 bytes, SHA-256
+  `40F628EE6CCE4BA1E288033A1F8241D11917A59E771088ACD4F66BFD10C660CA`;
+  FileVersion string `4.2.2+13` / numeric 4.2.2.13.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,244,304 bytes, SHA-256
+  `B1A6EB4BB6FB4E1E13069267D2ED7215540A957A26C0715CD8DBE14DBFA8E1D4`;
+  FileVersion/ProductVersion 4.2.2.13, valid self-hash, admin manifest.
+- Strict fast checks 24 passed / 0 failed / 0 skipped (55.5 s); source/config
+  4.2.2.13; Au3Check exit 0; doc links reported 40 files and no missing
+  links; Tauri release build, Inno Setup 7.1.1 compile and portable ZIP
+  `testzip` passed. The engine was compiled with the same
+  `analysis\build_compile.ps1` flow from a temporary copy using the known
+  working AutoIt copy at `C:\ProgramData\GenP-AutoIt-Test` after the workspace
+  `tools\autoit\install` Aut2Exe returned exit 0 without an EXE; the UI,
+  installer and ZIP steps ran via `analysis\build_release.ps1 -SkipEngine`.
+  No fresh multi-GB Adobe E2E, live elevated UI click-through, interactive
+  uninstall prompt test or fresh install of the final v4.2.2.13 packages was
+  run; live feature evidence is in `docs/VERIFICATION.md` sections 35, 39 and
+  40.
 
 Published release (v4.2.2.12, installer + portable ZIP, published 2026-12-19
 under `painsko/GenP-Auto`; ships the complete After Effects 27 Genuine-alert
