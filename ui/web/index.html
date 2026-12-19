@@ -51,6 +51,7 @@
         <div class="nav-separator"></div>
         <div class="nav-caption" data-i18n="nav.captionSupport">Support</div>
         <button class="nav-item" data-screen="help"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.help">Help</span></button>
+        <button class="nav-item" data-screen="support"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.appSupport">App support</span></button>
       </nav>
 
       <div class="sidebar-footer">
@@ -412,6 +413,48 @@
         </div>
       </section>
 
+      <section class="screen" id="screen-support" aria-label="App support" data-i18n-aria-label="nav.appSupport">
+        <header class="screen-head">
+          <div>
+            <p class="eyebrow" data-i18n="nav.captionSupport">Support</p>
+            <h1 data-i18n="help.supportTitle">App support</h1>
+            <p class="sub" data-i18n="help.supportSubtitle">Check which Adobe app builds have a patch. If something does not work, open an issue directly on GitHub.</p>
+          </div>
+        </header>
+
+        <section class="support-issue" aria-labelledby="support-issue-title">
+          <div class="support-issue-mark" aria-hidden="true">!</div>
+          <div class="support-issue-copy">
+            <h2 id="support-issue-title" data-i18n="help.supportIssueTitle">Something not working?</h2>
+            <p data-i18n="help.supportIssueBody">Open an issue on GitHub and include the app, version and what happened. That is the quickest route to a fix.</p>
+          </div>
+          <button class="primary support-issue-action" type="button" data-external-url="https://github.com/painsko/GenP-Auto/issues/new?title=%5BApp+support%5D+Problem&amp;body=App+and+build%3A%0A%0AGenP-Auto+version%3A%0A%0AWhat+happened%3A%0A%0AStatus+or+log+from+Home+%2F+Log%3A%0A" data-i18n="help.supportIssueAction">Open an issue on GitHub</button>
+        </section>
+
+        <section class="card support-status-card" aria-labelledby="support-status-title">
+          <div class="support-status-head">
+            <div>
+              <p class="eyebrow" data-i18n="help.supportTableEyebrow">Patch availability</p>
+              <h2 id="support-status-title" data-i18n="help.supportTableTitle">App patch status</h2>
+            </div>
+            <p class="support-checked" id="supportChecked"></p>
+          </div>
+          <p class="support-note" data-i18n="help.supportNote">Current means an exact patch profile exists for that version. Only After Effects 27.0.1.10 has also been verified in a running app. Older only lists the versions that have an existing profile.</p>
+          <div class="support-table-wrap">
+            <table class="support-table" data-i18n-aria-label="help.supportTableLabel">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="help.supportColApp">App</th>
+                  <th scope="col" data-i18n="help.supportColPatch">Patch</th>
+                  <th scope="col" data-i18n="help.supportColVersion">Version</th>
+                </tr>
+              </thead>
+              <tbody id="supportTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
       <section class="screen" id="screen-help" aria-label="Help" data-i18n-aria-label="nav.help">
         <header class="screen-head">
           <div>
@@ -423,6 +466,18 @@
             <button class="ghost" type="button" data-external-url="https://wiki.dbzer0.com/genp-guides/guide/" data-i18n="help.wikiGuidesTop">GenP Wiki &amp; guides</button>
           </div>
         </header>
+
+        <section class="card help-card help-support-callout" aria-labelledby="help-support-callout-title">
+          <div>
+            <p class="eyebrow" data-i18n="help.supportEyebrow">Support status</p>
+            <h2 id="help-support-callout-title" data-i18n="help.supportCalloutTitle">Does your app build have a patch?</h2>
+            <p data-i18n="help.supportCalloutBody">See the current, older-only and unsupported builds on the app support page.</p>
+          </div>
+          <div class="help-support-actions">
+            <button class="primary" type="button" data-external-url="https://github.com/painsko/GenP-Auto/issues/new?title=%5BApp+support%5D+Problem&amp;body=App+and+build%3A%0A%0AGenP-Auto+version%3A%0A%0AWhat+happened%3A%0A%0AStatus+or+log+from+Home+%2F+Log%3A%0A" data-i18n="help.reportIssue">Report an issue</button>
+            <button class="secondary" id="helpOpenSupportBtn" type="button" data-i18n="help.supportCalloutAction">Open app support</button>
+          </div>
+        </section>
 
         <section class="card help-card help-quick">
           <p class="eyebrow" data-i18n="help.quickStart">Quick start</p>

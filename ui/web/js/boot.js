@@ -4,6 +4,7 @@ import { SCREENS, systemDark, state, requestedScreen, requestedAutoInstall, prun
 import { applyTheme, renderBrand } from "./ui.js";
 import { bindEvents } from "./events.js";
 import { renderHelp } from "./screens/help.js";
+import { renderSupport } from "./screens/support.js";
 import { closePopupTool, renderPopupDetailNow } from "./screens/popups.js";
 import { invoke } from "./api.js";
 import { loadLogs, renderLogs } from "./screens/logs.js";
@@ -66,6 +67,8 @@ export function setScreen(name) {
   document.querySelectorAll(".nav-item").forEach((element) => {
     element.classList.toggle("active", element.dataset.screen === name);
   });
+  const main = document.querySelector(".main");
+  if (main) main.scrollTop = 0;
   if (name === "install" && !state.manifest && !state.manifestLoading && !state.manifestError) {
     loadManifest();
   }
@@ -84,6 +87,7 @@ export function setScreen(name) {
 export function render() {
   renderBrand();
   renderHelp();
+  renderSupport();
   renderHero();
   renderPatchResult();
   renderStats();

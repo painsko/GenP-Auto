@@ -16,6 +16,7 @@
       * analysis/test_ui_motion_css.mjs    (loading spinner and reduced-motion guard; uses Node)
       * analysis/test_ui_topaz_models.mjs  (Topaz model demo flow; uses Node)
       * analysis/test_ui_i18n.mjs          (UI dictionary parity, placeholders and language resolution; uses Node)
+      * analysis/test_ui_support_status.mjs (in-app Adobe support rows and top GitHub issue action; uses Node)
       * analysis/test_installer_uninstall.py (uninstaller contract; when ISCC.exe is available, also compiles a small fixture and tests silent keep/purge uninstall flows)
       * Topaz CLI status                   (full engine test EXE; catches module globals missing before the UI-CLI dispatch)
       * Topaz download action              (full engine test EXE; catches 2D catalogue rows passed to actions)
@@ -909,6 +910,10 @@ function Invoke-UiI18n {
     Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_i18n.mjs'
 }
 
+function Invoke-UiSupportStatus {
+    Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_support_status.mjs'
+}
+
 function Invoke-InstallerUninstall {
     if (-not $script:PythonExe) {
         Add-CheckResult -Name 'test_installer_uninstall.py' -Status 'SKIP' -Detail 'Python not available'
@@ -1337,6 +1342,7 @@ Invoke-UiStatusModel
 Invoke-UiMotionCss
 Invoke-UiTopazModels
 Invoke-UiI18n
+Invoke-UiSupportStatus
 Invoke-InstallerUninstall
 
 # 2) Fixture-dependent report checks (local-only unless the ignored extracts exist).

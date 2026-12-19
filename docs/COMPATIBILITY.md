@@ -1,6 +1,10 @@
 # Creative Cloud compatibility research
 
-Last updated: 2026-12-15.
+Last updated: 2026-12-19.
+
+For the current per-app build coverage and the fast build-validation workflow,
+see [ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md) and
+[ADOBE_BUILD_VALIDATION_PLAN.md](ADOBE_BUILD_VALIDATION_PLAN.md).
 
 > **Correction (v4.2.2.4):** The package that earlier sections call
 > "CC 6.11.1" (`analysis/_downloads/ACCCx4_9_0_515.zip`, component versions

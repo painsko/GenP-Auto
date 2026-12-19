@@ -159,6 +159,11 @@ GenP-Auto/                  Release inputs and binaries; do not edit by accident
 
 ## Known issues and limits
 
+Per-app build coverage and evidence levels are listed in
+[docs/ADOBE_APP_BUILD_SUPPORT.md](docs/ADOBE_APP_BUILD_SUPPORT.md). The plan
+for fast validation of new builds is in
+[docs/ADOBE_BUILD_VALIDATION_PLAN.md](docs/ADOBE_BUILD_VALIDATION_PLAN.md).
+
 - The v4.2.2.12 packages were not exercised in a fresh multi-GB Adobe
   download-to-patch run, a full live elevated UI click-through, or a silent
   installer install/uninstall run. See [docs/VERIFICATION.md](docs/VERIFICATION.md).

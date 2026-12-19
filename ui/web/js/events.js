@@ -183,6 +183,7 @@ export function bindEvents() {
   $("installRetryBtn").addEventListener("click", () => startInstall());
   $("installClassicBtn").addEventListener("click", () => openClassic("downloads"));
   $("helpCheckUpdateBtn").addEventListener("click", () => checkForUpdates(true));
+  $("helpOpenSupportBtn").addEventListener("click", () => setScreen("support"));
   $("updateDismissBtn").addEventListener("click", () => {
     state.update.dismissed = true;
     renderUpdateState();

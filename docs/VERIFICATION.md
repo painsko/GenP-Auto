@@ -2297,3 +2297,62 @@ untouched.
   installer/uninstall prompts, Topaz live checks, and a literal five-day
   wall-clock test. Earlier evidence for unchanged features remains in this
   record.
+
+## 32. In-app App support page (2026-12-19, post-v4.2.2.12 UI source, unreleased)
+
+This UI change is on `main` after v4.2.2.12. The published v4.2.2.12 binaries,
+installer, ZIP and version were not changed.
+
+- Added the **App support** sidebar screen in the Support group, next to
+  Help. The screen is registered in `SCREENS`, `boot.js`, the nav markup and
+  a new `ui/web/js/screens/support.js`. `ui/web/js/support-data.js` holds the
+  30 app rows and the shared prefilled GitHub issue URL.
+- The semantic table has **App | Patch | Version** and shows 11 `Current`,
+  1 `Older only` (Lightroom Classic) and 18 `No` entries. It matches
+  [ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md). Status labels are
+  text badges, not color-only. A live language change rebuilds the rows
+  through `textContent`.
+- The top content of App support is a primary **Open an issue on GitHub**
+  action above the table. Help now has a top callout before Quick start with
+  **Report an issue** and **Open app support**. The issue link opens the
+  GitHub new-issue page for `painsko/GenP-Auto` with a prefilled title and
+  fields for app/build, GenP-Auto version, what happened, and Home/Log status
+  or log. Both buttons use the existing `data-external-url` handler.
+- `setScreen()` now resets the main content scroll to zero. This keeps the
+  top issue action visible after moving to App support from a scrolled page.
+  English and Simplified Chinese keys were added for every new label.
+- Static regression: `node analysis\test_ui_support_status.mjs` passed
+  (30 rows equal the Markdown table; top ordering and both issue URLs match;
+  screen wiring present). `node analysis\test_ui_i18n.mjs`,
+  `test_ui_status_model.mjs` and `test_ui_motion_css.mjs` passed; all UI
+  JavaScript files passed `node --check`.
+- Strict fast checks: `analysis\run_fast_checks.ps1 -Strict -ShowOutput`
+  passed **21 passed, 0 failed, 0 skipped** in 21.1 s, including
+  `test_ui_support_status.mjs` and documentation links (38 files).
+- Headless Chrome demo smoke: PASS, 0 console/runtime/log errors. English and
+  Simplified Chinese, light and dark themes, at 1080 x 760 and 920 x 640. The
+  table rendered 30 rows (11 Current, 1 Older only, 18 No) with no horizontal
+  document or visible-element overflow. On the first snapshot the issue
+  action was 157 px from the top and the table started at 364 px; at 920 x 640
+  they were 153 px and 360 px. Help's callout started at 128 px. Clicking
+  Help's button opened App support; clicking the issue action produced no
+  error toast; a live language switch rebuilt the status labels. Ad hoc
+  script: `work/support-ui-smoke.mjs`; images: `work/support-shots/`.
+- Scratch Tauri build: `analysis\build_ui.ps1 -OutDir work\ui-support-build
+  -OutFile GenP-Auto-support-test.exe` passed in 23.2 s. Output: 9,594,880
+  bytes, SHA-256
+  `CE22961F16B37B80A204BC50991DE810E11D537301FB451FDF269B2D1ADD43AE`.
+  This is an ignored scratch output, not a release file. A real Tauri window
+  click-through was not run.
+- Local test install (2026-12-19): with no GenP process running, replaced the
+  installed `%LOCALAPPDATA%\Programs\GenP-Auto\GenP-Auto.exe` (old
+  `6CC37C...FD5C1`, 4.2.2+10) with the scratch UI above
+  (`CE2296...43AE`, 4.2.2+12). Also updated the installed engine and config
+  to the v4.2.2.12 release files (`2DC642...D7E8` and `8B688E...FC9DB`, so
+  ConfigVer is 4.2.2.12). Backups preserve the prior UI as
+  `GenP-Auto.exe.20261219-ui-support-test.bak`, engine as
+  `GenP-Auto-engine.exe.20261219-release-42212.bak`, and config as
+  `config.ini.20261219-release-42212.bak`. No release artifact was changed
+  by this local install.
+- Not released: no new version, tag, release note or release artifact was
+  created for this page. Ship it in the next approved release.

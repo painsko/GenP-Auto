@@ -488,6 +488,41 @@ README/AGB/CREDITS stay English. The plan and scope decisions are in
   pop-up detail and an in-flight scan) with no console errors and no horizontal
   overflow at 1080 x 760 or 920 x 640. See `VERIFICATION.md` section 25.
 
+## App support page (post-v4.2.2.12, unreleased)
+
+- The Tauri main UI adds an **App support** screen in the sidebar Support
+  group, next to **Help**. It is `#screen-support`, registered in `SCREENS` in
+  `ui/web/js/state.js`, imported by `boot.js` and rendered by
+  `ui/web/js/screens/support.js` from `ui/web/js/support-data.js`.
+- The page shows a semantic table with **App | Patch | Version** for the same
+  30 apps as [ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md):
+  11 `Current`, 1 `Older only` (Lightroom Classic) and 18 `No`. Statuses are
+  badges with text (not color only) and use existing success, warning and
+  neutral theme tokens. The table is rebuilt through `textContent` when the
+  language changes.
+- A primary **Open an issue on GitHub** action is the first content below the
+  page heading and sits above the table. **Help** gets a matching top callout
+  with **Report an issue** and **Open app support** actions before Quick start.
+  Both issue actions open a prefilled
+  `https://github.com/painsko/GenP-Auto/issues/new` URL with app/build,
+  GenP-Auto version, what happened, and the Home/Log status or log fields. The
+  buttons use the existing `data-external-url` handler and open in the normal
+  browser.
+- `setScreen()` now resets the main content scroll to top, so the issue action
+  stays directly visible after navigating from a scrolled page.
+- English and Simplified Chinese keys for the page, callout, table and status
+  labels live in the existing `en.js` and `zh-CN.js` dictionaries. The sidebar
+  icon uses the Segoe info glyph `E946`.
+- Tests: `analysis/test_ui_support_status.mjs` checks that the 30 in-app rows
+  exactly match the Markdown support list, the top placement and both issue
+  URLs, and the screen wiring. Headless Chrome in demo mode covered English
+  and Simplified Chinese, light and dark themes, 1080 x 760 and 920 x 640,
+  live language switching, Help-to-App-support navigation, and no horizontal
+  overflow. The Tauri release UI was compiled to a scratch output to confirm
+  the assets bundle. See `VERIFICATION.md` section 32.
+- This page is in the post-v4.2.2.12 source on `main` only. The published
+  v4.2.2.12 UI binary and release artifacts were not changed.
+
 ## Ideas / not done
 
 - The tool tabs have a lot of vertical whitespace; a future UI pass could add
