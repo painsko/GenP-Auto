@@ -2639,3 +2639,76 @@ UAC prompts. No release version, tag, installer, ZIP or old asset changed.
   Source/config did not change, so no EXE rebuild was needed; the opt-in
   `test_ui_clickthrough.py` was not run. No release, version bump, push or
   tag was created.
+
+## 36. Adobe Acrobat 26.3.22210.0 Tier 0-1 probe (2026-12-19, unreleased tooling)
+
+This starts the operator's next target, Acrobat. It is read-only analysis of
+the official package: no Acrobat was installed on the host, no host Adobe
+application file was changed, and Tier 2 and Tier 3 were not run. The support
+row stays `No`; no profile, config, ledger, version, release or push changed.
+
+- Official input: Adobe's 64-bit installer help page links
+  `https://trials.adobe.com/AdobeProducts/APRO/Acrobat_HelpX/win32/Acrobat_DC_Web_x64_WWMUI.zip`
+  (1,637,563,844 bytes, SHA-256
+  `FEB6287A6938A3BAC507B8F03FE29CDFB6DF63276F78B89029B5EB0148039422`,
+  Last-Modified 2026-12-09). The zip contains Adobe-signed `setup.exe`
+  (675,800 bytes, SHA-256 `E15FE5EB...2F1BBC73`), `AcroPro.msi`
+  (13,197,312 bytes, ProductVersion 21.001.20135, SHA-256
+  `089DC9A2...E60F4B2D`) and `AcrobatDCx64Upd2600322210.msp` (894,607,360
+  bytes, SHA-256 `C1AAA4F6...6F6AF020`). `setup.ini` names both. All three
+  Authenticode signatures are valid with signer CN=Adobe Inc.
+- Administrative extraction: `msiexec /a AcroPro.msi /p
+  AcrobatDCx64Upd2600322210.msp /qn TARGETDIR=...` exited 0 after 80 s and
+  produced 11,897 files / 2,775,281,008 bytes in the ignored
+  `work\adobe-build-probe\acrobat\admin`. The files carry version
+  26.3.22210.0 (two NGL helpers: 1.17.0.7; see below). The first attempt from
+  the workspace path failed with 1603 / error 1310 because the Windows
+  Installer service could not write its temporary `.rbf` next to the source;
+  staging under `C:\ProgramData` succeeded and its admin image was copied
+  into the work tree. The staging folder was removed.
+- Tier 0: a scratch copy of `work\GenP-clitest\GenP-clitest.exe` with the
+  canonical 4.2.2.12 config and `UseCustomDefault=1` pointing at the admin
+  image ran `-ui-scan` (exit 2, 38 s, changed=0). It scanned the admin image
+  plus the existing host Adobe roots: 46 files total, 12 patched, 9 needed,
+  22 unknown, 1 skipped, 2 unsupported, 0 unverified/not required/other.
+  All six Acrobat files in the admin image are `Unknown`: Acrobat.dll,
+  acrodistdll.dll, acrotray.exe and AdobeCollabSync.exe are 26.3.22210.0;
+  `NGL\cefWorkflow\adobe_licensing_wf_acro.exe` and
+  `adobe_licensing_wf_helper_acro.exe` are 1.17.0.7. The 40 non-Acrobat
+  files are the existing host apps. `analysis\adobe_build_probe.py explain`
+  reports two Acrobat rows (generic: 4 and generic: 2), evidence `generic`,
+  next `Tier 1 candidate probe (generic only)`, exit 2. The full six-file
+  inventory with sizes and SHA-256 is in the new evidence text.
+- Tier 1: all 17 pattern names in the six Acrobat `[CustomPatterns]` sets
+  were matched in memory against the six files with the `??` semantics of
+  `analysis/verify_matrix.py`. Nine names hit exactly once and eight had zero
+  hits. Acrobat.dll: Acrobat3 at 0x47079A and Good1 at 0x927234 (Good1 is
+  disabled by `Options.EnableGood1=0`); acrodistdll.dll: Acrodist4 at
+  0x78B58E and AcroNew2 at 0x3DA2A; acrotray.exe: AcroNew2 at 0x4553A;
+  AdobeCollabSync.exe: Banner2 at 0x217AC68 and ValidateLicense2 at
+  0x4EF162; adobe_licensing_wf_acro.exe: Acro_WF_B2 at 0x1E8C56;
+  adobe_licensing_wf_helper_acro.exe: Acro_Helper2 at 0x27F30. Zero-hit
+  names: Acrobat6, Acrobat7, AcroNew (both files), Profile2, Acro_WF_A,
+  Acro_WF_B, Acro_Helper. Excluding disabled Good1, eight active candidate
+  hits cover all six files. These are candidate signals only: no exact
+  original/patched hash pair exists and the probe changed no bytes.
+- Upstream check: `TheMythologist/GenP` main at `9c3a5c1b` (2026-07-26) and
+  its latest release `v4.2.1-hotfix` have the same Acrobat.dll list and fewer
+  entries for the other files (no AcroNew2, Acro_WF_B2, Acro_Helper2). No
+  newer Acrobat candidates were available there.
+- Evidence: new
+  [evidence/adobe-acrobat-26322210-tier01-2026-12-19.txt](evidence/adobe-acrobat-26322210-tier01-2026-12-19.txt).
+  Generated probe outputs stay under the ignored
+  `work\adobe-build-probe\acrobat\`: `tier01-report.txt`,
+  `tier01-pattern-hits.json`, `scan-admin.json` and `explain-admin.txt`.
+- Next step: Tier 2 copy-lab patch of the six files with the current test
+  engine, recording original and patched SHA-256, byte-identical `.bak`,
+  idempotence, restore to original and no change outside the test root.
+  Tier 3 live smoke and any support claim wait for a passed Tier 2.
+- Validation: `analysis\run_fast_checks.ps1 -Strict -ShowOutput` passed
+  **22 passed, 0 failed, 0 skipped in 25.3 s**, including
+  `test_adobe_build_probe.py` (1.1 s); `python analysis\check_doc_links.py`
+  checked 38 files with no missing links; `git -c core.whitespace=cr-at-eol
+  diff --check` was clean. Source and config did not change, so no EXE rebuild
+  or UI JavaScript syntax check was needed; the opt-in UI click-through test
+  was not run. No release, version bump, tag or push.

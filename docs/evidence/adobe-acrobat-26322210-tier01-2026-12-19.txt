@@ -1,0 +1,145 @@
+Adobe Acrobat (64-bit) 26.3.22210.0 - Tier 0-1 validation evidence
+Date: 2026-12-19 (Europe/Berlin)
+Scope: official package acquisition, administrative extraction and read-only
+inventory/pattern probe. No Acrobat was installed on the host and no host
+Adobe application file was changed. Tier 2 copy patch and Tier 3 live smoke
+were not run.
+
+Official inputs
+---------------
+Help page (fetched 2026-12-19):
+https://helpx.adobe.com/acrobat/desktop/get-started/access-the-app/download-64-bit-installer.html
+Acrobat Pro 64-bit download link on that page:
+https://trials.adobe.com/AdobeProducts/APRO/Acrobat_HelpX/win32/Acrobat_DC_Web_x64_WWMUI.zip
+  size: 1,637,563,844 bytes
+  SHA-256: FEB6287A6938A3BAC507B8F03FE29CDFB6DF63276F78B89029B5EB0148039422
+  HTTP Last-Modified: Wed, 09 Dec 2026 05:41:14 GMT
+  zip: 39 entries in the folder "Adobe Acrobat/"
+  retained as work\adobe-build-probe\acrobat\Acrobat_DC_Web_x64_WWMUI.zip
+
+Package files:
+  AcroPro.msi                     13,197,312 bytes  SHA-256 089DC9A23F5EB868A6F6B8A6A901C2A29FAEF113AD296C8D40F6CE9DE60F4B2D
+  AcrobatDCx64Upd2600322210.msp  894,607,360 bytes  SHA-256 C1AAA4F6838B1EEA8ECA297D8D62FFE5C0975FF00A821AD41D1CA5936F6AF020
+  setup.exe                          675,800 bytes  SHA-256 E15FE5EBD9B01D2AD5FBD6F222154A8964E2BBE2480BB283FD630F6B2F1BBC73
+  setup.ini                            1,264 bytes  SHA-256 3A474C9485E41147C3E46943280FA17D4575E907C74F8EBA8942E1B54E42CCA2
+  Authenticode status is Valid with signer CN=Adobe Inc. for AcroPro.msi,
+  the MSP and setup.exe.
+  setup.ini: msi=AcroPro.msi, PATCH=AcrobatDCx64Upd2600322210.msp.
+  MSI properties: ProductName=Adobe Acrobat DC (64-bit),
+  ProductVersion=21.001.20135, ProductCode={AC76BA86-1033-FFFF-7760-BC15014EA700}.
+
+Administrative extraction
+-------------------------
+Command (exit 0, 80 s):
+  msiexec /a "<AcroPro.msi>" /p "<AcrobatDCx64Upd2600322210.msp>" /qn
+    TARGETDIR="<admin>" /L*v "<admin-install.log>"
+Result: 11,897 files, 2,775,281,008 bytes under
+  work\adobe-build-probe\acrobat\admin\Program Files 64\Adobe\Acrobat DC\
+  (ignored work tree; log admin-install-success.log).
+The patched image carries the build versions below; the base MSI database
+ProductVersion is 21.001.20135.
+A first attempt with the source MSI inside the workspace failed with msiexec
+1603 / error 1310 because the Windows Installer service could not write its
+temporary .rbf next to the source. The successful run staged the package in
+C:\ProgramData\GenP-Acrobat-Probe. Its admin image was copied to the work tree
+with the same file count and byte total (the four main files also matched by
+SHA-256); the ProgramData staging was removed. A failed attempt can leave
+AcroPro.msi at 0 bytes; restore it from the official zip.
+
+Tier 0 - engine scan (read-only)
+--------------------------------
+A scratch copy of work\GenP-clitest\GenP-clitest.exe with the canonical
+ConfigVer 4.2.2.12 config and Options.UseCustomDefault=1 /
+Custom_Default.Path=work\adobe-build-probe\acrobat\admin ran:
+  GenP-clitest.exe -ui-scan work\adobe-build-probe\acrobat\scan-admin.json
+Exit 2, 38 s, changed=0. Scan roots: admin image plus C:\Program Files\Adobe
+and the two shared Adobe Common Files trees.
+Totals: 46 files, 12 patched, 9 needed, 22 unknown, 1 skipped, 2 unsupported,
+0 unverified, 0 not required, 0 other. The 46 comprise the 6 Acrobat files in
+the admin image plus 40 existing host files from other apps.
+Phase 1 explain (exit 2) reports:
+  Acrobat  26.3.22210.0  generic: 4  evidence generic  Tier 1 candidate probe (4 unknown)
+  Acrobat  1.17.0.7      generic: 2  evidence generic  Tier 1 candidate probe (2 unknown)
+All six Acrobat files are Unknown. The reviewed ledger's Acrobat|* generic
+fallback is unchanged; there is no ExactBuilds entry for Acrobat.
+
+Tier 0 inventory - six configured Acrobat files
+(all paths relative to admin\Program Files 64\Adobe\Acrobat DC\Acrobat\)
+name                                    size_bytes  fixed_version  sha256
+Acrobat.dll                             94,522,328  26.3.22210.0   0E253BB427DDE852EA6F5E2059C588F5CC59E456C69B2A528AB1010BD639E719
+acrodistdll.dll                         10,615,256  26.3.22210.0   295A89E8D47644827D1309803C912E2B48113BF42DB08D0DD3EE50EE4B780FE9
+acrotray.exe                             9,546,200  26.3.22210.0   FF65B6F7F0893BDC6457A297AA68DCF202B363B8995897489B733400D0B17E1A
+AdobeCollabSync.exe                     44,130,264  26.3.22210.0   922D0DC5E34ACCFCCA36D68B5BB3BAC56DFE80959236F947B4DC30D518D36EE5
+NGL\cefWorkflow\adobe_licensing_wf_acro.exe        3,866,584  1.17.0.7  60AFD41BFDB8F5C09D0EF9B3A503096ED50690846EBFDDD890FD5136A2B7EA8F
+NGL\cefWorkflow\adobe_licensing_wf_helper_acro.exe   477,656  1.17.0.7  872035DF05EF7587B55CB09BC250ACCE3132A505C686E8DC565C9F70014F70DB
+
+Acrobat.exe is not in [TargetFiles]. The image has three identical 64-bit
+copies (Acro_E, Acro_R and Acrobat\Acrobat.exe; 7,140,312 bytes, 26.3.22210.0,
+SHA-256 CBD55432177E481FCD94EAB527AD8E0B15CD6798BE8DAB86A7CDE4A04C8CBED6),
+one x86 copy (Acrobat\x86\Acrobat\Acrobat.exe; 5,964,760 bytes, 26.3.22210.0,
+SHA-256 BFF5D07DA0E266D3027132C6EDE0E945A626EA992D061AF50858FA5AA521DB76)
+and Acrobat\AcroCEF\AcroCEF.exe (14,848 bytes, no version resource, SHA-256
+FE435C52E0E4DB8D01DC43AB85AF346D68F7D9D2C69047E00256BF44F5BC272F).
+
+Tier 1 - read-only pattern candidates
+------------------------------------
+Configured [CustomPatterns] sets (all generic; no exact keys):
+  acrobat.dll                       Acrobat3, Acrobat6, Acrobat7, Good1
+  acrodistdll.dll                   Acrodist4, AcroNew, AcroNew2
+  acrotray.exe                      AcroNew, AcroNew2
+  adobecollabsync.exe               Banner2, Profile2, ValidateLicense2
+  adobe_licensing_wf_acro.exe       Acro_WF_A, Acro_WF_B, Acro_WF_B2
+  adobe_licensing_wf_helper_acro.exe Acro_Helper, Acro_Helper2
+
+All 17 pattern names were matched in memory against the six files with the
+"?? = any byte" semantics of analysis/verify_matrix.py regex_for (non-
+overlapping finditer). Nine names hit exactly once; eight had zero hits.
+
+Single hits (file | pattern | byte offset | search bytes | replace has ??):
+  Acrobat.dll                       | Acrobat3     | 0x47079A | 14 | True
+  Acrobat.dll                       | Good1        | 0x927234 | 25 | True
+  acrodistdll.dll                   | Acrodist4    | 0x78B58E | 14 | False
+  acrodistdll.dll                   | AcroNew2     | 0x3DA2A  |  9 | False
+  acrotray.exe                      | AcroNew2     | 0x4553A  |  9 | False
+  AdobeCollabSync.exe               | Banner2      | 0x217AC68 | 16 | False
+  AdobeCollabSync.exe               | ValidateLicense2 | 0x4EF162 | 12 | False
+  adobe_licensing_wf_acro.exe       | Acro_WF_B2   | 0x1E8C56 | 36 | False
+  adobe_licensing_wf_helper_acro.exe | Acro_Helper2 | 0x27F30  | 36 | False
+
+Zero-hit names: Acrobat6, Acrobat7, AcroNew (both acrodistdll.dll and
+acrotray.exe), Profile2, Acro_WF_A, Acro_WF_B, Acro_Helper.
+Options.EnableGood1=0, so the engine skips Good1 (patch-engine.au3 lines 653
+and 1025). Excluding Good1, eight active candidate hits cover all six files:
+  Acrobat.dll: Acrobat3
+  acrodistdll.dll: Acrodist4, AcroNew2
+  acrotray.exe: AcroNew2
+  AdobeCollabSync.exe: Banner2, ValidateLicense2
+  adobe_licensing_wf_acro.exe: Acro_WF_B2
+  adobe_licensing_wf_helper_acro.exe: Acro_Helper2
+
+Upstream check
+--------------
+TheMythologist/GenP main at 9c3a5c1bac86865c546e5b341b86235ec963b926
+(2026-07-26T02:43:01Z, latest release v4.2.1-hotfix) has ConfigVer 4.2.1.
+Its Acrobat pattern lists have the same acrobat.dll list and fewer entries
+elsewhere (no AcroNew2, Acro_WF_B2 or Acro_Helper2). No newer Acrobat
+candidates were available there.
+
+Limits and next step
+--------------------
+Tier 1 is a candidate signal only. No bytes were changed by the probe and
+the engine run was -ui-scan only. There is no exact original/patched SHA-256
+pair, no profile, config, ledger or support-table change, and no Tier 2/3
+evidence. The support row for Acrobat stays No.
+Next: Tier 2 copy-lab patch of the six files with the current test engine,
+recording original and patched full-file SHA-256, .bak equality, idempotence,
+restore to original and no changes outside the test root. Tier 3 live smoke
+waits for a passed Tier 2 copy check.
+
+Artifacts under ignored work\adobe-build-probe\acrobat\
+-------------------------------------------------------
+tier01-report.txt, tier01-pattern-hits.json, tier01_probe.py,
+scan-admin.json (+ .log), explain-admin.txt, admin-install-success.log,
+admin\ (the patched admin image), scan-engine\ (scratch test-engine copy),
+Acrobat_DC_Web_x64_WWMUI.zip, upstream-v4.2.1-hotfix-config.ini.
+The full reviewed evidence summary is docs\VERIFICATION.md section 36.
