@@ -2518,7 +2518,27 @@ version, tag, installer, ZIP and older assets were not changed.
   support/i18n/status tests, `test_adobe_build_probe.py` and migration
   fixtures; documentation links checked 38 files with no missing links. All
   UI JavaScript files passed `node --check`; `git -c core.whitespace=cr-at-eol diff --check` is clean.
-- Not done: no Photoshop Elements live launch or create/edit/save workflow
-  smoke is recorded yet. Tier 3 remains next for this target and the row
-  does not claim live verification. Only After Effects 27.0.1.10 is live
+- Post-documentation strict rerun (`run_fast_checks.ps1 -Strict -ShowOutput`,
+  without rebuilding): **22 passed, 0 failed, 0 skipped in 51.2 s**, including
+  the updated evidence ledger/probe tests and the updated support row. The
+  opt-in `test_ui_clickthrough.py` was not run.
+- Tier 3 gate not passed: startup was observed, but no create/edit/save
+  workflow smoke passed yet. Tier 3 remains next for this target and the row does
+  not claim live verification. Only After Effects 27.0.1.10 is live
   verified. No release, version bump, push or tag was created.
+- Startup observation in clean Windows Sandbox (two runs): the first, immediate
+  launch overlapped Adobe Elements 2027 Update Facilitator and showed
+  "Adobe Elements installiert Updates. Versuchen Sie es spaeter erneut.";
+  PhotoshopElementsEditor exited while the Elements Home window opened. The
+  second run waited for the Update Facilitator, verified the installed
+  original hash again, replaced only the sandbox copy with the tested patched
+  hash, generated an 800x600 PNG, and launched the editor with that PNG.
+  PhotoshopElementsEditor (pid 7292) was alive and Responding=True at +15,
+  +30, +60 and +120 seconds (CPU 2.53 -> 2.83 -> 3.38 -> 4.67 s, working set
+  about 143.9 MB). Screenshots at those times show the editor window behind
+  an Adobe ID sign-in dialog (`adobe_licensing_wf`). No Genuine/license error
+  was observed. Without an Adobe account, no document could be edited or
+  saved and no workflow result file was produced. This is a startup
+  observation, not a passed Tier 3 live-verification, so the ledger evidence
+  remains `fixture`. Screenshots and logs are left in the ignored
+  `work\adobe-build-probe\pse2027-smoke\results` directory.

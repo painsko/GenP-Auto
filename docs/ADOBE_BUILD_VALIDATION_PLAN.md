@@ -24,8 +24,9 @@ After the current exact-build validation work, the next apps to get verified
 patch coverage are, in this order:
 
 1. **Photoshop Elements** (first target; exact editor profile added 2026-12-19
-   after Tier 0-2; support row `Current`, evidence level `fixture`, live smoke
-   still pending. Only `PhotoshopElementsEditor.exe` is exact-covered.)
+   after Tier 0-2; support row `Current`, evidence level `fixture`; startup
+   smoke passed, Adobe sign-in blocked the full workflow. Only
+   `PhotoshopElementsEditor.exe` is exact-covered.)
 2. **Acrobat**
 3. **Animate**
 4. **Adobe Bridge**
@@ -37,8 +38,9 @@ and Bridge have generic patterns only; Premiere Elements has no patch target
 yet. A `Current` row requires an exact original/patched profile and the
 Tier 0-2 copy checks; Tier 3 live smoke is recorded separately before calling
 a build live-verified. Photoshop Elements 27.0.0.0 is the first target with
-copy-level evidence (section 34 of [VERIFICATION.md](VERIFICATION.md)); no
-live app smoke has been recorded yet.
+copy-level evidence and a startup smoke (section 34 of
+[VERIFICATION.md](VERIFICATION.md)); the Adobe sign-in dialog blocked the
+full workflow, so it is not live-verified.
 
 ## What already exists
 
@@ -271,8 +273,9 @@ Exit codes: `0` all files settled, `2` pending, unknown or unreadable files,
    files before adding another profile. Do not treat them as a regression of
    the 27.0.1.10 profile.
 7. **Operator-selected next patch targets.** Photoshop Elements 27.0.0.0 has
-   its exact editor profile and Tier 0-2 copy evidence; its Tier 3 live smoke
-   is next. Then work through Acrobat, Animate, Adobe Bridge and Premiere
+   its exact editor profile and Tier 0-2 copy evidence; its patched editor
+   started and stayed responsive for 120 s, but Adobe sign-in blocked the
+   create/edit/save workflow. Then work through Acrobat, Animate, Adobe Bridge and Premiere
    Elements in that order and in line with the scope above. Other
    generic-only families wait behind them.
 
@@ -307,5 +310,6 @@ the files already in the workspace.
 
 Phase 1 is implemented and covered by `analysis\test_adobe_build_probe.py`.
 Photoshop Elements 27.0.0.0 is the first operator target at Tier 2 with an
-exact editor profile; its live app smoke is the next validation gate. Then
-start Acrobat Tier 0-1, followed by the remaining priority order above.
+exact editor profile; its startup smoke is observed but the Adobe sign-in
+dialog blocked the useful workflow. Then start Acrobat Tier 0-1, followed by
+the remaining priority order above.

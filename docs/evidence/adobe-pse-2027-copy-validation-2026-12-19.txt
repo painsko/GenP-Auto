@@ -109,11 +109,40 @@ Exact profile candidate (now in work\GenP-v4.2.2-UI\config.ini and GenP-Auto\con
       -> engine changed=0, ok=False, status Unknown, exact-hash guard blocked it, no .bak created.
     production RestoreFile again returned True and restored SHA-256 A31E...4083.
 
+Windows Sandbox launch smoke
+---------------------------
+Two factory-clean Windows Sandbox runs were used; the host was not installed into.
+
+Attempt 1 (12:44:25 start, editor installed at 12:59:11, 886.7 s): the original hash matched
+A31E...4083, the patched candidate was copied with hash 1A0516...14B9, and the editor was
+launched immediately. At +10 s and +30 s the screen showed the Adobe dialog
+"Adobe Elements installiert Updates. Versuchen Sie es spaeter erneut." (Adobe Elements is
+installing updates, try again later). PhotoshopElementsEditor was no longer running at
++10 s; the Adobe Photoshop Elements 2027 Home window opened by +60 s. This was treated as
+an updater precondition, not a patch verdict.
+
+Attempt 2 (13:02:02 start, editor installed at 13:19:59, 1076.9 s): the script waited for the
+Adobe Elements 2027 Update Facilitator to finish (the persistent Update Service process
+remained). Before replacing the file it rechecked the installed original SHA-256
+A31E...4083, copied the same candidate with SHA-256 1A0516...14B9, generated an 800x600
+PNG under C:\results, and launched PhotoshopElementsEditor.exe with that PNG path.
+
+Observed with the replaced candidate in the clean sandbox:
+  process PhotoshopElementsEditor, pid 7292, Responding=True at +15 s, +30 s, +60 s, +120 s
+  CPU seconds 2.53 -> 2.83 -> 3.38 -> 4.67; working set about 143.9 MB
+  screenshots at +15, +30, +60 and +120 s show the Photoshop Elements 2027 editor window
+    behind an Adobe sign-in dialog (process adobe_licensing_wf, window title
+    "Photoshop Elements 2027"). The sign-in form asked for an Adobe ID.
+  no Genuine/license error dialog was observed.
+No account was available, so no document was edited or saved and no useful workflow result
+file was produced. The editor stayed alive and responsive while waiting at sign-in.
+
 Support level and limits
 ------------------------
 The support row is Current because an exact original/patched SHA-256 pair exists and the
-engine copy/restore checks passed. Evidence level is fixture (copy-lab), not live. No
-Photoshop Elements live launch/workflow smoke result is recorded here yet. Only After
+engine copy/restore checks passed. Evidence level remains fixture (copy-lab), not live.
+The patched editor passed a startup observation in a clean Windows Sandbox (responsive for
+120 s) but the sign-in dialog blocked a useful create/edit/save workflow. Only After
 Effects 27.0.1.10 remains live-verified. The Organizer executable has candidate pattern hits
 but no exact patched hash was accepted and no profile is added for it. No version, tag,
 release artifact, push, or host installation was changed.
