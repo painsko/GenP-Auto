@@ -500,7 +500,7 @@ export default {
   "help.supportColPatch": "Patch",
   "help.supportColVersion": "Version",
   "help.supportChecked": "Coverage checked {date}",
-  "help.supportNote": "Current means an exact patch profile exists for that version. Only After Effects 27.0.1.10 has also been verified in a running app. Older only lists the versions that have an existing profile.",
+  "help.supportNote": "Current means an exact patch profile exists for that version. After Effects 27.0.1.10 and Photoshop Elements 27.0.0.0 have also been verified in a running app. Older only lists the versions that have an existing profile.",
   "help.supportStatusCurrent": "Current",
   "help.supportStatusOlder": "Older only",
   "help.supportStatusNone": "No",

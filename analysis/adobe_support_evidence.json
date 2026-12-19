@@ -9,7 +9,7 @@
         "docs/evidence/ae27-genuine-popup-scheduler-fix-2026-12-19.md",
         "docs/evidence/release-v4.2.2.12-2026-12-19.txt"
       ],
-      "note": "Live-verified installed patch: 900.8 s lab soak, 972.8 s installed soak, and create/edit/save/render smoke. This is the only live-verified Adobe build."
+      "note": "Live-verified installed patch: 900.8 s lab soak, 972.8 s installed soak, and create/edit/save/render smoke. One of two live-verified Adobe builds; the other is Photoshop Elements 27.0.0.0."
     },
     "After Effects Beta|27.1.0.70": {
       "level": "profile-only",
@@ -116,13 +116,14 @@
       "note": "Older version-specific handler; this build is not the current Lightroom Classic target."
     },
     "Photoshop Elements|27.0.0.0": {
-      "level": "fixture",
+      "level": "live",
       "references": [
         "docs/VERIFICATION.md",
+        "docs/evidence/adobe-pse-2027-tier3-live-2026-12-19.txt",
         "docs/evidence/adobe-pse-2027-copy-validation-2026-12-19.txt",
         "docs/ADOBE_APP_BUILD_SUPPORT.md"
       ],
-      "note": "Exact PhotoshopElementsEditor.exe profile from Adobe Photoshop Elements 2027 package 27.1.0.62 (AutoIt FileGetVersion 27.0.0.0). Tier 0-2 copy-lab patch, idempotence, tampered-hash rejection and production restore passed. Sandbox startup: patched editor stayed responsive for 120 s, but Adobe ID sign-in blocked the workflow; evidence remains fixture, not live."
+      "note": "Live-verified installed PhotoshopElementsEditor.exe patch on Photoshop Elements 2027 27.0.0.0. Operator completed Adobe sign-in; a transient error 12082 dialog was shown after login and was gone when the editor opened. Created a 796x345 document, added text, saved a PSD and verified its layers and pixels. Editor A31E...4083 -> 1A0516...14B9, .bak is the original. Only the exact editor profile was applied; PSE UXP hub files, Organizer and HDPIM remain not exact-covered."
     },
     "Photoshop Elements|*": {
       "level": "generic",

@@ -1,0 +1,139 @@
+Adobe Photoshop Elements 2027 - Tier 3 live workflow evidence
+Date: 2026-12-19 (Europe/Berlin)
+Result: PASS. Photoshop Elements 27.0.0.0 is live-verified for its exact
+PhotoshopElementsEditor.exe profile. This closes the Tier 3 gate left open in
+the Tier 0-2 record (adobe-pse-2027-copy-validation-2026-12-19.txt).
+Scope: official host install after explicit operator permission, exact editor
+patch only, interactive operator Adobe sign-in, create/edit/save PSD workflow.
+No version, tag, release artifact, push or installed app other than the
+official PSE 2027 install (and its shared Adobe prerequisites) was changed.
+
+Host and official install
+-------------------------
+Host: Windows 11 Pro 10.0.26300, x64, interactive desktop. Before this run no
+Photoshop Elements install existed under C:\Program Files\Adobe or
+C:\Program Files (x86)\Adobe.
+Approval: the operator explicitly allowed app installs for this Tier 3 test
+and confirmed both Windows UAC prompts (install and elevated patch).
+Bootstrapper (unchanged official input, verified again before launch):
+  work\adobe-build-probe\photoshop-elements-2027\PhotoshopElements_2027_LS30_win64.exe
+  size 8,236,488 bytes
+  SHA-256 A583162A39F07201378D818C553654E6E10AAC79683E05CCAC12C9130779CD53
+  Authenticode Valid, CN=Adobe Inc.
+Run: elevated powershell.exe, bootstrapper --silent=1, work directory
+  work\adobe-build-probe\pse2027-live, log install.log.
+  start 2026-12-19T14:23:17+01:00
+  PhotoshopElementsEditor.exe first appeared at 14:28:59+01:00 (342 s)
+  install script done 14:29:20+01:00 (362.5 s)
+  Adobe Elements 2027 Update Facilitator finished by 14:30:16+01:00; the
+  persistent "Adobe Elements 2027 Update Service" remained running.
+Installed editor:
+  C:\Program Files\Adobe\Photoshop Elements 2027\PhotoshopElementsEditor.exe
+  size 224,177,704 bytes
+  local FileVersion string 27.0 (x001 x003), ProductVersion 27.0
+  fixed version 27.0.0.0 (AutoIt FileGetVersion)
+  SHA-256 A31E53818997DFB78A8E6581D32F287574BF16CB5E9F63CF0E6FEC247FB04083
+  (identical to the Tier 0-2 tested original)
+Snapshots: path + size + mtime_ns for C:\Program Files\Adobe,
+C:\Program Files (x86)\Adobe, C:\Program Files\Common Files\Adobe and
+C:\Program Files (x86)\Common Files\Adobe.
+  before install: 45,482 files
+  after install: 58,514 files
+  added 13,033, removed 1, changed 29
+  The 29 changed files and the one removed file are shared Adobe Desktop
+  Common files (HDBox, runtime, NGL licensing, PCD, caps, Installers logs).
+  No file under the After Effects, Media Encoder or Creative Cloud Experience
+  app folders changed. Added files are the PSE 2027 app (4,829),
+  Elements 2027 Organizer (7,210) and shared fonts/TypeSupport/installer data.
+
+Exact editor patch on the host
+------------------------------
+A plain -ui-patch "Photoshop Elements 2027" would also have attempted PSE's
+two Unpatched UXP hub JS files and Unknown helper files in the same app group.
+Only PhotoshopElementsEditor.exe is exact-covered, so the run was bounded to
+that one file with a test-only harness:
+  copied test-engine source: work\GenP-clitest -> work\adobe-build-probe\pse2027-live\harness-testC
+  harness additions in the copy only: GENP_UI_PATH_FILTER and a new
+    -ui-patch-file <result.json> <file> entry around the same _UiScanAndPatch
+    scan/patch path; no production source or config was edited.
+  compiled with analysis\build_compile.ps1 (Aut2Exe x64)
+  harness EXE: work\adobe-build-probe\pse2027-live\harness-testC\GenP-clitest-testC.exe
+  harness SHA-256 77F9645008D36731B1AED625695725B7F880FF4E028FD847EBB4F1CE9A954616
+  production work\GenP-clitest\GenP-clitest.exe and both canonical config.ini
+    files were left byte-identical to their pre-existing hashes.
+The same harness was first proven on a fresh copy at
+work\adobe-build-probe\pse2027-live\copytest\Adobe\Photoshop Elements 2027\
+PhotoshopElementsEditor.exe (UseCustomDefault=1, Custom_Default=that root):
+  changed=1, ok=true, status Patched, exit 0, 45.6 s
+  copy output SHA-256 1A0516A82951E63BAB76A0DD41280EC39096FA19A61541C0749F174C848114B9
+  copy .bak SHA-256 A31E53818997DFB78A8E6581D32F287574BF16CB5E9F63CF0E6FEC247FB04083
+Live run (elevated with operator UAC confirmation; run-live-patch.ps1):
+  target C:\Program Files\Adobe\Photoshop Elements 2027\PhotoshopElementsEditor.exe
+  harness start 14:58:32+01:00, exit 0, elapsed 44.7 s (14:59:16 done)
+  live-patch-result.json: kind=patch, done=true, ok=true, changed=1,
+    files[0]={path=<installed editor>, app="Photoshop Elements 2027",
+    status="Patched"}, counts={total:1, patched:1, needed:0, unknown:0,
+    unverified:0, skipped:0, not_required:0, unsupported:0, other:0}
+  log: File patched by GenP 4.2.2.12 + config 4.2.2.12; MD5
+    83C68EA5A817D4EF2C46A0BF0DF2F440; "Light license-cache clear (per-user
+    only) after patch: 2 cleared, 2 preserved, 0 skipped/locked".
+  before SHA-256 A31E53818997DFB78A8E6581D32F287574BF16CB5E9F63CF0E6FEC247FB04083
+  after  SHA-256 1A0516A82951E63BAB76A0DD41280EC39096FA19A61541C0749F174C848114B9
+  new .bak SHA-256 A31E53818997DFB78A8E6581D32F287574BF16CB5E9F63CF0E6FEC247FB04083
+    (same 224,177,704 bytes as the original)
+  Snapshot before-patch 58,514 -> after-patch 58,515 files: added=1 (the .bak),
+    removed=0, changed=1 (the editor). Nothing else under the four Adobe roots
+    changed during the patch.
+
+Interactive sign-in and live workflow
+------------------------------------
+Launch: CUA opened the installed PhotoshopElementsEditor.exe at 15:03:35+01:00
+  (pid 3880). The Adobe licensing helper adobe_licensing_wf showed the
+  "Photoshop Elements 2027" Adobe sign-in form. The operator entered the Adobe
+  ID in that dialog; no credentials were requested, read or recorded in chat.
+Sign-in note: after the operator completed sign-in, the operator reported an
+  Adobe dialog "Ein Fehler ist aufgetreten ... Fehlercode: 12082" (captured
+  in results\05-after-signin-error-12082.png). It was no longer present when
+  the editor was next inspected; the editor window opened and stayed usable.
+  The cause of 12082 was not investigated. This is a recorded transient
+  sign-in error, not a clean-server-response claim.
+Editor window: "Adobe Photoshop Elements 2027 Editor" (1920x1080).
+Workflow performed with CUA after the operator's interactive sign-in:
+  1. Ctrl+N opened the "Neu" dialog; Name "GenP-Auto PSE 2027 Tier 3". The
+     created white-background RGB/8 document is actually 796x345 px (the
+     dialog's original linked field values; later UIA field edits did not
+     change the created size).
+  2. Selected the Text tool, clicked the canvas, typed "PSE 27 OK"
+     (Myriad Pro Regular 100 pt, black), Ctrl+Enter committed the text layer.
+  3. Ctrl+Shift+S opened "Speichern unter"; format Photoshop (*.PSD;*.PDD;*.PSDT);
+     full path set to
+     work\adobe-build-probe\pse2027-live\smoke-output\GenP-Auto-PSE-2027-Tier3.psd
+     and "Speichern" invoked. Window title changed to the saved PSD name
+     without the modified asterisk.
+Saved PSD:
+  size 102,678 bytes, LastWriteTime 15:22:39+01:00
+  SHA-256 7B5E6251C4395278F634ED34300A3D97F6661A9839274BE465E77574748907AB
+  header 8BPS v1, 3 channels, 345x796, 8-bit, RGB (mode 3)
+  Pillow opened it and listed two layers: "Hintergrund" RGB and "PSE 27 OK"
+    RGBA; 9,047 non-white pixels with bbox (82,0)-(496,69); corners white.
+  preview PNG (Pillow render) at
+    work\adobe-build-probe\pse2027-live\smoke-output\GenP-Auto-PSE-2027-Tier3-preview.png
+    SHA-256 67C6CAB6D629991F8B226028E980FA549ACA1DDEF41EAAAB19092F7A1DBFC8D1
+  screenshots copied to work\adobe-build-probe\pse2027-live\results:
+    01-editor-after-signin.png, 02-new-document-blank.png,
+    03-text-edit.png, 04-saved-document.png,
+    05-after-signin-error-12082.png
+Live process check at 15:23:22+01:00 (19m47s after launch):
+  PhotoshopElementsEditor pid 3880, Responding=True, CPU 48.1 s, working set
+  2,004,070,400 bytes, main window title "GenP-Auto-PSE-2027-Tier3.psd bei
+  100% (Hintergrund, RGB/8)". No Adobe sign-in or error window remained.
+  The editor and the saved PSD were left open for the operator to inspect.
+
+Limits
+------
+Only PhotoshopElementsEditor.exe is exact-covered. The PSE UXP hub files,
+Organizer executable, HDPIM and other helpers were deliberately not patched
+and remain generic/unverified candidates. The transient 12082 dialog means
+this is a passed workflow and a live-verified editor profile, not a claim that
+Adobe sign-in was error-free. No restart/re-login soak or long-duration soak
+beyond the ~20 minute live session was run. No release or version change.

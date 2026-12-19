@@ -493,7 +493,7 @@ export default {
   "help.supportColPatch": "补丁",
   "help.supportColVersion": "版本",
   "help.supportChecked": "检查日期：{date}",
-  "help.supportNote": "“当前”表示为该版本提供了精确的补丁配置档案。只有 After Effects 27.0.1.10 还已在运行中的应用里验证过。“仅旧版”列出已有配置档案的版本。",
+  "help.supportNote": "“当前”表示为该版本提供了精确的补丁配置档案。After Effects 27.0.1.10 和 Photoshop Elements 27.0.0.0 还已在运行中的应用里验证过。“仅旧版”列出已有配置档案的版本。",
   "help.supportStatusCurrent": "当前",
   "help.supportStatusOlder": "仅旧版",
   "help.supportStatusNone": "无",

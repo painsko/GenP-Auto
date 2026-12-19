@@ -31,7 +31,7 @@ def test_canonical_inputs() -> None:
     ledger = probe.load_evidence(probe.DEFAULT_EVIDENCE)
     assert ledger.updated == "2026-12-19"
     live = [key for key, value in ledger.entries.items() if value["level"] == "live"]
-    assert live == ["After Effects|27.0.1.10"]
+    assert live == ["After Effects|27.0.1.10", "Photoshop Elements|27.0.0.0"]
     levels = {value["level"] for value in ledger.entries.values()}
     assert levels == {"live", "fixture", "profile-only", "generic"}
 
@@ -86,7 +86,8 @@ def test_support_table_and_config_drift() -> None:
     )
     assert ledger.entries["After Effects|27.0.1.10"]["level"] == "live"
     assert ledger.entries["After Effects|27.0.1.10"]["references"]
-    assert ledger.entries["Photoshop Elements|27.0.0.0"]["level"] == "fixture"
+    assert ledger.entries["Photoshop Elements|27.0.0.0"]["level"] == "live"
+    assert ledger.entries["Photoshop Elements|27.0.0.0"]["references"]
     assert ledger.entries["Photoshop Elements|*"]["level"] == "generic"
 
 
@@ -252,6 +253,19 @@ def test_exact_outcomes_and_actions() -> None:
     )
     assert clean["summary"]["exit_code"] == 0
     assert clean["groups"][0]["next"] == "keep / no action"
+
+    # Photoshop Elements 27.0.0.0 is the second live-verified exact build.
+    pse_path = r"C:\Program Files\Adobe\Photoshop Elements 2027\PhotoshopElementsEditor.exe"
+    pse_profile = config.exact_builds["photoshopelementseditor.exe|27.0.0.0"]
+    pse = probe.build_report(
+        _scan([(pse_path, "Photoshop Elements 2027", "Patched")]),
+        config,
+        ledger,
+        {pse_path: _probe(pse_path, pse_profile.patched, "27.0.0.0")},
+    )
+    assert pse["summary"]["exit_code"] == 0
+    assert pse["groups"][0]["evidence"]["level"] == "live"
+    assert pse["groups"][0]["next"] == "keep / no action"
 
     # An exact profile which is only profile-verified needs a live smoke step.
     ame_path = r"C:\Program Files\Adobe\Adobe Media Encoder 2027\Adobe Media Encoder.exe"

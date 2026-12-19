@@ -2379,8 +2379,8 @@ installer, ZIP and version were not changed.
   to `27.0.0.0`, and AE 2026's `dynamic-torqnative.dll` string
   `uxp-9.3.0-local` maps to `9.3.0.0`. `--json` returns the same grouped
   structure for tools.
-- The evidence ledger has 28 entries: 1 `live` (After Effects 27.0.1.10),
-  2 `fixture` (Photoshop 28.0.1.8 and Photoshop Elements 27.0.0.0), 12
+- The evidence ledger has 28 entries: 2 `live` (After Effects 27.0.1.10 and
+  Photoshop Elements 27.0.0.0 after section 35), 1 `fixture` (Photoshop 28.0.1.8), 12
   `profile-only`, and 13 app-wide `generic` entries. Every entry references
   an existing evidence document.
   The focused test fails when the ledger, the support table's `Current` rows
@@ -2541,4 +2541,101 @@ version, tag, installer, ZIP and older assets were not changed.
   saved and no workflow result file was produced. This is a startup
   observation, not a passed Tier 3 live-verification, so the ledger evidence
   remains `fixture`. Screenshots and logs are left in the ignored
-  `work\adobe-build-probe\pse2027-smoke\results` directory.
+  `work\adobe-build-probe\pse2027-smoke\results` directory. Section 35 records
+  the later host Tier 3 pass that closes this gate.
+
+## 35. Photoshop Elements 27.0.0.0 Tier 3 live workflow (2026-12-19, post-release source)
+
+This closes the Tier 3 gate recorded as open in section 34. The operator
+explicitly allowed app installs for this workflow and confirmed both Windows
+UAC prompts. No release version, tag, installer, ZIP or old asset changed.
+
+- Host install: the same official Photoshop Elements 2027 bootstrapper
+  (8,236,488 bytes, SHA-256
+  `A583162A39F07201378D818C553654E6E10AAC79683E05CCAC12C9130779CD53`,
+  Authenticode valid, Adobe Inc.) was run elevated on the Windows 11 Pro host
+  with `--silent=1` at 14:23:17. `PhotoshopElementsEditor.exe` appeared at
+  14:28:59 (342 s); the install script finished at 14:29:20 (362.5 s);
+  Adobe Elements 2027 Update Facilitator finished by 14:30:16 and the
+  persistent Update Service remained. The installed editor was 224,177,704
+  bytes, fixed version 27.0.0.0, SHA-256
+  `A31E53818997DFB78A8E6581D32F287574BF16CB5E9F63CF0E6FEC247FB04083`,
+  the same original tested in section 34. A path/size/mtime snapshot of the
+  four Adobe Program Files roots went from 45,482 to 58,514 files
+  (added 13,033, removed 1, changed 29). The removals/changes were shared
+  Adobe Desktop Common files (HDBox, runtime, NGL licensing, PCD, caps,
+  installer logs); no After Effects, Media Encoder or Creative Cloud
+  Experience app file changed. The added files are the PSE 2027 app (4,829),
+  Elements 2027 Organizer (7,210) and shared fonts/TypeSupport/installer data.
+- Exact-only patch: a normal app-wide `-ui-patch "Photoshop Elements 2027"`
+  would also have attempted the two PSE UXP hub JS files and the Unknown
+  helpers in that app group. Only `PhotoshopElementsEditor.exe` is
+  exact-covered, so the live run used a test-only copy of the test-engine
+  source under `work\adobe-build-probe\pse2027-live\harness-testC`, compiled
+  with `analysis\build_compile.ps1` (Aut2Exe x64, SHA-256
+  `77F9645008D36731B1AED625695725B7F880FF4E028FD847EBB4F1CE9A954616`).
+  The copy adds a path filter around the same `_UiScanAndPatch` flow and a
+  `-ui-patch-file` entry. Production source, the test engine EXE and both
+  canonical config files were not changed. A fresh copy of the installed
+  original was patched through the same harness first: exit 0, changed=1,
+  `Patched`, original `.bak`, output
+  `1A0516A82951E63BAB76A0DD41280EC39096FA19A61541C0749F174C848114B9`.
+- Live patch: the elevated harness ran at 14:58:32 and exited 0 after 44.7 s.
+  Its result JSON is `kind=patch, done=true, ok=true, changed=1`, one file
+  `PhotoshopElementsEditor.exe` with status `Patched`. The log reports
+  `File patched by GenP 4.2.2.12 + config 4.2.2.12`; the normal per-user
+  license-cache clear reported `2 cleared, 2 preserved, 0 skipped/locked`.
+  Before/after SHA-256: `A31E...4083` -> `1A0516...14B9`. The new `.bak` is
+  `A31E...4083` and has the same 224,177,704 bytes as the original. The
+  before/after Program Files snapshot went from 58,514 to 58,515 files with
+  added=1 (the `.bak`), removed=0, changed=1 (the editor) and nothing else.
+- Operator sign-in: CUA launched the installed editor at 15:03:35 (pid 3880).
+  The Adobe licensing window `adobe_licensing_wf` showed the Adobe sign-in
+  form. The operator entered the Adobe ID directly in that window; no
+  credentials were requested, read or written in chat. After sign-in the
+  operator reported an Adobe dialog "Ein Fehler ist aufgetreten ...
+  Fehlercode: 12082" (screenshot kept in the ignored results directory). It
+  was gone when the editor was next inspected; the editor window opened and
+  remained usable. The cause of 12082 was not investigated, so this is
+  recorded as a transient sign-in error rather than a claim that Adobe
+  sign-in was error-free.
+- Live workflow: with CUA, Ctrl+N opened the "Neu" dialog; the document was
+  named `GenP-Auto PSE 2027 Tier 3`. The created white-background RGB/8
+  document was actually 796x345 px (the dialog's linked default field values;
+  later field edits did not change the created size). The Text tool placed
+  `PSE 27 OK` (Myriad Pro Regular 100 pt, black) on the canvas and Ctrl+Enter
+  committed it as a text layer. Ctrl+Shift+S opened "Speichern unter";
+  Photoshop PSD format was selected by the dialog and the file was saved to
+  `work\adobe-build-probe\pse2027-live\smoke-output\GenP-Auto-PSE-2027-Tier3.psd`.
+  The title changed to the saved PSD without the modified asterisk.
+- PSD verification: the saved file is 102,678 bytes, LastWriteTime
+  15:22:39+01:00, SHA-256
+  `7B5E6251C4395278F634ED34300A3D97F6661A9839274BE465E77574748907AB`.
+  Its header is 8BPS v1, 3 channels, 345x796, 8-bit RGB. Pillow opened it and
+  reported layers `Hintergrund` (RGB) and `PSE 27 OK` (RGBA); the rendered
+  image has 9,047 non-white pixels with bounding box (82,0)-(496,69) and
+  white corners. A Pillow preview and CUA screenshots are under the ignored
+  `work\adobe-build-probe\pse2027-live\smoke-output` and `...\results`
+  directories. At 15:23:22 (19m47s after launch) the editor was still
+  `Responding=True`, CPU 48.1 s, working set about 2.0 GB, title
+  `GenP-Auto-PSE-2027-Tier3.psd bei 100% (Hintergrund, RGB/8)`, with no
+  sign-in or error window left. The editor and PSD were left open for the
+  operator.
+- Evidence and docs: `analysis/adobe_support_evidence.json` promotes
+  `Photoshop Elements|27.0.0.0` from `fixture` to `live`, adds
+  [evidence/adobe-pse-2027-tier3-live-2026-12-19.txt](evidence/adobe-pse-2027-tier3-live-2026-12-19.txt),
+  and updates the After Effects note that previously said it was the only
+  live-verified build. `analysis/test_adobe_build_probe.py` now expects two
+  `live` ledger entries and a settled `keep / no action` PSE group; the App
+  support table, validation plan, English/Chinese support note and its static
+  `index.html` fallback describe
+  both live builds. The Organizer, HDPIM and PSE UXP hub files remain not
+  exact-covered and were not patched. Details are in the new evidence text.
+- Validation: `analysis\run_fast_checks.ps1 -Strict -ShowOutput` passed
+  **22 passed, 0 failed, 0 skipped in 26.6 s**, including
+  `test_adobe_build_probe.py`, the UI i18n and support tests, and doc links
+  (38 files, no missing links). All `ui\web` JavaScript files passed
+  `node --check`; `git -c core.whitespace=cr-at-eol diff --check` is clean.
+  Source/config did not change, so no EXE rebuild was needed; the opt-in
+  `test_ui_clickthrough.py` was not run. No release, version bump, push or
+  tag was created.
