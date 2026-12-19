@@ -33,7 +33,7 @@ Administrative extraction
 Command (exit 0, 80 s):
   msiexec /a "<AcroPro.msi>" /p "<AcrobatDCx64Upd2600322210.msp>" /qn
     TARGETDIR="<admin>" /L*v "<admin-install.log>"
-Result: 11,897 files, 2,775,281,008 bytes under
+Result: 11,910 files, 2,775,791,326 bytes (including 13 hidden PDF joboptions files) under
   work\adobe-build-probe\acrobat\admin\Program Files 64\Adobe\Acrobat DC\
   (ignored work tree; log admin-install-success.log).
 The patched image carries the build versions below; the base MSI database

@@ -1,0 +1,122 @@
+Adobe Acrobat 26.3.22210.0 - Tier 2 copy validation evidence
+Date: 2026-12-19 (Europe/Berlin)
+Scope: engine copy patch on isolated copies of the six Acrobat target files from
+the Tier 0-1 admin image. No host Adobe app was installed or changed, the admin
+image itself was not touched, and Tier 3 live smoke was not run. No config,
+profile, ledger, support row, release or version changed; support stays No.
+
+Inputs
+------
+Admin image (Tier 0-1): work\adobe-build-probe\acrobat\admin
+Copy-lab root: work\adobe-build-probe\acrobat\tier2\copy-lab\Adobe\Acrobat DC\Acrobat\
+Scratch engine: work\adobe-build-probe\acrobat\tier2\engine
+  copy of work\GenP-clitest\GenP-clitest.exe (72,242,768 bytes, built 2026-12-19
+  12:47:16) with the canonical ConfigVer 4.2.2.12 config. Scratch-only
+  overrides:
+    Options.UseCustomDefault=1
+    Custom_Default.Path=work\adobe-build-probe\acrobat\tier2\copy-lab\Adobe
+    Options.ClearLicenseCaches=0
+  Options.EnableGood1 stays 0. The canonical config in work\GenP-v4.2.2-UI,
+  GenP-Auto and work\GenP-clitest was not modified (SHA-256 unchanged,
+  00787D5C...83714F3E).
+All six copy-lab files match the Tier 0-1 original SHA-256 values.
+
+Precondition scan (scratch engine -ui-scan work\...\tier2\results\scan-copy.json)
+Exit 2, 50 s, changed=0. 46 files total: the six copy-lab Acrobat files plus 40
+existing host files from other apps. App group "Acrobat" contains exactly the
+six copy-lab paths, all Unknown before patching.
+
+Patch run 1
+-----------
+Command: GenP-clitest.exe -ui-patch results\patch-1.json Acrobat
+Exit 0 after 49 s. Result JSON: kind=patch, done=true, ok=true, changed=6,
+message "Done. 6 file(s) patched; no further verified patches are needed.";
+all six files are Patched and all output paths are under the copy-lab.
+
+name | size (unchanged) | original SHA-256 | patched SHA-256
+Acrobat.dll | 94,522,328 | 0E253BB427DDE852EA6F5E2059C588F5CC59E456C69B2A528AB1010BD639E719 | D383D80262F0C7BF7B18AAE7DFCEEE7D96DB8EACB2EF5912F16C5958A98260F4
+acrodistdll.dll | 10,615,256 | 295A89E8D47644827D1309803C912E2B48113BF42DB08D0DD3EE50EE4B780FE9 | 0DAAF93E6FE938B3426B8FB1DBCC5F74317794E684D66D56610AD71647D499F2
+acrotray.exe | 9,546,200 | FF65B6F7F0893BDC6457A297AA68DCF202B363B8995897489B733400D0B17E1A | 72A58CCB8DB537803B86E740DD80C64CBB330B384AE07312D884DFE993DA6209
+AdobeCollabSync.exe | 44,130,264 | 922D0DC5E34ACCFCCA36D68B5BB3BAC56DFE80959236F947B4DC30D518D36EE5 | 4994802F426877E5FA1448BD4E30291A5997E92FEED96B3E8978B0016EDCE0C8
+adobe_licensing_wf_acro.exe (1.17.0.7) | 3,866,584 | 60AFD41BFDB8F5C09D0EF9B3A503096ED50690846EBFDDD890FD5136A2B7EA8F | 599295DC61BF4D3504659318B2CB0D568BF8441972AA1D51B07554D1A1290F48
+adobe_licensing_wf_helper_acro.exe (1.17.0.7) | 477,656 | 872035DF05EF7587B55CB09BC250ACCE3132A505C686E8DC565C9F70014F70DB | 7B75941D6F0D54048E9B8E41900C1C36012FFE57E1213223BA408553346601A8
+
+Byte changes (admin original vs patched copy, sizes unchanged everywhere):
+  Acrobat.dll 2 bytes at 0x47079D-0x47079E: 74 1A -> 90 90 (Acrobat3)
+  acrodistdll.dll 6 bytes in 2 runs: 0x3DA30-0x3DA32 48 8B C4 -> C3 48 8B (AcroNew2);
+    0x78B590-0x78B592 50 72 69 -> B0 01 90 (Acrodist4)
+  acrotray.exe 3 bytes at 0x45540-0x45542: 48 8B C4 -> C3 48 8B (AcroNew2)
+  AdobeCollabSync.exe 6 bytes in 3 runs: 0x4EF168-0x4EF16B 81 C2 93 01 -> BA 00 00 00;
+    0x4EF16D 00 -> 90 (ValidateLicense2); 0x217AC70 72 -> 78 (Banner2)
+  adobe_licensing_wf_acro.exe 36 bytes at 0x1E8C56-0x1E8C79 (Acro_WF_B2)
+  adobe_licensing_wf_helper_acro.exe 36 bytes at 0x27F30-0x27F53 (Acro_Helper2)
+Total: 89 changed bytes. Good1's Tier 1 hit at 0x927234 was not changed
+(EnableGood1=0). Full diff is in tier2\results\diff-after-patch-1.txt.
+
+Backups: six new .bak files sit next to the patched copies; each has the same
+size as its original and SHA-256 equal to the original row. The copy-lab went
+from 6 files (before.json) to 12 files (after-patch-1.json): 6 changed targets
+plus 6 added .bak files.
+
+Idempotence run 2
+-----------------
+Same command again: results\patch-2-idempotent.json, exit 0 after 30 s,
+changed=0, ok=true, message "Patch finished; no files were changed."; all six
+files Patched. Full manifest after-patch-1.json == after-patch-2.json
+(12 files, no added/removed/changed entries).
+
+Restore (cycle 1)
+-----------------
+Local harness work\adobe-build-probe\acrobat\tier2\restore-harness.au3 calls the
+production RestoreFile function from
+work\GenP-v4.2.2-UI\includes\config-state.au3 and uses the scratch engine's
+patch_states.ini as its ledger. It was run through
+tools\autoit\install\AutoIt3_x64.exe for each of the six copy-lab target paths.
+All six calls exited 0 and printed RESTORE_RESULT=True (log: "File restored").
+After restore the copy-lab has 6 files, all .bak files are gone, and every
+SHA-256 equals its original (after-restore.json vs before.json: 6/6 equal).
+The minimal harness does not call _FlushStateQueue, so the scratch
+patch_states.ini still records the last Patched state; the SHA-256 evidence is
+the restore proof. This ledger is local scratch only.
+
+Reproducibility pass and outside snapshots
+------------------------------------------
+After the first restore, the same -ui-patch command was run again:
+results\patch-3-repatch.json, exit 0 after 49 s, changed=6, ok=true. All six
+patched SHA-256 values and sizes were identical to run 1 (after-repatch.json
+vs after-patch-1.json). The same production RestoreFile harness was then run on
+all six files again: all six exited 0 with RESTORE_RESULT=True; final hashes
+equal the originals again (after-restore2.json vs before.json: 6/6 equal).
+
+Outside snapshots record path -> [size, mtime_ns] for the four host Adobe
+roots (C:\Program Files\Adobe, C:\Program Files (x86)\Adobe,
+C:\Program Files\Common Files\Adobe, C:\Program Files (x86)\Common Files\Adobe)
+and the admin image work\adobe-build-probe\acrobat\admin:
+  outside-before.json:       70,425 files
+  outside-after-repatch.json: 70,425 files, added=0 removed=0 changed=0
+  outside-after-restore.json:  70,425 files, added=0 removed=0 changed=0
+  outside-after-restore2.json: 70,425 files, added=0 removed=0 changed=0
+The copy-lab under tier2 is the only root that changed.
+
+Result and limits
+-----------------
+Tier 2 PASS for the six-file Acrobat 26.3.22210.0 group using the unmodified
+config 4.2.2.12 generic patterns in isolated copies. The exact-profile hash
+pairs are available for review in the table above. No exact profile was added
+to config, no evidence ledger or support row changed (support stays No), and
+no Tier 3 live smoke was run. Next: exact-profile promotion if accepted, then
+Tier 3 live smoke in an isolated app environment.
+
+Artifacts under ignored work\adobe-build-probe\acrobat\tier2\:
+before.json, after-patch-1.json, after-patch-2.json, after-repatch.json,
+after-restore.json, after-restore2.json, outside-before.json,
+outside-after-repatch.json, outside-after-restore.json,
+outside-after-restore2.json; results\patch-1.json(+.log),
+patch-2-idempotent.json(+.log), patch-3-repatch.json(+.log), scan-copy.json,
+diff-after-patch-1.txt, restore2-1.txt..restore2-6.txt;
+tier2_lib.py, tier2_diff.py, restore-harness.au3, engine\, copy-lab\.
+
+Correction to the Tier 0-1 admin image count: total is 11,910 files and
+2,775,791,326 bytes including 13 hidden PDF joboptions files; the earlier
+11,897 / 2,775,281,008 omitted hidden files. Section 36 and the Tier 0-1
+evidence text were updated.

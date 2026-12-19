@@ -2659,7 +2659,7 @@ row stays `No`; no profile, config, ledger, version, release or push changed.
   Authenticode signatures are valid with signer CN=Adobe Inc.
 - Administrative extraction: `msiexec /a AcroPro.msi /p
   AcrobatDCx64Upd2600322210.msp /qn TARGETDIR=...` exited 0 after 80 s and
-  produced 11,897 files / 2,775,281,008 bytes in the ignored
+  produced 11,910 files / 2,775,791,326 bytes in the ignored
   `work\adobe-build-probe\acrobat\admin`. The files carry version
   26.3.22210.0 (two NGL helpers: 1.17.0.7; see below). The first attempt from
   the workspace path failed with 1603 / error 1310 because the Windows
@@ -2704,7 +2704,8 @@ row stays `No`; no profile, config, ledger, version, release or push changed.
 - Next step: Tier 2 copy-lab patch of the six files with the current test
   engine, recording original and patched SHA-256, byte-identical `.bak`,
   idempotence, restore to original and no change outside the test root.
-  Tier 3 live smoke and any support claim wait for a passed Tier 2.
+  Tier 3 live smoke and any support claim wait for a passed Tier 2; that copy
+  check passed in section 37.
 - Validation: `analysis\run_fast_checks.ps1 -Strict -ShowOutput` passed
   **22 passed, 0 failed, 0 skipped in 25.3 s**, including
   `test_adobe_build_probe.py` (1.1 s); `python analysis\check_doc_links.py`
@@ -2712,3 +2713,82 @@ row stays `No`; no profile, config, ledger, version, release or push changed.
   diff --check` was clean. Source and config did not change, so no EXE rebuild
   or UI JavaScript syntax check was needed; the opt-in UI click-through test
   was not run. No release, version bump, tag or push.
+
+## 37. Adobe Acrobat 26.3.22210.0 Tier 2 copy validation (2026-12-19, unreleased tooling)
+
+This is the isolated engine copy check for the six Acrobat target files from
+section 36. It used copy-lab files only: the host Adobe roots, the admin image
+and all tracked config, ledger and support data stayed unchanged. Tier 3 live
+smoke was not run and the support row stays `No`.
+
+- Setup: `work\adobe-build-probe\acrobat\tier2\copy-lab\Adobe\Acrobat DC\Acrobat\`
+  contains copies of the six files with the section 36 original hashes. A
+  scratch copy of `work\GenP-clitest\GenP-clitest.exe` (72,242,768 bytes, built
+  2026-12-19) uses canonical ConfigVer 4.2.2.12 with scratch-only
+  `UseCustomDefault=1`, `Custom_Default.Path=...\tier2\copy-lab\Adobe` and
+  `ClearLicenseCaches=0`; `EnableGood1` stays 0. The canonical config hash is
+  unchanged. A read-only `-ui-scan` (exit 2, 50 s, changed=0) found the six
+  Acrobat copy-lab files plus 40 host files from other apps, all six Acrobat
+  files `Unknown` before patching.
+- Patch run 1: `GenP-clitest.exe -ui-patch results\patch-1.json Acrobat`
+  exited 0 after 49 s: `kind=patch, done=true, ok=true, changed=6`,
+  message "Done. 6 file(s) patched; no further verified patches are needed."
+  and all six files `Patched`. Original -> patched SHA-256:
+  `Acrobat.dll` `0E253BB427DDE852EA6F5E2059C588F5CC59E456C69B2A528AB1010BD639E719`
+  -> `D383D80262F0C7BF7B18AAE7DFCEEE7D96DB8EACB2EF5912F16C5958A98260F4`;
+  `acrodistdll.dll` `295A89E8D47644827D1309803C912E2B48113BF42DB08D0DD3EE50EE4B780FE9`
+  -> `0DAAF93E6FE938B3426B8FB1DBCC5F74317794E684D66D56610AD71647D499F2`;
+  `acrotray.exe` `FF65B6F7F0893BDC6457A297AA68DCF202B363B8995897489B733400D0B17E1A`
+  -> `72A58CCB8DB537803B86E740DD80C64CBB330B384AE07312D884DFE993DA6209`;
+  `AdobeCollabSync.exe` `922D0DC5E34ACCFCCA36D68B5BB3BAC56DFE80959236F947B4DC30D518D36EE5`
+  -> `4994802F426877E5FA1448BD4E30291A5997E92FEED96B3E8978B0016EDCE0C8`;
+  `adobe_licensing_wf_acro.exe` (1.17.0.7) `60AFD41BFDB8F5C09D0EF9B3A503096ED50690846EBFDDD890FD5136A2B7EA8F`
+  -> `599295DC61BF4D3504659318B2CB0D568BF8441972AA1D51B07554D1A1290F48`;
+  `adobe_licensing_wf_helper_acro.exe` (1.17.0.7) `872035DF05EF7587B55CB09BC250ACCE3132A505C686E8DC565C9F70014F70DB`
+  -> `7B75941D6F0D54048E9B8E41900C1C36012FFE57E1213223BA408553346601A8`.
+- Byte diff: file sizes are unchanged and 89 bytes changed in total, only at
+  the Tier 1 offsets: Acrobat.dll 2 bytes at 0x47079D (Acrobat3);
+  acrodistdll.dll 6 bytes in two runs (AcroNew2, Acrodist4); acrotray.exe
+  3 bytes (AcroNew2); AdobeCollabSync.exe 6 bytes in three runs
+  (ValidateLicense2, Banner2); each NGL helper 36 bytes (Acro_WF_B2,
+  Acro_Helper2). Good1's offset 0x927234 was not changed.
+- Backups and idempotence: six new `.bak` files were created; each is
+  byte-identical to its original and has the same SHA-256, and the copy-lab
+  went from 6 to 12 files. The same patch command a second time exited 0
+  after 30 s with changed=0, ok=true, message "Patch finished; no files were
+  changed.", all six `Patched`. The full manifest after run 1 equals the one
+  after run 2.
+- Restore: a local AutoIt harness calls production `RestoreFile` from
+  `includes\config-state.au3` with the scratch engine `patch_states.ini` and
+  runs via `tools\autoit\install\AutoIt3_x64.exe` for each target. All six
+  calls exited 0 with `RESTORE_RESULT=True`; the copy-lab is back to six
+  files, no `.bak` remains, and every SHA-256 equals its original. A re-patch
+  after restore exited 0 (changed=6, 49 s) and reproduced the same six patched
+  SHA-256 values; a second restore again returned all six to original. The
+  minimal harness does not call `_FlushStateQueue`, so the scratch engine
+  `patch_states.ini` still says Patched; the file hashes are the restore proof.
+- Outside change check: snapshots (path -> size + mtime_ns) cover
+  `C:\Program Files\Adobe`, `C:\Program Files (x86)\Adobe`,
+  `C:\Program Files\Common Files\Adobe`,
+  `C:\Program Files (x86)\Common Files\Adobe` and the admin image. Before and
+  after the re-patch both had 70,425 files with added=0 removed=0 changed=0;
+  the snapshots after restore cycle 1 and cycle 2 also had 0/0/0. Only the
+  copy-lab under tier2 changed.
+- Evidence: new
+  [evidence/adobe-acrobat-26322210-tier2-copy-validation-2026-12-19.txt](evidence/adobe-acrobat-26322210-tier2-copy-validation-2026-12-19.txt);
+  artifacts stay under ignored `work\adobe-build-probe\acrobat\tier2\`.
+  Tier 0-1 admin counts were corrected to 11,910 files / 2,775,791,326 bytes,
+  including 13 hidden PDF joboptions files; the earlier 11,897 / 2,775,281,008
+  excluded them.
+- Result: Tier 2 PASS for the six-file group on the unmodified 4.2.2.12
+  generic patterns. No exact profile, config, ledger or support change was
+  made. Next: exact-profile promotion if accepted, then a Tier 3 isolated
+  live smoke.
+- Validation: `analysis\run_fast_checks.ps1 -Strict -ShowOutput` passed
+  **22 passed, 0 failed, 0 skipped in 25.3 s**, including
+  `test_adobe_build_probe.py`; `python analysis\check_doc_links.py` checked
+  38 files with no missing links and the CR-at-EOL-aware
+  `git -c core.whitespace=cr-at-eol diff --check` was clean. Source and config
+  did not change, so no EXE rebuild or UI JavaScript syntax check was needed;
+  the opt-in UI click-through test was not run. No release, version bump, tag
+  or push.

@@ -37,7 +37,7 @@ The same list is in the app under **Support > App support** in the post-v4.2.2.1
 | XD | No | - |
 | Premiere Elements | No | - |
 
-Remaining next patch targets (planned, not supported yet): Acrobat, Animate, Adobe Bridge, Premiere Elements. Acrobat 26.3.22210.0 completed its read-only Tier 0-1 probe on 2026-12-19: six generic-only `Unknown` files, candidate pattern hits and no exact profile yet (section 36 of [VERIFICATION.md](VERIFICATION.md)). Photoshop Elements 27.0.0.0 now has an exact editor profile with Tier 0-2 copy evidence and a passed Tier 3 live workflow (section 35 of [VERIFICATION.md](VERIFICATION.md)).
+Remaining next patch targets (planned, not supported yet): Acrobat, Animate, Adobe Bridge, Premiere Elements. Acrobat 26.3.22210.0 completed Tier 0-1 and passed Tier 2 copy validation on isolated copies of its six generic target files on 2026-12-19 (sections 36 and 37 of [VERIFICATION.md](VERIFICATION.md)); no exact profile has been added and the row stays `No`. Photoshop Elements 27.0.0.0 now has an exact editor profile with Tier 0-2 copy evidence and a passed Tier 3 live workflow (section 35 of [VERIFICATION.md](VERIFICATION.md)).
 
 ## Technical notes
 
