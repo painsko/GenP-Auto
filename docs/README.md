@@ -13,7 +13,7 @@ in [handoff-log.md](handoff-log.md).
 | [BUILD.md](BUILD.md) | AutoIt toolchain, compile command, metadata/self-hash, validation, and every build/environment trap encountered. |
 | [UI.md](UI.md) | UI redesign details, code map, preview/test workflow, screenshots. |
 | [UI_LOCALIZATION_PLAN.md](UI_LOCALIZATION_PLAN.md) | Plan for translating the Tauri main UI (Simplified Chinese first); scope, design, steps, and tests. |
-| [AE_GENUINE_ALERT_PLAN.md](AE_GENUINE_ALERT_PLAN.md) | Active complete-fix plan for the After Effects 27 Genuine alert, beyond the shipped v4.2.2.11 watchdog workaround. |
+| [AE_GENUINE_ALERT_PLAN.md](AE_GENUINE_ALERT_PLAN.md) | Completed and live-verified plan for the After Effects 27 Genuine-alert popup-scheduler fix, shipped in v4.2.2.12. |
 | [MODULARIZATION_PLAN.md](MODULARIZATION_PLAN.md) | Engine/frontend/Rust modularization and UI rename (2026-12-15). |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | Creative Cloud 6.11.0 vs 6.11.1, package extraction, pattern-match evidence, implemented 6.11.1 fallback and its limits. |
 | [DOWNLOADER.md](DOWNLOADER.md) | The embedded Adobe app downloader, the new human-friendly automated download/install flow, migration rules and open limits. |
@@ -25,7 +25,8 @@ in [handoff-log.md](handoff-log.md).
 | [VERIFICATION.md](VERIFICATION.md) | Commands, outputs, test evidence and known unverified areas. |
 | [SESSION_LOG.md](SESSION_LOG.md) | Chronological record of the work, discoveries and dead ends. |
 | [handoff-log.md](handoff-log.md) | Archive of the detailed handoff that preceded the short living `HANDOFF.md`. |
-| [RELEASE_NOTES_v4.2.2.11.md](RELEASE_NOTES_v4.2.2.11.md) | v4.2.2.11 release notes (After Effects Genuine-alert workaround, zh-CN UI, issue #6 fix, uninstaller cleanup). |
+| [RELEASE_NOTES_v4.2.2.12.md](RELEASE_NOTES_v4.2.2.12.md) | v4.2.2.12 release notes (After Effects 27 Genuine-alert popup-scheduler fix). |
+| [RELEASE_NOTES_v4.2.2.11.md](RELEASE_NOTES_v4.2.2.11.md) | Previous v4.2.2.11 release notes (After Effects Genuine-alert workaround, zh-CN UI, issue #6 fix, uninstaller cleanup). |
 | [RELEASE_NOTES_v4.2.2.10.md](RELEASE_NOTES_v4.2.2.10.md) | v4.2.2.10 release notes (Topaz page and direct AI model downloads; issue #5 status fix). |
 | [RELEASE_NOTES_v4.2.2.9.md](RELEASE_NOTES_v4.2.2.9.md) | Previous v4.2.2.9 release notes (issue #4 status display and reduced-motion spinner fix). |
 | [RELEASE_NOTES_v4.2.2.8.1.md](RELEASE_NOTES_v4.2.2.8.1.md) | Previous published v4.2.2.8.1 release notes (patch-result/full-log fixes, portable ZIP, longer version). |
@@ -37,17 +38,18 @@ in [handoff-log.md](handoff-log.md).
 | [RELEASE_NOTES_v4.2.2.3.md](RELEASE_NOTES_v4.2.2.3.md) | Previous v4.2.2.3 release notes (published). |
 | [evidence/](evidence/) | Generated check outputs (pattern matrix, source/config check, binary hashes, self-hash check, OVD help). |
 
-Current state (2026-12-18): `main` is the integration branch and the latest
-published release is **GenP-Auto v4.2.2.11**
-(`GenP-Auto-Setup-v4.2.2.11.exe` and `GenP-Auto-v4.2.2.11.zip`). The installer
+Current state (2026-12-19): `main` is the integration branch and the latest
+published release is **GenP-Auto v4.2.2.12**
+(`GenP-Auto-Setup-v4.2.2.12.exe` and `GenP-Auto-v4.2.2.12.zip`). The installer
 does a per-user installation to `%LOCALAPPDATA%\Programs\GenP-Auto` with no
 UAC needed; the portable ZIP holds the UI, engine, config, Topaz assets and
 README at its root. The release includes the Tauri 2 UI in English and
 Simplified Chinese, the issue #6 Creative Cloud override-gate fix, the
-bundled uninstaller with optional generated-data cleanup, and the minimal
-After Effects 27 Genuine-alert hosts/watchdog workaround. The visible app
-version and Windows binary metadata use 4.2.2.11 (`tauri.conf.json` 4.2.2+11).
+bundled uninstaller with optional generated-data cleanup, and the complete
+After Effects 27 Genuine-alert popup-scheduler fix. The visible app version
+and Windows binary metadata use 4.2.2.12 (`tauri.conf.json` 4.2.2+12).
 The classic window remains available as **Open full window**. See
-[VERIFICATION.md](VERIFICATION.md) section 29 for the release evidence,
-section 28 for the AE alert investigation, section 27 for uninstaller cleanup,
-section 25 for localization and section 23 for issue #6.
+[VERIFICATION.md](VERIFICATION.md) section 31 for the release evidence,
+section 30 for the AE popup-scheduler fix, section 29 for the previous
+release, section 27 for uninstaller cleanup, section 25 for localization and
+section 23 for issue #6.

@@ -52,7 +52,7 @@
 
 AutoItSetOption("GUICloseOnESC", 0)
 
-Global $g_Version = "4.2.2.11"
+Global $g_Version = "4.2.2.12"
 Global $g_bUiHeadless = False
 Global $g_aUiTrustSelection = 0
 Global $g_aUiFirewallSelection = 0
@@ -257,13 +257,13 @@ EndIf
 Global $ConfigVerVar = IniRead($sINIPath, "Info", "ConfigVer", "????")
 
 Global $g_aExpectedCounts[7][2] = [ _
-		["TargetFiles", 84], _
+		["TargetFiles", 85], _
 		["RuntimeInstallers", 2], _
 		["FirewallTrust", 36], _
 		["DefaultPatterns", 1], _
-		["CustomPatterns", 91], _
-		["ExactBuilds", 16], _
-		["Patches", 241]]
+		["CustomPatterns", 92], _
+		["ExactBuilds", 17], _
+		["Patches", 242]]
 
 Local $sCfgProblem = _ConfigHealthProblem()
 If $sCfgProblem <> "" Then

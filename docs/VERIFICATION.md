@@ -2096,3 +2096,193 @@ alert hosts/watchdog workaround (section 28).
   covered by the compiled embedded resource and static checks.
 - Still open: GitHub issue #6 reporter confirmation and a complete fix for
   the After Effects Genuine alert. v4.2.2.11 is the minimal-workaround release.
+
+## 30. AE 27 Genuine-alert popup-scheduler fix (2026-12-19, post-v4.2.2.11 source)
+
+This closes the complete-fix item left open in sections 28 and 29 in the
+source/config only. No version, tag, release, installer, or published artifact
+was changed. Detailed transcripts and hashes are in
+[the evidence record](evidence/ae27-genuine-popup-scheduler-fix-2026-12-19.md).
+
+### Root cause and ruled-out paths
+
+- A complete AE 2027 copy at `F:\Projekte\Apps\AE27-Genuine-DeepDive\AE27-copy`
+  reproduced the alert with the operator's copied profile. The three AE
+  profile paths were temporarily redirected through junctions to a lab runtime
+  and the lab used isolated TEMP/TMP. The original profile directories were
+  restored byte-for-byte from the backup after testing.
+- The reproduced `DesktopApp` 800x570 host has title child
+  `Adobe Genuine Service Alert`, WNDPROC `jpeg_wrapper.dll+0x5af8c0`, and
+  creation stack `jpeg_wrapper+0x5d4d78 -> +0x6285dc -> +0x474d60 -> +0x318ef3`
+  then `dvacore+0x238512 -> +0xe0660` and `MEE+0x15306 -> +0x16325`.
+- Disabling `com.adobe.ccx.start` in the lab copy did not help: the alert
+  still appeared 163.7 s after resume. CCX Start's `VMStatusChanged` path is
+  therefore not required.
+- Deleting `EBWebView` did not help either: the alert appeared at 164.7 s and
+  a fresh History database had one visit with the same URL and `gtoken`.
+  The WebView cache is not the trigger or the source of the token.
+- Timing probes showed `dvaphl_run_checks` at 00:07:13.799,
+  `dvaphl_run_heartbeat` at 00:07:17.490, and the
+  `DVAPHLPopupDelegate` method at `jpeg_wrapper.dll+0x5a6630` at
+  00:07:17.489-.490. That method schedules callback `+0x318ee0` through
+  `AfterFX.exe+0x93c0` (`dvacore::threads::AsyncCallFromMainThread`).
+  Callback `+0x474cb0` calls `+0x627a60`, which calls `+0x5d4510` to register
+  and show the WebView2 alert. The method is a vtable entry of
+  `DVAPHLPopupDelegate` (RTTI at `0xdbbe18`).
+- The WebView environment is started through Edge WebView's private
+  `CreateWebViewEnvironmentWithOptionsInternal` via `GetProcAddress`; the
+  documented `CreateCoreWebView2EnvironmentWithOptions` export was not called.
+
+### Change
+
+- Version-gated new profile `jpeg_wrapper.dll|27.0.1.10` with one pattern,
+  `AE27GenuinePopupSchedulerOff`.
+- Patch at RVA `0x5a6630` / file offset `0x5a5a30`: the unique 12-byte search
+  `48894C24084883EC38FF1521` becomes `C3894C24084883EC38FF1521`. Only the
+  function entry changes from `mov [rsp+8], rcx` to `ret`, so the DVAPHL
+  popup scheduling call returns before it creates the alert flow. The separate
+  DVAPHL consent delegate method at `0x5a6600` is left unchanged.
+- ExactBuilds records the original SHA-256
+  `EBF18435BB660807055C361F1D3D5F5465C07F6C0C90A6B4DCD801C9B32CFDDA` and
+  patched SHA-256
+  `C38AA954910665C5D6ED8C5A16D490525B6D608200250C7364CF48A008F7C009`.
+  A shorter 5-byte search was rejected because it matched 4180 places;
+  the 12-byte search matches exactly once.
+- Both `config.ini` copies gained TargetFiles entry 85, the CustomPatterns
+  profile, the Patches entry, and the ExactBuilds hashes. `TargetFiles`,
+  `CustomPatterns`, `ExactBuilds`, and `Patches` expected counts in the source
+  and debug copy are now 85, 92, 17, and 242.
+- New `analysis/test_ae27_genuine_popup_patch.py` checks the static profile,
+  unique pattern, exact hashes, and, when the verified original DLL is present,
+  the PE offset and one-hit replacement. It is registered in
+  `analysis/run_fast_checks.ps1` and passed against the installed original.
+
+### Verification
+
+- Lab `popup-scheduler-ret-01`: started 00:09:12 local, ran 900.8 s through
+  00:24:13 with patched lab `jpeg_wrapper.dll` hash `C38A...F7C009`. It recorded
+  no `DesktopApp` / `CreateWindowExW`, no WebView2 API call or WebView2
+  process, and no alert window. The AE main window was visible, enabled, and
+  responding at the end. The earlier baseline produced the alert in 194 s and
+  two other runs in 164 s, so the soak covers the observed delay.
+- On the same patched lab binary, an ExtendScript installed in the isolated
+  profile's `Scripts\Startup` folder reported `START version=27.0.1x10`,
+  `QUEUED render template=H.264 - Match Render Settings - 15 Mbps`,
+  `SAVED project`, `RENDERED`, `RESULT: PASS`. It wrote a 133,615-byte `.aep`
+  and a 101,099-byte H.264 `.mp4`, which is evidence that project creation,
+  editing, saving, and rendering still work with the patch.
+- Final `analysis/run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -ShowOutput` passed: 22 passed, 0 failed, 0 skipped in 83.8 s. This included
+  `test_ae27_genuine_popup_patch.py`, `check_doc_links.py` (35 files, no
+  missing links), Au3Check, a forced rebuild of `GenP-clitest.exe`, and a
+  source EXE build of 72,243,280 bytes (final SHA-256
+  `A87A6B9D49D7251FF3C8046D30D3FFEB001D2CD3F7D634F7090F69AA48E3314C`).
+- Read-only `GenP-clitest.exe -ui-scan` on the live install reported six
+  AE 2027 files as Patched and `jpeg_wrapper.dll` as Unpatched. The rebuilt
+  engine applied the new profile to an isolated harness copy with
+  `-ui-patch ... Other`: exit 0, `ok: true`, `changed: 1`, `.bak` SHA-256
+  `EBF...CFDDA`, patched hash `C38A...F7C009`. The harness log contains
+  `File patched by GenP 4.2.2.11 + config 4.2.2.11`.
+
+### Live application and remaining limits
+
+- The live installed `jpeg_wrapper.dll` is now patched. Its SHA-256 is
+  `C38AA954910665C5D6ED8C5A16D490525B6D608200250C7364CF48A008F7C009`
+  (last write 09:19:15) and `jpeg_wrapper.dll.bak` is the original
+  `EBF...CFDDA`. The earlier non-elevated attempt returned code 2 because
+  `.bak` could not be created; a write probe was denied and Windows Sudo is
+  disabled. The later elevated GenP run applied the verified profile. The
+  local installed GenP-Auto app at `%LOCALAPPDATA%\Programs\GenP-Auto` has
+  the rebuilt engine (`A87A...314C`) and config (`7E68...9CBD`), with the
+  previous files kept as `*.20261219-ae27-popup.bak`; its Tauri UI was
+  unchanged.
+- Live confirmation was read-only on 2026-12-19 at 09:36:14 and 09:36:35
+  local. AE process 21508 had started from
+  `C:\Program Files\Adobe\Adobe After Effects 2027\Support Files\AfterFX.exe`
+  at 09:20:22.332 with a project loaded; elapsed time was 952.2 s and then
+  972.8 s (16 min 12.8 s). It had loaded the installed patched
+  `jpeg_wrapper.dll`, was responding, and its main AE window was visible and
+  enabled. There was no `DesktopApp` top-level window or alert title. AE had
+  no WebView2 child, and no WebView2 process was created after its start. Its
+  11 children were crashpad, dynamiclinkmanager, AdobeIPCBroker, seven CEP
+  HTML engines and CCXProcess. No AE Genuine guard process or scheduled task
+  was running; Explorer was its parent. This is the live, watchdog-free
+  15+ minute confirmation, and it also covers the delay of 164-194 s at which
+  the alert had reproduced in the lab.
+- After that live confirmation and the docs-only evidence update,
+  `analysis/run_fast_checks.ps1 -Strict -ShowOutput` passed 20 passed, 0
+  failed, 0 skipped in 26.7 s. The focused AE patch test ran against the now
+  patched installed DLL and passed. `check_doc_links.py` checked 35 files with
+  no missing links and the docs diff had no whitespace errors.
+- The alert page returned the same fixed `IN 5 TAGEN VERLIERST DU DEN ZUGRIFF
+  AUF DEINE ANWENDUNG` heading with and without its license query parameters.
+  No countdown or `5 days` string is present in AE Support Files binaries, and
+  the `gtoken` URL was recreated in an empty WebView profile. A literal
+  wall-clock five-day test was not run; the observed 16.2-minute live soak
+  and 15-minute lab soak are not evidence that a server-side deadline has
+  expired. The popup scheduler is disabled for every call, so the observed
+  alert cannot return through that path; the existing license patches were
+  not changed.
+
+## 31. v4.2.2.12 release (2026-12-19)
+
+This focused maintenance release ships the live-verified After Effects 27
+Genuine-alert popup-scheduler fix from section 30. There are no other product
+changes since v4.2.2.11; older releases and their immutable artifacts remain
+untouched.
+
+### Release preparation
+
+- Version synchronized to `4.2.2.12` in `g_Version`, both `config.ini` files,
+  installer `AppVersion` and `AppFileVersion`, Tauri config `4.2.2+12`, UI
+  update fallback, demo metadata, both READMEs, download links and landing
+  page. `AGENTS.md` and `HANDOFF.md` record the new release state.
+- Release notes: `docs/RELEASE_NOTES_v4.2.2.12.md`. Its top heading is the
+  requested `MUAHAHAHAHAH AFTER EFFECTS POPUP FIXED`.
+- The landing page points to v4.2.2.12 downloads and release notes, uses the
+  new release highlight, and shows publication on 19 December 2026.
+- Both config copies were byte-identical before the build (SHA-256
+  `8B688E3E4B8872E90D7CB196813EDA1D56EC005C979CEB9B038EEF95979FC9DB`).
+  Counts remained TargetFiles 85, CustomPatterns 92, ExactBuilds 17 and
+  Patches 242.
+
+### Verification
+
+- `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe -ShowOutput`:
+  **22 passed, 0 failed, 0 skipped** in 65 s. Source/config 4.2.2.12;
+  Au3Check 0 errors/warnings; documentation links checked 36 files with no
+  missing links; rebuilt test EXE 72,242,768 bytes; rebuilt source EXE
+  72,243,280 bytes, PE x64, `requireAdministrator`, self-hash OK, version
+  4.2.2.12. The focused AE patch test passed against the installed patched
+  DLL.
+- `analysis\build_release.ps1`: PASS in 80.4 s. Engine compiled in 21.9 s
+  (72,243,280 bytes, SHA-256
+  `2DC642368DB70B277250CA4A67CB716532434D015CD1DBD8CB87367767B6D7E8`);
+  Tauri UI built in 29.33 s (9,591,296 bytes, SHA-256
+  `B003DFD589A2DDE5D8B243AC2CA2043D99CC6BF546762CFEF3AE3B8C3323ABEE`,
+  FileVersion `4.2.2+12`); Inno Setup 7.1.1 compiled the installer in 9.297 s.
+  PE x64 and `requireAdministrator` passed for both EXEs. The engine
+  `GENP_SELFHASH_01` trailer is valid: its stored SHA-256
+  `E465737F8CF8A0E476C9619354B035A49043FC50C7F4959CEAFAA319243FB8B4`
+  equals the computed hash of the body without the 80-byte trailer.
+- Packages: `GenP-Auto-Setup-v4.2.2.12.exe` 75,656,947 bytes, SHA-256
+  `52C95D6DB53DF0ABC7359E159705A02C9840673CD731BA977C898901A482519A`;
+  `GenP-Auto-v4.2.2.12.zip` 74,758,503 bytes, SHA-256
+  `99164890FAE571FC37AE76C1EA6DF89E398BF8BE699EFB2CF655A015D715080C`.
+  The ZIP has 11 entries, `testzip` returned None, and all 11 entries matched
+  the staged release files byte-for-byte. `python analysis\release_checksums.py
+  --check` passed for both packages. `SHA256SUMS.txt` is 186 bytes with
+  SHA-256
+  `F37772D87AFC46A654F099AB1E1BBFDAA5B263342C1B877A28AF7581133EA452`.
+- Packaged metadata: engine FileVersion/ProductVersion 4.2.2.12; UI
+  FileVersion 4.2.2+12; installer FileVersion/ProductVersion 4.2.2.12.
+- Live fix evidence remains section 30: installed AE 27.0.1.10 ran 972.8 s
+  with no alert, no WebView2 process and no guard; the lab ran 900.8 s and
+  created, edited, saved and rendered a project. That live soak used the
+  installed patch and profile before this final packaging; the final
+  v4.2.2.12 installer and ZIP were not installed and re-soaked.
+- Not re-run for this release: a fresh multi-GB Adobe download/install/patch
+  E2E, a full interactive elevated UI click-through, interactive
+  installer/uninstall prompts, Topaz live checks, and a literal five-day
+  wall-clock test. Earlier evidence for unchanged features remains in this
+  record.

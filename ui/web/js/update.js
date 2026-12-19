@@ -7,7 +7,7 @@ import { t } from "./i18n/index.js";
 
 
 export function currentVersion() {
-  return (state.boot && state.boot.config_version) || "4.2.2.11";
+  return (state.boot && state.boot.config_version) || "4.2.2.12";
 }
 
 export function versionParts(value) {

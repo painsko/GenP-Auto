@@ -18,9 +18,10 @@ unofficial community build and is not affiliated with Adobe or Topaz Labs.
   stay unpatched and are reported per file instead of being changed blindly.
 - Migrate existing plugins and presets for supported Adobe apps. After Effects
   migration also covers third-party preset folders and startup/shutdown scripts.
-- Apply pop-up fixes from the app: Hosts, WinTrust, Proxy, Firewall, and AGS.
-  The Hosts update also starts the minimal After Effects 27 Genuine-alert
-  watchdog; run it again after a reboot.
+- Stop the After Effects 27 Genuine alert with the verified exact-build fix,
+  and apply pop-up fixes from the app: Hosts, WinTrust, Proxy, Firewall, and
+  AGS. The Hosts update still starts the per-session Genuine-alert watchdog
+  as a fallback for other builds; run it again after a reboot.
 - Install, patch, or restore Topaz Video 1.8.0 and download its Neuroserver
   models with pinned ETag and size checks.
 - Use the Tauri 2 UI for daily work or open the classic tabbed window for
@@ -31,18 +32,18 @@ unofficial community build and is not affiliated with Adobe or Topaz Labs.
 Get the newest packages from the
 [GitHub Releases page](https://github.com/painsko/GenP-Auto/releases). The
 current published release is
-[v4.2.2.11](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.11).
+[v4.2.2.12](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.12).
 
 | Package | Use it for |
 |---|---|
-| `GenP-Auto-Setup-v4.2.2.11.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
-| `GenP-Auto-v4.2.2.11.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, and `README.md` together. |
+| `GenP-Auto-Setup-v4.2.2.12.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
+| `GenP-Auto-v4.2.2.12.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, and `README.md` together. |
 
 Start `GenP-Auto.exe` as administrator. It needs Windows 10/11 x64, Microsoft
 Edge WebView2 Runtime, internet access for downloads and update checks, and
 enough free disk space for downloaded Adobe packages. Release notes for this
 version are in
-[docs/RELEASE_NOTES_v4.2.2.11.md](docs/RELEASE_NOTES_v4.2.2.11.md). The
+[docs/RELEASE_NOTES_v4.2.2.12.md](docs/RELEASE_NOTES_v4.2.2.12.md). The
 [installed user guide](GenP-Auto/README.md) describes the shipped build and
 its files.
 
@@ -63,7 +64,7 @@ For an unattended full cleanup, run the generated uninstaller with
 ```
 
 Omit `/PURGEDATA` to keep downloads, logs, state files and cached data. The
-bundled uninstaller includes this prompt in v4.2.2.11.
+bundled uninstaller includes this prompt in v4.2.2.12.
 
 ## Quick start
 
@@ -158,15 +159,17 @@ GenP-Auto/                  Release inputs and binaries; do not edit by accident
 
 ## Known issues and limits
 
-- The v4.2.2.11 packages were not exercised in a fresh multi-GB Adobe
+- The v4.2.2.12 packages were not exercised in a fresh multi-GB Adobe
   download-to-patch run, a full live elevated UI click-through, or a silent
   installer install/uninstall run. See [docs/VERIFICATION.md](docs/VERIFICATION.md).
 - The code fix for [GitHub issue #6](https://github.com/painsko/GenP-Auto/issues/6)
   is included; reporter confirmation remains open.
-- After Effects 27's **Adobe Genuine Service Alert** has a minimal watchdog
-  workaround only: after a reboot or sign-out, use **Pop-up fixes -> Hosts ->
-  Update hosts** once to restart the watchdog. A complete patch for the alert
-  remains under investigation.
+- After Effects 27.0.1.10's **Adobe Genuine Service Alert** is fixed at its
+  source: patch After Effects 2027 with v4.2.2.12 and restart it. The fix
+  disables the popup scheduler in `jpeg_wrapper.dll` for this exact build.
+  Other builds still rely on the hosts update and per-session watchdog
+  fallback. A literal five-day wall-clock test was not run; the alert page
+  uses fixed text and no local countdown string was found.
 - Creative Cloud 6.11.1.1.9 profiles are binary-verified, but a live install
   and launch is blocked at Adobe's installer sign-in. The 4.9.0.515 fallback is
   binary-verified too. After Effects 27.0.1 is the main app tested end to end.

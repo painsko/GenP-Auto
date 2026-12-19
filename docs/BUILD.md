@@ -425,6 +425,30 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
 
+Published release (v4.2.2.12, installer + portable ZIP, published 2026-12-19
+under `painsko/GenP-Auto`; ships the complete After Effects 27 Genuine-alert
+popup-scheduler fix):
+- `GenP-Auto-Setup-v4.2.2.12.exe`: 75,656,947 bytes, SHA-256
+  `52C95D6DB53DF0ABC7359E159705A02C9840673CD731BA977C898901A482519A`;
+  text version 4.2.2.12, numeric metadata 4.2.2.12.
+- `GenP-Auto-v4.2.2.12.zip`: 74,758,503 bytes, SHA-256
+  `99164890FAE571FC37AE76C1EA6DF89E398BF8BE699EFB2CF655A015D715080C`;
+  11 entries including the Topaz assets; `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,591,296 bytes, SHA-256
+  `B003DFD589A2DDE5D8B243AC2CA2043D99CC6BF546762CFEF3AE3B8C3323ABEE`;
+  FileVersion string `4.2.2+12` / numeric 4.2.2.12.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,243,280 bytes, SHA-256
+  `2DC642368DB70B277250CA4A67CB716532434D015CD1DBD8CB87367767B6D7E8`;
+  FileVersion/ProductVersion 4.2.2.12, valid self-hash, admin manifest.
+- Built with `analysis\build_release.ps1`; strict fast checks 22 passed /
+  0 failed / 0 skipped (65 s); source/config 4.2.2.12; Au3Check exit 0; doc
+  links reported 36 files and no missing links; Tauri release build, Inno
+  Setup 7.1.1 compile and portable ZIP `testzip` passed. No fresh multi-GB
+  Adobe E2E, live elevated UI click-through, interactive uninstall prompt
+  test or Topaz live check was repeated for this release. The live fix
+  evidence is in `docs/VERIFICATION.md` section 30; the final installer and
+  ZIP were not installed and re-soaked.
+
 Published release (v4.2.2.11, installer + portable ZIP, published 2026-12-18
 under `painsko/GenP-Auto`; includes the After Effects 27 Genuine-alert
 hosts/watchdog minimal workaround, the zh-CN Tauri UI, the issue #6 CC

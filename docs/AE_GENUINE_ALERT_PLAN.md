@@ -1,6 +1,31 @@
 # After Effects 27 Genuine-alert complete-fix plan
 
-Status: active, 2026-12-18. Target: After Effects 27.0.1.10 on Windows.
+Status: complete, live-verified and included in v4.2.2.12, 2026-12-19. Target: After Effects 27.0.1.10 on Windows.
+
+## Outcome (2026-12-19)
+
+- Root cause: the alert is created by the Eagle/DVAPHL popup path inside
+  `jpeg_wrapper.dll`. `DVAPHLPopupDelegate` at RVA `0x5a6630` schedules
+  `+0x318ee0` -> `+0x474cb0` -> `+0x627a60` -> `+0x5d4510` -> `DesktopApp`.
+- Disabling `com.adobe.ccx.start` or clearing `EBWebView` did not stop the
+  alert. The `gtoken` URL was recreated in a fresh WebView profile.
+- Verified fix: one-byte `ret` at `jpeg_wrapper.dll` RVA `0x5a6630`
+  (file offset `0x5a5a30`), gated by ExactBuilds for version 27.0.1.10 in
+  both config copies. The 12-byte search pattern matches exactly once.
+- Verification: 900.8 seconds of isolated-lab operation with no alert or
+  WebView creation, an ExtendScript create/edit/save/H.264-render PASS, the
+  rebuilt headless GenP-clitest scan recognized the live file as Unpatched,
+  and a real engine harness patch produced patched hash
+  `C38AA954910665C5D6ED8C5A16D490525B6D608200250C7364CF48A008F7C009`.
+- The installed file is now patched at the same hash, with the original
+  `EBF...CFDDA` as `.bak`. A watchdog-free installed AE process started at
+  09:20:22; after 972.8 seconds (16 min 12.8 s) it was still running the
+  patched DLL with a visible, enabled main window, no `DesktopApp` alert
+  window, no WebView2 child and no WebView2 process created after its start.
+  The earlier non-elevated write attempt was resolved by a later elevated
+  GenP run. Details and remaining limits are in
+  [VERIFICATION.md section 30](VERIFICATION.md#30-ae-27-genuine-alert-popup-scheduler-fix-2026-12-19-post-v42211-source)
+  and [the evidence record](evidence/ae27-genuine-popup-scheduler-fix-2026-12-19.md).
 
 The v4.2.2.11 watchdog is a documented minimal workaround. This plan is for
 the complete fix: stop After Effects from opening its cached "Adobe Genuine
@@ -167,7 +192,7 @@ flows are unaffected.
 - Release notes say "complete fix" only after this evidence exists; until then
   they continue to call the watchdog a minimal workaround.
 
-## Immediate next actions
+## Original next actions (completed)
 
 1. Copy the full AE 2027 installation to the external lab and reproduce clean
    vs patched behavior with isolated state.

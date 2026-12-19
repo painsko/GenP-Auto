@@ -329,6 +329,34 @@ Verification (copies only; C:\Program Files was never modified):
 - Evidence: `work/profile-research/outputs/` and
   `work/profile-research/ae2701-support-profiles.md`.
 
+## After Effects 27.0.1.10 Genuine-alert popup fix (post-v4.2.2.11 source)
+
+The Genuine alert is created by AE's own Eagle/DVAPHL popup delegate in
+`jpeg_wrapper.dll`, not by CCX Start or by an Adobe Genuine Service process.
+Clearing `EBWebView` or disabling `com.adobe.ccx.start` did not stop it.
+Disabling the DVAPHL popup scheduler at `jpeg_wrapper.dll` RVA `0x5a6630`
+(file offset `0x5a5a30`) with a one-byte `ret` prevents the alert window from
+being created. The separate DVAPHL consent delegate and the existing license
+patches are unchanged.
+
+| File | Version | Original SHA-256 | Patched SHA-256 | Change |
+|---|---|---|---|---|
+| `jpeg_wrapper.dll` | 27.0.1.10 | `EBF18435BB660807055C361F1D3D5F5465C07F6C0C90A6B4DCD801C9B32CFDDA` | `C38AA954910665C5D6ED8C5A16D490525B6D608200250C7364CF48A008F7C009` | RVA `0x5a6630`: `48 89 4C 24 08 48 83 EC 38 FF 15 21` to `C3 89 4C 24 08 48 83 EC 38 FF 15 21` |
+
+The 12-byte pattern is unique in the verified binary. The profile is gated by
+the exact original and patched hashes and adds `jpeg_wrapper.dll` for
+`Adobe After Effects 2027\Support Files\jpeg_wrapper.dll` to TargetFiles.
+An isolated lab run showed no alert for 900.8 seconds, and an ExtendScript
+created, edited, saved and rendered a project on the patched binary. A rebuilt
+`GenP-clitest.exe` applied the patch to an isolated harness copy and wrote the
+verified original as the `.bak`. The installed DLL now has the same patched
+hash and the original `.bak`. A live installed AE process ran 972.8 seconds
+(16 min 12.8 s) without a guard: the patched DLL was loaded, the main window
+remained visible and enabled, no `DesktopApp` alert window appeared, and no
+WebView2 process was created. See
+[the evidence record](evidence/ae27-genuine-popup-scheduler-fix-2026-12-19.md)
+and [VERIFICATION.md section 30](VERIFICATION.md#30-ae-27-genuine-alert-popup-scheduler-fix-2026-12-19-post-v42211-source).
+
 ## Real Creative Cloud 6.11.1.1.9 support (v4.2.2.4)
 
 The real package was downloaded from Adobe's StandaloneBuilds/ESD path on
