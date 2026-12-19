@@ -56,9 +56,11 @@ installed Topaz Video 1.8.0; the app starts with `User_ - Floating License`.
 
 The shipped 1.8.2 pack is in `patches\photo-ai\1.8.2`. It writes the
 `tpai_floating` RLM licence, applies the same checkout byte patch to
-`rlm1611.dll`, and bypasses the 1.8.2 installation signature check in
-`Topaz Photo.exe`. It was live-tested on an installed Topaz Photo 1.8.2; the
-app starts with `User_ - floating license`, the Pro badge and v1.8.2.
+`rlm1611.dll`, and redirects the 1.8.2 installation signature verdict branch
+in `Topaz Photo.exe` to the normal success cleanup. It was live-tested on an
+installed Topaz Photo 1.8.2; the app starts with `User_ - floating license`,
+the Pro badge and v1.8.2. Applying a changed pack restores its old backups and
+reapplies automatically.
 
 ## AI model packages
 

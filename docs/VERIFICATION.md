@@ -3068,6 +3068,17 @@ was already `Current`. No release version, tag, release asset or push changed.
 
 ## 41. v4.2.2.13 release (2026-12-19)
 
+v4.2.2.13 was published at 2026-12-19T21:25:02Z as release id 489461571,
+immutable and latest at that time, with annotated tag `v4.2.2.13` (tag object
+`8fb19e79999176d83a1904066cf8a32b8f71a578`) targeting commit
+`ada9ef2f6d4bd13cb403872cf9322d587bae464d`. Its installer and ZIP digests
+(release assets 907770729, 907770728 and 907770730) matched the local values
+below. Main-push CI run 50541530234 and tag CI run 50541530026 succeeded.
+GitHub Pages returned HTTP 200 with v4.2.2.13 links, the 19 December 2026
+date and the App support highlight. It was superseded the same day by the
+v4.2.2.14 hotfix (section 42) after its Topaz Photo patch caused delayed heap
+corruption; the rest of its contents are unchanged.
+
 This release includes the post-v4.2.2.12 work: the in-app App support page
 (section 32), the read-only Adobe build probe Phase 1 (section 33), the
 Photoshop Elements 27.0.0.0 exact editor profile and Tier 3 workflow
@@ -3157,3 +3168,110 @@ Tier 0-3 validation (sections 36-39), and Topaz Photo 1.8.2 support
   installer/uninstall prompts, and a fresh install of the final v4.2.2.13
   packages. GitHub issue #6 reporter confirmation, Topaz Video export with
   Starlight mini, and the literal five-day AE warning test remain open.
+
+## 42. v4.2.2.14 Topaz Photo 1.8.2 crash hotfix (2026-12-19)
+
+This hotfix supersedes v4.2.2.13 after the operator reported that Topaz Photo
+closed by itself after a few seconds. All other v4.2.2.13 content is unchanged.
+The older release and its immutable assets remain untouched.
+
+### Diagnosis and fix
+
+- Existing Topaz Photo 1.8.2 logs ended abruptly without the normal
+  `Exiting app: 0` lines after 5.4-26.6 s. Controlled launches of the
+  v4.2.2.13 patched install exited with `0xC0000374`
+  (`STATUS_HEAP_CORRUPTION`) after about 24.2-35 s. The Frida-instrumented
+  run logged `Failed to decrypt input request`, then
+  `AI Engine Load Exception: Could not load model`, and its report stack
+  passed through `Topaz Photo.exe+0x466c9`, `+0x4653d` and `+0x46dc6`.
+- A copy with the original Topaz Photo.exe and original `rlm1611.dll`
+  (licence-server-error state) stayed alive for more than 50 s and closed
+  cleanly. A copy with the patched v4.2.2.13 EXE and original `rlm1611.dll`
+  still exited at 32.7 s with `0xC0000374`, so the RLM checkout patch was
+  not required for the crash.
+- Root cause: the v4.2.2.13 Action3 replaced the 0x47240 signature-check
+  entry with `mov [rcx],0; mov rax,rcx; ret`. That skipped the routine's
+  initialization of an output object whose string members the caller at
+  0x466a2 destroys after the check (0x466bf, 0x466ca, 0x466d5). The
+  uninitialized values caused delayed heap corruption.
+- Fix: Action3 now patches only the verdict branch at file offset `0x46767`
+  (RVA `0x47367`): `4585FF0F848E010000` -> `E97E02000090909090`, an
+  unconditional jump to the normal success cleanup at `0x475ea`. The routine
+  still initializes its output objects and cleans up. The new patched EXE
+  SHA-256 is
+  `838de1ddf9c43dc8c5af10f8c6a9c5fac1db057f21d2fd8552861d46fd84b9ec`.
+  The `rlm1611.dll` action is unchanged.
+- Upgrade path: `_TopazApplyPack` now stores the manifest SHA-256 as
+  `PackHash`. If the version matches but `PackHash` is missing or different,
+  it calls `_TopazRestore` with the existing backups and re-applies the
+  updated pack automatically. Existing v4.2.2.13 state has no `PackHash`, so
+  one Apply patch upgrades it in place.
+- The updated `analysis/test_topaz_patch.au3` checks the new Action3 bytes
+  and covers both a missing-`PackHash` state and a changed pack manifest;
+  both restored and re-applied, then verified all four test files.
+- Candidate validation on the isolated copy: new EXE + patched `rlm1611.dll`
+  + licence showed `Auth state changed: Owned`, stayed responsive 60 s idle
+  and closed cleanly. With the same WebP loaded, it logged `Proc image
+  finished`, generated its preview pixmap and stayed responsive for 75 s
+  without a load exception or crash. The harness force-stopped the window
+  after the 75 s check. Export remains untested. Full details:
+  `docs/evidence/topaz-photo-182-crash-fix-2026-12-19.txt`.
+
+### Release preparation
+
+- Version synchronized to `4.2.2.14` in `g_Version`, both `config.ini` files,
+  installer `AppVersion`/`AppFileVersion`, Tauri config `4.2.2+14`, UI
+  fallback/demo, both READMEs, download links, landing page and both
+  version-pinning tests. `AGENTS.md` and `HANDOFF.md` record the new state.
+- Release notes: `docs/RELEASE_NOTES_v4.2.2.14.md`.
+- The landing page points to v4.2.2.14 downloads and release notes and shows
+  the Topaz Photo hotfix highlight, 19 December 2026.
+- Both config copies were byte-identical before the build (SHA-256
+  `6A5F060CF9E34D777E922BF0AA4B73556773DF0D7E276CD3D5CD4E052F0657A5`).
+  Counts are unchanged: TargetFiles 85, CustomPatterns 99, ExactBuilds 24,
+  Patches 242, RuntimeInstallers 2, FirewallTrust 36 and DefaultPatterns 1.
+
+### Verification
+
+- `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -ShowOutput -AutoItDir C:\ProgramData\GenP-AutoIt-Test`: **24 passed,
+  0 failed, 0 skipped** in 62.2 s. Source/config 4.2.2.14; Au3Check 0
+  errors/warnings; documentation links checked 41 files with no missing
+  links; rebuilt test EXE 72,244,304 bytes and rebuilt source EXE
+  72,244,304 bytes (PE x64, `requireAdministrator`, self-hash OK, version
+  4.2.2.14). `test_topaz_patch.py` passed including the two migration cases.
+- Tauri JavaScript syntax: all 20 `ui\web` modules passed `node --check`;
+  `verify_source_config.py` passed; `git -c core.whitespace=cr-at-eol diff
+  --check` clean; both config copies byte-identical with no BOM.
+- Release build: the engine was compiled from the canonical source with the
+  same working AutoIt copy at `C:\ProgramData\GenP-AutoIt-Test` (compiler
+  8.5 s) to 72,244,304 bytes, SHA-256
+  `B86A882627888BDDE7869A49C866971C8BAA3E921B4BA275B17F2D9E8F05C3F1`.
+  `analysis\build_release.ps1 -SkipEngine` then passed in 34.4 s: Tauri UI
+  21.68 s, Topaz assets refreshed, Inno Setup 7.1.1 compile 8.469 s, ZIP
+  complete.
+- Engine metadata: FileVersion/ProductVersion 4.2.2.14; PE machine 0x8664;
+  `requireAdministrator` present, `asInvoker` absent; valid
+  `GENP_SELFHASH_01` trailer. The stored body SHA-256
+  `FAA4CB655B9EF728A7602EDFDFA9213A396B92F1EDA8C78DEB721504767D28F2`
+  equals the computed hash of the 72,244,224-byte body.
+- UI metadata: 9,594,880 bytes, SHA-256
+  `52FB58E4D2CB443030BFF89FE0B08ABB26DAA8D9BFAC1B68EE3AC08F6354896E`,
+  FileVersion/ProductVersion `4.2.2+14`, numeric Windows FileVersion
+  4.2.2.14, PE x64 and `requireAdministrator`.
+- Packages: `GenP-Auto-Setup-v4.2.2.14.exe` 75,665,537 bytes, SHA-256
+  `354776136BA0E13B13D31D4D4151D2BC10EDC5C499648581053B1EE15353543C`,
+  FileVersion/ProductVersion 4.2.2.14. `GenP-Auto-v4.2.2.14.zip`
+  74,764,305 bytes, SHA-256
+  `EA6784F15533DE5475C4EB1E319DA8F22D1930974EC0D1BFF4CA68086F38070B`,
+  13 entries (including the corrected `photo-ai` pack), `testzip` returned
+  None, and all 13 entries matched the staged release files byte-for-byte.
+  `python analysis\release_checksums.py --check` passed. `SHA256SUMS.txt` is
+  186 bytes with SHA-256
+  `CAC342CBE75C3E1E9AC33D4ABCDF1B7D8B92DCF0D7BA8E51F53FE33F38DA6125`.
+- Not re-run for this release: a fresh multi-GB Adobe download/install/patch
+  E2E, a full interactive elevated UI click-through, interactive
+  installer/uninstall prompts, and a fresh install of the final v4.2.2.14
+  packages. GitHub issue #6 reporter confirmation, Topaz Photo export,
+  Topaz Video export with Starlight mini, and the literal five-day AE warning
+  test remain open.

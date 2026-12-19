@@ -1,6 +1,6 @@
 # Adobe app and build support
 
-Status: 2026-12-19, GenP-Auto v4.2.2.13
+Status: 2026-12-19, GenP-Auto v4.2.2.14
 
 The same list is in the app under **Support > App support**.
 

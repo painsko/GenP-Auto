@@ -1177,13 +1177,24 @@ Func _TopazApplyPack($aProduct, $aInst, $aPack)
 		Return $aOut
 	EndIf
 	Local $aPatch = _TopazPatchInfo($sId)
+	Local $sPackHash = _TopazSHA256($sIni)
 	If $aPatch[0] = "Patched" Then
 		Local $sState = _TopazStateFile()
 		Local $sSection = "TopazPatch." & $sId
 		If _TopazVersionEqual(IniRead($sState, $sSection, "PackVersion", ""), $aPack[3]) _
-				And _TopazVersionEqual(IniRead($sState, $sSection, "Version", ""), $aInst[1]) Then
+				And _TopazVersionEqual(IniRead($sState, $sSection, "Version", ""), $aInst[1]) _
+				And $sPackHash <> "" _
+				And IniRead($sState, $sSection, "PackHash", "") = $sPackHash Then
 			$aOut[0] = True
 			$aOut[1] = "The custom patch is already applied."
+			Return $aOut
+		EndIf
+		; A changed pack manifest or a state written before PackHash existed
+		; must not keep the old patched files. Restore their backups first:
+		; the updated byte actions are gated on the original file hashes.
+		Local $aOldRestore = _TopazRestore($aProduct)
+		If Not $aOldRestore[0] Then
+			$aOut[1] = "Could not restore the previous patch before applying the updated pack: " & $aOldRestore[1]
 			Return $aOut
 		EndIf
 	EndIf
@@ -1435,6 +1446,7 @@ Func _TopazApplyPack($aProduct, $aInst, $aPack)
 	IniWrite($sState, $sSection, "Version", $aInst[1])
 	IniWrite($sState, $sSection, "PackName", $aPack[2])
 	IniWrite($sState, $sSection, "PackVersion", $aPack[3])
+	IniWrite($sState, $sSection, "PackHash", $sPackHash)
 	IniWrite($sState, $sSection, "PackPath", $sPackDir)
 	IniWrite($sState, $sSection, "Applied", _TopazTimestamp())
 	IniWrite($sState, $sSection, "ActionCount", String(UBound($aRecords)))

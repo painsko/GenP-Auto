@@ -27,7 +27,8 @@ in [handoff-log.md](handoff-log.md).
 | [VERIFICATION.md](VERIFICATION.md) | Commands, outputs, test evidence and known unverified areas. |
 | [SESSION_LOG.md](SESSION_LOG.md) | Chronological record of the work, discoveries and dead ends. |
 | [handoff-log.md](handoff-log.md) | Archive of the detailed handoff that preceded the short living `HANDOFF.md`. |
-| [RELEASE_NOTES_v4.2.2.13.md](RELEASE_NOTES_v4.2.2.13.md) | v4.2.2.13 release notes (App support page, Acrobat and Photoshop Elements profiles, Topaz Photo 1.8.2). |
+| [RELEASE_NOTES_v4.2.2.14.md](RELEASE_NOTES_v4.2.2.14.md) | v4.2.2.14 release notes (Topaz Photo 1.8.2 crash hotfix). |
+| [RELEASE_NOTES_v4.2.2.13.md](RELEASE_NOTES_v4.2.2.13.md) | Previous v4.2.2.13 release notes (App support page, Acrobat and Photoshop Elements profiles, Topaz Photo 1.8.2). |
 | [RELEASE_NOTES_v4.2.2.12.md](RELEASE_NOTES_v4.2.2.12.md) | Previous v4.2.2.12 release notes (After Effects 27 Genuine-alert popup-scheduler fix). |
 | [RELEASE_NOTES_v4.2.2.11.md](RELEASE_NOTES_v4.2.2.11.md) | Previous v4.2.2.11 release notes (After Effects Genuine-alert workaround, zh-CN UI, issue #6 fix, uninstaller cleanup). |
 | [RELEASE_NOTES_v4.2.2.10.md](RELEASE_NOTES_v4.2.2.10.md) | v4.2.2.10 release notes (Topaz page and direct AI model downloads; issue #5 status fix). |
@@ -42,8 +43,10 @@ in [handoff-log.md](handoff-log.md).
 | [evidence/](evidence/) | Generated check outputs (pattern matrix, source/config check, binary hashes, self-hash check, OVD help). |
 
 Current state (2026-12-19): `main` is the integration branch and the latest
-published release is **GenP-Auto v4.2.2.13**
-(`GenP-Auto-Setup-v4.2.2.13.exe` and `GenP-Auto-v4.2.2.13.zip`). The installer
+published release is **GenP-Auto v4.2.2.14**
+(`GenP-Auto-Setup-v4.2.2.14.exe` and `GenP-Auto-v4.2.2.14.zip`). This is a
+hotfix for v4.2.2.13's Topaz Photo 1.8.2 signature-check patch, which caused
+delayed heap corruption. The installer
 does a per-user installation to `%LOCALAPPDATA%\Programs\GenP-Auto` with no
 UAC needed; the portable ZIP holds the UI, engine, config, Topaz assets and
 README at its root. The release includes the Tauri 2 UI in English and
@@ -53,11 +56,12 @@ Photoshop Elements 27.0.0.0 editor, Topaz Photo 1.8.2 support, the read-only
 Adobe build probe, the issue #6 Creative Cloud override-gate fix, the bundled
 uninstaller with optional generated-data cleanup, and the After Effects 27
 Genuine-alert popup-scheduler fix. The visible app version and Windows binary
-metadata use 4.2.2.13 (`tauri.conf.json` 4.2.2+13). The classic window
+metadata use 4.2.2.14 (`tauri.conf.json` 4.2.2+14). The classic window
 remains available as **Open full window**. See [VERIFICATION.md](VERIFICATION.md)
-section 41 for the release evidence, section 40 for Topaz Photo, section 39
-for Acrobat, section 35 for Photoshop Elements, section 33 for the probe,
-section 32 for App support, and section 30 for the AE popup-scheduler fix.
+section 42 for the hotfix evidence, section 41 for the v4.2.2.13 release,
+section 40 for Topaz Photo, section 39 for Acrobat, section 35 for Photoshop
+Elements, section 33 for the probe, section 32 for App support, and section 30
+for the AE popup-scheduler fix.
 For what is verified for each Adobe app and build, and how new builds should
 be triaged, see [ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md) and
 [ADOBE_BUILD_VALIDATION_PLAN.md](ADOBE_BUILD_VALIDATION_PLAN.md).

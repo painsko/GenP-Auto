@@ -80,12 +80,12 @@ tier helper has no Photo counterpart here.
    `81cef349f2e1a69d25a61927bed72831aaccc270f54420edf864f52654d0e833`.
    The resulting file SHA-256 is
    `3f4d6b12b4035d453fbf996077f863f5e99e4e71405b5a330ad73cf861687068`.
-3. Patch `{INSTALL}\Topaz Photo.exe` at file offset `0x46640` with
-   `48895C24205556574154` -> `C70100000000488BC1C3`, gated by the full
+3. Patch `{INSTALL}\Topaz Photo.exe` at file offset `0x46767` with
+   `4585FF0F848E010000` -> `E97E02000090909090`, gated by the full
    original SHA-256
    `4d0f1d586271a42825a4158cc4b19c2370218b0793160903fdce2de51a4c452c`.
    The resulting file SHA-256 is
-   `07adea41def001d111bde6e93f7d7a80c7dae7183935180dac9f917cf581e90c`.
+   `838de1ddf9c43dc8c5af10f8c6a9c5fac1db057f21d2fd8552861d46fd84b9ec`.
 
 The Photo `rlm1611.dll` is 16.1.1.0 and differs from the Video copy (2,349,568
 bytes, SHA-256 `15ccfef3...`) only in a few bytes plus an appended block. The
@@ -113,7 +113,9 @@ is RVA `0x466a2` (verified by scanning the whole `.text` with Capstone). It
 calls `WinVerifyTrust` at RVA `0x47342`; a non-success result sets the result
 dword to 1, and another failure path sets it to 2. The caller treats result 1
 or 2 as an installation error and logs the message above. The success path
-sets the result dword to 0. Action 3 replaces the routine entry with:
+sets the result dword to 0.
+
+The first v4.2.2.13 patch replaced the routine entry with a 10-byte stub:
 
 ```text
 C7 01 00 00 00 00   mov dword ptr [rcx], 0
@@ -121,10 +123,22 @@ C7 01 00 00 00 00   mov dword ptr [rcx], 0
 C3                  ret
 ```
 
-This makes the verification routine report success for every file. Because
-the bypass is in the verification routine itself, the modified main EXE is
-not rejected by it. No other direct caller of the routine exists. The visible
-result with all three actions is a normal Topaz Photo window with the
+That returned before the routine initialized two output objects that its caller
+later destroys. The uninitialized objects caused delayed heap corruption (exit
+code `0xC0000374`) after roughly 5-35 seconds, including while the app was
+idle. The shipped v4.2.2.14 action instead patches the verdict branch at RVA
+`0x47367` (the first instruction is a 9-byte sequence):
+
+```text
+45 85 FF 0F 84 8E 01 00 00   test r15d,r15d; je 0x474fe
+E9 7E 02 00 00 90 90 90 90   jmp 0x475ea; nops
+```
+
+The routine still builds its stack frame, initializes its output objects and
+runs its cleanup. The unconditional jump skips only the final verdict checks
+and enters the normal success path at `0x475ea`, which sets result 0. The
+modified main EXE is not rejected by it. No other direct caller of the routine
+exists. The visible result with all three actions is a normal Topaz Photo window with the
 `Pro` badge, `User_ - floating license` in the top bar and version `v1.8.2`;
 see `docs/evidence/topaz-photo-182-live-2026-12-19.png`.
 

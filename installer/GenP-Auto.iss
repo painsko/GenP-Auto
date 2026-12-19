@@ -2,8 +2,8 @@
 ; Build with: powershell -File analysis\build_installer.ps1
 
 #define AppName "GenP-Auto"
-#define AppVersion "4.2.2.13"
-#define AppFileVersion "4.2.2.13"
+#define AppVersion "4.2.2.14"
+#define AppFileVersion "4.2.2.14"
 #define AppPublisher "Pyno (painsko)"
 #define AppURL "https://github.com/painsko/GenP-Auto"
 #define AppExeName "GenP-Auto.exe"

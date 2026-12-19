@@ -425,6 +425,33 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
 
+Published release (v4.2.2.14, installer + portable ZIP, published 2026-12-19
+under `painsko/GenP-Auto`; hotfix for the Topaz Photo 1.8.2 signature patch in
+v4.2.2.13 and includes the same App support page, Acrobat and Photoshop
+Elements profiles and read-only Adobe build probe):
+- `GenP-Auto-Setup-v4.2.2.14.exe`: 75,665,537 bytes, SHA-256
+  `354776136BA0E13B13D31D4D4151D2BC10EDC5C499648581053B1EE15353543C`;
+  text version 4.2.2.14, numeric metadata 4.2.2.14.
+- `GenP-Auto-v4.2.2.14.zip`: 74,764,305 bytes, SHA-256
+  `EA6784F15533DE5475C4EB1E319DA8F22D1930974EC0D1BFF4CA68086F38070B`;
+  13 entries including the corrected Topaz Photo and the Topaz Video assets;
+  `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,594,880 bytes, SHA-256
+  `52FB58E4D2CB443030BFF89FE0B08ABB26DAA8D9BFAC1B68EE3AC08F6354896E`;
+  FileVersion string `4.2.2+14` / numeric 4.2.2.14.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,244,304 bytes, SHA-256
+  `B86A882627888BDDE7869A49C866971C8BAA3E921B4BA275B17F2D9E8F05C3F1`;
+  FileVersion/ProductVersion 4.2.2.14, valid self-hash, admin manifest.
+- Strict fast checks 24 passed / 0 failed / 0 skipped (62.2 s); source/config
+  4.2.2.14; Au3Check exit 0; doc links reported 41 files and no missing
+  links; Tauri release build (21.68 s), Inno Setup 7.1.1 compile (8.469 s)
+  and portable ZIP `testzip` passed. The engine was compiled with the same
+  `analysis\build_compile.ps1` flow from a temporary copy using the working
+  AutoIt copy at `C:\ProgramData\GenP-AutoIt-Test` (compiler 8.5 s); the UI,
+  installer and ZIP steps ran via `analysis\build_release.ps1 -SkipEngine`.
+  Diagnosis and fix: `docs/VERIFICATION.md` section 42 and
+  `docs/evidence/topaz-photo-182-crash-fix-2026-12-19.txt`.
+
 Published release (v4.2.2.13, installer + portable ZIP, published 2026-12-19
 under `painsko/GenP-Auto`; includes the App support page, Acrobat and
 Photoshop Elements profiles, Topaz Photo 1.8.2 and the read-only Adobe build
@@ -452,7 +479,9 @@ probe):
   No fresh multi-GB Adobe E2E, live elevated UI click-through, interactive
   uninstall prompt test or fresh install of the final v4.2.2.13 packages was
   run; live feature evidence is in `docs/VERIFICATION.md` sections 35, 39 and
-  40.
+  40. Superseded the same day by v4.2.2.14: its Topaz Photo 1.8.2 signature
+  patch caused delayed heap corruption. The immutable v4.2.2.13 artifacts
+  remain published.
 
 Published release (v4.2.2.12, installer + portable ZIP, published 2026-12-19
 under `painsko/GenP-Auto`; ships the complete After Effects 27 Genuine-alert

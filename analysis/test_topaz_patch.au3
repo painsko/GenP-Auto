@@ -153,6 +153,17 @@ Check("all four files verify", $aInfo[1] = 4 And $aInfo[2] = 4, $aInfo[1] & "/" 
 Local $aAgain = _TopazApplyPack($aProduct, $aInst, $aPack)
 Check("second apply is an idempotent success", $aAgain[0] And StringInStr($aAgain[1], "already applied") > 0, $aAgain[1])
 
+; --- A newer pack manifest upgrades an already patched install --------------
+IniDelete($sState, "TopazPatch.video-ai", "PackHash")
+Local $aUpgrade = _TopazApplyPack($aProduct, $aInst, $aPack)
+Check("pre-PackHash state is restored and re-applied", $aUpgrade[0] And StringInStr($aUpgrade[1], "Applied the custom patch") > 0, $aUpgrade[1])
+Check("migration records the pack hash", IniRead($sState, "TopazPatch.video-ai", "PackHash", "") <> "")
+Check("migration leaves the bytes patch applied", BinaryMid(ReadTestBinary($sBinPath), 17, 3) = Binary("0xAABBCC"))
+WriteTestFile($sPack & "\pack.ini", FileRead($sPack & "\pack.ini") & @CRLF & "; updated pack" & @CRLF)
+Local $aPackChanged = _TopazApplyPack($aProduct, $aInst, $aPack)
+Check("changed pack manifest is restored and re-applied", $aPackChanged[0] And StringInStr($aPackChanged[1], "Applied the custom patch") > 0, $aPackChanged[1])
+Check("changed pack leaves all four files verified", _TopazPatchInfo("video-ai")[1] = 4)
+
 ; --- Modified file is detected ---------------------------------------------
 WriteTestFile($sInstall & "\lib.dll", "changed-later")
 Local $aModified = _TopazPatchInfo("video-ai")
@@ -450,13 +461,13 @@ If $aShippedPhotoPack[0] Then
 			And StringUpper(IniRead($sShippedPhotoIni, "Action2", "Find", "")) = "74" _
 			And StringUpper(IniRead($sShippedPhotoIni, "Action2", "Replace", "")) = "EB", _
 			IniRead($sShippedPhotoIni, "Action2", "ExpectSha256", ""))
-	Check("shipped photo-ai pack has the main EXE verification bypass action", _
+	Check("shipped photo-ai pack has the main EXE verification verdict action", _
 			IniRead($sShippedPhotoIni, "Action3", "Type", "") = "bytes" _
 			And IniRead($sShippedPhotoIni, "Action3", "To", "") = "{INSTALL}\Topaz Photo.exe" _
 			And StringLower(IniRead($sShippedPhotoIni, "Action3", "ExpectSha256", "")) = "4d0f1d586271a42825a4158cc4b19c2370218b0793160903fdce2de51a4c452c" _
-			And StringLower(IniRead($sShippedPhotoIni, "Action3", "Offset", "")) = "0x46640" _
-			And StringUpper(IniRead($sShippedPhotoIni, "Action3", "Find", "")) = "48895C24205556574154" _
-			And StringUpper(IniRead($sShippedPhotoIni, "Action3", "Replace", "")) = "C70100000000488BC1C3", _
+			And StringLower(IniRead($sShippedPhotoIni, "Action3", "Offset", "")) = "0x46767" _
+			And StringUpper(IniRead($sShippedPhotoIni, "Action3", "Find", "")) = "4585FF0F848E010000" _
+			And StringUpper(IniRead($sShippedPhotoIni, "Action3", "Replace", "")) = "E97E02000090909090", _
 			IniRead($sShippedPhotoIni, "Action3", "ExpectSha256", ""))
 EndIf
 

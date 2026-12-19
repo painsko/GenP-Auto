@@ -37,18 +37,18 @@ affiliated with Adobe or Topaz Labs.
 Get the newest packages from the
 [GitHub Releases page](https://github.com/painsko/GenP-Auto/releases). The
 current published release is
-[v4.2.2.13](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.13).
+[v4.2.2.14](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.14).
 
 | Package | Use it for |
 |---|---|
-| `GenP-Auto-Setup-v4.2.2.13.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
-| `GenP-Auto-v4.2.2.13.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, and `README.md` together. |
+| `GenP-Auto-Setup-v4.2.2.14.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
+| `GenP-Auto-v4.2.2.14.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, and `README.md` together. |
 
 Start `GenP-Auto.exe` as administrator. It needs Windows 10/11 x64, Microsoft
 Edge WebView2 Runtime, internet access for downloads and update checks, and
 enough free disk space for downloaded Adobe packages. Release notes for this
 version are in
-[docs/RELEASE_NOTES_v4.2.2.13.md](docs/RELEASE_NOTES_v4.2.2.13.md). The
+[docs/RELEASE_NOTES_v4.2.2.14.md](docs/RELEASE_NOTES_v4.2.2.14.md). The
 [installed user guide](GenP-Auto/README.md) describes the shipped build and
 its files.
 
@@ -69,7 +69,7 @@ For an unattended full cleanup, run the generated uninstaller with
 ```
 
 Omit `/PURGEDATA` to keep downloads, logs, state files and cached data. The
-bundled uninstaller includes this prompt in v4.2.2.13.
+bundled uninstaller includes this prompt in v4.2.2.14.
 
 ## Quick start
 
@@ -174,13 +174,13 @@ for fast validation of new builds is in
 Phase 1 of that plan is implemented as
 `python analysis\adobe_build_probe.py explain --scan <scan.json>`.
 
-- The v4.2.2.13 packages were not exercised in a fresh multi-GB Adobe
+- The v4.2.2.14 packages were not exercised in a fresh multi-GB Adobe
   download-to-patch run, a full live elevated UI click-through, or a silent
   installer install/uninstall run. See [docs/VERIFICATION.md](docs/VERIFICATION.md).
 - The code fix for [GitHub issue #6](https://github.com/painsko/GenP-Auto/issues/6)
   is included; reporter confirmation remains open.
 - After Effects 27.0.1.10's **Adobe Genuine Service Alert** is fixed at its
-  source: patch After Effects 2027 with v4.2.2.13 and restart it. The fix
+  source: patch After Effects 2027 with v4.2.2.14 and restart it. The fix
   disables the popup scheduler in `jpeg_wrapper.dll` for this exact build.
   Other builds still rely on the hosts update and per-session watchdog
   fallback. A literal five-day wall-clock test was not run; the alert page

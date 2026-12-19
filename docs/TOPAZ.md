@@ -137,16 +137,27 @@ pack. The result card stays on the page.
 ## Topaz Photo 1.8.2
 
 `Topaz/patches/photo-ai/1.8.2` has three actions: copy the `tpai_floating` RLM
-licence, patch `rlm1611.dll` at file offset `0x2A80E` (`74` -> `EB`), and patch
-the entry of the Topaz Photo installation signature check at `Topaz Photo.exe`
-file offset `0x46640` (`48895C24205556574154` -> `C70100000000488BC1C3`).
-The third action is required: 1.8.2 runs `WinVerifyTrust` over its startup
-files and otherwise logs `Installation error detected...` after the RLM patch.
-The two patched SHA-256 values, the analysis and the copy-lab limits are in
-`docs/TOPAZ_PHOTO_1.8.2_ANALYSIS.md`; the shipped hashes are in the pack and
-are checked by `analysis/test_topaz_patch.au3`. The live check covered the
-official install, engine apply (3/3), idempotence and a patched launch with the
-`Pro` badge and the `User_ - floating license` header; it did not open an image.
+licence, patch `rlm1611.dll` at file offset `0x2A80E` (`74` -> `EB`), and
+redirect the verdict branch of the Topaz Photo installation signature check at
+`Topaz Photo.exe` file offset `0x46767` (`4585FF0F848E010000` ->
+`E97E02000090909090`) to the routine's normal success cleanup. The third action
+is required: 1.8.2 runs `WinVerifyTrust` over its startup files and otherwise
+logs `Installation error detected...` after the RLM patch.
+
+The v4.2.2.13 entry-stub bypass skipped initialization of two output objects
+and caused delayed heap corruption; v4.2.2.14 keeps the routine prologue and
+initialization. The two patched SHA-256 values, the analysis and the copy-lab
+limits are in `docs/TOPAZ_PHOTO_1.8.2_ANALYSIS.md`; the shipped hashes are in
+the pack and are checked by `analysis/test_topaz_patch.au3`. The live check
+covered the official install, engine apply (3/3), idempotence and a patched
+launch with the `Pro` badge and the `User_ - floating license` header. The
+corrected pack also loaded an image, finished preview processing and stayed
+responsive for 75 seconds. Export remains untested.
+
+The patch state stores a `PackHash` of the manifest. Applying a changed pack
+over an existing patched state automatically restores the old backups and
+reapplies; states written by v4.2.2.13 have no `PackHash`, so one Apply patch
+upgrades them in place.
 
 ## Installers and downloads
 
