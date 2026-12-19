@@ -3233,6 +3233,17 @@ The older release and its immutable assets remain untouched.
 
 ### Verification
 
+- Publication: annotated tag `v4.2.2.14` (tag object
+  `7c97580f30355793048ce39353496e98b2690529`) targets release commit
+  `7f8f215014a862d195a806a0dd44ffa4081abd2c`. GitHub release id 489478632 was
+  published 2026-12-19T21:50:25Z as latest and immutable with asset ids
+  907852861 (installer), 907852858 (portable ZIP) and 907852853
+  (`SHA256SUMS.txt`). GitHub's returned SHA-256 digests matched the local
+  values. Main-push CI run 50544055856 and tag CI run 50544056465 passed.
+  GitHub Pages returned HTTP 200 with the v4.2.2.14 links and Topaz Photo
+  hotfix highlight; both download URLs returned HTTP 200. Record:
+  `docs/evidence/release-v4.2.2.14-2026-12-19.txt`.
+
 - `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
   -ShowOutput -AutoItDir C:\ProgramData\GenP-AutoIt-Test`: **24 passed,
   0 failed, 0 skipped** in 62.2 s. Source/config 4.2.2.14; Au3Check 0

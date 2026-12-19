@@ -429,6 +429,12 @@ Published release (v4.2.2.14, installer + portable ZIP, published 2026-12-19
 under `painsko/GenP-Auto`; hotfix for the Topaz Photo 1.8.2 signature patch in
 v4.2.2.13 and includes the same App support page, Acrobat and Photoshop
 Elements profiles and read-only Adobe build probe):
+- Published 2026-12-19T21:50:25Z, release id 489478632, immutable and latest;
+  annotated tag `v4.2.2.14` (tag object
+  `7c97580f30355793048ce39353496e98b2690529`) targets commit
+  `7f8f215014a862d195a806a0dd44ffa4081abd2c`. Main-push CI run 50544055856
+  and tag CI run 50544056465 succeeded. Record:
+  `docs/evidence/release-v4.2.2.14-2026-12-19.txt`.
 - `GenP-Auto-Setup-v4.2.2.14.exe`: 75,665,537 bytes, SHA-256
   `354776136BA0E13B13D31D4D4151D2BC10EDC5C499648581053B1EE15353543C`;
   text version 4.2.2.14, numeric metadata 4.2.2.14.
@@ -456,6 +462,11 @@ Published release (v4.2.2.13, installer + portable ZIP, published 2026-12-19
 under `painsko/GenP-Auto`; includes the App support page, Acrobat and
 Photoshop Elements profiles, Topaz Photo 1.8.2 and the read-only Adobe build
 probe):
+- Published 2026-12-19T21:25:02Z, release id 489461571, immutable; annotated
+  tag `v4.2.2.13` (tag object `8fb19e79999176d83a1904066cf8a32b8f71a578`)
+  targets commit `ada9ef2f6d4bd13cb403872cf9322d587bae464d`. Main-push CI
+  run 50541530234 and tag CI run 50541530026 succeeded. Superseded the same
+  day by v4.2.2.14.
 - `GenP-Auto-Setup-v4.2.2.13.exe`: 75,665,372 bytes, SHA-256
   `A758DB9741DEBDF36C79547D4280AD34E0F038902C5E8BF86CC660BD2407B4C1`;
   text version 4.2.2.13, numeric metadata 4.2.2.13.

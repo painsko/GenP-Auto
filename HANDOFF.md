@@ -17,10 +17,13 @@ these workflows.
 
 ## Status
 
-- v4.2.2.14 is built locally and ready for publication. Release commit, tag,
-  push and GitHub release creation are the remaining steps. v4.2.2.13 is
-  immutable and stays published as superseded; all older release assets stay
-  untouched.
+- v4.2.2.14 is published as latest and immutable (release id 489478632,
+  published 2026-12-19T21:50:25Z, annotated tag `v4.2.2.14` object
+  `7c97580f30355793048ce39353496e98b2690529` at commit
+  `7f8f215014a862d195a806a0dd44ffa4081abd2c`). Main CI run 50544055856 and
+  tag CI run 50544056465 succeeded; GitHub Pages returned HTTP 200 with the
+  v4.2.2.14 links. v4.2.2.13 is immutable and stays published as superseded;
+  all older release assets stay untouched.
 - Hotfix verification: strict fast checks **24 passed, 0 failed, 0 skipped**
   in 62.2 s; source/config 4.2.2.14; Au3Check exit 0; doc links 41 files clean;
   all 20 UI modules pass `node --check`. Build outputs: installer
@@ -50,14 +53,17 @@ these workflows.
   `8fb19e79999176d83a1904066cf8a32b8f71a578`) at commit
   `ada9ef2f6d4bd13cb403872cf9322d587bae464d`; main CI 50541530234 and tag CI
   50541530026 succeeded.
+- Record: `docs/evidence/release-v4.2.2.14-2026-12-19.txt`; the published
+  v4.2.2.14 installer, ZIP and `SHA256SUMS.txt` digests match GitHub's returned
+  SHA-256 values. Both download URLs returned HTTP 200 with the local sizes.
 - The release engine was compiled with the known working AutoIt copy at
   `C:\ProgramData\GenP-AutoIt-Test` via a temporary `work` copy of
   `analysis\build_compile.ps1` (compiler 8.5 s); `build_release.ps1
   -SkipEngine` built the UI (21.68 s), installer (8.469 s) and ZIP. The
   workspace `tools\autoit\install` Aut2Exe still returns exit 0 without an EXE.
-- Local `main` is ahead of `origin/main` by the pending v4.2.2.14 release work;
-  the v4.2.2.13 release commit is already pushed. Remaining untracked files
-  under `work/` and the repo root are scratch; do not stage them.
+- Local `main` and `origin/main` are in sync after pushing the v4.2.2.14
+  release and record commits. Remaining untracked files under `work/` and the
+  repo root are scratch; do not stage them.
 - The final v4.2.2.14 packages were not installed and re-soaked. The host
   Topaz Photo install still has the v4.2.2.13 patch until Apply patch is run
   with the new engine/pack; the corrected patch was validated on an isolated
@@ -233,7 +239,7 @@ these workflows.
 
 - Did: Diagnosed the operator-reported Topaz Photo 1.8.2 exit after a few seconds on v4.2.2.13. Logs and controlled launches ended with heap corruption `0xC0000374` (exit -1073740940) after 5-35 s; one Frida run logged `Failed to decrypt input request` and `AI Engine Load Exception: Could not load model` with stacks through Topaz Photo.exe+0x466c9 / +0x4653d / +0x46dc6. A copy with the patched v4.2.2.13 EXE plus original rlm1611.dll still crashed at 32.7 s, while an original-file copy stayed alive >50 s; root cause was the 10-byte entry stub at RVA 0x47240 skipping initialization of output objects later destroyed by the caller. Replaced Action3 with the verdict-branch patch at file offset 0x46767 (`4585FF0F848E010000` -> `E97E02000090909090`, new patched EXE SHA-256 `838de1ddf9c43dc8c5af10f8c6a9c5fac1db057f21d2fd8552861d46fd84b9ec`). Added `PackHash` to topaz_state.ini and automatic restore/reapply when the pack manifest changes or old state lacks `PackHash`, plus migration tests in analysis/test_topaz_patch.au3. Candidate copy (new EXE, patched rlm1611.dll, licence) showed Owned, stayed responsive 75 s with the same WebP loaded and `Proc image finished`. Bumped version to 4.2.2.14, updated docs/release notes/landing page, rebuilt engine/UI/installer/ZIP and checksums; strict fast checks 24 passed, 0 failed, 0 skipped (62.2 s).
 - Changed files: `Topaz/patches/photo-ai/1.8.2/pack.ini`, `work/GenP-v4.2.2-UI/includes/topaz.au3`, `analysis/test_topaz_patch.au3`, both configs, `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3`, `installer/GenP-Auto.iss`, `ui/src-tauri/tauri.conf.json`, `ui/web/js/demo.js`, `ui/web/js/update.js`, `analysis/test_adobe_build_probe.py`, `analysis/test_ui_support_status.mjs`, both READMEs, `docs/index.html`, `docs/README.md`, `docs/TOPAZ.md`, `docs/TOPAZ_PHOTO_1.8.2_ANALYSIS.md`, `docs/ADOBE_APP_BUILD_SUPPORT.md`, `docs/BUILD.md`, `docs/VERIFICATION.md`, new `docs/RELEASE_NOTES_v4.2.2.14.md`, new `docs/evidence/topaz-photo-182-crash-fix-2026-12-19.txt`, `Topaz/README.md`, `AGENTS.md`, `HANDOFF.md`. Release binaries and packages are ignored build outputs.
-- Left off: v4.2.2.14 built locally; commit, tag, push and GitHub release publication are the remaining steps. Host Topaz Photo install still carries the v4.2.2.13 patch until Apply patch is run with v4.2.2.14.
+- Left off: v4.2.2.14 is published as latest immutable release id 489478632; tag `v4.2.2.14` (object `7c97580f30355793048ce39353496e98b2690529`) targets commit `7f8f215014a862d195a806a0dd44ffa4081abd2c`; main/tag CI passed and GitHub Pages shows the v4.2.2.14 links. Host Topaz Photo install still carries the v4.2.2.13 patch until Apply patch is run with v4.2.2.14. Topaz Photo export remains untested.
 
 ### 2026-12-19 | Topaz Photo 1.8.2 support
 

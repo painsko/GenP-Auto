@@ -1,0 +1,112 @@
+GenP-Auto v4.2.2.14 release record
+=================================
+
+Date: 2026-12-19
+Tag: v4.2.2.14 (annotated; tag object 7c97580f30355793048ce39353496e98b2690529)
+Tag target commit: 7f8f215014a862d195a806a0dd44ffa4081abd2c
+Target branch: main
+Release URL: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.14
+Release state: PUBLISHED (2026-12-19T21:50:25Z) under painsko/GenP-Auto
+Release id: 489478632
+Release assets:
+- 907852861 (GenP-Auto-Setup-v4.2.2.14.exe), 75,665,537 bytes
+- 907852858 (GenP-Auto-v4.2.2.14.zip), 74,764,305 bytes
+- 907852853 (SHA256SUMS.txt), 186 bytes
+Release target: commit 7f8f215014a862d195a806a0dd44ffa4081abd2c
+Release notes: docs/RELEASE_NOTES_v4.2.2.14.md
+Release title: GenP-Auto v4.2.2.14
+Latest: yes (releases/latest returns this release, immutable true)
+Immutable: true
+Release body first line: # GenP-Auto v4.2.2.14 - Topaz Photo 1.8.2 hotfix
+Uploaded asset digests returned by GitHub match the local SHA-256 values below:
+- GenP-Auto-Setup-v4.2.2.14.exe:
+  sha256:354776136ba0e13b13d31d4d4151d2bc10edc5c499648581053b1ee15353543c
+- GenP-Auto-v4.2.2.14.zip:
+  sha256:ea6784f15533de5475c4eb1e319da8f22d1930974ec0d1bff4ca68086f38070b
+- SHA256SUMS.txt:
+  sha256:cac342cbe75c3e1e9ac33d4abcdf1b7d8b92dcf0d7ba8e51f53fe33f38da6125
+CI:
+- main push run 50544055856: success
+- tag v4.2.2.14 run 50544056465: success
+GitHub Pages:
+- https://painsko.github.io/GenP-Auto/ returned HTTP 200 after the push.
+- It shows v4.2.2.14 download links, the 19 December 2026 date and the
+  Topaz Photo hotfix highlight; no old v4.2.2.13 download/tag links remain
+  (the one v4.2.2.13 mention is the upgrade hint in the highlight text).
+- Both v4.2.2.14 download URLs returned HTTP 200 with the local sizes.
+
+What changed
+------------
+- Hotfix for the Topaz Photo 1.8.2 crash in v4.2.2.13. The old 10-byte entry
+  stub skipped initialization of output objects destroyed by the caller,
+  causing delayed heap corruption (0xC0000374) after 5-35 s. See
+  docs/evidence/topaz-photo-182-crash-fix-2026-12-19.txt.
+- Action3 now patches the verdict branch at file offset 0x46767 (RVA 0x47367):
+  4585FF0F848E010000 -> E97E02000090909090 (jump to the normal success path
+  at 0x475ea). New patched Topaz Photo.exe SHA-256:
+  838de1ddf9c43dc8c5af10f8c6a9c5fac1db057f21d2fd8552861d46fd84b9ec.
+- _TopazApplyPack records PackHash in topaz_state.ini. A changed pack manifest
+  or a pre-PackHash state is restored from its backups and re-applied
+  automatically. The AutoIt regression test covers both migration cases.
+- Isolated candidate copy (new EXE, patched rlm1611.dll, licence) showed
+  Owned and stayed responsive for 75 s with the WebP loaded and preview
+  processed. Image export and the remaining Topaz Photo smoke items remain
+  untested.
+- The rest of v4.2.2.13 is included unchanged: App support page, Phase 1
+  read-only Adobe build probe, Photoshop Elements 27.0.0.0 profile/live
+  workflow, Acrobat 26.3.22210.0 / NGL 1.17.0.7 profiles/live workflow,
+  Topaz Photo 1.8.2 support, AE 27 popup fix, zh-CN UI, issue #6 fix and
+  uninstaller cleanup.
+- Version 4.2.2.14 across source, both configs, installer, Tauri config
+  (4.2.2+14), UI fallback/demo, both READMEs, docs and the landing page.
+  v4.2.2.13 and its immutable assets remain published as superseded.
+
+Artifacts
+---------
+- GenP-Auto-Setup-v4.2.2.14.exe: 75,665,537 bytes, SHA-256
+  354776136BA0E13B13D31D4D4151D2BC10EDC5C499648581053B1EE15353543C,
+  text version 4.2.2.14, numeric metadata 4.2.2.14.
+- GenP-Auto-v4.2.2.14.zip: 74,764,305 bytes, SHA-256
+  EA6784F15533DE5475C4EB1E319DA8F22D1930974EC0D1BFF4CA68086F38070B,
+  13 entries including the corrected photo-ai pack, testzip clean; all entries
+  matched the staged files.
+- GenP-Auto/GenP-Auto.exe (Tauri UI, in both packages): 9,594,880 bytes,
+  SHA-256 52FB58E4D2CB443030BFF89FE0B08ABB26DAA8D9BFAC1B68EE3AC08F6354896E,
+  FileVersion 4.2.2+14 / numeric 4.2.2.14, PE x64, requireAdministrator.
+- GenP-Auto/GenP-Auto-engine.exe (engine/classic window, in both packages):
+  72,244,304 bytes, SHA-256
+  B86A882627888BDDE7869A49C866971C8BAA3E921B4BA275B17F2D9E8F05C3F1,
+  FileVersion/ProductVersion 4.2.2.14, PE x64, requireAdministrator, and a
+  valid GENP_SELFHASH_01 trailer (stored body hash
+  FAA4CB655B9EF728A7602EDFDFA9213A396B92F1EDA8C78DEB721504767D28F2 equals
+  the computed body hash).
+- SHA256SUMS.txt: 186 bytes, SHA-256
+  CAC342CBE75C3E1E9AC33D4ABCDF1B7D8B92DCF0D7BA8E51F53FE33F38DA6125;
+  release_checksums.py --check passed.
+
+Verification
+------------
+- analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -ShowOutput -AutoItDir C:\ProgramData\GenP-AutoIt-Test: 24 passed,
+  0 failed, 0 skipped in 62.2 s. Source/config 4.2.2.14; Au3Check exit 0;
+  documentation links checked 41 files with no missing links; rebuilt test
+  EXE 72,244,304 bytes and source EXE 72,244,304 bytes (PE x64,
+  requireAdministrator, self-hash OK, 4.2.2.14). test_topaz_patch.py passed
+  including the missing-PackHash and changed-manifest migration cases.
+- All 20 ui\web modules passed node --check; verify_source_config.py passed;
+  diff check clean; both config copies byte-identical with no BOM.
+- Build: engine compiled with the working C:\ProgramData\GenP-AutoIt-Test
+  AutoIt copy (8.5 s) to 72,244,304 bytes; build_release.ps1 -SkipEngine
+  passed in 34.4 s (Tauri UI 21.68 s, Inno Setup 7.1.1 compile 8.469 s, ZIP
+  complete). Topaz assets in the release include the corrected pack.
+- Candidate validation: see topaz-photo-182-crash-fix-2026-12-19.txt.
+- Not verified in this release: a fresh multi-GB Adobe download/install/patch
+  E2E, a full interactive elevated UI click-through, interactive
+  installer/uninstall prompt clicks, a fresh install of the final v4.2.2.14
+  packages, Topaz Photo export, Topaz Video export with Starlight mini, and a
+  literal five-day AE warning test.
+- Open items: GitHub issue #6 reporter confirmation; the other Topaz Photo
+  smoke coverage; the final v4.2.2.14 installer/ZIP were not installed and
+  re-soaked. No older release artifact was modified. The host Topaz Photo
+  install still carries the v4.2.2.13 patch until Apply patch is run with
+  v4.2.2.14.
