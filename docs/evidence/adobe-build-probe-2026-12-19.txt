@@ -7,7 +7,8 @@ Status: 11 patched, 6 needed, 9 unknown, 1 skipped, 0 unverified, 1 unsupported,
 SUMMARY
 APP                 BUILD       PROFILE                   EVIDENCE      NEXT
 ------------------  ----------  ------------------------  ------------  --------------------------------------------
-After Effects 2026  26.3.0.87   uxp: 3, generic: 7        none          Tier 1 candidate probe (6 needed, 4 unknown)
+After Effects 2026  26.3.0.87   uxp: 3, generic: 6        none          Tier 1 candidate probe (6 needed, 3 unknown)
+After Effects 2026  9.3.0.0     generic: 1                none          Tier 1 candidate probe (1 unknown)
 After Effects 2027  27.0.1.10   exact: 7/8 files, uxp: 1  live          keep / no action
 Creative Cloud      1.16.0.7    generic: 2                none          Tier 1 candidate probe (2 unknown)
 Creative Cloud      6.10.0.252  generic: 1                none          no verified profile: Tier 1 candidate probe
@@ -22,12 +23,16 @@ UXP/plugins/com.adobe.ccx.start/js/5.js        26.3.0.87*  3D79F70C43B1  no     
 AfterFXLib.dll                                 26.3.0.87   58591E27941F  no     generic: afterfxlib.dll                                                            -     Modified   Tier 1 candidate probe (generic only)
 UXP/plugins/com.adobe.ccx.start/js/desktop.js  26.3.0.87*  E12CB33CA740  no     uxp: content-aware                                                                 -     Unpatched  Tier 1 UXP probe
 dvaappsupport.dll                              26.3.0.87   0922B1823577  no     generic: dvaappsupport.dll                                                         -     Modified   Tier 1 candidate probe (generic only)
-dynamic-torqnative.dll                         26.3.0.87*  10E3F423C8B6  no     generic: dynamic-torqnative.dll                                                    -     Unknown    Tier 1 candidate probe (generic only)
 jpeg_wrapper.dll                               26.3.0.87*  B5725F0BB60A  no     generic: jpeg_wrapper.dll|Adobe After Effects 2026\Support Files\jpeg_wrapper.dll  -     Modified   Tier 1 candidate probe (generic only)
 lec.dll                                        26.3.0.87*  DE1B92D3D2CF  no     generic: lec.dll                                                                   -     Unknown    Tier 1 candidate probe (generic only)
 UXP/plugins/com.adobe.ccx.start/manifest.json  26.3.0.87*  62DB7A3EA1B6  no     uxp: manifest helper                                                               -     Unknown    Tier 1 UXP probe
 RuntimeInstaller.dll                           26.3.0.87   30B1E76F641F  no     generic: runtimeinstaller.dll                                                      -     Unknown    Tier 1 candidate probe (generic only)
 SweetPeaSupport.dll                            26.3.0.87   8FF99505F12D  no     generic: sweetpeasupport.dll                                                       -     Modified   Tier 1 candidate probe (generic only)
+
+FILES: After Effects 2026 / 9.3.0.0
+FILE                    VERSION  SHA-256       EXACT  PROFILE                          HASH  SCAN     NEXT
+----------------------  -------  ------------  -----  -------------------------------  ----  -------  -------------------------------------
+dynamic-torqnative.dll  9.3.0.0  10E3F423C8B6  no     generic: dynamic-torqnative.dll  -     Unknown  Tier 1 candidate probe (generic only)
 
 FILES: After Effects 2027 / 27.0.1.10
 FILE                                           VERSION     SHA-256       EXACT  PROFILE                                HASH     SCAN     NEXT

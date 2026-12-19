@@ -261,8 +261,8 @@ Global $g_aExpectedCounts[7][2] = [ _
 		["RuntimeInstallers", 2], _
 		["FirewallTrust", 36], _
 		["DefaultPatterns", 1], _
-		["CustomPatterns", 92], _
-		["ExactBuilds", 17], _
+		["CustomPatterns", 93], _
+		["ExactBuilds", 18], _
 		["Patches", 242]]
 
 Local $sCfgProblem = _ConfigHealthProblem()

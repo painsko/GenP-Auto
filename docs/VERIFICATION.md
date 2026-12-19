@@ -2373,10 +2373,16 @@ installer, ZIP and version were not changed.
   `AfterFXLib.dll` sibling fallback for versionless After Effects files
   (`5.js`, `desktop.js`, `jpeg_wrapper.dll`, manifests and helpers) and the
   version-specific legacy gates from `patch-profiles.au3` /
-  `patch-engine.au3`. `--json` returns the same grouped structure for tools.
-- The evidence ledger has 27 entries: 1 `live` (After Effects 27.0.1.10),
-  1 `fixture` (Photoshop 28.0.1.8), 12 `profile-only`, and 13 app-wide
-  `generic` entries. Every entry references an existing evidence document.
+  `patch-engine.au3`. Its Windows version probe uses the numeric
+  `VS_FIXEDFILEINFO` value like AutoIt `FileGetVersion`, not the localized
+  FileVersion string. For example PSE 2027's string `27.0 (x001 x003)` maps
+  to `27.0.0.0`, and AE 2026's `dynamic-torqnative.dll` string
+  `uxp-9.3.0-local` maps to `9.3.0.0`. `--json` returns the same grouped
+  structure for tools.
+- The evidence ledger has 28 entries: 1 `live` (After Effects 27.0.1.10),
+  2 `fixture` (Photoshop 28.0.1.8 and Photoshop Elements 27.0.0.0), 12
+  `profile-only`, and 13 app-wide `generic` entries. Every entry references
+  an existing evidence document.
   The focused test fails when the ledger, the support table's `Current` rows
   and the config's exact-build versions drift apart, or when any non-live
   build claims `live`.
@@ -2386,7 +2392,7 @@ installer, ZIP and version were not changed.
   `python analysis\adobe_build_probe.py explain --scan work\adobe-probe\2026-12-19\scan.json`.
   The scan included 28 files and reported `changed=0`. The report took 0.57 s
   and exited 2 because 6 files needed patching and 9 were unknown. It grouped
-  the scan into 7 app/build rows with 11 patched, 6 needed, 9 unknown,
+  the scan into 8 app/build rows with 11 patched, 6 needed, 9 unknown,
   1 skipped, 0 unverified, 1 unsupported, 0 not required and 0 other, with
   no probe errors. The full output is
   [evidence/adobe-build-probe-2026-12-19.txt](evidence/adobe-build-probe-2026-12-19.txt).
@@ -2396,10 +2402,19 @@ installer, ZIP and version were not changed.
   evidence was `live`, and the group action was `keep / no action`. Media
   Encoder 2027 27.0.1.6 had 1/1 exact file patched, evidence `profile-only`,
   and action `live smoke`. After Effects 2026 26.3.0.87 stayed at `none` with
-  6 needed and 4 unknown (3 UXP and 7 generic candidate files). Creative
+  6 needed and 3 unknown (3 UXP and 6 generic candidate files);
+  `dynamic-torqnative.dll` formed its own After Effects 2026 / 9.3.0.0 row
+  with 1 unknown and 1 generic candidate. Creative
   Cloud 1.16.0.7, 6.10.0.252 and unknown-token UXP files and Desktop Common
   1.0.0.148 were reported as candidates or without reviewed evidence, not as
   supported. `HDPIM.dll` 6.10.0.252 remained `Unsupported`.
+- Version-probe regression found during Photoshop Elements work: the first
+  Phase 1 implementation preferred the localized FileVersion string, which
+  disagreed with AutoIt's numeric `FileGetVersion` result and changed the
+  grouping of versionless AEs helpers. The probe now reads fixed version
+  fields first, `test_windows_version_reader` asserts the four-part value,
+  and the current-machine report above was regenerated. This corrected the
+  row count from 7 to 8 and the AE 2026 row from 4 to 3 unknown files.
 - Targeted tests: `python analysis\test_adobe_build_probe.py` passed all
   9 check groups (0 failures). They cover canonical counts, evidence levels
   and references, support-table drift, app family mapping, version-resource
@@ -2412,8 +2427,98 @@ installer, ZIP and version were not changed.
   passed **22 passed, 0 failed, 0 skipped** in 22.0 s, including
   `test_adobe_build_probe.py` (0.9 s) and documentation links (38 files, no
   missing links). `analysis\run_fast_checks.ps1` now runs the new test.
-- Not done: no `inspect` or `compare` command, no copy-lab runner, no new
-  profile, no Photoshop/Media Encoder live smoke, no release or version bump,
-  and no push or GitHub Actions run. The report proves read-only
-  classification against local files, not that any unverified build can be
-  patched or launched.
+- Not done in Phase 1: no `inspect` or `compare` command, no copy-lab runner,
+  no Photoshop/Media Encoder live smoke, no release or version bump, and no
+  push or GitHub Actions run. The report proves read-only classification
+  against local files, not that any unverified build can be patched or
+  launched. The later Photoshop Elements profile work is in section 34.
+
+## 34. Photoshop Elements 27.0.0.0 Tier 0-2 and exact editor profile (2026-12-19, post-release source)
+
+This is the first of the operator's five next patch targets. The release
+version, tag, installer, ZIP and older assets were not changed.
+
+- Official inputs: the Adobe free-trial page links
+  `https://trials.adobe.com/AdobeProducts/PSE/27/win64/PhotoshopElements_2027_LS30_win64.exe`
+  (8,236,488 bytes, SHA-256
+  `A583162A39F07201378D818C553654E6E10AAC79683E05CCAC12C9130779CD53`,
+  version 6.7.0.278, valid Adobe Inc. Authenticode signature). Its embedded
+  DriverInfo names SAPCode `PSE`, CodexVersion 27.0, dependencies EORG and
+  HPSE, and FFCChannel `nocc_sti4`. Adobe's FFC feed resolved the current
+  Photoshop Elements 2027 product as 27.1.0.62 (BuildGuid
+  `d13c69f7-5ed5-4cbb-abb2-fcf58e62be28`). The fetched core package
+  `AdobePhotoshopElements27_core.zip` was 2,487,922,836 bytes, SHA-256
+  `8B66226390E31AC6100550B538299DF9969C72F1A4A315BC10909B48E3A05977`;
+  core1 was 100,135,056 bytes, SHA-256
+  `ED27BBF4FDFF6ACB54049D590D3E815B447ECED8FFF7BF9CF820327EE5281B1B`.
+  `analysis/_downloads` and the package payloads were not committed.
+- A clean Windows Sandbox run used the official bootstrapper copied locally
+  and unblocked, with `--silent=1`. It completed from 12:09:27 to 12:23:53
+  local (14 min 26 s), including VC++ x86/x64 and package prerequisites.
+  The real installed editor copied out of the sandbox:
+  224,177,704 bytes, ProductVersion 27.0, SHA-256
+  `A31E53818997DFB78A8E6581D32F287574BF16CB5E9F63CF0E6FEC247FB04083`.
+  AutoIt `FileGetVersion` returns its numeric fixed version `27.0.0.0`;
+  the localized FileVersion string is `27.0 (x001 x003)`. The Organizer is
+  63,551,000 bytes, SHA-256
+  `ED2727A16ADE40313E71763B778A3EC2C7609FCAFDCD7EC9A7073F27C66D3B12`;
+  the two app-local HDPIM files (5.10.0.573 and 6.7.0.278) and shared HDBox
+  HDPIM (6.11.1.6) were also inventoried. Full inventory and pattern offsets
+  are in
+  [evidence/adobe-pse-2027-copy-validation-2026-12-19.txt](evidence/adobe-pse-2027-copy-validation-2026-12-19.txt).
+- Tier 1 read-only scan: the existing 16-name
+  `photoshopelementseditor.exe` list had hits in 8 names (`Banner2`,
+  `Banner2_PSE`, `CmpEax63`, `Good1`, `HevcMpegEnabler4`,
+  `ProfileExpired9B_PSE`, `RunningVulture5_PSE_v26`, `ValidateLicense2`);
+  the other 8 names had zero hits. The Organizer's 6-name list hit
+  `CmpEax63`, `Good1`, `Profile2` and `ValidateLicense2`; HDPIM variants
+  also had generic hits. Those helpers were not promoted.
+- Tier 2 copy check: a scratch config pointed `Custom_Default` at
+  `work\adobe-build-probe\photoshop-elements-2027\copy-lab-exact\Adobe`
+  with `UseCustomDefault=1`. The rebuilt test engine was invoked with
+  `-ui-patch <result.json> "Photoshop Elements 2027"`; only the copy was
+  in that app group. Generic first run changed 1 file from `A31E...4083` to
+  `1A0516A82951E63BAB76A0DD41280EC39096FA19A61541C0749F174C848114B9`
+  with `.bak` identical to the original and 22 changed bytes in 10 runs.
+  The profile was then added to the canonical config as
+  `photoshopelementseditor.exe|27.0.0.0` with the same 16-name list and the
+  original/patched pair above. A fresh original copy patched to the same
+  complete output through the exact path (`changed=1`, `Patched`).
+- Safety and restore on the exact profile: second run returned `changed=0`,
+  `ok=True`, `Patched`, same hash. A copy with its last byte flipped
+  (`A80FA391AEBD320BEC387B278B8D778CDF51EA6AABE1B42ED055DB8CFC7A9701`)
+  returned `changed=0`, `ok=False`, `Unknown`; the log said the exact input
+  did not match its original or complete output, both files were preserved,
+  and the tampered hash stayed unchanged with no `.bak`. A minimal AutoIt
+  harness calling the production `RestoreFile` with the engine
+  `patch_states.ini` returned `RESTORE_RESULT=True`, restored
+  `A31E...4083`, and moved the `.bak` back. Before/after snapshots of all
+  45,481 files under `C:\Program Files\Adobe`, `C:\Program Files (x86)\Common Files\Adobe`
+  and `C:\Program Files\Common Files\Adobe` had added=0, removed=0,
+  changed=0. The engine reported `0 cleared, 2 preserved, 1 skipped/locked`
+  for its per-user license-cache clear step.
+- Config and tests: `work/GenP-v4.2.2-UI/config.ini` and
+  `GenP-Auto/config.ini` are byte-identical (SHA-256
+  `00787D5CE36528C50BB12CCB098507C17D0A06E084681217D280449283714F3E`)
+  with 85 targets, 93 custom pattern sets, 18 exact builds and 242 patches.
+  `g_aExpectedCounts` in `GenP-v4.2.2-UI.au3` is updated, along with the
+  AE27 count assertions, the probe canonical-count/drift test, the evidence
+  ledger (28 entries), the support table and UI support row (12 Current,
+  1 Older only, 17 No). `Photoshop Elements` is `Current` with version
+  `27.0.0.0`; evidence level is `fixture`, not live. The Organizer and
+  HDPIM files are explicitly not covered by this exact profile.
+- Final build/check run for this profile:
+  `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe -ShowOutput`
+  passed **24 passed, 0 failed, 0 skipped in 76 s**. It rebuilt
+  `work/GenP-clitest/GenP-clitest.exe` (72,242,768 bytes, 9.9 s) and the
+  scratch source EXE (72,243,280 bytes, SHA-256
+  `AB2006008C5ACA422E416311CFAF0F663230C095F11C71392345B40F2954DDEE`,
+  PE x64, `requireAdministrator`, self-hash OK, version 4.2.2.12). The
+  suite included `test_patch_status.py`, the AE27 checks, Topaz, the UI
+  support/i18n/status tests, `test_adobe_build_probe.py` and migration
+  fixtures; documentation links checked 38 files with no missing links. All
+  UI JavaScript files passed `node --check`; `git -c core.whitespace=cr-at-eol diff --check` is clean.
+- Not done: no Photoshop Elements live launch or create/edit/save workflow
+  smoke is recorded yet. Tier 3 remains next for this target and the row
+  does not claim live verification. Only After Effects 27.0.1.10 is live
+  verified. No release, version bump, push or tag was created.

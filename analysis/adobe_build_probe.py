@@ -347,27 +347,10 @@ def read_file_version(path: str) -> str | None:
         if not version.GetFileVersionInfoW(path, 0, size, buffer):
             return None
 
-        pointer = ctypes.c_void_p()
-        length = wintypes.UINT(0)
-        if version.VerQueryValueW(
-            buffer,
-            "\\VarFileInfo\\Translation",
-            ctypes.byref(pointer),
-            ctypes.byref(length),
-        ) and length.value >= 4:
-            data = ctypes.string_at(pointer.value, length.value)
-            language = int.from_bytes(data[:2], "little")
-            code_page = int.from_bytes(data[2:4], "little")
-            query = f"\\StringFileInfo\\{language:04x}{code_page:04x}\\FileVersion"
-            text_pointer = ctypes.c_void_p()
-            text_length = wintypes.UINT(0)
-            if version.VerQueryValueW(
-                buffer, query, ctypes.byref(text_pointer), ctypes.byref(text_length)
-            ) and text_length.value:
-                text = ctypes.wstring_at(text_pointer.value).strip("\0").strip()
-                if text:
-                    return text
-
+        # AutoIt FileGetVersion returns VS_FIXEDFILEINFO, not the localized
+        # FileVersion string. PSE 2027 is the reason this distinction matters:
+        # its string says "27.0 (x001 x003)" while AutoIt and config keys see
+        # "27.0.0.0".
         fixed_pointer = ctypes.c_void_p()
         fixed_length = wintypes.UINT(0)
         if version.VerQueryValueW(
@@ -382,6 +365,7 @@ def read_file_version(path: str) -> str | None:
             )
             if text != "0.0.0.0":
                 return text
+            return None
     except (AttributeError, OSError, ValueError):
         return None
     return None

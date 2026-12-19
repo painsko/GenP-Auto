@@ -19,7 +19,7 @@ export const SUPPORT_ROWS = Object.freeze([
   Object.freeze({ app: "InDesign", status: "current", version: "22.0.1.10" }),
   Object.freeze({ app: "Lightroom", status: "current", version: "10.0.1.0" }),
   Object.freeze({ app: "Lightroom Classic", status: "older", version: "15.6.0.2, 16.0.0.13, 16.0.1.1" }),
-  Object.freeze({ app: "Photoshop Elements", status: "none", version: "-" }),
+  Object.freeze({ app: "Photoshop Elements", status: "current", version: "27.0.0.0" }),
   Object.freeze({ app: "Acrobat", status: "none", version: "-" }),
   Object.freeze({ app: "Animate", status: "none", version: "-" }),
   Object.freeze({ app: "Audition", status: "none", version: "-" }),

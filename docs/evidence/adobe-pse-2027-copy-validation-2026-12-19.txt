@@ -1,0 +1,119 @@
+Adobe Photoshop Elements 2027 - Tier 0-2 validation evidence
+Date: 2026-12-19 (Europe/Berlin)
+Scope: read-only package analysis plus isolated copy patching. No host Adobe install was touched.
+
+Official inputs
+--------------
+Trial page: https://www.adobe.com/products/photoshop-elements/free-trial.html
+Bootstrapper: https://trials.adobe.com/AdobeProducts/PSE/27/win64/PhotoshopElements_2027_LS30_win64.exe
+  size: 8,236,488 bytes
+  SHA-256: A583162A39F07201378D818C553654E6E10AAC79683E05CCAC12C9130779CD53
+  PE/product version: 6.7.0.278 (Adobe Installer)
+  Authenticode: Valid, CN=Adobe Inc., DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1
+  embedded DriverInfo: Name=Adobe Photoshop Elements 2027, SAPCode=PSE,
+    CodexVersion/BaseVersion=27.0, Platform=win64, dependencies EORG 27.0 and HPSE 27.0,
+    FFCChannel=nocc_sti4.
+
+Adobe FFC resolution (signed installer fetches the same feed):
+  https://cdn-ffc.oobesaas.adobe.com/core/v5/products/all?channel=nocc_sti4&channel=ccm&channel=nocc&sapCode=PSE&platform=win32&platform=win64
+  selected product: Adobe Photoshop Elements 2027, version 27.1, productVersion 27.1.0.62
+  BuildGuid: d13c69f7-5ed5-4cbb-abb2-fcf58e62be28
+  AssetGuid: b117b28f-1ec3-40b0-bb2e-219d391432e1
+  core package: /AdobeProducts/PSE/27.1.0.62/win64/b117b28f-1ec3-40b0-bb2e-219d391432e1/AdobePhotoshopElements27_core.zip
+    2,487,922,836 bytes, downloaded SHA-256 8B66226390E31AC6100550B538299DF9969C72F1A4A315BC10909B48E3A05977
+  core1 package: AdobePhotoshopElements27_core1.zip
+    100,135,056 bytes, downloaded SHA-256 ED27BBF4FDFF6ACB54049D590D3E815B447ECED8FFF7BF9CF820327EE5281B1B
+  Package hash keys from Application.json are not the SHA-256 of the zip files; the official installer
+  validated the packages while installing them in Windows Sandbox.
+
+Sandbox install result
+----------------------
+Windows Sandbox, clean WDAGUtilityAccount, official bootstrapper copied locally and Unblock-File'd,
+run as: PhotoshopElements_2027_LS30_win64.exe --silent=1
+Install time: 12:09:27 to 12:23:53 local, 14 min 26 s (includes VC++ x86, VC++ x64 and packages).
+Installed copies were then read from the sandbox result mapping. The installer itself updated
+the shared Adobe Desktop Common HDBox HDPIM.dll as a prerequisite.
+
+Installed binary inventory (copied files):
+  Photoshop Elements 2027\PhotoshopElementsEditor.exe
+    size 224,177,704
+    AutoIt FileGetVersion: 27.0.0.0
+    localized FileVersion string: 27.0 (x001 x003)
+    ProductVersion: 27.0
+    SHA-256: A31E53818997DFB78A8E6581D32F287574BF16CB5E9F63CF0E6FEC247FB04083
+  Photoshop Elements 2027\HDPIM.dll
+    size 3,744,296, FileGetVersion 5.10.0.573
+    SHA-256: FA31605E3FA8F8964CC96ED8B2684113321EEAEDE4C881BF9C6B3A4C51D76934
+  Elements 2027 Organizer\PhotoshopElementsOrganizer.exe
+    size 63,551,000, AutoIt FileGetVersion 27.0.0.0
+    localized FileVersion string: 27.0.0.0 (20261208.EO.83379b9d)
+    ProductVersion: 27.0
+    SHA-256: ED2727A16ADE40313E71763B778A3EC2C7609FCAFDCD7EC9A7073F27C66D3B12
+  Elements 2027 Organizer\HDPIM.dll
+    size 3,844,120, FileGetVersion 6.7.0.278
+    SHA-256: 1E7B3576ACFB0ACDF0006DF5C1B0A295253177092A7AC5CBFE22602D0A841B0F
+  Common Files\Adobe\Adobe Desktop Common\HDBox\HDPIM.dll (shared prerequisite)
+    size 3,554,792, FileGetVersion 6.11.1.6
+    SHA-256: FE782426C5D675513933E249A63CE9103F864A0A7FF424005BF7522A2BE9544C
+
+Tier 1 candidate pattern scan (read-only, raw counts, all match offsets in the pattern report):
+  PhotoshopElementsEditor.exe, existing CustomPatterns list photoshopelementseditor.exe (16 names):
+    non-zero: Banner2=1, Banner2_PSE=1, CmpEax63=1, Good1=1, HevcMpegEnabler4=1,
+      ProfileExpired9B_PSE=1, RunningVulture5_PSE_v26=1, ValidateLicense2=1
+    zero: HevcMpegEnabler3, PimStub1_PSE, Profile2, ProfileExpired7A, ProfileExpired8A,
+      RunningVulture1_PSE, RunningVulture2, RunningVulture5_PSE
+  PhotoshopElementsOrganizer.exe (6 names):
+    CmpEax63=1, Good1=1, Profile2=1, ValidateLicense2=1; ProfileExpired7A=0, ProfileExpired8A=0
+  HDPIM.dll 5.10.0.573, HDPIM.dll 6.7.0.278, HDPIM.dll 6.11.1.6: several generic hdpim.dll hits.
+    These helper files were not promoted, and the shared CC HDPIM 6.11.1.6 is protected by the
+    Creative Cloud native profile gate rather than the generic PSE profile.
+
+Engine copy check (isolated root under work\adobe-build-probe\photoshop-elements-2027):
+  Engine: work\GenP-clitest\GenP-clitest.exe built 2026-12-19 from source with expected counts
+    85 targets / 93 CustomPatterns / 18 ExactBuilds / 242 Patches.
+  Scratch config: UseCustomDefault=1, Custom_Default points to copy-lab-exact\Adobe.
+  Command shape: GenP-clitest.exe -ui-patch <result.json> "Photoshop Elements 2027"
+  Only the copy under the scratch root matched the app filter. Snapshot of all files under
+    C:\Program Files\Adobe, C:\Program Files (x86)\Common Files\Adobe and C:\Program Files\Common Files\Adobe
+    before/after: 45,481 entries, added=0, removed=0, changed=0.
+  Engine log note: Light license-cache clear (per-user only) after patch: 0 cleared, 2 preserved,
+    1 skipped/locked.
+
+  First run (generic CustomPatterns list, before adding the exact key):
+    status Patched, changed=1; original file SHA-256 A31E...4083 -> patched SHA-256 1A0516...14B9
+    .bak SHA-256 A31E...4083 (byte-identical to original)
+    byte diff original vs patched: 22 bytes in 10 runs, identical file size 224,177,704
+    changed ranges:
+      0x236820-0x236825  6 bytes   0x4776f02  1 byte   0x4776f05-0x4776f08  4 bytes
+      0x4776f0d  1 byte   0x4776f13  1 byte   0x479ccfe-0x479cd01  4 bytes
+      0x479cd03  1 byte   0x80c1c06-0x80c1c07  2 bytes   0x87f9524  1 byte
+      0x9e5df60  1 byte
+  Second run (same scratch root, patch_states retained):
+    status Patched, changed=0, ok=True, "Patch finished; no files were changed."
+    file SHA-256 remained 1A0516...14B9.
+  Production RestoreFile in a minimal AutoIt harness with the engine patch_states.ini:
+    RESTORE_RESULT=True, file SHA-256 returned to A31E...4083, .bak moved back (no .bak left).
+
+Exact profile candidate (now in work\GenP-v4.2.2-UI\config.ini and GenP-Auto\config.ini):
+  [CustomPatterns] photoshopelementseditor.exe|27.0.0.0 = same 16-name list as the generic
+    photoshopelementseditor.exe list.
+  [ExactBuilds] photoshopelementseditor.exe|27.0.0.0 =
+    A31E53818997DFB78A8E6581D32F287574BF16CB5E9F63CF0E6FEC247FB04083|
+    1A0516A82951E63BAB76A0DD41280EC39096FA19A61541C0749F174C848114B9
+  With the rebuilt test engine and this exact profile in the scratch config:
+    fresh original copy -> changed=1, status Patched, output SHA-256 1A0516...14B9,
+      .bak SHA-256 A31E...4083
+    repeated run -> changed=0, ok=True, status Patched, hash unchanged.
+    tampered copy (last byte flipped): before/after SHA-256
+      A80FA391AEBD320BEC387B278B8D778CDF51EA6AABE1B42ED055DB8CFC7A9701
+      -> engine changed=0, ok=False, status Unknown, exact-hash guard blocked it, no .bak created.
+    production RestoreFile again returned True and restored SHA-256 A31E...4083.
+
+Support level and limits
+------------------------
+The support row is Current because an exact original/patched SHA-256 pair exists and the
+engine copy/restore checks passed. Evidence level is fixture (copy-lab), not live. No
+Photoshop Elements live launch/workflow smoke result is recorded here yet. Only After
+Effects 27.0.1.10 remains live-verified. The Organizer executable has candidate pattern hits
+but no exact patched hash was accepted and no profile is added for it. No version, tag,
+release artifact, push, or host installation was changed.

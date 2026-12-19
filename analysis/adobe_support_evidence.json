@@ -115,10 +115,22 @@
       ],
       "note": "Older version-specific handler; this build is not the current Lightroom Classic target."
     },
+    "Photoshop Elements|27.0.0.0": {
+      "level": "fixture",
+      "references": [
+        "docs/VERIFICATION.md",
+        "docs/evidence/adobe-pse-2027-copy-validation-2026-12-19.txt",
+        "docs/ADOBE_APP_BUILD_SUPPORT.md"
+      ],
+      "note": "Exact PhotoshopElementsEditor.exe profile from Adobe Photoshop Elements 2027 package 27.1.0.62 (AutoIt FileGetVersion 27.0.0.0). Tier 0-2 copy-lab patch, idempotence, tampered-hash rejection and production restore passed; no live app workflow smoke recorded."
+    },
     "Photoshop Elements|*": {
       "level": "generic",
-      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
-      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/evidence/adobe-pse-2027-copy-validation-2026-12-19.txt"
+      ],
+      "note": "Generic fallback for Photoshop Elements builds other than the exact 27.0.0.0 editor profile; not version-verified."
     },
     "Acrobat|*": {
       "level": "generic",

@@ -23,24 +23,29 @@ operator's installed apps. Only the last step needs a live app environment.
 After the current exact-build validation work, the next apps to get verified
 patch coverage are, in this order:
 
-1. **Photoshop Elements**
+1. **Photoshop Elements** (first target; exact editor profile added 2026-12-19
+   after Tier 0-2; support row `Current`, evidence level `fixture`, live smoke
+   still pending. Only `PhotoshopElementsEditor.exe` is exact-covered.)
 2. **Acrobat**
 3. **Animate**
 4. **Adobe Bridge**
 5. **Premiere Elements**
 
-These are goals, not support claims. All five currently show **No** in
-[ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md). Photoshop Elements,
-Acrobat, Animate and Bridge have generic patterns only; Premiere Elements has
-no patch target yet. Each target must pass the same Tiers 0-3 below before its
-row changes to `Current`.
+The remaining goals still show **No** in
+[ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md). Acrobat, Animate
+and Bridge have generic patterns only; Premiere Elements has no patch target
+yet. A `Current` row requires an exact original/patched profile and the
+Tier 0-2 copy checks; Tier 3 live smoke is recorded separately before calling
+a build live-verified. Photoshop Elements 27.0.0.0 is the first target with
+copy-level evidence (section 34 of [VERIFICATION.md](VERIFICATION.md)); no
+live app smoke has been recorded yet.
 
 ## What already exists
 
 The repository already has most of the building blocks. Do not replace them
 with a second patch engine.
 
-- `config.ini` has 85 target files, 92 pattern sets, 17 exact-build entries and
+- `config.ini` has 85 target files, 93 pattern sets, 18 exact-build entries and
   242 patch definitions. `[ExactBuilds]` pins original and patched SHA-256
   pairs; `[CustomPatterns]` lists candidate patch names per file.
 - The headless test engine accepts a read-only scan:
@@ -223,7 +228,8 @@ Human-readable output plus `--json`:
 APP                   BUILD          PROFILE            EVIDENCE       NEXT
 After Effects 2027    27.0.1.10      exact: 7/8 files   live           keep / no action
 Media Encoder 2027    27.0.1.6       exact: 1/1 files   profile-only   live smoke
-After Effects 2026    26.3.0.87      uxp: 3,generic: 7  none           Tier 1 candidate probe (6 needed, 4 unknown)
+After Effects 2026    26.3.0.87      uxp: 3,generic: 6  none           Tier 1 candidate probe (6 needed, 3 unknown)
+After Effects 2026    9.3.0.0        generic: 1        none           Tier 1 candidate probe (1 unknown)
 Unknown new build     28.x           no exact key       none           Tier 1 candidate probe
 ```
 
@@ -264,9 +270,11 @@ Exit codes: `0` all files settled, `2` pending, unknown or unreadable files,
 6. **AE 2026 and legacy branches.** Triage the current `Modified`/`Unknown`
    files before adding another profile. Do not treat them as a regression of
    the 27.0.1.10 profile.
-7. **Operator-selected next patch targets.** Work through Photoshop Elements,
-   Acrobat, Animate, Adobe Bridge and Premiere Elements in that order and in
-   line with the scope above. Other generic-only families wait behind them.
+7. **Operator-selected next patch targets.** Photoshop Elements 27.0.0.0 has
+   its exact editor profile and Tier 0-2 copy evidence; its Tier 3 live smoke
+   is next. Then work through Acrobat, Animate, Adobe Bridge and Premiere
+   Elements in that order and in line with the scope above. Other
+   generic-only families wait behind them.
 
 ## Suggested delivery phases
 
@@ -298,6 +306,6 @@ the files already in the workspace.
 ## Immediate next step
 
 Phase 1 is implemented and covered by `analysis\test_adobe_build_probe.py`.
-Use its grouped report before starting the Tier 1 work for a new build. The
-next validation step is Photoshop 28.0.1.8 as the first non-AE copy/live
-smoke candidate, followed by the priority order above.
+Photoshop Elements 27.0.0.0 is the first operator target at Tier 2 with an
+exact editor profile; its live app smoke is the next validation gate. Then
+start Acrobat Tier 0-1, followed by the remaining priority order above.

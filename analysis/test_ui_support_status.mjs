@@ -36,9 +36,9 @@ for (let index = tableStart + 2; index < lines.length; index += 1) {
 assert.ok(markdownRows.length >= 25, "expected the full Adobe app support list");
 assert.deepEqual(SUPPORT_ROWS, markdownRows, "in-app support rows must match the support markdown");
 assert.equal(new Set(SUPPORT_ROWS.map((row) => row.app)).size, SUPPORT_ROWS.length, "app names must be unique");
-assert.equal(SUPPORT_ROWS.filter((row) => row.status === "current").length, 11);
+assert.equal(SUPPORT_ROWS.filter((row) => row.status === "current").length, 12);
 assert.equal(SUPPORT_ROWS.filter((row) => row.status === "older").length, 1);
-assert.equal(SUPPORT_ROWS.filter((row) => row.status === "none").length, 18);
+assert.equal(SUPPORT_ROWS.filter((row) => row.status === "none").length, 17);
 
 const issue = new URL(SUPPORT_ISSUE_URL);
 assert.equal(issue.origin + issue.pathname, "https://github.com/painsko/GenP-Auto/issues/new");

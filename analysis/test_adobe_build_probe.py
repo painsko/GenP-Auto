@@ -22,8 +22,8 @@ SUPPORT_DOC = ROOT / "docs" / "ADOBE_APP_BUILD_SUPPORT.md"
 def test_canonical_inputs() -> None:
     config = probe.load_config(probe.DEFAULT_CONFIG)
     assert config.version == "4.2.2.12"
-    assert len(config.exact_builds) == 17
-    assert len(config.custom_patterns) == 92
+    assert len(config.exact_builds) == 18
+    assert len(config.custom_patterns) == 93
     assert config.patch_count == 242
     assert config.default_path.lower() == r"c:\program files\adobe"
     assert config.default_patterns == ("ProfileExpired2",)
@@ -57,7 +57,7 @@ def test_support_table_and_config_drift() -> None:
     rows = _support_rows()
     statuses = {app: {"status": status, "version": version} for app, status, version in rows}
     current = {app: info["version"] for app, info in statuses.items() if info["status"] == "Current"}
-    assert len(current) == 11
+    assert len(current) == 12
     exact_versions = {
         value.key.rsplit("|", 1)[1] for value in config.exact_builds.values()
     }
@@ -72,7 +72,6 @@ def test_support_table_and_config_drift() -> None:
         assert app in statuses, f"ledger app missing from support table: {app}"
         if entry["level"] == "generic":
             assert build == "*", f"generic evidence must be app-wide: {key}"
-            assert statuses[app]["status"] == "No", f"generic evidence on a supported row: {key}"
         else:
             assert statuses[app]["status"] in {"Current", "Older only"}, key
             if statuses[app]["status"] == "Current":
@@ -87,6 +86,8 @@ def test_support_table_and_config_drift() -> None:
     )
     assert ledger.entries["After Effects|27.0.1.10"]["level"] == "live"
     assert ledger.entries["After Effects|27.0.1.10"]["references"]
+    assert ledger.entries["Photoshop Elements|27.0.0.0"]["level"] == "fixture"
+    assert ledger.entries["Photoshop Elements|*"]["level"] == "generic"
 
 
 def test_family_mapping() -> None:
@@ -385,8 +386,13 @@ def test_windows_version_reader() -> None:
     if os.name != "nt":
         return
     version = probe.read_file_version(sys.executable)
-    assert version and re.match(r"^\d+(?:\.\d+)+$", version), version
+    assert version and probe.NUMERIC_VERSION_RE.match(version), version
     assert probe.read_file_version(__file__) is None
+    # Optional local regression for the AutoIt FileGetVersion difference:
+    # the string resource says "27.0 (x001 x003)", fixed info says 27.0.0.0.
+    pse = ROOT / "work" / "adobe-build-probe" / "photoshop-elements-2027" / "installed" / "Photoshop Elements 2027" / "PhotoshopElementsEditor.exe"
+    if pse.is_file():
+        assert probe.read_file_version(str(pse)) == "27.0.0.0"
 
 
 def test_cli_errors_exit_codes_and_read_only() -> None:
