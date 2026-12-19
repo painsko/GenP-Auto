@@ -3286,3 +3286,62 @@ The older release and its immutable assets remain untouched.
   packages. GitHub issue #6 reporter confirmation, Topaz Photo export,
   Topaz Video export with Starlight mini, and the literal five-day AE warning
   test remain open.
+
+## 43. Creative Cloud ContainerBL.dll lock abort (2026-12-19, post-v4.2.2.14 source, unreleased)
+
+### Report and cause
+
+- The operator relayed a v4.2.2.12 Activity Log and reported problems with the
+  Creative Cloud patch. The scan at 22:40:45 reported 13 files needing a patch
+  (4 Modified, 9 Unpatched, 11 Unknown). The selected Creative Cloud patch at
+  22:42:19 then said `PATCH: Patching 16 file(s)...`, patched
+  `AdobeGenuineValidator.exe`, aborted on `ContainerBL.dll` with
+  `Patch ABORTED - could not open target for writing. Backup preserved.`, and
+  patched `AppsPanelBL.dll` at 22:42:28 and `HDPIM.dll` at 22:42:32. The
+  pasted log was trimmed after the HDPIM.dll success.
+- The 16 files are the complete Creative Cloud group of the scan (3 core
+  libraries, 4 licensing helpers, 5 UXP JS files, 4 UXP manifests).
+  `_UiScanAndPatch` visits them in scan order. `ContainerBL.dll` came before
+  `AppsPanelBL.dll` and `HDPIM.dll`.
+- `MyGlobalPatternSearch` already stops `Creative Cloud.exe` and
+  `Adobe Desktop Service.exe` before patching `AppsPanelBL.dll`,
+  `AppsPanelIL.dll` and `HDPIM.dll`; `ContainerBL.dll` had no such call. With
+  the Creative Cloud client running and holding ContainerBL.dll, the first
+  write failed. The next two CC libraries stopped the client and patched
+  normally. The Tauri UI patch path does not show the classic process prompt.
+  The aborted write left the original file untouched and its `.bak` matches it,
+  so the file stays Unpatched and a retry is safe.
+- Changed: `work/GenP-v4.2.2-UI/includes/patch-engine.au3` now also calls
+  `_ProcessCloseEx` for both Creative Cloud processes before patching
+  `ContainerBL.dll`.
+
+### Verification
+
+- Synthetic locked-file repro: the official CC 6.11.1.1.9 ContainerBL 6.11.1.6
+  fixture was copied under `work\containerbl-lock-repro\Adobe Desktop Common\ADS\`.
+  A process named `Creative Cloud.exe` held the file with a read lock; a
+  separate write-open was refused. The scratch AutoIt harness includes the
+  production engine modules and the same `_ProcessCloseEx` body as
+  `system-cleanup.au3`.
+- Before the fix: `after-patch=error`, `lockerStillRunning=True`, the live file
+  still had the original SHA-256 `4B3199CE...C1E2A`, and the log showed the
+  same `Patch ABORTED - could not open target for writing. Backup preserved.`
+  line as the report.
+- After the fix: the locker process was stopped, `after-patch=patched` and the
+  live file had the verified ContainerBL 6.11.1.6 output SHA-256
+  `82F69E58...D477289`. The same run was repeated with the final source.
+- `analysis/test_patch_status.au3` records `_ProcessCloseEx` calls instead of
+  running TASKKILL. The CC 6.11.1.1.9 fixture block now checks that patching
+  ContainerBL requests both `Creative Cloud.exe` and `Adobe Desktop Service.exe`
+  and still reaches the verified patched hash. Before the engine change the
+  two new stop checks failed (FAILURES: 2); after the change the standalone
+  harness reported 62 PASS, FAILURES: 0.
+- Strict fast checks: 24 passed, 0 failed, 0 skipped in 64.3 s, including
+  Au3Check and the rebuilt test and source EXEs (source EXE 72,244,304 bytes,
+  version 4.2.2.14). Documentation links checked 41 files clean. Tauri
+  JavaScript syntax: all 20 ui\web modules passed `node --check`.
+- Not tested live: the host has no complete Creative Cloud installation (the
+  6.11.1.1.9 install is blocked at Adobe sign-in), so the lock was simulated,
+  not observed on an installed Creative Cloud client. No release, version bump
+  or publication was made for this source fix. Full details:
+  `docs/evidence/cc-containerbl-lock-2026-12-19.txt`.

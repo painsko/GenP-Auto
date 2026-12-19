@@ -94,7 +94,10 @@ Func Check($sName, $bOk, $sDetail = "")
 EndFunc
 
 ; The status harness intentionally includes only the engine modules above.
+; Record process-close requests instead of running TASKKILL in the test.
+Global $g_aProcessCloseCalls[0]
 Func _ProcessCloseEx($sName)
+    _ArrayAdd($g_aProcessCloseCalls, $sName)
 EndFunc
 
 Func _GetSystemNativeProcessorArchitecture($sTargetFileInfo)
@@ -315,6 +318,30 @@ If FileExists($sCc6111Hdpim) Then
     Check("CC 6.11.1.6 HDPIM patch succeeds", $g_sPatchAttemptOutcome = "patched", $g_sPatchAttemptOutcome)
     Check("CC 6.11.1.6 HDPIM patched hash matches profile", _VerifiedPatchFileHash($sHdTest) = "1B65AB2C7E8F98C8A08559F0FC546BADE84E454C79179F83047654C435994F00", _VerifiedPatchFileHash($sHdTest))
     Check("CC 6.11.1.6 HDPIM backup is the verified original", _VerifiedPatchFileHash($sHdTest & ".bak") = "FE782426C5D675513933E249A63CE9103F864A0A7FF424005BF7522A2BE9544C", _VerifiedPatchFileHash($sHdTest & ".bak"))
+    $sSpecialFiles = "|"
+EndIf
+
+; Creative Cloud also loads ContainerBL.dll. The UI patch path patches
+; AppsPanelBL and HDPIM after stopping the two Creative Cloud processes, but
+; ContainerBL is visited before them and was still locked by the running
+; client ("could not open target for writing"). Check the same stop applies
+; to ContainerBL. The fixture is local-only (ignored download).
+Local $sCc6111Container = @ScriptDir & "\..\work\cc6111-live\esd6111-binaries\packages_ADC_ADS_ADS__ContainerBL.dll"
+If FileExists($sCc6111Container) Then
+    Local $sCbTest = $sTestRoot & "\Program Files (x86)\Common Files\Adobe\Adobe Desktop Common\ADS\ContainerBL.dll"
+    DirCreate(StringRegExpReplace($sCbTest, "\\[^\\]+$", ""))
+    FileCopy($sCc6111Container, $sCbTest)
+    ReDim $g_aProcessCloseCalls[0]
+    $sSpecialFiles = "|containerbl.dll|"
+    $g_sPatchAttemptOutcome = ""
+    $g_bUxpHandledFile = False
+    MyGlobalPatternSearch($sCbTest)
+    Local $sClosedForContainer = _ArrayToString($g_aProcessCloseCalls, "|")
+    Check("ContainerBL stops Creative Cloud before patching", StringInStr($sClosedForContainer, "Creative Cloud.exe") > 0, $sClosedForContainer)
+    Check("ContainerBL stops Adobe Desktop Service before patching", StringInStr($sClosedForContainer, "Adobe Desktop Service.exe") > 0, $sClosedForContainer)
+    MyGlobalPatternPatch($sCbTest, $aOutHexGlobalArray)
+    Check("CC 6.11.1.6 ContainerBL patch succeeds", $g_sPatchAttemptOutcome = "patched", $g_sPatchAttemptOutcome)
+    Check("CC 6.11.1.6 ContainerBL patched hash matches profile", _VerifiedPatchFileHash($sCbTest) = "82F69E58BDF0F5E72BC83096072016CCFF3D3C7EE22B7CA437B6C1D409477289", _VerifiedPatchFileHash($sCbTest))
     $sSpecialFiles = "|"
 EndIf
 

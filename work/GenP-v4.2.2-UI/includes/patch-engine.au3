@@ -590,6 +590,13 @@ Func MyGlobalPatternSearch($MyFileToParse)
 		_ProcessCloseEx("""Adobe Desktop Service.exe""")
 		Sleep(100)
 	EndIf
+	; Creative Cloud also loads ContainerBL.dll, and the running client keeps
+	; the file locked. Stop it before the write, as for the other CC libraries.
+	If $sFileName = "ContainerBL.dll" Then
+		_ProcessCloseEx("""Creative Cloud.exe""")
+		_ProcessCloseEx("""Adobe Desktop Service.exe""")
+		Sleep(100)
+	EndIf
 	If $sFileName = "HDPIM.dll" Then
 		_ProcessCloseEx("""Creative Cloud.exe""")
 		_ProcessCloseEx("""Adobe Desktop Service.exe""")

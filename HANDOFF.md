@@ -15,8 +15,23 @@ operator-selected patch targets are Animate, then Adobe Bridge and Premiere
 Elements, in that order. The operator explicitly allows installing apps for
 these workflows.
 
+An unreleased post-v4.2.2.14 source fix stops the Creative Cloud client before
+patching `ContainerBL.dll` (see `docs/VERIFICATION.md` section 43).
+
 ## Status
 
+- Post-v4.2.2.14 source fix (unreleased, local main): the selected-patch path
+  aborted on `ContainerBL.dll` with `could not open target for writing` because
+  only `AppsPanelBL.dll`, `AppsPanelIL.dll` and `HDPIM.dll` stopped
+  `Creative Cloud.exe` / `Adobe Desktop Service.exe` first. The same stop now
+  also runs for `ContainerBL.dll` in `patch-engine.au3`. A synthetic
+  locked-file repro matched the reported abort before the fix and patched to
+  the verified ContainerBL 6.11.1.6 output hash after it; regression checks
+  failed 2 before and passed 62/0 after. No live Creative Cloud install exists
+  on the host (install blocked at Adobe sign-in), so no live CC patch was run.
+  Strict fast checks 24 passed, 0 failed, 0 skipped. Evidence:
+  `docs/VERIFICATION.md` section 43 and
+  `docs/evidence/cc-containerbl-lock-2026-12-19.txt`.
 - v4.2.2.14 is published as latest and immutable (release id 489478632,
   published 2026-12-19T21:50:25Z, annotated tag `v4.2.2.14` object
   `7c97580f30355793048ce39353496e98b2690529` at commit
@@ -61,9 +76,10 @@ these workflows.
   `analysis\build_compile.ps1` (compiler 8.5 s); `build_release.ps1
   -SkipEngine` built the UI (21.68 s), installer (8.469 s) and ZIP. The
   workspace `tools\autoit\install` Aut2Exe still returns exit 0 without an EXE.
-- Local `main` and `origin/main` are in sync after pushing the v4.2.2.14
-  release and record commits. Remaining untracked files under `work/` and the
-  repo root are scratch; do not stage them.
+- Local `main` is one commit ahead of `origin/main` with the unreleased
+  ContainerBL lock fix; `origin/main` is the pushed v4.2.2.14 release commit
+  `7f8f215`. Nothing was pushed for this fix. Remaining untracked files under
+  `work/` and the repo root are scratch; do not stage them.
 - The final v4.2.2.14 packages were not installed and re-soaked. The host
   Topaz Photo install still has the v4.2.2.13 patch until Apply patch is run
   with the new engine/pack; the corrected patch was validated on an isolated
@@ -118,6 +134,10 @@ these workflows.
 - [ ] Issue #6 reporter follow-up | Fix included in v4.2.2.11; regression
   evidence in `docs/VERIFICATION.md` section 23; reporter confirmation remains
   open.
+- [ ] ContainerBL Creative Cloud lock fix live validation | Synthetic locked
+  file repro and regression pass, but the host has no complete Creative Cloud
+  installation, so a real running CC client is untested |
+  `docs/VERIFICATION.md` section 43.
 - [ ] Topaz Photo 1.8.2 follow-up smoke | Live install, engine apply and
   patched launch passed; image export, updater, uninstall, plugin paths and
   normal-session model download are untested | `docs/VERIFICATION.md`
@@ -151,6 +171,14 @@ these workflows.
 
 ## Done (recent)
 
+- [x] Fixed the Creative Cloud `ContainerBL.dll` patch abort reported from a
+  v4.2.2.12 log: added the missing stop of `Creative Cloud.exe` and
+  `Adobe Desktop Service.exe` before ContainerBL in the selected-patch path,
+  reproduced the exact abort with a synthetic locked ContainerBL 6.11.1.6
+  fixture, confirmed the locked process is stopped and patched hash is the
+  verified profile output, added regression checks, and passed strict fast
+  checks 24/24 (2026-12-19, post-v4.2.2.14 source, no release). Evidence:
+  `docs/VERIFICATION.md` section 43.
 - [x] Fixed the v4.2.2.13 Topaz Photo 1.8.2 crash in v4.2.2.14: replaced the entry-stub signature bypass with the verdict-branch patch at file offset `0x46767` (new patched EXE SHA-256 `838de1dd...84b9ec`), added `PackHash`-based restore/reapply migration and regression tests, validated the candidate on an isolated copy (75 s with image preview, no crash), rebuilt all artifacts and passed strict fast checks 24/24 (62.2 s). Evidence: `docs/VERIFICATION.md` section 42 and `docs/evidence/topaz-photo-182-crash-fix-2026-12-19.txt`.
 - [x] Prepared and built GenP-Auto v4.2.2.13 (2026-12-19): bumped the version and metadata, updated the READMEs, landing page and docs, wrote `docs/RELEASE_NOTES_v4.2.2.13.md` with the requested top heading `YEEE HAW, NEW SUPPORTED APPS (ALSO TOPAZ PHOTO SUPPORT) ETC.`, built the engine, Tauri UI, installer and portable ZIP, generated and verified `SHA256SUMS.txt`, and passed strict fast checks 24/24 (55.5 s). Evidence: `docs/VERIFICATION.md` section 41.
 - [x] Added and live-verified Topaz Photo 1.8.2 support (2026-12-19): `photo-ai` catalogue entry and official 1.8.2 download, three-action pack (tpai_floating licence, rlm1611.dll checkout byte, Topaz Photo.exe signature-check bypass), copy-lab 48 checks PASS, official host install after operator UAC (exit 0, 2,114 s), engine apply Patched 3/3 and idempotent, and a patched launch showing Pro badge, `User_ - floating license` and `v1.8.2` (no image export). Evidence: `docs/VERIFICATION.md` section 40, `docs/TOPAZ_PHOTO_1.8.2_ANALYSIS.md`, `docs/evidence/topaz-photo-182-live-2026-12-19.txt`, `docs/evidence/topaz-photo-182-copy-lab-2026-12-19.txt`. Strict fast checks 22 passed, 0 failed, 0 skipped. No release or push.
@@ -184,6 +212,11 @@ these workflows.
 
 ## Decisions
 
+- 2026-12-19: Stop `Creative Cloud.exe` and `Adobe Desktop Service.exe` before
+  writing `ContainerBL.dll`, matching the existing `AppsPanelBL.dll`,
+  `AppsPanelIL.dll` and `HDPIM.dll` handling. | Reason: the reporter's selected
+  patch run reached ContainerBL before those files, so the running client's
+  lock aborted the write; the UI patch path does not prompt to stop apps.
 - 2026-12-19: Replace the v4.2.2.13 Topaz Photo entry-stub signature bypass with the verdict-branch patch at RVA `0x47367` (file offset `0x46767`), add `PackHash`-based automatic restore/reapply for changed pack manifests or pre-`PackHash` state, and ship it as the v4.2.2.14 hotfix. | Reason: the entry stub skipped initialization of output objects destroyed by the caller and caused delayed heap corruption (`0xC0000374`) after 5-35 s; the isolated candidate with the verdict patch processed an image preview and stayed responsive for 75 s.
 - 2026-12-19: Ship Topaz Photo 1.8.2 as `photo-ai` with the official installer row and a three-action pack. Include the 10-byte `Topaz Photo.exe` signature-check bypass at file offset `0x46640` (RVA `0x47240`) because 1.8.2 rejects the RLM-patched `rlm1611.dll` and a changed main EXE with `Installation error detected...`; the full original hashes gate every byte patch and the copy-lab restore/idempotence/tampered checks pass. | Reason: ctypes `rlm_init` succeeds on both DLLs and `rlm_checkout` is -5 with the unsigned licence and 0 with the `0x2A80E` patch; a Frida WriteFile stack isolated the signature-check routine and the three-action pack produced a normal floating-license window.
 - 2026-12-19: Record Topaz Photo 1.8.2 as live-verified for host install, engine apply (Patched 3/3), idempotence and patched launch, but not for image export, updater, uninstall, plugin paths or normal-session model download. Leave `models.ini` untouched and the page's AI models list Video-only. | Reason: the official MSI downloaded its Photo model set itself and none of the listed image/update/plugin flows ran in this pass.
@@ -208,6 +241,14 @@ these workflows.
 
 ## Gotchas found
 
+- Creative Cloud keeps `ContainerBL.dll` open while it runs. In the Tauri UI
+  selected-patch order it came before the files that already stopped the CC
+  client, so v4.2.2.14 and older can report `Patch ABORTED - could not open
+  target for writing. Backup preserved.` for it. The fix in current source
+  runs `_ProcessCloseEx` for `Creative Cloud.exe` and `Adobe Desktop Service.exe`
+  before ContainerBL too; closing Creative Cloud first is the workaround for
+  released builds. The reproducible synthetic lock lab is under ignored
+  `work\containerbl-lock-repro\`; its summary is VERIFICATION section 43.
 - Topaz Photo 1.8.2 has a startup install signature check. A modified `rlm1611.dll` or `Topaz Photo.exe` (even only its trailing Authenticode byte) makes it log `Installation error detected. Please re-install, or contact support if this continues.` and exit before the window. The check routine is RVA `0x47240` (only direct caller `0x466a2`), calls WinVerifyTrust at `0x47342`, and treats result 1/2 as failure. The shipped v4.2.2.14 patch changes the verdict branch at file offset `0x46767` (RVA `0x47367`), `45 85 FF 0F 84 8E 01 00 00` -> `E9 7E 02 00 00 90 90 90 90`, jumping to the normal success cleanup at `0x475ea`. Do not return from the function entry: the v4.2.2.13 stub skipped output-object initialization and caused delayed heap corruption (`0xC0000374`). `rlm1611.dll` uses the same `0x2A80E` `74` -> `EB` checkout patch as Video. Photo has no `network.dll`/tier-helper counterpart. See `docs/TOPAZ_PHOTO_1.8.2_ANALYSIS.md`.
 - Topaz Photo 1.8.2 uses `tpai_floating` as its RLM product string and reads `models\*.lic`; the licence line is unsigned (RLM returns -5 BADKEY) and the RLM checkout patch is what makes checkout status 0. The official 1.8.2 MSI's `DownloadModelsAction` (WININET) downloads the Photo model set plus the Neuroserver runtime during a silent install with `MODELSELECTION=0`; on this host it took 2,114 s total (99 model JSON, 100,086 files, ~39.2 GB across install/data). One wonder-2 download was interrupted at 4,559,273,984 of 7,131,456,409 bytes and auto-retried; the install still completed. Use the elevated scratch scripts under `work\topaz-analysis\photo-1.8.2\tier3\`; the UAC prompt can be missed or cancelled.
 - Diagnosing the Topaz Photo signature check needed an elevated Frida script: normal Frida spawn/attach fails with `Error setting ACLs (SetNamedSecurityInfo returned 0x00000000)`; run it via `tier3\run-frida-elevated.ps1 -ScriptName <file>.py` after UAC approval. Frida's `Module.findExportByName` is not available here (17.x); use `Process.getModuleByName(...).getExportByName(...)`. A WriteFile hook produced the stack that pointed at the check routine. Also: in the DSH workspace-write sandbox the strict fast suite's `test_adobe_build_probe.py` fails on Python 3.15 TemporaryDirectory ACL (`PermissionError` on `sample.bin`); running the identical command with DSH `danger-full-access` passed 22/0/0 in 28.5 s.
@@ -234,6 +275,13 @@ these workflows.
 - The AutoIt source keeps LF-only endings at line 55 and its two include lines. Do not let an editor normalize them. Use `git -c core.whitespace=cr-at-eol diff --check` for whitespace checks because the file is stored with CRLF.
 
 ## Session log
+
+### 2026-12-19 | Creative Cloud ContainerBL.dll lock abort
+
+- Did: Diagnosed the operator-relayed v4.2.2.12 "CC Activity Log". A selected Creative Cloud patch of 16 files patched `AdobeGenuineValidator.exe`, then `ContainerBL.dll` aborted with `Patch ABORTED - could not open target for writing. Backup preserved.`, then `AppsPanelBL.dll` and `HDPIM.dll` patched. `_UiScanAndPatch` visits the CC group in scan order with ContainerBL before AppsPanelBL/HDPIM. `MyGlobalPatternSearch` already closes `Creative Cloud.exe` and `Adobe Desktop Service.exe` for AppsPanelBL, AppsPanelIL and HDPIM, but not for ContainerBL, so the running CC client's lock caused the abort. Added the same `_ProcessCloseEx` block for ContainerBL in `patch-engine.au3`. `analysis/test_patch_status.au3` now records `_ProcessCloseEx` calls and, with the official CC 6.11.1.1.9 ContainerBL 6.11.1.6 fixture, requires both process stops and the verified patched hash `82F69E58...D477289`.
+- Verified: synthetic lock lab (official ContainerBL fixture, a process named `Creative Cloud.exe` holding a read lock). Before the fix the same abort line appeared, `after-patch=error`, live hash stayed original `4B3199CE...C1E2A`, locker still running. After the fix the locker was stopped, `after-patch=patched` and the live hash matched the profile output. Standalone harness: 62 PASS, FAILURES 0 (before the source fix, the two new stop checks failed: FAILURES 2). Strict fast checks 24 passed, 0 failed, 0 skipped in 64.3 s; doc links 41 files clean; all 20 UI modules `node --check` passed. No live Creative Cloud install on the host (Adobe sign-in blocks CC 6.11.1.1.9), so the real running-client path is untested. Evidence: `docs/VERIFICATION.md` section 43 and `docs/evidence/cc-containerbl-lock-2026-12-19.txt`.
+- Changed files: `work/GenP-v4.2.2-UI/includes/patch-engine.au3`, `analysis/test_patch_status.au3`, `docs/VERIFICATION.md`, `docs/PATCH_STATUS.md`, new `docs/evidence/cc-containerbl-lock-2026-12-19.txt`, `HANDOFF.md`. No version bump, config, release artifact, tag or push changed.
+- Left off: fix committed on local main after v4.2.2.14; not released. Workaround for v4.2.2.14 and older: close Creative Cloud / Adobe Desktop Service and click Patch selected again. Next operator target remains Animate Tier 0-1.
 
 ### 2026-12-19 | v4.2.2.14 Topaz Photo crash hotfix
 

@@ -1,0 +1,107 @@
+Creative Cloud ContainerBL.dll lock abort - report, reproduction and fix (2026-12-19)
+
+Source report
+-------------
+The operator relayed a v4.2.2.12 log ("CC Activity Log"). Excerpts:
+
+  [22:40:09] === scan ===
+  [22:40:45] RESULT: 13 file(s) need patching.
+  ...
+  [22:41:12] === patch ===
+  [22:42:19] PATCH: Patching 16 file(s)...
+  [22:42:19] PATCHING: ...\ADCUtils\AdobeGenuineValidator.exe
+  [22:42:21] File patched by GenP 4.2.2.12 + config 4.2.2.12
+  [22:42:22] PATCHING: ...\ADS\ContainerBL.dll
+  [22:42:22] Patch ABORTED - could not open target for writing. Backup preserved.
+  [22:42:28] PATCHING: ...\AppsPanel\AppsPanelBL.dll
+  [22:42:28] File patched by GenP 4.2.2.12 + config 4.2.2.12
+  [22:42:32] PATCHING: ...\HDBox\HDPIM.dll
+  [22:42:32] File patched by GenP 4.2.2.12 + config 4.2.2.12
+
+The scan listed 24 files: 4 Modified, 9 Unpatched, 11 Unknown. The selected
+Creative Cloud patch listed exactly the 16 files under the Common Files Adobe
+roots: ContainerBL.dll, AppsPanelBL.dll, HDPIM.dll, AdobeGenuineValidator.exe,
+three adobe_licensing helpers, five UXP JS files and four UXP manifest files.
+The trimmed pasted log stops after the HDPIM.dll success; the UI log was not
+captured to its end.
+
+Cause
+-----
+- The Tauri UI patch path is _UiScanAndPatch. It visits the files in scan order
+  and calls MyGlobalPatternSearch and MyGlobalPatternPatch; it does not show
+  the classic stop-processes prompt.
+- MyGlobalPatternSearch already stops Creative Cloud.exe and Adobe Desktop
+  Service.exe with _ProcessCloseEx before AppsPanelBL.dll, AppsPanelIL.dll and
+  HDPIM.dll. ContainerBL.dll had no such call.
+- In the reported run ContainerBL.dll was the first Creative Cloud library in
+  the patch order, before AppsPanelBL.dll and HDPIM.dll. Its write therefore
+  hit the file lock held by the still running Creative Cloud client. The next
+  two libraries stopped the client and patched normally, which matches the
+  timestamps above.
+- The abort happened after the .bak was verified. The live file was left
+  untouched and its backup equals the original, so the same file is still
+  reported as Unpatched and a retry after the client stops is safe.
+- The validation host has no complete Creative Cloud installation (the
+  6.11.1.1.9 install is blocked at Adobe sign-in), so the lock was simulated
+  with the official 6.11.1.1.9 ContainerBL.dll 6.11.1.6 fixture.
+
+Fix
+---
+work/GenP-v4.2.2-UI/includes/patch-engine.au3 now calls _ProcessCloseEx for
+Creative Cloud.exe and Adobe Desktop Service.exe before ContainerBL.dll, with
+the same 100 ms pause as the AppsPanelBL.dll, AppsPanelIL.dll and HDPIM.dll
+blocks.
+
+Synthetic locked-file reproduction
+----------------------------------
+Scratch only (ignored under work\containerbl-lock-repro): the official
+ContainerBL.dll fixture (4,341,216 bytes; original SHA-256
+4B3199CE0FC4E765EF84E546A6A4D7C4190282C8D94A6C742FD8A862C75C1E2A) was copied to
+work\containerbl-lock-repro\Adobe Desktop Common\ADS\ContainerBL.dll. A copied
+powershell.exe named Creative Cloud.exe then opened that file for read with
+FileShare.Read and slept. A separate write-open failed with the Windows
+sharing violation. The scratch AutoIt harness analysis\_containerbl-lock-repro.au3
+includes the production modules and uses the same _ProcessCloseEx body as
+system-cleanup.au3 (TASKKILL /F /T /IM, then ProcessWaitClose), then calls
+MyGlobalPatternSearch and MyGlobalPatternPatch on the fixture copy.
+
+Before the fix (HEAD 7f8f215):
+  after-search=
+  lockerStillRunning=True
+  after-patch=error
+  live-sha256=4B3199CE0FC4E765EF84E546A6A4D7C4190282C8D94A6C742FD8A862C75C1E2A
+  [22:57:06] Checking File: ContainerBL.dll - using Default/Custom Patterns
+  [22:57:07] Patch ABORTED - could not open target for writing. Backup preserved.
+
+After the fix:
+  after-search=
+  lockerStillRunning=False
+  after-patch=patched
+  live-sha256=82F69E58BDF0F5E72BC83096072016CCFF3D3C7EE22B7CA437B6C1D409477289
+  [22:57:15] Checking File: ContainerBL.dll - using Default/Custom Patterns
+  [22:57:17] File patched by GenP harness + config harness
+
+The after-fix SHA-256 equals the reviewed ContainerBL 6.11.1.6 profile output
+in _CreativeCloudNativeProfile. The locker process was removed after each run.
+
+Automated regression
+--------------------
+analysis/test_patch_status.au3 now records _ProcessCloseEx calls instead of
+running TASKKILL. The conditional CC 6.11.1.1.9 fixture block runs
+MyGlobalPatternSearch on a ContainerBL.dll copy, requires both process names
+in that order, and then requires a patched outcome and the profile SHA-256.
+
+Before the engine change: FAILURES: 2 (the two ContainerBL stop checks fail).
+After the engine change: FAILURES: 0; 62 PASS lines in the standalone run.
+Not run on a live Creative Cloud install: the reported v4.2.2.12 installation
+cannot be tested on this host.
+
+Fast checks
+-----------
+analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+-ShowOutput -AutoItDir C:\ProgramData\GenP-AutoIt-Test: RESULT PASS,
+24 passed, 0 failed, 0 skipped in 64.3 s; Au3Check exit 0; doc links 41 files
+clean; rebuilt source EXE 72,244,304 bytes with SHA-256
+45B2E27649A340128339E0EF01E1AF25CAA439E60A30E9D700E29674E6DB2754 and version
+4.2.2.14. All 20 ui\web JavaScript modules passed node --check. The rebuilt
+work EXEs are validation artifacts only; no release input was changed.
