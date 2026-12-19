@@ -424,7 +424,8 @@ launch still requires a normal user-run release test.
   patch state, official installer downloads, Apply/ Restore / Install from
   file), an **AI models** list with size and installed/app-ready state, and
   one action card with progress for long-running work. The shipped catalogue
-  currently contains only Topaz Video; Photo AI and Gigapixel AI are deferred.
+  currently contains Topaz Video and Topaz Photo (1.8.2); Gigapixel AI is
+  deferred.
   When the app is not installed, its **Download & install** action sits on the
   product card; the former separate installer download section is gone. The
   Topaz sidebar entry and product card use the custom gem icon. Refresh always

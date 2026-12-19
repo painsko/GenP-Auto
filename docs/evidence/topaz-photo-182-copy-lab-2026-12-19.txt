@@ -1,0 +1,115 @@
+﻿Topaz Photo 1.8.2 - copy-lab validation evidence
+Date: 2026-12-19 (Europe/Berlin)
+Result: PASS. This is a copy-lab check of the shipped 3-action patch pack, not a live install.
+
+Source and scope
+----------------
+Official installer: TopazPhoto-1.8.2.msi, 1,481,469,952 bytes,
+SHA-256 5f850bad6a706742e7a2bd8901805e0c8a1e04d733b4122addf7c235062137b8,
+Authenticode Valid (CN=Topaz Labs LLC, O=Topaz Labs LLC), product 1.8.2.0.
+MSI extracted read-only: 7-Zip listed/extracted cab1.cab (1,641 files); the
+Windows Installer database was read through WindowsInstaller.Installer to map
+the flat cabinet file keys to installed paths (work\topaz-analysis\photo-1.8.2\layout.txt).
+The copy-lab used two isolated files:
+  rlm1611.dll: 2,359,912 bytes, original SHA-256
+    81cef349f2e1a69d25a61927bed72831aaccc270f54420edf864f52654d0e833,
+    extracted from cabinet key fil74F24B6667B2E667427414F4B8EC9581;
+  Topaz Photo.exe: 609,196,624 bytes, original SHA-256
+    4d0f1d586271a42825a4158cc4b19c2370218b0793160903fdce2de51a4c452c,
+    extracted from cabinet key mainappEXE.
+The tracked Topaz/catalog.ini and Topaz/patches/photo-ai/1.8.2 were copied into
+the scratch Topaz root. The script included the production
+work\GenP-v4.2.2-UI\includes\topaz.au3 and called the production
+_TopazLoadProducts, _TopazLoadDownloads, _TopazFindPack, _TopazApplyPack,
+_TopazPatchInfo and _TopazRestore functions against these isolated targets.
+No registry entry, host Topaz install, ProgramData folder or state was used.
+
+The pack has three actions:
+  1. copy payload\license.lic to {MODELS}\license.lic (tpai_floating line);
+  2. bytes patch of rlm1611.dll at file offset 0x2A80E, Find 74, Replace EB;
+  3. bytes patch of Topaz Photo.exe at file offset 0x46640, Find
+     48895C24205556574154, Replace C70100000000488BC1C3. This changes the
+     start of the startup signature verification routine to set its result
+     dword to 0, return rcx in rax and ret. Topaz Photo 1.8.2 otherwise
+     reports "Installation error detected" after the Authenticode signature
+     check rejects either modified file.
+The expected patched hashes are 3f4d6b12b4035d453fbf996077f863f5e99e4e71405b5a330ad73cf861687068
+for rlm1611.dll and 07adea41def001d111bde6e93f7d7a80c7dae7183935180dac9f917cf581e90c
+for Topaz Photo.exe.
+
+Observed result
+---------------
+All 48 checks passed (FAILURES: 0, PHOTO_COPYLAB PASS):
+- catalogue has video-ai and photo-ai; photo-ai lists aliases Topaz Photo AI
+  and Topaz Photo, Topaz Photo.exe, the Topaz Photo model folder and the
+  official 1.8.2 download row (size 1481469952, TopazPhoto-1.8.2.msi).
+- pack found for 1.8.2 (and 1.8.2.0), name "Topaz Photo 1.8.2 custom patch".
+- apply created {MODELS}\license.lic and patched rlm1611.dll and Topaz Photo.exe
+  to the hashes above.
+- state was Patched 3/3; the created licence had Existed1=0; the byte backups
+  were the original hashes and were recorded as OriginalHash2/OriginalHash3.
+- second apply returned "The custom patch is already applied." and kept both
+  patched hashes.
+- restore returned both originals, removed the created license.lic and removed
+  the state; re-apply gave the same two patched hashes; a second restore
+  returned both original hashes again.
+- a tampered rlm1611.dll (byte 0x2A80E set to EB without matching the pinned
+  hash) was rejected with "The file does not match the expected build", stayed
+  byte-identical, rolled back the licence copy, left the main exe original and
+  left no state.
+- the copy-lab files were returned to their original hashes for the next run.
+
+Evidence origin: work\topaz-analysis\photo-1.8.2\copy-lab\report.txt (scratch,
+ignored). The script was work\topaz-analysis\photo-1.8.2\copylab.au3, run with
+the AutoIt interpreter at C:\ProgramData\GenP-AutoIt-Test\AutoIt3_x64.exe.
+Full report lines:
+PASS | catalogue loads two products | 2
+PASS | catalogue has photo-ai | 1
+PASS | photo-ai name | Topaz Photo AI
+PASS | photo-ai aliases cover Topaz Photo | Topaz Photo AI|Topaz Photo
+PASS | photo-ai exe aliases | Topaz Photo AI.exe|Topaz Photo.exe
+PASS | photo-ai model folder alias | Topaz Photo AI|Topaz Photo
+PASS | photo-ai 1.8.2 download row found | 1
+PASS | photo-ai download URL | https://downloads.topazlabs.com/deploy/TopazPhoto/1.8.2/TopazPhoto-1.8.2.msi
+PASS | photo-ai download SHA-256 | 5f850bad6a706742e7a2bd8901805e0c8a1e04d733b4122addf7c235062137b8
+PASS | photo-ai download size | 1481469952
+PASS | photo-ai download file name | TopazPhoto-1.8.2.msi
+PASS | copy-lab starts with the original hash | 81cef349f2e1a69d25a61927bed72831aaccc270f54420edf864f52654d0e833
+PASS | copy-lab main exe starts original | 4d0f1d586271a42825a4158cc4b19c2370218b0793160903fdce2de51a4c452c
+PASS | photo-ai 1.8.2 pack found | F:\Projekte\Apps\AfterEffectsTry\work\topaz-analysis\photo-1.8.2\copy-lab\topaz\patches\photo-ai\1.8.2
+PASS | photo-ai pack name | Topaz Photo 1.8.2 custom patch
+PASS | patch applies | Applied the custom patch (3 file(s)).
+PASS | rlm1611.dll patched hash | 3f4d6b12b4035d453fbf996077f863f5e99e4e71405b5a330ad73cf861687068
+PASS | Topaz Photo.exe verification bypass patched hash | 07adea41def001d111bde6e93f7d7a80c7dae7183935180dac9f917cf581e90c
+PASS | license.lic created
+PASS | license uses tpai_floating | LICENSE topazlabs tpai_floating 99999999 permanent uncounted hostid=ANY customer=User_
+PASS | state is Patched 3/3 | Patched 3/3
+PASS | copy record notes the created licence | 0
+PASS | bytes record has backup path | F:\Projekte\Apps\AfterEffectsTry\work\topaz-analysis\photo-1.8.2\copy-lab\topaz\backups\photo-ai\20261219_205429_32900\2_rlm1611.dll
+PASS | backup is the original rlm1611.dll | 81cef349f2e1a69d25a61927bed72831aaccc270f54420edf864f52654d0e833
+PASS | original hash recorded
+PASS | main exe record has backup path | F:\Projekte\Apps\AfterEffectsTry\work\topaz-analysis\photo-1.8.2\copy-lab\topaz\backups\photo-ai\20261219_205429_32900\3_Topaz Photo.exe
+PASS | backup is the original Topaz Photo.exe | 4d0f1d586271a42825a4158cc4b19c2370218b0793160903fdce2de51a4c452c
+PASS | main exe original hash recorded
+PASS | second apply is a no-op | The custom patch is already applied.
+PASS | second apply keeps the patched hash | 3f4d6b12b4035d453fbf996077f863f5e99e4e71405b5a330ad73cf861687068
+PASS | second apply keeps the patched main hash | 07adea41def001d111bde6e93f7d7a80c7dae7183935180dac9f917cf581e90c
+PASS | restore succeeds | Restored 3 file(s) from the patch backup.
+PASS | restore returns original rlm1611.dll | 81cef349f2e1a69d25a61927bed72831aaccc270f54420edf864f52654d0e833
+PASS | restore returns original Topaz Photo.exe | 4d0f1d586271a42825a4158cc4b19c2370218b0793160903fdce2de51a4c452c
+PASS | restore removes the created licence
+PASS | restore removes state | Not patched
+PASS | re-apply after restore succeeds | Applied the custom patch (3 file(s)).
+PASS | re-apply gives the same patched hash | 3f4d6b12b4035d453fbf996077f863f5e99e4e71405b5a330ad73cf861687068
+PASS | re-apply gives the same patched main hash | 07adea41def001d111bde6e93f7d7a80c7dae7183935180dac9f917cf581e90c
+PASS | second restore succeeds | Restored 3 file(s) from the patch backup.
+PASS | second restore returns original hash | 81cef349f2e1a69d25a61927bed72831aaccc270f54420edf864f52654d0e833
+PASS | second restore returns original main hash | 4d0f1d586271a42825a4158cc4b19c2370218b0793160903fdce2de51a4c452c
+PASS | tampered build is rejected | The file does not match the expected build: F:\Projekte\Apps\AfterEffectsTry\work\topaz-analysis\photo-1.8.2\copy-lab\install\rlm1611.dll
+PASS | tampered file is unchanged | 414475d2f35673ccbc0a2567437da562fec281f08dc64abce5f71650d5f18d1b
+PASS | failed apply rolled back the licence
+PASS | failed apply leaves the main exe original | 4d0f1d586271a42825a4158cc4b19c2370218b0793160903fdce2de51a4c452c
+PASS | failed apply leaves no state | Not patched
+PASS | copy-lab restored for the next run | 81cef349f2e1a69d25a61927bed72831aaccc270f54420edf864f52654d0e833
+FAILURES: 0
+PHOTO_COPYLAB PASS

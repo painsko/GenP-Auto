@@ -10,6 +10,12 @@ Topaz page in the installed Tauri UI has since verified install, patch
 and the Starlight mini download; not every Topaz control has been clicked, and
 the app's built-in model downloader still needs a normal-session test.
 
+Topaz Photo 1.8.2 support was added on 2026-12-19: catalogue entry, official
+installer download, a three-action `photo-ai` pack and a live host launch with
+`User_ - floating license`. Image processing/export, the built-in updater and
+uninstall were not tested. See `docs/TOPAZ_PHOTO_1.8.2_ANALYSIS.md` and section
+40 of `docs/VERIFICATION.md`.
+
 The goal is one **Topaz** page in the new UI that downloads/installs Topaz
 apps, applies a per-version custom patch and can restore the originals. The
 Topaz workflow is deliberately separate from the Adobe/GenP pipeline:
@@ -27,6 +33,7 @@ Topaz workflow is deliberately separate from the Adobe/GenP pipeline:
 | `Topaz/models.ini` | Neuroserver model packages: pinned URL, ETag, size, ETag settings key, inner folder and detection paths |
 | `Topaz/patches/<id>/<folder>/pack.ini` | One patch pack: version range + copy/bytes actions |
 | `Topaz/patches/video-ai/1.8.0/` | Shipped Topaz Video 1.8.0 pack (licence + RLM/TAuth byte patches) |
+| `Topaz/patches/photo-ai/1.8.2/` | Shipped Topaz Photo 1.8.2 pack (RLM licence, RLM checkout patch, signature-check bypass) |
 | `Topaz/examples/video-ai/pack.ini` | Documented example pack |
 | `Topaz/downloads/` | Runtime download destination (ignored) |
 | `Topaz/backups/<id>/<stamp>/` | Originals saved before a pack overwrites them (ignored) |
@@ -46,11 +53,11 @@ include those assets.
 
 ## Product detection
 
-The shipped `Topaz/catalog.ini` lists only `video-ai` (Topaz Video AI,
-including the 2025 rename to "Topaz Video"). The engine still supports
-additional `[Product.*]` entries; Topaz Photo AI and Gigapixel AI are
-intentionally left out for now until matching product support and patch packs
-are ready. Detection first reads the Windows uninstall registry (HKLM
+The shipped `Topaz/catalog.ini` lists `video-ai` (Topaz Video AI, including
+the 2025 rename to "Topaz Video") and `photo-ai` (Topaz Photo AI, including
+the 2026 rename to "Topaz Photo"). The engine still supports additional
+`[Product.*]` entries; Gigapixel AI is intentionally left out for now until
+matching product support and a patch pack are ready. Detection first reads the Windows uninstall registry (HKLM
 64-bit, HKLM Wow6432Node and HKCU): `DisplayName` matches one of `Aliases`,
 then the install folder comes from `InstallLocation`, `UninstallString` or
 `DisplayIcon`. If the registry has no match, the engine checks the standard
@@ -127,6 +134,20 @@ original**, **Install from file…** and an **AI models** section with
 **Download** / **Register** buttons, and shows the verified count for the
 pack. The result card stays on the page.
 
+## Topaz Photo 1.8.2
+
+`Topaz/patches/photo-ai/1.8.2` has three actions: copy the `tpai_floating` RLM
+licence, patch `rlm1611.dll` at file offset `0x2A80E` (`74` -> `EB`), and patch
+the entry of the Topaz Photo installation signature check at `Topaz Photo.exe`
+file offset `0x46640` (`48895C24205556574154` -> `C70100000000488BC1C3`).
+The third action is required: 1.8.2 runs `WinVerifyTrust` over its startup
+files and otherwise logs `Installation error detected...` after the RLM patch.
+The two patched SHA-256 values, the analysis and the copy-lab limits are in
+`docs/TOPAZ_PHOTO_1.8.2_ANALYSIS.md`; the shipped hashes are in the pack and
+are checked by `analysis/test_topaz_patch.au3`. The live check covered the
+official install, engine apply (3/3), idempotence and a patched launch with the
+`Pro` badge and the `User_ - floating license` header; it did not open an image.
+
 ## Installers and downloads
 
 `-ui-topaz-install <id> <installer.msi> <out.json>` runs
@@ -139,10 +160,19 @@ file already in `Topaz/downloads` with the right SHA-256 is reused. Both paths
 accept `.msi` files only, require administrator rights for the install and
 refuse while the product is running. `.exe` installers are not handled.
 
-`catalog.ini` currently lists the official Topaz Video 1.8.0 installer:
-`https://downloads.topazlabs.com/deploy/TopazVideoStudio/1.8.0/TopazVideo-1.8.0.msi`
-(322,076,672 bytes,
-SHA-256 `9ffda35fab0f7755300cd642462040ee51faee66eac602785d2eae28339d067e`).
+`catalog.ini` currently lists two official installers:
+
+- Topaz Video 1.8.0:
+  `https://downloads.topazlabs.com/deploy/TopazVideoStudio/1.8.0/TopazVideo-1.8.0.msi`
+  (322,076,672 bytes,
+  SHA-256 `9ffda35fab0f7755300cd642462040ee51faee66eac602785d2eae28339d067e`).
+- Topaz Photo 1.8.2:
+  `https://downloads.topazlabs.com/deploy/TopazPhoto/1.8.2/TopazPhoto-1.8.2.msi`
+  (1,481,469,952 bytes,
+  SHA-256 `5f850bad6a706742e7a2bd8901805e0c8a1e04d733b4122addf7c235062137b8`).
+  The MSI runs its own `DownloadModelsAction` (WinINET) during install and
+  downloads photo models plus the Neuroserver runtime into the Topaz Photo
+  data and install folders; the engine does not add those files itself.
 
 ## AI model packages
 
@@ -157,6 +187,11 @@ PowerShell `Expand-Archive`) into the nested Topaz model store, verifies the
 detection paths and registers the model ETag plus Topaz's manual-download
 flag. Details, current package values and the store layout:
 `docs/TOPAZ_MODELS.md`.
+
+`models.ini` still has `video-ai` rows only. Topaz Photo 1.8.2 model files
+come from the MSI custom action above (the interactive installer offers
+recommended or all models through `MODELSELECTION`); the Topaz page's model
+list therefore shows only the Video packages for now.
 
 ## CLI / bridge
 
@@ -184,7 +219,9 @@ registered in `SCREENS`, `boot.js`, `events.js` and the sidebar.
   actions, backups, hashes, idempotent re-apply, `Modified` detection,
   rejection of a missing payload, source traversal, wrong file hash, wrong
   bytes and wrong replacement length, restore, state cleanup, JSON output,
-  token expansion, download catalogue parsing and progress JSON.
+  token expansion, download catalogue parsing and progress JSON. It also
+  checks the shipped `photo-ai` 1.8.2 product, alias, download and pack
+  manifest values, including the `tpai_floating` licence line.
 - The same harness covers the model catalogue, invalid-row rejection, model
   detection paths and the model status JSON. Its local HTTP fixture also
   covers ETag/size mismatch rejection, fresh download, resumable `.part`
@@ -194,11 +231,12 @@ registered in `SCREENS`, `boot.js`, `events.js` and the sidebar.
   `analysis/run_fast_checks.ps1`.
 - `analysis/test_ui_topaz_models.mjs` covers the Topaz model download action
   in the UI demo backend (start, progress, final result and installed state)
-  and asserts that the demo lists only `video-ai`.
+  and asserts that the demo lists `video-ai` and `photo-ai`, including the
+  Topaz Photo 1.8.2 download-install path and its install folder.
 - `analysis/run_fast_checks.ps1` runs the compiled full-engine test EXE with
   `-ui-topaz-status`; this catches missing Topaz module globals before the
   early UI-CLI dispatch and asserts that the shipped product list contains
-  only `video-ai`.
+  `video-ai,photo-ai`.
 - The same runner also exercises `-ui-topaz-download-install` with a local
   fixture download entry. The action resolves the 2D download row and returns
   a JSON download failure for an unreachable loopback URL instead of crashing.
@@ -236,5 +274,12 @@ registered in `SCREENS`, `boot.js`, `events.js` and the sidebar.
    `Topaz Video` uninstall entry.
 5. Add more installer versions to the catalogue only together with a matching
    pack.
-6. Topaz Photo AI and Gigapixel AI are not in the shipped catalogue for now.
-   Add them later together with matching product support and patch packs.
+6. Topaz Photo 1.8.2 is live-verified for install, engine apply and launch on
+   the host (2026-12-19; `docs/VERIFICATION.md` section 40). Image
+   processing/export, the Photoshop/Lightroom plugin paths, the built-in
+   updater and uninstall were not tested. `models.ini` has no `photo-ai` rows;
+   the MSI's DownloadModelsAction installed its model set, so the Topaz page's
+   AI models list is still Video-only. The Frida and signature-bypass details
+   are in `docs/TOPAZ_PHOTO_1.8.2_ANALYSIS.md`.
+7. Gigapixel AI is not in the shipped catalogue for now. Add it later together
+   with matching product support and a patch pack.

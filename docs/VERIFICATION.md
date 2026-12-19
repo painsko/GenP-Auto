@@ -2960,3 +2960,108 @@ was already `Current`. No release version, tag, release asset or push changed.
   `test_ui_support_status.mjs` also passed. No source or config changed after
   the rebuild, so no new EXE build was needed. No release, version bump, tag
   or push.
+
+## 40. Topaz Photo 1.8.2 support (2026-12-19, post-v4.2.2.12 source, unreleased)
+
+- Scope: added the `photo-ai` product, the official Topaz Photo 1.8.2
+  installer download and a three-action patch pack. No engine source, general
+  `config.ini`, version, release artifact, tag or push changed.
+- Official installer: `TopazPhoto-1.8.2.msi` from
+  `https://downloads.topazlabs.com/deploy/TopazPhoto/1.8.2/TopazPhoto-1.8.2.msi`,
+  1,481,469,952 bytes, SHA-256
+  `5f850bad6a706742e7a2bd8901805e0c8a1e04d733b4122addf7c235062137b8`,
+  Authenticode valid (Topaz Labs LLC), product 1.8.2.0. The MSI has 1,641
+  cabinet entries. Source, layout, RLM product string `tpai_floating`, the
+  1.8.2 signature-check finding and the pack bytes are documented in
+  [TOPAZ_PHOTO_1.8.2_ANALYSIS.md](TOPAZ_PHOTO_1.8.2_ANALYSIS.md).
+- Official install on the host: the operator approved the Windows UAC
+  prompts. Elevated `work\topaz-analysis\photo-1.8.2\tier3\run-install-elevated.ps1`
+  re-checked the hash, staged the MSI in `C:\ProgramData\GenP-Photo-Install`
+  and ran `msiexec /i ... /qn /norestart /l*v ...`. Exit 0 after 2,114 s
+  (19:32:30 to 20:07:44). MSI log: `Product: Topaz Photo -- Installation
+  completed successfully.` Installed `Topaz Photo.exe` is 609,196,624 bytes,
+  version 1.8.2.0, SHA-256
+  `4d0f1d586271a42825a4158cc4b19c2370218b0793160903fdce2de51a4c452c`;
+  the uninstall entry is `Topaz Photo` / `1.8.2`. Registry
+  `HKLM\SOFTWARE\Topaz Labs LLC\Topaz Photo` has InstallDir, LogsDir and
+  ModelDir. The silent default `MODELSELECTION=0` ran the MSI
+  DownloadModelsAction: logs showed modelNum up to 130, wonder-all
+  (8,074,273,951 bytes) and the Neuroserver runtime, one interrupted wonder-2
+  download retried automatically, and the install continued to completion.
+  The pre-patch tree snapshot has 100,086 files and 39,194,911,509 bytes.
+  Model JSON definitions: 99 under `C:\ProgramData\Topaz Labs LLC\Topaz Photo\models`.
+- Detection before patch: `GenP-clitest.exe -ui-topaz-status` exit 0,
+  installed_count=2, `photo-ai` installed at v1.8.2.0 with install_path
+  `C:\Program Files\Topaz Labs LLC\Topaz Photo`, models_path
+  `C:\ProgramData\Topaz Labs LLC\Topaz Photo\models`, pack_available=true
+  and pack_version=1.8.2.
+- Finding that changed the pack: with only the RLM byte patch and the
+  `tpai_floating` licence, 1.8.2 logs `Installation error detected. Please
+  re-install, or contact support if this continues.` and exits. Changing only
+  the trailing Authenticode byte of `rlm1611.dll`, or only the trailing
+  signature byte of `Topaz Photo.exe`, causes the same error while the
+  unmodified files still open normally. Direct ctypes probes confirmed
+  `rlm_init` succeeds for both DLLs, `rlm_checkout` status is -5 for the
+  original with the unsigned licence and 0 after the `0x2A80E` byte patch.
+  An elevated Frida WriteFile trace identified the 1.8.2 check routine at
+  RVA `0x47240` (sole direct caller `0x466a2`, WinVerifyTrust call at
+  `0x47342`): result 1 or 2 is treated as an installation error.
+- Final pack `Topaz/patches/photo-ai/1.8.2/`: (1) copy the `tpai_floating`
+  licence to `{MODELS}\license.lic`, (2) `rlm1611.dll` file offset `0x2A80E`
+  `74` -> `EB`, (3) `Topaz Photo.exe` file offset `0x46640`, Find
+  `48895C24205556574154`, Replace `C70100000000488BC1C3`; the entry of the
+  signature-check routine becomes `mov dword ptr [rcx],0; mov rax,rcx; ret`.
+  Hashes: `rlm1611.dll` patched SHA-256
+  `3f4d6b12b4035d453fbf996077f863f5e99e4e71405b5a330ad73cf861687068`,
+  `Topaz Photo.exe` patched SHA-256
+  `07adea41def001d111bde6e93f7d7a80c7dae7183935180dac9f917cf581e90c`.
+  All three actions are SHA-256 gated and the original files are backed up.
+- Copy-lab: the tracked catalogue/pack was applied with the production AutoIt
+  module to isolated copies of the extracted original 1.8.2
+  `rlm1611.dll` and `Topaz Photo.exe`: **48 checks passed**, `Patched 3/3`,
+  both patched hashes matched, repeat apply was a no-op, restore returned both
+  originals and removed the created licence, re-apply reproduced both patched
+  hashes, and a tampered `rlm1611.dll` was rejected with no state, main EXE
+  untouched and no leftover licence. Evidence:
+  [evidence/topaz-photo-182-copy-lab-2026-12-19.txt](evidence/topaz-photo-182-copy-lab-2026-12-19.txt).
+- Live engine apply: elevated scratch `reset-and-apply-elevated.ps1` restored
+  the originals and ran `GenP-clitest.exe -ui-topaz-patch photo-ai` with
+  `GENP_TOPAZ_DIR` at the tracked `Topaz` folder. Exit 0 at 20:55:46:
+  `Applied the custom patch (3 file(s)).` The installed files then had the
+  two patched hashes and `license.lic` existed. State was Patched 3/3 with
+  backups of the original two files; a second non-elevated
+  `-ui-topaz-patch photo-ai` returned exit 0 with `The custom patch is
+  already applied.` and changed no hash or backup. Final status reports
+  `video-ai,photo-ai`, with `photo-ai` Patched 3/3.
+- Live launch: the patched `Topaz Photo.exe` opened one 1282x753 window
+  titled `Topaz Photo`. The screenshot
+  [evidence/topaz-photo-182-live-2026-12-19.png](evidence/topaz-photo-182-live-2026-12-19.png)
+  shows the normal home screen, the Pro badge, `User_ - floating license` in
+  the top-right header and `v1.8.2`; no sign-in or licence dialog appeared.
+  The window was open for the screenshot and is not running at handoff. Full host evidence:
+  [evidence/topaz-photo-182-live-2026-12-19.txt](evidence/topaz-photo-182-live-2026-12-19.txt).
+- Not tested: image processing/export, the built-in updater, uninstall, the
+  Photoshop/Lightroom plugin paths and the built-in model downloader in a
+  normal session. `models.ini` has no `photo-ai` rows, so the Topaz page model
+  list remains Video-only; the MSI's own DownloadModelsAction installed the
+  Photo models here. Gigapixel AI remains out of the shipped catalogue.
+- Tests and UI: `analysis/test_topaz_patch.au3` now checks the shipped
+  `photo-ai` product/alias/download row, the `tpai_floating` licence and all
+  three action hashes/bytes; `analysis/test_ui_topaz_models.mjs` and
+  `ui/web/js/demo.js` list `video-ai,photo-ai` and cover the Photo 1.8.2
+  download-install demo path. `analysis/run_fast_checks.ps1` expects
+  `products=video-ai,photo-ai`. Full-engine test EXE and source EXE were not
+  rebuilt because no engine source or general config changed.
+- Result: Topaz Photo 1.8.2 is live-verified for official install, engine
+  patch (3/3, idempotent) and patched launch. This is a post-v4.2.2.12
+  data/docs/UI change with no release.
+- Validation: `analysis\run_fast_checks.ps1 -Strict -ShowOutput
+  -AutoItDir C:\ProgramData\GenP-AutoIt-Test` passed **22 passed, 0 failed,
+  0 skipped in 28.5 s**; `check_doc_links.py` checked 39 files, no missing
+  links; `git -c core.whitespace=cr-at-eol diff --check` was clean. A first
+  run inside the DSH workspace-write sandbox had `test_adobe_build_probe.py`
+  fail only because Python 3.15's TemporaryDirectory ACL could not be
+  written (PermissionError on `sample.bin`); the identical command with wider
+  sandbox permission passed, including that test. `test_topaz_patch.py`
+  (AutoIt, including the shipped Photo pack checks) and
+  `test_ui_topaz_models.mjs` passed separately.

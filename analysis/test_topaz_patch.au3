@@ -403,6 +403,63 @@ EndIf
 $g_sTopazModelSettingsTestFile = ""
 EnvSet("GENP_TOPAZ_MODEL_DIR", "")
 
+; --- Shipped catalogue and the Topaz Photo 1.8.2 pack ----------------------
+$g_sTopazRootCache = ""
+EnvSet("GENP_TOPAZ_DIR", @ScriptDir & "\..\Topaz")
+Local $aShippedProducts = _TopazLoadProducts()
+Check("shipped catalogue lists two products", UBound($aShippedProducts) = 2, String(UBound($aShippedProducts)))
+Local $iShippedPhoto = _TopazFindProductIndex($aShippedProducts, "photo-ai")
+Check("shipped catalogue has photo-ai", $iShippedPhoto >= 0, String($iShippedPhoto))
+If $iShippedPhoto >= 0 Then
+	Local $aShippedPhoto = _TopazProductRow($aShippedProducts, $iShippedPhoto)
+	Check("shipped photo-ai aliases the current and old names", _
+			StringInStr($aShippedPhoto[2], "Topaz Photo AI") > 0 And StringInStr($aShippedPhoto[2], "Topaz Photo") > 0, $aShippedPhoto[2])
+	Check("shipped photo-ai finds Topaz Photo.exe", StringInStr($aShippedPhoto[3], "Topaz Photo.exe") > 0, $aShippedPhoto[3])
+EndIf
+Local $aShippedDownloads = _TopazLoadDownloads()
+Check("shipped catalogue has two installer rows", UBound($aShippedDownloads) = 2, String(UBound($aShippedDownloads)))
+Local $iShippedPhotoDownload = _TopazFindDownloadIndex($aShippedDownloads, "photo-ai", "1.8.2")
+Check("shipped catalogue has the photo-ai 1.8.2 installer", $iShippedPhotoDownload >= 0, String($iShippedPhotoDownload))
+If $iShippedPhotoDownload >= 0 Then
+	Local $aShippedPhotoDownload = _TopazDownloadRow($aShippedDownloads, $iShippedPhotoDownload)
+	Check("shipped photo-ai installer is the official 1.8.2 MSI", _
+			$aShippedPhotoDownload[2] = "https://downloads.topazlabs.com/deploy/TopazPhoto/1.8.2/TopazPhoto-1.8.2.msi" _
+			And $aShippedPhotoDownload[3] = "5f850bad6a706742e7a2bd8901805e0c8a1e04d733b4122addf7c235062137b8" _
+			And $aShippedPhotoDownload[4] = 1481469952 And $aShippedPhotoDownload[5] = "TopazPhoto-1.8.2.msi", _
+			$aShippedPhotoDownload[2])
+EndIf
+Local $aShippedPhotoPack = _TopazFindPack("photo-ai", "1.8.2", "1.8.2.0")
+Check("shipped photo-ai 1.8.2 pack is found", $aShippedPhotoPack[0], $aShippedPhotoPack[1])
+Check("shipped photo-ai pack declares version 1.8.2", $aShippedPhotoPack[3] = "1.8.2", $aShippedPhotoPack[3])
+If $aShippedPhotoPack[0] Then
+	Local $sShippedPhotoIni = $aShippedPhotoPack[1] & "\pack.ini"
+	Check("shipped photo-ai pack has the licence copy action", _
+			IniRead($sShippedPhotoIni, "Action1", "Type", "") = "copy" _
+			And IniRead($sShippedPhotoIni, "Action1", "To", "") = "{MODELS}\license.lic" _
+			And FileExists($aShippedPhotoPack[1] & "\" & IniRead($sShippedPhotoIni, "Action1", "From", "")), _
+			IniRead($sShippedPhotoIni, "Action1", "From", ""))
+	Local $sShippedPhotoLic = FileRead($aShippedPhotoPack[1] & "\" & IniRead($sShippedPhotoIni, "Action1", "From", ""))
+	Check("shipped photo-ai licence uses tpai_floating", _
+			StringInStr($sShippedPhotoLic, "LICENSE topazlabs tpai_floating 99999999 permanent uncounted hostid=ANY customer=User_") > 0, _
+			$sShippedPhotoLic)
+	Check("shipped photo-ai pack has the RLM checkout bytes action", _
+			IniRead($sShippedPhotoIni, "Action2", "Type", "") = "bytes" _
+			And IniRead($sShippedPhotoIni, "Action2", "To", "") = "{INSTALL}\rlm1611.dll" _
+			And StringLower(IniRead($sShippedPhotoIni, "Action2", "ExpectSha256", "")) = "81cef349f2e1a69d25a61927bed72831aaccc270f54420edf864f52654d0e833" _
+			And StringLower(IniRead($sShippedPhotoIni, "Action2", "Offset", "")) = "0x2a80e" _
+			And StringUpper(IniRead($sShippedPhotoIni, "Action2", "Find", "")) = "74" _
+			And StringUpper(IniRead($sShippedPhotoIni, "Action2", "Replace", "")) = "EB", _
+			IniRead($sShippedPhotoIni, "Action2", "ExpectSha256", ""))
+	Check("shipped photo-ai pack has the main EXE verification bypass action", _
+			IniRead($sShippedPhotoIni, "Action3", "Type", "") = "bytes" _
+			And IniRead($sShippedPhotoIni, "Action3", "To", "") = "{INSTALL}\Topaz Photo.exe" _
+			And StringLower(IniRead($sShippedPhotoIni, "Action3", "ExpectSha256", "")) = "4d0f1d586271a42825a4158cc4b19c2370218b0793160903fdce2de51a4c452c" _
+			And StringLower(IniRead($sShippedPhotoIni, "Action3", "Offset", "")) = "0x46640" _
+			And StringUpper(IniRead($sShippedPhotoIni, "Action3", "Find", "")) = "48895C24205556574154" _
+			And StringUpper(IniRead($sShippedPhotoIni, "Action3", "Replace", "")) = "C70100000000488BC1C3", _
+			IniRead($sShippedPhotoIni, "Action3", "ExpectSha256", ""))
+EndIf
+
 If $sReport <> "" Then FileWriteLine($sReport, "FAILURES: " & $iFail)
 EnvSet("GENP_TOPAZ_DIR", "")
 DirRemove($sRoot, 1)

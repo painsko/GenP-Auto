@@ -1,0 +1,122 @@
+Topaz Photo 1.8.2 - live install, patch and launch evidence
+Date: 2026-12-19 (Europe/Berlin)
+Result: PASS for the official host install, the engine-applied 3-action patch and
+the patched application launch. No image processing or export was run in this pass.
+
+Scope
+-----
+The host was previously clean of Topaz Photo. The operator approved the Windows
+UAC prompts. No release version, tag, installer, ZIP, push or release artifact
+changed. Scratch scripts and generated logs are under work\topaz-analysis\photo-1.8.2\.
+The top-level working-tree files of this task are listed in HANDOFF.md.
+
+Official install
+----------------
+Installer downloaded with Python urllib (resume + browser user agent) from
+https://downloads.topazlabs.com/deploy/TopazPhoto/1.8.2/TopazPhoto-1.8.2.msi
+  TopazPhoto-1.8.2.msi, 1,481,469,952 bytes
+  SHA-256 5f850bad6a706742e7a2bd8901805e0c8a1e04d733b4122addf7c235062137b8
+  Authenticode Valid, signer CN=Topaz Labs LLC, O=Topaz Labs LLC, product 1.8.2.0
+The MSI has 1,641 cabinet entries (1,967,839,032 bytes uncompressed).
+
+Elevated runner: work\topaz-analysis\photo-1.8.2\tier3\run-install-elevated.ps1
+It verified the source hash again, copied the MSI to
+C:\ProgramData\GenP-Photo-Install\TopazPhoto-1.8.2.msi (staged hash equal) and ran:
+  msiexec /i "C:\ProgramData\GenP-Photo-Install\TopazPhoto-1.8.2.msi" /qn /norestart /l*v "<tier3>\msi-install.log"
+Start 2026-12-19 19:32:30.383; msiexec exit 0 at 20:07:44.466 (2,114 s).
+The MSI log contains: "Product: Topaz Photo -- Installation completed successfully."
+Installed files:
+  Topaz Photo.exe  609,196,624 bytes, 1.8.2.0,
+    SHA-256 4d0f1d586271a42825a4158cc4b19c2370218b0793160903fdce2de51a4c452c
+  rlm1611.dll      2,359,912 bytes, 16.1.1.0,
+    SHA-256 81cef349f2e1a69d25a61927bed72831aaccc270f54420edf864f52654d0e833
+  topaz_rlm.dll    51,792 bytes, 1.0.0.0,
+    SHA-256 e34ab4e4801619edaf8302aae7ce646ec4e6e40a33d057204d6229d19ffa6252
+Uninstall entry: DisplayName=Topaz Photo, DisplayVersion=1.8.2,
+UninstallString=MsiExec.exe /X{DD40D194-2025-489A-89B2-4E530068497F}.
+HKLM\SOFTWARE\Topaz Labs LLC\Topaz Photo has InstallDir, LogsDir and ModelDir
+(ModelDir = C:\ProgramData\Topaz Labs LLC\Topaz Photo\).
+
+The silent default MODELSELECTION=0 ran the MSI DownloadModelsAction. Logs show
+modelNum up to 130 and successful SHA-512 checks, including wonder-all-20261112-win.zip
+(8,074,273,951 bytes) and neuroserver-deps.tar.xz (2,941,627,696 bytes). One
+wonder-2-20260527-win.zip attempt ended at 4,559,273,984 of 7,131,456,409 bytes
+("Network interrupted"); its automatic retry completed and the install continued.
+99 model JSON definitions are in C:\ProgramData\Topaz Labs LLC\Topaz Photo\models.
+Pre-patch snapshot (snapshot-before-patch.tsv): 100,086 files, 39,194,911,509 bytes
+across the install and data roots (install 99,753 files / 12,828,559,458 bytes;
+data 333 files / 26,366,352,051 bytes). This is a normal install with the MSI's
+downloaded model set, not a model-free install.
+
+Detection (before any patch)
+----------------------------
+  work\GenP-clitest\GenP-clitest.exe -ui-topaz-status <out.json>
+  exit 0; installed_count=2; photo-ai installed=true, version=1.8.2.0,
+  file_version=1.8.2.0,
+  install_path=C:\Program Files\Topaz Labs LLC\Topaz Photo,
+  exe_path=C:\Program Files\Topaz Labs LLC\Topaz Photo\Topaz Photo.exe,
+  models_path=C:\ProgramData\Topaz Labs LLC\Topaz Photo\models,
+  patch.state=Not patched, patch.pack_available=true, pack_version=1.8.2.
+video-ai was still detected at 1.8.0.0 (state Not patched in the tracked source
+Topaz directory, which had no state file before this task).
+
+Diagnostic findings (recorded in docs\TOPAZ_PHOTO_1.8.2_ANALYSIS.md)
+---------------------------------------------------------------------
+1. With the original files and a license.lic in models, the window opened to
+   "Error with license server." (log: "Mapping RLM error to license server error -5";
+   RLM -5 is RLM_EL_BADKEY, i.e. the unsigned license line is not a valid signed
+   RLM licence). Direct ctypes calls confirmed rlm_checkout status -5 on the
+   original DLL plus that license and 0 after the 0x2A80E byte patch.
+2. With the RLM patch and licence but no main-EXE change, Topaz Photo 1.8.2 logs
+   "Installation error detected. Please re-install, or contact support if this
+   continues." after startup and exits. The same message occurs when only the
+   trailing Authenticode byte of rlm1611.dll is changed, or only the trailing
+   signature byte of Topaz Photo.exe is changed, with the original other files.
+   The unmodified files open the normal window or the license-server error dialog.
+3. A Frida trace of WriteFile (elevated; scratch scripts frida_error_stack.py,
+   frida_file_probe.py) identified the check routine: RVA 0x47240, called only
+   from RVA 0x466a2, calling WinVerifyTrust at RVA 0x47342; status 1/2 leads to
+   the logged installation error. The 10-byte Action 3 stub at RVA 0x47240
+   (file offset 0x46640) sets the result dword to 0, returns rcx in rax and ret.
+   With it, patched startup is normal.
+
+Final engine-applied patch
+--------------------------
+Elevated scratch runner tier3\reset-and-apply-elevated.ps1 first restored the
+official originals (hashes above, license.lic absent) and then ran:
+  work\GenP-clitest\GenP-clitest.exe /ErrorStdOut -ui-topaz-patch photo-ai <apply-final.json>
+with GENP_TOPAZ_DIR=F:\Projekte\Apps\AfterEffectsTry\Topaz.
+Exit 0 at 20:55:46; result:
+  message "Applied the custom patch (3 file(s))."; detail "Topaz Photo 1.8.2 custom patch".
+After apply:
+  rlm1611.dll -> 3f4d6b12b4035d453fbf996077f863f5e99e4e71405b5a330ad73cf861687068
+  Topaz Photo.exe -> 07adea41def001d111bde6e93f7d7a80c7dae7183935180dac9f917cf581e90c
+  C:\ProgramData\Topaz Labs LLC\Topaz Photo\models\license.lic -> created, exists
+State file (ignored Topaz\topaz_state.ini), TopazPatch.photo-ai:
+  ActionCount=3; Existed1=0; Existed2=1; Existed3=1;
+  Backup2=...\Topaz\backups\photo-ai\20261219_205530_39816\2_rlm1611.dll
+  Backup3=...\Topaz\backups\photo-ai\20261219_205530_39816\3_Topaz Photo.exe
+  OriginalHash2/3 equal the original hashes above; Hash2/3 equal the patched hashes.
+A second -ui-topaz-patch photo-ai (non-elevated, 20:57) exited 0 with
+"The custom patch is already applied." and did not change hashes or backups.
+The final -ui-topaz-status reports photo-ai Patched 3/3 and video-ai detected.
+
+Patched launch
+--------------
+Launched C:\Program Files\Topaz Labs LLC\Topaz Photo\Topaz Photo.exe through the
+desktop API after the final apply. A single 1282x753 window "Topaz Photo" opened.
+The screenshot docs\evidence\topaz-photo-182-live-2026-12-19.png
+(SHA-256 30ccf415739a09c6e769a23e4d694df390ec5c4de18867db96bc39c534809adb)
+shows the normal home screen with the Pro badge, "User_ - floating license" in
+the top-right header, version v1.8.2, Recent and Get started panels. No sign-in
+dialog or license error was shown, and no Adobe/Topaz account was used.
+The window was closed after the screenshot. The host is left with Topaz Photo
+1.8.2 installed and patched (state Patched 3/3; original files in the ignored
+backups). The MSI installer staging folder C:\ProgramData\GenP-Photo-Install is
+still present (scratch, not a release artifact).
+
+Not tested in this pass: opening/processing/exporting an image, the built-in
+updater, uninstall, a normal-session built-in model download, UI click-through
+of Topaz Photo controls, the Photoshop/Lightroom plugin paths, or Topaz Photo
+model package rows in GenP's models.ini (none exist; the MSI downloaded models).
+No release, version bump, tag, push or release artifact change.

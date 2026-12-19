@@ -511,10 +511,9 @@ under `painsko/GenP-Auto`; adds the Topaz page
   mini (3,020,624,263 bytes, 3/3 detection files, ETag/manual flag).
 - Topaz assets: `build_release.ps1` copies `Topaz/catalog.ini`, `models.ini`,
   `README.md`, `patches/` and `examples/` into `GenP-Auto/Topaz`; the
-  installer and portable ZIP include them. The shipped catalogue lists only
-  Topaz Video for now (Photo AI and Gigapixel AI are deferred). Only the 1.8.0
-  custom pack ships; the obsolete activator `.cmd` files are not in the
-  release tree.
+  installer and portable ZIP include them. The shipped catalogue lists Topaz
+  Video and Topaz Photo; Gigapixel AI is deferred. The 1.8.0 and 1.8.2 custom
+  packs ship; the obsolete activator `.cmd` files are not in the release tree.
 
 Published release (v4.2.2.9, installer + portable ZIP, published 2026-12-16
 under `painsko/GenP-Auto`; fixes GitHub issue #4 and the reduced-motion

@@ -54,6 +54,12 @@ The shipped 1.8.0 pack is in `patches\video-ai\1.8.0`. It applies the RLM
 RLM licence and adjusts the TAuth tier helper. The pack was live-tested on an
 installed Topaz Video 1.8.0; the app starts with `User_ - Floating License`.
 
+The shipped 1.8.2 pack is in `patches\photo-ai\1.8.2`. It writes the
+`tpai_floating` RLM licence, applies the same checkout byte patch to
+`rlm1611.dll`, and bypasses the 1.8.2 installation signature check in
+`Topaz Photo.exe`. It was live-tested on an installed Topaz Photo 1.8.2; the
+app starts with `User_ - floating license`, the Pro badge and v1.8.2.
+
 ## AI model packages
 
 `models.ini` drives the **AI models** section of the Topaz page. The packages

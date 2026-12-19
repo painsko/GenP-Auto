@@ -211,6 +211,39 @@ export const demoTopaz = {
         },
       ],
     },
+    {
+      id: "photo-ai",
+      name: "Topaz Photo AI",
+      installed: false,
+      version: "",
+      file_version: "",
+      install_path: "",
+      exe_path: "",
+      models_path: "",
+      data_path: "",
+      patch: {
+        state: "Not patched",
+        verified: 0,
+        total: 0,
+        applied: "",
+        applied_pack_name: "",
+        applied_pack_version: "",
+        pack_available: true,
+        pack_version: "1.8.2",
+        pack_name: "Topaz Photo 1.8.2 custom patch",
+        pack_path: "Topaz\\patches\\photo-ai\\1.8.2",
+      },
+      downloads: [
+        {
+          version: "1.8.2",
+          url: "https://downloads.topazlabs.com/deploy/TopazPhoto/1.8.2/TopazPhoto-1.8.2.msi",
+          sha256: "5f850bad6a706742e7a2bd8901805e0c8a1e04d733b4122addf7c235062137b8",
+          size: 1481469952,
+          file: "TopazPhoto-1.8.2.msi",
+        },
+      ],
+      models: [],
+    },
   ],
 };
 export let demoTopazAction = null;
@@ -444,15 +477,18 @@ export async function demoInvoke(cmd, args = {}) {
         product.patch.applied_pack_version = "";
         demoTopazAction.message = "Restored 1 file(s) from the patch backup.";
       } else if (action === "install" || action === "download-install") {
+        const installedVersion =
+          (Array.isArray(product.downloads) && product.downloads[0] && product.downloads[0].version) || "1.8.0";
+        const productFolder = product.name.replace(/ AI$/, "");
         product.installed = true;
-        product.version = "1.8.0";
-        product.file_version = "1.8.0.0";
-        product.install_path = `C:\\Program Files\\Topaz Labs LLC\\${product.name}`;
-        product.exe_path = `${product.install_path}\\${product.name}.exe`;
+        product.version = installedVersion;
+        product.file_version = `${installedVersion}.0`;
+        product.install_path = `C:\\Program Files\\Topaz Labs LLC\\${productFolder}`;
+        product.exe_path = `${product.install_path}\\${productFolder}.exe`;
         product.patch.state = "Not patched";
         demoTopaz.installed_count = demoTopaz.products.filter((item) => item.installed).length;
         demoTopaz.message = `${demoTopaz.installed_count} installed Topaz product(s) found.`;
-        demoTopazAction.message = `Installed ${product.name} 1.8.0.`;
+        demoTopazAction.message = `Installed ${product.name} ${installedVersion}.`;
       } else if (action === "download-model") {
         const model = Array.isArray(product.models)
           ? product.models.find((entry) => entry.id === demoTopazAction.model)

@@ -1088,7 +1088,7 @@ function Invoke-TopazCliStatus {
         } else {
             $status = Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
             $ids = @($status.products | ForEach-Object { $_.id })
-            if ($status.schema -eq 1 -and $status.done -eq $true -and $status.ok -eq $true -and $status.catalog_found -eq $true -and ($ids -join ',') -eq 'video-ai') {
+            if ($status.schema -eq 1 -and $status.done -eq $true -and $status.ok -eq $true -and $status.catalog_found -eq $true -and ($ids -join ',') -eq 'video-ai,photo-ai') {
                 $passed = $true
                 $detail = 'status OK; products=' + ($ids -join ',')
             } else {
