@@ -2356,3 +2356,64 @@ installer, ZIP and version were not changed.
   by this local install.
 - Not released: no new version, tag, release note or release artifact was
   created for this page. Ship it in the next approved release.
+
+## 33. Adobe build probe Phase 1 (2026-12-19, unreleased tooling)
+
+- Implemented `analysis/adobe_build_probe.py explain --scan <scan.json>` as
+  the read-only Phase 1 reporter from
+  [ADOBE_BUILD_VALIDATION_PLAN.md](ADOBE_BUILD_VALIDATION_PLAN.md). It reads
+  the scan JSON, canonical `config.ini`, and the reviewed
+  `analysis/adobe_support_evidence.json` ledger. It only opens scanned files
+  for reading and has no patch, copy, delete, or process-launch path.
+- The report groups scanned files by app and detected build token. Per file it
+  shows the SHA-256 prefix, exact `[ExactBuilds]` key presence, the exact hash
+  classification (`original`, `original-packed`, `patched`, `other`, or
+  unavailable), the applicable legacy, UXP, generic or default pattern set,
+  the engine scan status, and one next action. It applies the AutoIt
+  `AfterFXLib.dll` sibling fallback for versionless After Effects files
+  (`5.js`, `desktop.js`, `jpeg_wrapper.dll`, manifests and helpers) and the
+  version-specific legacy gates from `patch-profiles.au3` /
+  `patch-engine.au3`. `--json` returns the same grouped structure for tools.
+- The evidence ledger has 27 entries: 1 `live` (After Effects 27.0.1.10),
+  1 `fixture` (Photoshop 28.0.1.8), 12 `profile-only`, and 13 app-wide
+  `generic` entries. Every entry references an existing evidence document.
+  The focused test fails when the ledger, the support table's `Current` rows
+  and the config's exact-build versions drift apart, or when any non-live
+  build claims `live`.
+- Current-machine run:
+  `work\GenP-clitest\GenP-clitest.exe -ui-scan work\adobe-probe\2026-12-19\scan.json`
+  followed by
+  `python analysis\adobe_build_probe.py explain --scan work\adobe-probe\2026-12-19\scan.json`.
+  The scan included 28 files and reported `changed=0`. The report took 0.57 s
+  and exited 2 because 6 files needed patching and 9 were unknown. It grouped
+  the scan into 7 app/build rows with 11 patched, 6 needed, 9 unknown,
+  1 skipped, 0 unverified, 1 unsupported, 0 not required and 0 other, with
+  no probe errors. The full output is
+  [evidence/adobe-build-probe-2026-12-19.txt](evidence/adobe-build-probe-2026-12-19.txt).
+- Current-machine findings: After Effects 2027 27.0.1.10 had exact profiles
+  for 7 of 8 scanned files, all 7 matched the patched hash (including
+  `jpeg_wrapper.dll` `C38AA9549106...`), the manifest helper was `Skipped`,
+  evidence was `live`, and the group action was `keep / no action`. Media
+  Encoder 2027 27.0.1.6 had 1/1 exact file patched, evidence `profile-only`,
+  and action `live smoke`. After Effects 2026 26.3.0.87 stayed at `none` with
+  6 needed and 4 unknown (3 UXP and 7 generic candidate files). Creative
+  Cloud 1.16.0.7, 6.10.0.252 and unknown-token UXP files and Desktop Common
+  1.0.0.148 were reported as candidates or without reviewed evidence, not as
+  supported. `HDPIM.dll` 6.10.0.252 remained `Unsupported`.
+- Targeted tests: `python analysis\test_adobe_build_probe.py` passed all
+  9 check groups (0 failures). They cover canonical counts, evidence levels
+  and references, support-table drift, app family mapping, version-resource
+  reading, AE sibling fallback, legacy and path lookup, exact 2-hash and
+  3-hash outcomes, generic/UXP/no-coverage classification, human and JSON
+  rendering, CLI exit codes 0/2/3, and an unchanged test file's bytes and
+  mtime after a scan. The CLI smoke used a synthetic non-Adobe path and did
+  not modify installed apps.
+- Full strict checks: `analysis\run_fast_checks.ps1 -Strict -ShowOutput`
+  passed **22 passed, 0 failed, 0 skipped** in 22.0 s, including
+  `test_adobe_build_probe.py` (0.9 s) and documentation links (38 files, no
+  missing links). `analysis\run_fast_checks.ps1` now runs the new test.
+- Not done: no `inspect` or `compare` command, no copy-lab runner, no new
+  profile, no Photoshop/Media Encoder live smoke, no release or version bump,
+  and no push or GitHub Actions run. The report proves read-only
+  classification against local files, not that any unverified build can be
+  patched or launched.

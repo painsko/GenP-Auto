@@ -17,6 +17,7 @@
       * analysis/test_ui_topaz_models.mjs  (Topaz model demo flow; uses Node)
       * analysis/test_ui_i18n.mjs          (UI dictionary parity, placeholders and language resolution; uses Node)
       * analysis/test_ui_support_status.mjs (in-app Adobe support rows and top GitHub issue action; uses Node)
+      * analysis/test_adobe_build_probe.py (read-only Adobe build reporter, evidence ledger and support-table drift; uses Python)
       * analysis/test_installer_uninstall.py (uninstaller contract; when ISCC.exe is available, also compiles a small fixture and tests silent keep/purge uninstall flows)
       * Topaz CLI status                   (full engine test EXE; catches module globals missing before the UI-CLI dispatch)
       * Topaz download action              (full engine test EXE; catches 2D catalogue rows passed to actions)
@@ -914,6 +915,23 @@ function Invoke-UiSupportStatus {
     Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_support_status.mjs'
 }
 
+function Invoke-AdobeBuildProbeTest {
+    if (-not $script:PythonExe) {
+        Add-CheckResult -Name 'test_adobe_build_probe.py' -Status 'SKIP' -Detail 'Python not available'
+        return
+    }
+    $r = Invoke-PythonFile -ScriptPath (Join-Path $Root 'analysis\test_adobe_build_probe.py') -DisplayPath 'analysis/test_adobe_build_probe.py'
+    $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
+    $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
+    if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name 'test_adobe_build_probe.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'Read-only reporter checks for config parsing, version fallback, exact/legacy/generic/UXP classification, evidence ledger drift, exit codes and CLI JSON.'
+    } else {
+        $detail = "exit $($r.ExitCode)"
+        if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
+        Add-CheckResult -Name 'test_adobe_build_probe.py' -Status 'FAIL' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
+    }
+}
+
 function Invoke-InstallerUninstall {
     if (-not $script:PythonExe) {
         Add-CheckResult -Name 'test_installer_uninstall.py' -Status 'SKIP' -Detail 'Python not available'
@@ -1343,6 +1361,7 @@ Invoke-UiMotionCss
 Invoke-UiTopazModels
 Invoke-UiI18n
 Invoke-UiSupportStatus
+Invoke-AdobeBuildProbeTest
 Invoke-InstallerUninstall
 
 # 2) Fixture-dependent report checks (local-only unless the ignored extracts exist).

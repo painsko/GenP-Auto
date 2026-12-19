@@ -163,6 +163,8 @@ Per-app build coverage and evidence levels are listed in
 [docs/ADOBE_APP_BUILD_SUPPORT.md](docs/ADOBE_APP_BUILD_SUPPORT.md). The plan
 for fast validation of new builds is in
 [docs/ADOBE_BUILD_VALIDATION_PLAN.md](docs/ADOBE_BUILD_VALIDATION_PLAN.md).
+Phase 1 of that plan is implemented as
+`python analysis\adobe_build_probe.py explain --scan <scan.json>`.
 
 - The v4.2.2.12 packages were not exercised in a fresh multi-GB Adobe
   download-to-patch run, a full live elevated UI click-through, or a silent

@@ -17,7 +17,7 @@ in [handoff-log.md](handoff-log.md).
 | [MODULARIZATION_PLAN.md](MODULARIZATION_PLAN.md) | Engine/frontend/Rust modularization and UI rename (2026-12-15). |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | Creative Cloud 6.11.0 vs 6.11.1, package extraction, pattern-match evidence, implemented 6.11.1 fallback and its limits. |
 | [ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md) | Current Adobe app/build list; also available in the app under Support > App support in the post-v4.2.2.12 UI source. |
-| [ADOBE_BUILD_VALIDATION_PLAN.md](ADOBE_BUILD_VALIDATION_PLAN.md) | Plan and tool design for fast, low-risk validation of new Adobe apps and builds, including the operator-selected next patch targets. |
+| [ADOBE_BUILD_VALIDATION_PLAN.md](ADOBE_BUILD_VALIDATION_PLAN.md) | Plan and tool design for fast, low-risk validation of new Adobe apps and builds, including the implemented Phase 1 read-only reporter and the operator-selected next patch targets. |
 | [DOWNLOADER.md](DOWNLOADER.md) | The embedded Adobe app downloader, the new human-friendly automated download/install flow, migration rules and open limits. |
 | [PATCH_STATUS.md](PATCH_STATUS.md) | Patch status labels, harmless skipped files, and the log messages that require restoring a backup. |
 | [PLUGIN_DOWNLOADS.md](PLUGIN_DOWNLOADS.md) | Feasibility/design for a curated third-party plugin store, including the 2026-12-16 Keyflame/Buzzheavier/Team V.R source check (idea only, not implemented). |

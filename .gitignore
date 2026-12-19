@@ -33,6 +33,8 @@ work/mig-report.txt
 work/mig-report-dry.txt
 work/ci-automation/logs/
 work/ci-automation/tmp/
+work/adobe-probe/
+work/adobe-build-probe/
 
 # Downloaded Adobe installer sets (multi-GB, reproducible; recreated by the OVD)
 Adobe Downloads/

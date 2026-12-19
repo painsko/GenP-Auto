@@ -1,6 +1,6 @@
 # Fast Adobe build validation plan
 
-Status: proposed, 2026-12-19
+Status: Phase 1 implemented, 2026-12-19. Phases 2-4 remain proposed.
 
 Related: [current app/build support list](ADOBE_APP_BUILD_SUPPORT.md),
 [profile config](../work/GenP-v4.2.2-UI/config.ini),
@@ -83,6 +83,19 @@ build without guessing.
    is usually optional; an unsupported core file means the licensing patch
    did not apply.
 
+The implemented Phase 1 entry point runs the existing read-only scan and then
+explains it against the config and evidence ledger:
+
+```powershell
+work\GenP-clitest\GenP-clitest.exe -ui-scan work\adobe-probe\<date>\scan.json
+python analysis\adobe_build_probe.py explain --scan work\adobe-probe\<date>\scan.json
+python analysis\adobe_build_probe.py explain --scan work\adobe-probe\<date>\scan.json --json
+```
+
+The scan and generated reports stay under the git-ignored `work\adobe-probe\`
+or `work\adobe-build-probe\` roots. Only reviewed evidence summaries belong
+under `docs\evidence\`.
+
 No file in `Program Files` is written, no UAC prompt is needed and no app is
 started in this tier.
 
@@ -161,16 +174,27 @@ Only after a candidate passes Tier 2:
 The scripted workflow is deliberately small. It is meant to catch a broken
 patch or a blocking prompt, not to re-test every product feature.
 
-## Proposed tool: `analysis/adobe_build_probe.py`
+## Tool: `analysis/adobe_build_probe.py` (Phase 1 implemented)
 
-Start with one small pure-Python 3.12 CLI. It is a reporter first, not a new
-patcher. It can run without elevation and without AutoIt compile steps when
-given a scan JSON.
+The first phase is a small pure-Python 3.12 reporter, not a new patcher. It
+runs without elevation and without AutoIt compile steps when given a scan
+JSON. It reads the version resource and full SHA-256 of the scanned files for
+the local verification checks.
 
 ### Commands
 
+Phase 1 implements `explain`:
+
 ```text
-python analysis\adobe_build_probe.py explain --scan work\adobe-probe\scan.json
+python analysis\adobe_build_probe.py explain --scan work\adobe-probe\<date>\scan.json
+python analysis\adobe_build_probe.py explain --scan work\adobe-probe\<date>\scan.json --json
+```
+
+`--config <path>` and `--evidence <path>` override the canonical config and
+ledger for tests. The following commands are proposed for later phases and
+are not implemented yet:
+
+```text
 python analysis\adobe_build_probe.py inspect <file> --app PHSP
 python analysis\adobe_build_probe.py compare --before <old.json> --after <new.json>
 ```
@@ -183,11 +207,13 @@ python analysis\adobe_build_probe.py compare --before <old.json> --after <new.js
   [app versions](evidence/adobe-manifest-app-versions-2026-12-14.txt) and
   [products](evidence/adobe-manifest-products-2026-12-14.txt); and later a
   fresh manifest snapshot.
-- A small, reviewed evidence ledger, proposed at
+- A small, reviewed evidence ledger, stored at
   `analysis/adobe_support_evidence.json`, keyed by app and build. Each entry
   says `live`, `fixture`, `profile-only` or `generic` and links to the
-  evidence record. This keeps the generated report from inventing a support
-  level from the presence of a profile alone.
+  evidence record. A `family|*` key is the app-wide generic fallback. This
+  keeps the generated report from inventing a support level from the presence
+  of a profile alone. `test_adobe_build_probe.py` checks that the ledger,
+  support table and `[ExactBuilds]` versions do not drift apart.
 
 ### Output
 
@@ -195,16 +221,18 @@ Human-readable output plus `--json`:
 
 ```text
 APP                   BUILD          PROFILE            EVIDENCE       NEXT
-After Effects 2027    27.0.1.10      exact: 7/7 files   live           keep / no action
-Media Encoder 2027    27.0.1.6       exact: 1 core file profile-only   live smoke
-After Effects 2026    26.3           generic/legacy     none           review 6 pending files
+After Effects 2027    27.0.1.10      exact: 7/8 files   live           keep / no action
+Media Encoder 2027    27.0.1.6       exact: 1/1 files   profile-only   live smoke
+After Effects 2026    26.3.0.87      uxp: 3,generic: 7  none           Tier 1 candidate probe (6 needed, 4 unknown)
 Unknown new build     28.x           no exact key       none           Tier 1 candidate probe
 ```
 
-For each app, also show a compact per-file table: file, detected version,
-SHA-256 prefix, exact key present or absent, current scan state and the one
-recommended next action. Exit codes: `0` all files settled, `2` pending or
-unknown files, `3` usage/config error.
+For each app/build, the implemented report also shows a per-file table:
+relative file, version token (including the After Effects sibling-library
+fallback), SHA-256 prefix, exact key present or absent, profile/pattern set,
+exact hash match, current scan state and the one recommended next action.
+Exit codes: `0` all files settled, `2` pending, unknown or unreadable files,
+`3` usage/config/evidence error.
 
 ### Implementation notes
 
@@ -217,14 +245,13 @@ unknown files, `3` usage/config error.
   modifies a candidate copy or a release file.
 - Ignore generated reports under `work\adobe-build-probe\`; only final evidence
   summaries belong in `docs\evidence\`.
-- Add a test that fails if the exact-build list in
-  `ADOBE_APP_BUILD_SUPPORT.md` drifts from `config.ini`, once the table is
-  generated from the config.
+- `analysis/test_adobe_build_probe.py` fails if the exact-build versions,
+  current support rows and evidence ledger drift apart.
 
 ## Priority order
 
-1. **Read-only reporter for installed builds.** The engine scan already works;
-   the missing value is an explanation grouped by app/build.
+1. **Read-only reporter for installed builds (implemented 2026-12-19).** The
+   engine scan already works; `explain` now adds the grouped explanation.
 2. **Photoshop 28.0.1.8 and 28.2.0.3774.** These have exact core profiles and
    the 143.js package fixture is already available. Use Photoshop first to
    prove the non-AE Tier 2/Tier 3 path.
@@ -245,13 +272,13 @@ unknown files, `3` usage/config error.
 
 | Phase | Deliverable | Practical result |
 |---|---|---|
-| **1, first session** | `adobe_build_probe.py explain` + evidence ledger + one current-machine report | A read-only answer in seconds for every installed file |
+| **1, implemented** | `adobe_build_probe.py explain` + evidence ledger + one current-machine report | A read-only answer in seconds for every installed file |
 | **2, next** | `inspect` with read-only pattern candidates and JSON output | New build triage without package installation |
 | **3** | copy-lab runner using the current test engine | Know whether an exact profile or candidate patches and restores |
 | **4** | one smoke script per priority app in an isolated environment | Evidence needed to label other builds live verified |
 
-Phase 1 should not wait for downloads or app installs. It can be built and
-tested entirely from the files already in the workspace.
+Phase 1 did not wait for downloads or app installs and is tested entirely from
+the files already in the workspace.
 
 ## Guards and acceptance criteria
 
@@ -270,6 +297,7 @@ tested entirely from the files already in the workspace.
 
 ## Immediate next step
 
-Implement Phase 1 as a thin read-only wrapper around the existing
-`-ui-scan` JSON and `config.ini`. Generate a report for the current machine,
-then use Photoshop 28.0.1.8 as the first non-AE copy/live smoke candidate.
+Phase 1 is implemented and covered by `analysis\test_adobe_build_probe.py`.
+Use its grouped report before starting the Tier 1 work for a new build. The
+next validation step is Photoshop 28.0.1.8 as the first non-AE copy/live
+smoke candidate, followed by the priority order above.

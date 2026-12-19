@@ -1,0 +1,76 @@
+GenP-Auto Adobe build probe (read-only)
+Config: work/GenP-v4.2.2-UI/config.ini (ConfigVer 4.2.2.12)
+Scan: work/adobe-probe/2026-12-19/scan.json (28 files, scan, changed=0)
+Evidence ledger: analysis/adobe_support_evidence.json (updated 2026-12-19)
+Status: 11 patched, 6 needed, 9 unknown, 1 skipped, 0 unverified, 1 unsupported, 0 not required, 0 other; probe errors: 0
+
+SUMMARY
+APP                 BUILD       PROFILE                   EVIDENCE      NEXT
+------------------  ----------  ------------------------  ------------  --------------------------------------------
+After Effects 2026  26.3.0.87   uxp: 3, generic: 7        none          Tier 1 candidate probe (6 needed, 4 unknown)
+After Effects 2027  27.0.1.10   exact: 7/8 files, uxp: 1  live          keep / no action
+Creative Cloud      1.16.0.7    generic: 2                none          Tier 1 candidate probe (2 unknown)
+Creative Cloud      6.10.0.252  generic: 1                none          no verified profile: Tier 1 candidate probe
+Creative Cloud      unknown     uxp: 5                    none          Tier 1 candidate probe (2 unknown)
+Desktop Common      1.0.0.148   generic: 1                none          Tier 1 candidate probe (1 unknown)
+Media Encoder 2027  27.0.1.6    exact: 1/1 files          profile-only  live smoke
+
+FILES: After Effects 2026 / 26.3.0.87
+FILE                                           VERSION     SHA-256       EXACT  PROFILE                                                                            HASH  SCAN       NEXT
+---------------------------------------------  ----------  ------------  -----  ---------------------------------------------------------------------------------  ----  ---------  -------------------------------------
+UXP/plugins/com.adobe.ccx.start/js/5.js        26.3.0.87*  3D79F70C43B1  no     uxp: content-aware                                                                 -     Unpatched  Tier 1 UXP probe
+AfterFXLib.dll                                 26.3.0.87   58591E27941F  no     generic: afterfxlib.dll                                                            -     Modified   Tier 1 candidate probe (generic only)
+UXP/plugins/com.adobe.ccx.start/js/desktop.js  26.3.0.87*  E12CB33CA740  no     uxp: content-aware                                                                 -     Unpatched  Tier 1 UXP probe
+dvaappsupport.dll                              26.3.0.87   0922B1823577  no     generic: dvaappsupport.dll                                                         -     Modified   Tier 1 candidate probe (generic only)
+dynamic-torqnative.dll                         26.3.0.87*  10E3F423C8B6  no     generic: dynamic-torqnative.dll                                                    -     Unknown    Tier 1 candidate probe (generic only)
+jpeg_wrapper.dll                               26.3.0.87*  B5725F0BB60A  no     generic: jpeg_wrapper.dll|Adobe After Effects 2026\Support Files\jpeg_wrapper.dll  -     Modified   Tier 1 candidate probe (generic only)
+lec.dll                                        26.3.0.87*  DE1B92D3D2CF  no     generic: lec.dll                                                                   -     Unknown    Tier 1 candidate probe (generic only)
+UXP/plugins/com.adobe.ccx.start/manifest.json  26.3.0.87*  62DB7A3EA1B6  no     uxp: manifest helper                                                               -     Unknown    Tier 1 UXP probe
+RuntimeInstaller.dll                           26.3.0.87   30B1E76F641F  no     generic: runtimeinstaller.dll                                                      -     Unknown    Tier 1 candidate probe (generic only)
+SweetPeaSupport.dll                            26.3.0.87   8FF99505F12D  no     generic: sweetpeasupport.dll                                                       -     Modified   Tier 1 candidate probe (generic only)
+
+FILES: After Effects 2027 / 27.0.1.10
+FILE                                           VERSION     SHA-256       EXACT  PROFILE                                HASH     SCAN     NEXT
+---------------------------------------------  ----------  ------------  -----  -------------------------------------  -------  -------  --------------------------------
+UXP/plugins/com.adobe.ccx.start/js/5.js        27.0.1.10*  B02E0EF5E27F  yes    exact: 5.js|27.0.1.10                  patched  Patched  keep / no action
+AfterFXLib.dll                                 27.0.1.10   69EA112AEA08  yes    exact: afterfxlib.dll|27.0.1.10        patched  Patched  keep / no action
+UXP/plugins/com.adobe.ccx.start/js/desktop.js  27.0.1.10*  3026F93152DB  yes    exact: desktop.js|27.0.1.10            patched  Patched  keep / no action
+dvaappsupport.dll                              27.0.1.10   97F0EE95FF3E  yes    exact: dvaappsupport.dll|27.0.1.10     patched  Patched  keep / no action
+jpeg_wrapper.dll                               27.0.1.10*  C38AA9549106  yes    exact: jpeg_wrapper.dll|27.0.1.10      patched  Patched  keep / no action
+UXP/plugins/com.adobe.ccx.start/manifest.json  27.0.1.10*  EDF25CC34C03  no     uxp: manifest helper                   -        Skipped  leave unchanged (helper skipped)
+RuntimeInstaller.dll                           27.0.1.10   28768D11C0BA  yes    exact: runtimeinstaller.dll|27.0.1.10  patched  Patched  keep / no action
+SweetPeaSupport.dll                            27.0.1.10   4E2BE4B4AECD  yes    exact: sweetpeasupport.dll|27.0.1.10   patched  Patched  keep / no action
+
+FILES: Creative Cloud / 1.16.0.7
+FILE                           VERSION   SHA-256       EXACT  PROFILE                   HASH  SCAN     NEXT
+-----------------------------  --------  ------------  -----  ------------------------  ----  -------  -------------------------------------
+adobe_licensing_wf.exe         1.16.0.7  9A100B87E081  no     generic: DefaultPatterns  -     Unknown  Tier 1 candidate probe (generic only)
+adobe_licensing_wf_helper.exe  1.16.0.7  5A13177BC398  no     generic: DefaultPatterns  -     Unknown  Tier 1 candidate probe (generic only)
+
+FILES: Creative Cloud / 6.10.0.252
+FILE       VERSION     SHA-256       EXACT  PROFILE             HASH  SCAN         NEXT
+---------  ----------  ------------  -----  ------------------  ----  -----------  -------------------------------------------
+HDPIM.dll  6.10.0.252  29206A2DEF6E  no     generic: hdpim.dll  -     Unsupported  no verified profile: Tier 1 candidate probe
+
+FILES: Creative Cloud / unknown
+FILE                                       VERSION  SHA-256       EXACT  PROFILE               HASH  SCAN     NEXT
+-----------------------------------------  -------  ------------  -----  --------------------  ----  -------  ----------------
+com.adobe.ccx.start-10.9.0/js/4.js         -        44FE89026799  no     uxp: content-aware    -     Patched  keep / no action
+com.adobe.ccx.start-10.16.4/js/desktop.js  -        3026F93152DB  no     uxp: content-aware    -     Patched  keep / no action
+com.adobe.ccx.start-10.9.0/js/desktop.js   -        3026F93152DB  no     uxp: content-aware    -     Patched  keep / no action
+com.adobe.ccx.start-10.16.4/manifest.json  -        B14BE301ADBC  no     uxp: manifest helper  -     Unknown  Tier 1 UXP probe
+com.adobe.ccx.start-10.9.0/manifest.json   -        05DB8E5016E5  no     uxp: manifest helper  -     Unknown  Tier 1 UXP probe
+
+FILES: Desktop Common / 1.0.0.148
+FILE                        VERSION    SHA-256       EXACT  PROFILE                   HASH  SCAN     NEXT
+--------------------------  ---------  ------------  -----  ------------------------  ----  -------  -------------------------------------
+adobe_licensing_helper.exe  1.0.0.148  2A72890F753B  no     generic: DefaultPatterns  -     Unknown  Tier 1 candidate probe (generic only)
+
+FILES: Media Encoder 2027 / 27.0.1.6
+FILE                     VERSION   SHA-256       EXACT  PROFILE                                  HASH     SCAN     NEXT
+-----------------------  --------  ------------  -----  ---------------------------------------  -------  -------  ----------------
+Adobe Media Encoder.exe  27.0.1.6  BF861A4B7CC5  yes    exact: adobe media encoder.exe|27.0.1.6  patched  Patched  keep / no action
+
+* Version from the AfterFXLib.dll sibling fallback used for versionless After Effects files.
+
+Exit 2: pending, unknown or unreadable files remain; see NEXT above.

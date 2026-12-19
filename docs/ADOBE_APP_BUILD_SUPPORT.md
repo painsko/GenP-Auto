@@ -47,4 +47,10 @@ Next patch targets (planned, not supported yet): Photoshop Elements, Acrobat, An
 - `Older only` means no exact profile for the current build; the listed versions have older version-specific handlers. `No` means no exact-build profile. Acrobat, Animate, Audition, Bridge, Character Animator, Dreamweaver, Photoshop Elements and Substance 3D have generic patterns only; those are not version-verified. InCopy, Dimension, Fresco, XD and Premiere Elements have no patch target.
 - The AE Genuine-alert patch applies only to AE 27.0.1.10, not to Media Encoder or Premiere Pro. Creative Cloud Desktop has separate code-level profiles (6.11.1.1.9 binary verified, no live install test).
 - Local read-only scan on 2026-12-19: AE 2027 had 7 `Patched` and 1 `Skipped`; Media Encoder 2027 core was `Patched`; AE 2026 had 4 `Modified`, 2 `Unpatched` and 4 `Unknown`; installed `HDPIM.dll` 6.10.0.252 was `Unsupported`.
+- Phase 1 of the validation plan is implemented in
+  `analysis/adobe_build_probe.py explain --scan <scan.json>`. It groups the
+  scan by app/build, joins exact profiles and candidate pattern sets, and shows
+  the reviewed evidence level and next action per file. The 2026-12-19
+  current-machine report is in
+  [evidence/adobe-build-probe-2026-12-19.txt](evidence/adobe-build-probe-2026-12-19.txt).
 - Details: [PATCH_STATUS.md](PATCH_STATUS.md), [COMPATIBILITY.md](COMPATIBILITY.md), [VERIFICATION.md](VERIFICATION.md), [ADOBE_BUILD_VALIDATION_PLAN.md](ADOBE_BUILD_VALIDATION_PLAN.md).

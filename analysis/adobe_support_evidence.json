@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "updated": "2026-12-19",
+  "entries": {
+    "After Effects|27.0.1.10": {
+      "level": "live",
+      "references": [
+        "docs/VERIFICATION.md",
+        "docs/evidence/ae27-genuine-popup-scheduler-fix-2026-12-19.md",
+        "docs/evidence/release-v4.2.2.12-2026-12-19.txt"
+      ],
+      "note": "Live-verified installed patch: 900.8 s lab soak, 972.8 s installed soak, and create/edit/save/render smoke. This is the only live-verified Adobe build."
+    },
+    "After Effects Beta|27.1.0.70": {
+      "level": "profile-only",
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/VERIFICATION.md"
+      ],
+      "note": "Exact AfterFXLib.dll profile; no app-level fixture or live smoke recorded."
+    },
+    "Photoshop|28.0.1.8": {
+      "level": "fixture",
+      "references": [
+        "docs/VERIFICATION.md",
+        "docs/ADOBE_APP_BUILD_SUPPORT.md"
+      ],
+      "note": "Exact executable profile plus an isolated 143.js UXP fixture patch. No Photoshop launch or workflow smoke recorded."
+    },
+    "Photoshop Beta|28.2.0.3774": {
+      "level": "profile-only",
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/VERIFICATION.md"
+      ],
+      "note": "Exact executable profile; no app-level fixture or live smoke recorded."
+    },
+    "Premiere Pro|27.0.1.7": {
+      "level": "profile-only",
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/VERIFICATION.md"
+      ],
+      "note": "Exact executable profile; no app-level fixture or live smoke recorded."
+    },
+    "Premiere Pro Beta|27.1.0.72": {
+      "level": "profile-only",
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/VERIFICATION.md"
+      ],
+      "note": "Exact executable profile; no app-level fixture or live smoke recorded."
+    },
+    "Media Encoder|27.0.1.6": {
+      "level": "profile-only",
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/VERIFICATION.md"
+      ],
+      "note": "Exact executable profile. An installed scan can show Patched, but no launch or export smoke is recorded."
+    },
+    "Media Encoder Beta|27.1.0.71": {
+      "level": "profile-only",
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/VERIFICATION.md"
+      ],
+      "note": "Exact executable profile; no app-level fixture or live smoke recorded."
+    },
+    "Illustrator|31.0.1.8": {
+      "level": "profile-only",
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/VERIFICATION.md"
+      ],
+      "note": "Exact executable profile; no app-level fixture or live smoke recorded."
+    },
+    "InDesign|22.0.1.10": {
+      "level": "profile-only",
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/VERIFICATION.md"
+      ],
+      "note": "Exact Public.dll profile; no app-level fixture or live smoke recorded."
+    },
+    "Lightroom|10.0.1.0": {
+      "level": "profile-only",
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/VERIFICATION.md"
+      ],
+      "note": "Exact lightroom.exe profile; no app-level fixture or live smoke recorded."
+    },
+    "Lightroom Classic|15.6.0.2": {
+      "level": "profile-only",
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/VERIFICATION.md"
+      ],
+      "note": "Older version-specific handler; this build is not the current Lightroom Classic target."
+    },
+    "Lightroom Classic|16.0.0.13": {
+      "level": "profile-only",
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/VERIFICATION.md"
+      ],
+      "note": "Older version-specific handler; this build is not the current Lightroom Classic target."
+    },
+    "Lightroom Classic|16.0.1.1": {
+      "level": "profile-only",
+      "references": [
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/VERIFICATION.md"
+      ],
+      "note": "Older version-specific handler; this build is not the current Lightroom Classic target."
+    },
+    "Photoshop Elements|*": {
+      "level": "generic",
+      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
+      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+    },
+    "Acrobat|*": {
+      "level": "generic",
+      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
+      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+    },
+    "Animate|*": {
+      "level": "generic",
+      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
+      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+    },
+    "Audition|*": {
+      "level": "generic",
+      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
+      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+    },
+    "Adobe Bridge|*": {
+      "level": "generic",
+      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
+      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+    },
+    "Character Animator|*": {
+      "level": "generic",
+      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
+      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+    },
+    "Dreamweaver|*": {
+      "level": "generic",
+      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
+      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+    },
+    "Substance 3D Designer|*": {
+      "level": "generic",
+      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
+      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+    },
+    "Substance 3D Modeler|*": {
+      "level": "generic",
+      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
+      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+    },
+    "Substance 3D Painter|*": {
+      "level": "generic",
+      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
+      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+    },
+    "Substance 3D Sampler|*": {
+      "level": "generic",
+      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
+      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+    },
+    "Substance 3D Stager|*": {
+      "level": "generic",
+      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
+      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+    },
+    "Substance 3D Viewer|*": {
+      "level": "generic",
+      "references": ["docs/ADOBE_APP_BUILD_SUPPORT.md"],
+      "note": "Generic patterns only; no version-verified exact profile or live smoke recorded."
+    }
+  }
+}
