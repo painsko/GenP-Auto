@@ -1,0 +1,97 @@
+GenP-Auto v4.2.2.12 release record
+=================================
+
+Date: 2026-12-19
+Tag: v4.2.2.12 (annotated; tag object 9f081bfaddc1a88b6536464c76f5e6f071f90831)
+Tag target commit: 11c44cd756b4e3ee9f6ad9271cbb0cdcd798bbeb
+Target branch: main
+Release URL: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.12
+Release state: PUBLISHED (2026-12-19T08:49:41Z) under painsko/GenP-Auto
+Release id: 488923413
+Release assets:
+- 905158973 (GenP-Auto-Setup-v4.2.2.12.exe), 75,656,947 bytes
+- 905158970 (GenP-Auto-v4.2.2.12.zip), 74,758,503 bytes
+- 905158971 (SHA256SUMS.txt), 186 bytes
+Release target: commit 11c44cd756b4e3ee9f6ad9271cbb0cdcd798bbeb
+Release notes: docs/RELEASE_NOTES_v4.2.2.12.md
+Release title: GenP-Auto v4.2.2.12
+Latest: yes
+Immutable: true
+Release body first line: # MUAHAHAHAHAH AFTER EFFECTS POPUP FIXED
+Uploaded asset digests returned by GitHub match the local SHA-256 values below:
+- GenP-Auto-Setup-v4.2.2.12.exe:
+  sha256:52c95d6db53df0abc7359e159705a02c9840673cd731ba977c898901a482519a
+- GenP-Auto-v4.2.2.12.zip:
+  sha256:99164890fae571fc37ae76c1ea6df89e398bf8be699efb2cf655a015d715080c
+- SHA256SUMS.txt:
+  sha256:f37772d87afc46a654f099ab1e1bbfdaa5b263342c1b877a28af7581133ea452
+CI:
+- main push run 50467121775: success
+- tag v4.2.2.12 run 50467121638: success
+GitHub Pages:
+- https://painsko.github.io/GenP-Auto/ returned HTTP 200 after the push.
+- It shows v4.2.2.12 download links, the 19 December 2026 date and the new
+  release highlight; the previous v4.2.2.11 version string is absent.
+
+What changed
+------------
+- After Effects 27 Genuine alert complete fix: the 27.0.1.10 jpeg_wrapper.dll
+  profile disables the DVAPHL popup-scheduler entry with one-byte ret at RVA
+  0x5a6630 while leaving the separate consent path and existing license
+  patches unchanged.
+- The lab reproduced the alert after 164-194 s and then ran 900.8 s patched
+  with no alert or WebView2 creation. ExtendScript create/edit/save/H.264
+  render reported RESULT: PASS.
+- Live installed AE 27.0.1.10 ran 972.8 s (16 min 12.8 s) with the patched DLL
+  loaded and no guard: main window visible and enabled, no DesktopApp window,
+  no WebView2 child, no new WebView2 process. The final installer and ZIP
+  were not installed and re-soaked; the live evidence used the same verified
+  installed patch and profile before packaging.
+- No other product changes since v4.2.2.11.
+- Version 4.2.2.12 across source, both configs, installer, Tauri config,
+  UI fallback, both READMEs and the GitHub Pages landing page.
+- Release notes top heading is the operator-requested
+  "MUAHAHAHAHAH AFTER EFFECTS POPUP FIXED".
+
+Artifacts
+---------
+- GenP-Auto-Setup-v4.2.2.12.exe: 75,656,947 bytes, SHA-256
+  52C95D6DB53DF0ABC7359E159705A02C9840673CD731BA977C898901A482519A,
+  text version 4.2.2.12, numeric metadata 4.2.2.12.
+- GenP-Auto-v4.2.2.12.zip: 74,758,503 bytes, SHA-256
+  99164890FAE571FC37AE76C1EA6DF89E398BF8BE699EFB2CF655A015D715080C,
+  11 entries including Topaz/, testzip clean; all entries matched staged files.
+- GenP-Auto/GenP-Auto.exe (Tauri UI, in both packages): 9,591,296 bytes,
+  SHA-256 B003DFD589A2DDE5D8B243AC2CA2043D99CC6BF546762CFEF3AE3B8C3323ABEE,
+  FileVersion 4.2.2+12 / numeric 4.2.2.12, PE x64, requireAdministrator.
+- GenP-Auto/GenP-Auto-engine.exe (engine/classic window, in both packages):
+  72,243,280 bytes, SHA-256
+  2DC642368DB70B277250CA4A67CB716532434D015CD1DBD8CB87367767B6D7E8,
+  FileVersion/ProductVersion 4.2.2.12, PE x64, requireAdministrator, and a
+  valid GENP_SELFHASH_01 trailer (stored hash
+  E465737F8CF8A0E476C9619354B035A49043FC50C7F4959CEAFAA319243FB8B4 equals
+  the computed body hash).
+- SHA256SUMS.txt: 186 bytes, SHA-256
+  F37772D87AFC46A654F099AB1E1BBFDAA5B263342C1B877A28AF7581133EA452.
+
+Verification
+------------
+- analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -ShowOutput: 22 passed, 0 failed, 0 skipped in 65 s. Source/config 4.2.2.12,
+  Au3Check clean, documentation links checked 36 files, rebuilt test EXE
+  72,242,768 bytes, rebuilt source EXE 72,243,280 bytes (PE x64,
+  requireAdministrator, self-hash OK). The focused AE patch test passed against
+  the installed patched DLL.
+- analysis\build_release.ps1: PASS in 80.4 s. Engine 21.9 s, Tauri release UI
+  29.33 s, Inno Setup 7.1.1 compile 9.297 s; ZIP 11 entries with testzip None.
+- python analysis\release_checksums.py --check: PASS.
+- python analysis\check_doc_links.py: 36 files, no missing links.
+- Tauri JavaScript syntax passed; verify_source_config.py PASS; both config
+  copies byte-identical (SHA-256
+  8B688E3E4B8872E90D7CB196813EDA1D56EC005C979CEB9B038EEF95979FC9DB).
+- Not verified in this release: fresh multi-GB Adobe download/install/patch
+  E2E, live elevated UI click-through, interactive installer/uninstall prompt
+  clicks, Topaz live checks, a literal five-day wall-clock test, and a fresh
+  install of the final .12 packages.
+- Open items: GitHub issue #6 reporter confirmation and the literal five-day
+  AE warning test remain open. No older release artifact was modified.

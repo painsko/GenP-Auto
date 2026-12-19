@@ -2103,6 +2103,7 @@ This closes the complete-fix item left open in sections 28 and 29 in the
 source/config only. No version, tag, release, installer, or published artifact
 was changed. Detailed transcripts and hashes are in
 [the evidence record](evidence/ae27-genuine-popup-scheduler-fix-2026-12-19.md).
+The fix is included in v4.2.2.12; see section 31.
 
 ### Root cause and ruled-out paths
 
@@ -2248,6 +2249,16 @@ untouched.
 
 ### Verification
 
+- Publication: annotated tag `v4.2.2.12` (tag object
+  `9f081bfaddc1a88b6536464c76f5e6f071f90831`) targets release commit
+  `11c44cd756b4e3ee9f6ad9271cbb0cdcd798bbeb`. GitHub release id 488923413 was
+  published 2026-12-19T08:49:41Z as latest and immutable with asset ids
+  905158973 (installer), 905158970 (portable ZIP) and 905158971
+  (`SHA256SUMS.txt`). GitHub's returned SHA-256 digests matched the local
+  values. Main-push CI run 50467121775 and tag CI run 50467121638 passed.
+  GitHub Pages returned HTTP 200 with v4.2.2.12 links, the 19 December 2026
+  date and the new release highlight. Record:
+  `docs/evidence/release-v4.2.2.12-2026-12-19.txt`.
 - `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe -ShowOutput`:
   **22 passed, 0 failed, 0 skipped** in 65 s. Source/config 4.2.2.12;
   Au3Check 0 errors/warnings; documentation links checked 36 files with no

@@ -428,6 +428,12 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 Published release (v4.2.2.12, installer + portable ZIP, published 2026-12-19
 under `painsko/GenP-Auto`; ships the complete After Effects 27 Genuine-alert
 popup-scheduler fix):
+- Published 2026-12-19T08:49:41Z, release id 488923413, immutable and latest;
+  annotated tag `v4.2.2.12` (tag object
+  `9f081bfaddc1a88b6536464c76f5e6f071f90831`) targets commit
+  `11c44cd756b4e3ee9f6ad9271cbb0cdcd798bbeb`. Main-push CI run 50467121775
+  and tag CI run 50467121638 succeeded. Record:
+  `docs/evidence/release-v4.2.2.12-2026-12-19.txt`.
 - `GenP-Auto-Setup-v4.2.2.12.exe`: 75,656,947 bytes, SHA-256
   `52C95D6DB53DF0ABC7359E159705A02C9840673CD731BA977C898901A482519A`;
   text version 4.2.2.12, numeric metadata 4.2.2.12.
