@@ -3381,3 +3381,9 @@ The older release and its immutable assets remain untouched.
 - No build was run because this is a documentation and test-only change. The
   next release would still need the README table copied into the shipped
   `GenP-Auto/README.md` during an approved release rebuild.
+- Landed on `origin/main` on 2026-12-20: `d752cb5` holds the README table and
+  drift test, `856dbf8` is the earlier ContainerBL lock fix and `018ac66` the
+  issue #10 cleanup/triage handoff note. GitHub issue #9 was closed as
+  completed (2026-12-20T14:49:49Z) after the support test and strict checks
+  passed; main CI run 50639744763 for head `018ac66` succeeded. The published
+  v4.2.2.14 release and its artifacts are unchanged.

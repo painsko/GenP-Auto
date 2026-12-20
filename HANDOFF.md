@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated: 2026-12-20 by DSH agent (deepseek-flash) | Branch: fix/issue-9-readme-support-table | Version: 4.2.2.14
+Last updated: 2026-12-20 by DSH agent (deepseek-flash) | Branch: main | Version: 4.2.2.14
 
 ## Current goal
 
@@ -18,8 +18,11 @@ these workflows.
 An unreleased post-v4.2.2.14 source fix stops the Creative Cloud client before
 patching `ContainerBL.dll` (see `docs/VERIFICATION.md` section 43).
 
-The issue #9 README supported-versions table and its drift check are committed
-on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
+The issue #9 README supported-versions table and its drift check were pushed
+to `origin/main` on 2026-12-20 (commit `d752cb5`), verified by the support
+test and strict fast checks, and issue #9 was closed as completed. The table
+still has to be copied into the shipped `GenP-Auto/README.md` during an
+approved release rebuild.
 
 ## Status
 
@@ -35,14 +38,16 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
   Strict fast checks 24 passed, 0 failed, 0 skipped. Evidence:
   `docs/VERIFICATION.md` section 43 and
   `docs/evidence/cc-containerbl-lock-2026-12-19.txt`.
-- Issue #9 docs fix (unreleased, branch `fix/issue-9-readme-support-table`):
-  the root README has a **Supported Adobe app versions** table mirrored from
-  the 14 rows with a patch profile in `docs/ADOBE_APP_BUILD_SUPPORT.md`,
-  and links the full list for the remaining apps. The existing Node support
-  test now enforces README/support-markdown parity; the missing README section
-  failed the test before the change. Strict fast checks 22 passed, 0 failed,
-  0 skipped in 51.5 s. Evidence: `docs/VERIFICATION.md` section 44. No source,
-  config, version or release artifact changed.
+- Issue #9 docs fix (pushed to `origin/main`, not yet in a release): the root
+  README has a **Supported Adobe app versions** table mirrored from the 14
+  rows with a patch profile in `docs/ADOBE_APP_BUILD_SUPPORT.md`, and links
+  the full list for the remaining apps. The existing Node support test now
+  enforces README/support-markdown parity; the missing README section failed
+  the test before the change. Strict fast checks 22 passed, 0 failed, 0
+  skipped in 51.5 s. Evidence: `docs/VERIFICATION.md` section 44. No source,
+  config, version or release artifact changed. Issue #9 was closed as
+  completed on 2026-12-20 after the push; GitHub Actions run 50639744763 for
+  head `018ac66` succeeded.
 - Issue #10 moderation and triage (2026-12-20): deleted the ClickFix comment
   (`id` 7876957320) from issue #10; the API now returns 404 for that id. A
   later comment on the issue is a short maintainer reply from `painsko`, not
@@ -98,10 +103,12 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
   `analysis\build_compile.ps1` (compiler 8.5 s); `build_release.ps1
   -SkipEngine` built the UI (21.68 s), installer (8.469 s) and ZIP. The
   workspace `tools\autoit\install` Aut2Exe still returns exit 0 without an EXE.
-- Local `main` is one commit ahead of `origin/main` with the unreleased
-  ContainerBL lock fix; `origin/main` is the pushed v4.2.2.14 release commit
-  `7f8f215`. The issue #9 docs commit is on local branch
-  `fix/issue-9-readme-support-table`, based on that main. Nothing was pushed.
+- `origin/main` now includes the unreleased ContainerBL lock fix (`856dbf8`),
+  the issue #9 README table and test (`d752cb5`) and the issue #10
+  cleanup/triage handoff note (`018ac66`) on top of the v4.2.2.14 release
+  record. Local `main` matches `origin/main`; the published release is still
+  v4.2.2.14 and no release build or tag was made for these commits. The old
+  branch `fix/issue-9-readme-support-table` still points at `018ac66`.
   Remaining untracked files under `work/` and the repo root are scratch; do
   not stage them.
 - The final v4.2.2.14 packages were not installed and re-soaked. The host
@@ -142,9 +149,7 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
    candidate probes, a copy-lab runner using the current test engine and
    isolated app smoke scripts. The Phase 1 reporter is ready; do not claim the
    later phases.
-9. Review and open a PR for the issue #9 README table branch
-   `fix/issue-9-readme-support-table`; push and PR only after operator OK.
-10. Follow up issue #10: ask for SHA-256 of the installed `5.js`,
+9. Follow up issue #10: ask for SHA-256 of the installed `5.js`,
     `desktop.js` and `143.js`, the `AfterFXLib.dll` and `Photoshop.exe`
     versions, confirmation that config.ini is stock 4.2.2.14 and that After
     Effects/Photoshop were closed. Current source patches pristine fixtures to
@@ -175,9 +180,6 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
   section 40.
 - [ ] Topaz live-release validation | Page and model install have partial live
   evidence; export and remaining controls are untested.
-- [ ] Issue #9 README table PR | Commit on local branch
-  `fix/issue-9-readme-support-table`; awaiting operator OK to push and open
-  the PR | `docs/VERIFICATION.md` section 44.
 - [ ] Issue #10 UXP profile mismatch triage | ClickFix comment deleted; the
   temporary repo interaction limit was lifted again at operator request.
   Pristine fixtures patch to the verified hashes, so reporter input hashes
@@ -220,8 +222,9 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
   the 14 rows that have a patch profile, linked the full support list and added
   a Node drift test against `docs/ADOBE_APP_BUILD_SUPPORT.md`; the missing
   table failed first, strict fast checks 22 passed, 0 failed, 0 skipped
-  (2026-12-20, docs-only branch `fix/issue-9-readme-support-table`, no
-  release). Evidence: `docs/VERIFICATION.md` section 44.
+  (2026-12-20, docs-only). Pushed to `origin/main` as `d752cb5`; issue #9 was
+  closed as completed and main CI run 50639744763 passed. No release build.
+  Evidence: `docs/VERIFICATION.md` section 44.
 - [x] Fixed the Creative Cloud `ContainerBL.dll` patch abort reported from a
   v4.2.2.12 log: added the missing stop of `Creative Cloud.exe` and
   `Adobe Desktop Service.exe` before ContainerBL in the selected-patch path,
@@ -263,6 +266,12 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
 
 ## Decisions
 
+- 2026-12-20: Fast-forward local `main` to include the earlier ContainerBL
+  fix, the issue #9 README table/test and the issue #10 triage handoff note,
+  push `main`, and close issue #9 as completed after the support test and
+  strict fast checks passed. | Reason: the operator asked to close issue #9
+  if it is fixed and verified; the README table and its drift test passed, and
+  the change does not alter release artifacts or bump the version.
 - 2026-12-20: Delete the ClickFix comment in issue #10 and temporarily set the
   repository interaction limit to `collaborators_only` for 24 h after the
   operator OK. Do not patch the UXP engine without a reproduction. | Reason:
@@ -350,6 +359,24 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
 - The AutoIt source keeps LF-only endings at line 55 and its two include lines. Do not let an editor normalize them. Use `git -c core.whitespace=cr-at-eol diff --check` for whitespace checks because the file is stored with CRLF.
 
 ## Session log
+
+### 2026-12-20 | Issue #9 landed on main and closed
+
+- Did: Fast-forwarded local `main` to the issue #9 branch (`856dbf8` ->
+  `018ac66`) and pushed `main` to origin. The push contains the earlier
+  ContainerBL lock fix, the README supported-versions table and drift test
+  (`d752cb5`) and the issue #10 cleanup/triage handoff note. Closed issue #9 as
+  completed with a comment recording `d752cb5`, the support test and strict
+  fast-check results, and the next-release caveat for `GenP-Auto/README.md`.
+- Verified: `node analysis/test_ui_support_status.mjs` PASS (30 doc rows and
+  the 14-row README table); strict fast checks 22 passed, 0 failed, 0 skipped
+  (51.5 s before landing); `check_doc_links.py` checked 41 files clean. GitHub
+  Actions run 50639744763 for head `018ac66` succeeded in 1m13s.
+- Changed files: `HANDOFF.md` and `docs/VERIFICATION.md` for this post-landing
+  record only. No source, config, version or release artifact changed.
+- Left off: published release remains v4.2.2.14; the shipped
+  `GenP-Auto/README.md` will receive the table in the next approved release
+  rebuild. Issue #9 is closed (closed 2026-12-20T14:49:49Z).
 
 ### 2026-12-20 | Issue #10 ClickFix cleanup and UXP triage
 
