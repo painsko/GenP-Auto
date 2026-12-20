@@ -1,0 +1,116 @@
+GenP-Auto v4.2.2.15 beta release record
+======================================
+
+Date: 2026-12-20
+Tag: v4.2.2.15 (annotated; tag object 9a28693ebbf44ffc01884a5acde88cb652da15d3)
+Tag target commit: faef7eb6125e52df63e312c7f83cd8e0569cccda
+Target branch: main
+Release URL: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.15
+Release state: PUBLISHED pre-release (2026-12-20T18:48:59Z) under painsko/GenP-Auto
+Release id: 490304188
+Release title: GenP-Auto v4.2.2.15 beta
+Prerelease: true; draft: false; immutable: true; latest: no
+Latest stable release remains v4.2.2.14.
+Release notes: docs/RELEASE_NOTES_v4.2.2.15.md
+Release body first line: # Wasaaaaaaaaaaaaaaa
+The release notes invite issues and feedback for the new features in the GitHub
+issue tracker.
+
+Release assets:
+- 912061986 (GenP-Auto-Setup-v4.2.2.15.exe), 75,673,073 bytes
+- 912061982 (GenP-Auto-v4.2.2.15.zip), 74,775,652 bytes
+- 912061985 (SHA256SUMS.txt), 186 bytes
+Uploaded asset digests returned by GitHub match the local SHA-256 values:
+- GenP-Auto-Setup-v4.2.2.15.exe:
+  sha256:0258dd0b043434187238f887d6c337aca7b228a4c3706b71b8d4538d7cd0b1f6
+- GenP-Auto-v4.2.2.15.zip:
+  sha256:69e77ffb2ca8300a20ab4274e403853f8710b1043510f67357ad2a2928562d3f
+- SHA256SUMS.txt:
+  sha256:a846be8b7517b093e050bc2e24b34f24c995a38d966b92a8621315cea6e51d58
+
+CI:
+- main push run 50665213018 for faef7eb: success
+- tag v4.2.2.15 run 50665218896 for faef7eb: success
+- The first CI runs on release commit 2c1782d failed in the local-only
+  test_patch_status.py output because the new Chinese install-path test detail
+  could not be printed on the runner's CP1252 stdout. Commit faef7eb makes the
+  harness output encoding-safe; the tag was moved to that commit before the
+  release was published.
+Download URLs: all three returned HTTP 200 after publishing.
+
+What changed
+------------
+- Issue #11 original request: the Tauri Install screen now has an Install
+  location field with a folder picker, defaulting to C:\Program Files\Adobe.
+  The Rust host validates and persists it in [Options] InstallDir and passes it
+  as the optional sixth -ui-install argument. The engine updates <InstallDir>
+  in Adobe's products\driver.xml and uses the chosen parent for root snapshot,
+  detection, migration and scan roots. The classic manual installer fallback
+  reads the same setting. See docs/VERIFICATION.md section 45.
+- Issue #11 comment follow-up: UXP exact patching now decodes/re-encodes valid
+  UTF-8 text with the selected encoding (lossless ANSI fallback for legacy
+  non-UTF-8 input), fixing the After Effects 27.0.1.10 5.js and desktop.js
+  matches on non-UTF-8 Windows code pages.
+- Issue #11 comment follow-up: custom Adobe parent folders such as
+  E:\Work\Adobe After Effects 2027 now group under their real app name instead
+  of Other, including beta year resolution from a sibling folder.
+- Also included since v4.2.2.14: Creative Cloud ContainerBL.dll patching stops
+  Creative Cloud first, and the README supported Adobe versions table plus its
+  drift check.
+- Version 4.2.2.15 across source, both configs, installer, Tauri config
+  (4.2.2+15), UI fallback/demo/support date, both READMEs, support docs and
+  release notes. The stable v4.2.2.14 release and all older releases remain
+  unchanged.
+- After the artifacts were built, the issue #9 supported-versions table was
+  copied into GenP-Auto/README.md on main for the next release. The immutable
+  v4.2.2.15 installer/ZIP therefore still contain the earlier shipped README
+  without that table.
+
+Artifacts
+---------
+- GenP-Auto-Setup-v4.2.2.15.exe: 75,673,073 bytes, SHA-256
+  0258DD0B043434187238F887D6C337ACA7B228A4C3706B71B8D4538D7CD0B1F6,
+  text version 4.2.2.15, numeric metadata 4.2.2.15.
+- GenP-Auto-v4.2.2.15.zip: 74,775,652 bytes, SHA-256
+  69E77FFB2CA8300A20AB4274E403853F8710B1043510F67357AD2A2928562D3F,
+  13 entries and testzip clean. Both embedded EXE hashes equal the staged
+  copies.
+- GenP-Auto/GenP-Auto.exe (Tauri UI, in both packages): 9,652,736 bytes,
+  SHA-256 3475F69E7305D512966FA840DAA237AC1BE4D96BA449D0C94BFD4CA813886BA8,
+  FileVersion 4.2.2+15 / numeric 4.2.2.15, PE x64, requireAdministrator.
+- GenP-Auto/GenP-Auto-engine.exe (engine/classic window, in both packages):
+  72,248,400 bytes, SHA-256
+  F3D188ACB85A1F19F7E574053A25A8DEDCB90493A8A902E97244FFA37E26F513,
+  FileVersion/ProductVersion 4.2.2.15, PE x64, requireAdministrator, valid
+  self-hash trailer.
+- SHA256SUMS.txt: 186 bytes, SHA-256
+  A846BE8B7517B093E050BC2E24B34F24C995A38D966B92A8621315CEA6E51D58;
+  python analysis\release_checksums.py --check passed.
+
+Verification
+------------
+- analysis\run_fast_checks.ps1 -Strict -BuildTestExe -BuildSourceExe
+  -AutoItDir C:\ProgramData\GenP-AutoIt-Test at commit 4b4aefb with version
+  4.2.2.15: 24 passed, 0 failed, 0 skipped in 56.8 s (2026-12-20 19:42
+  +01:00). Source/config 4.2.2.15; Au3Check exit 0; documentation links checked
+  42 files with no missing links; rebuilt test EXE 72,247,888 bytes and source
+  EXE 72,248,400 bytes (PE x64, requireAdministrator, self-hash OK,
+  4.2.2.15). test_patch_status.py reported 97 PASS / FAILURES: 0. Rust tests:
+  2 passed. All UI modules passed node --check.
+- The rebuilt source EXE was copied to GenP-Auto/GenP-Auto-engine.exe.
+  analysis\build_release.ps1 -SkipEngine then built the Tauri release UI
+  (9,652,736 bytes), Inno Setup 7.1.1 installer (compile 10.672 s) and the
+  portable ZIP with testzip clean; exit 0.
+- Headless Chrome demo smoke verified the install location default/picker,
+  start_install wiring, disabled controls while installing and Done state.
+  The rebuilt hidden CLI rejected a relative install folder with exit 2 and
+  the expected "Invalid install folder" status.
+- Fix after first CI failure: commit faef7eb only adds stdout/stderr
+  errors=replace in analysis/test_patch_status.py. Local cp1252 reproduction
+  passed; main/tag CI for faef7eb passed.
+- Not verified in this release: a live multi-GB Adobe install into a custom
+  folder through Set-up.exe, a real ACP 936 Windows account, an actual Tauri
+  WebView click-through, a fresh install of the final v4.2.2.15 packages, and
+  a literal five-day AE warning test. docs/index.html was not changed; it
+  continues to advertise stable v4.2.2.14, while README describes the beta.
+- Existing open items and release limits remain in HANDOFF.md.

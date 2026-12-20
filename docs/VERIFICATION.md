@@ -3456,3 +3456,59 @@ The older release and its immutable assets remain untouched.
   the actual Tauri WebView window. No version change, release, tag, push,
   PR or issue comment was made. Details:
   `docs/evidence/issue11-uxp-codepage-and-install-dir-2026-12-20.txt`.
+
+## 46. GenP-Auto v4.2.2.15 beta pre-release (2026-12-20)
+
+### Change
+
+- Published the issue #11 fixes as a GitHub **pre-release**: tag
+  `v4.2.2.15` (annotated tag object
+  `9a28693ebbf44ffc01884a5acde88cb652da15d3`) targets
+  `faef7eb6125e52df63e312c7f83cd8e0569cccda` on `main`. The stable
+  v4.2.2.14 release remains `latest` and immutable; v4.2.2.15 is
+  `prerelease: true`, `draft: false`, `immutable: true`, release id
+  490304188.
+- Release notes are `docs/RELEASE_NOTES_v4.2.2.15.md`; their first line is
+  exactly `# Wasaaaaaaaaaaaaaaa` as requested. They invite issues and
+  feedback for the new features.
+- Version 4.2.2.15 is synced across source/ both configs, installer
+  `AppVersion`/`AppFileVersion`, Tauri config `4.2.2+15`, UI fallback/demo,
+  support-data checked date, `analysis/test_adobe_build_probe.py`,
+  `analysis/test_ui_support_status.mjs`, both READMEs, support docs and
+  release notes. The release includes issue #11's install location, UXP
+  UTF-8 and custom app-group fixes plus the previously unreleased
+  ContainerBL lock fix and README versions table.
+- First CI runs on release commit `2c1782d` failed because the new Chinese
+  install-path detail in `test_patch_status.py` could not be printed on the
+  runner's CP1252 stdout. Commit `faef7eb` makes the harness stdout/stderr
+  use `errors="replace"`; local `PYTHONIOENCODING=cp1252` reproduction
+  passed, then the tag was moved to `faef7eb` before publishing.
+
+### Verification
+
+- Local strict fast checks at 4.2.2.15 with rebuilt test and source EXEs:
+  **24 passed, 0 failed, 0 skipped** in 56.8 s (2026-12-20 19:42 +01:00);
+  Au3Check exit 0; doc links checked 42 files with no missing links;
+  `test_patch_status.py` 97 PASS, FAILURES: 0; Rust tests 2 passed; all UI
+  modules passed `node --check`.
+- `analysis/build_release.ps1 -SkipEngine` exited 0 with Tauri release UI
+  9,652,736 bytes, Inno Setup 7.1.1 installer 75,673,073 bytes (compile
+  10.672 s) and portable ZIP 74,775,652 bytes (13 entries, `testzip` clean).
+  `python analysis\release_checksums.py --check` passed.
+- Published assets and GitHub-returned SHA-256 digests:
+  `GenP-Auto-Setup-v4.2.2.15.exe`
+  `0258DD0B043434187238F887D6C337ACA7B228A4C3706B71B8D4538D7CD0B1F6`,
+  `GenP-Auto-v4.2.2.15.zip`
+  `69E77FFB2CA8300A20AB4274E403853F8710B1043510F67357AD2A2928562D3F`,
+  `SHA256SUMS.txt`
+  `A846BE8B7517B093E050BC2E24B34F24C995A38D966B92A8621315CEA6E51D58`.
+  All three download URLs returned HTTP 200; the release body first line and
+  prerelease state were read back from GitHub.
+- Final CI: main push run 50665213018 and tag v4.2.2.15 run 50665218896 for
+  `faef7eb` both succeeded. No older release artifact was changed and
+  `docs/index.html` was left on stable v4.2.2.14.
+- Not verified in this release: a live multi-GB custom-folder Adobe install
+  through Set-up.exe, a real ACP 936 Windows account, an actual Tauri WebView
+  click-through, a fresh install of the final v4.2.2.15 packages, and a
+  literal five-day AE warning test. Full record:
+  `docs/evidence/release-v4.2.2.15-beta-2026-12-20.txt`.

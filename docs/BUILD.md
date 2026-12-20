@@ -425,6 +425,40 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
 
+Pre-release (v4.2.2.15 beta, installer + portable ZIP, published 2026-12-20
+under `painsko/GenP-Auto`; contains issue #11's install location, UXP UTF-8
+patching and custom-folder app grouping, plus the earlier ContainerBL lock
+fix and README versions table):
+- Published 2026-12-20T18:48:59Z, release id 490304188, immutable pre-release;
+  `latest` remains v4.2.2.14. Annotated tag `v4.2.2.15` (tag object
+  `9a28693ebbf44ffc01884a5acde88cb652da15d3`) targets commit
+  `faef7eb6125e52df63e312c7f83cd8e0569cccda` on `main`. Record:
+  `docs/evidence/release-v4.2.2.15-beta-2026-12-20.txt`.
+- `GenP-Auto-Setup-v4.2.2.15.exe`: 75,673,073 bytes, SHA-256
+  `0258DD0B043434187238F887D6C337ACA7B228A4C3706B71B8D4538D7CD0B1F6`;
+  text version 4.2.2.15, numeric metadata 4.2.2.15.
+- `GenP-Auto-v4.2.2.15.zip`: 74,775,652 bytes, SHA-256
+  `69E77FFB2CA8300A20AB4274E403853F8710B1043510F67357AD2A2928562D3F`;
+  13 entries and `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,652,736 bytes, SHA-256
+  `3475F69E7305D512966FA840DAA237AC1BE4D96BA449D0C94BFD4CA813886BA8`;
+  FileVersion `4.2.2+15` / numeric 4.2.2.15.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,248,400 bytes, SHA-256
+  `F3D188ACB85A1F19F7E574053A25A8DEDCB90493A8A902E97244FFA37E26F513`;
+  FileVersion/ProductVersion 4.2.2.15, valid self-hash, admin manifest.
+- Strict fast checks 24 passed / 0 failed / 0 skipped (56.8 s at commit
+  `4b4aefb` with the 4.2.2.15 rebuild); 97 AutoIt harness checks passed;
+  Rust tests 2 passed; documentation links checked 42 files. Release UI build,
+  Inno Setup 7.1.1 compile and ZIP `testzip` passed.
+  `release_checksums.py --check` passed; GitHub asset digests match local.
+  CI run 50665213018 (main) and 50665218896 (tag) for `faef7eb` succeeded.
+  An earlier CI pair on `2c1782d` failed in `test_patch_status.py` because its
+  new Unicode check detail could not print on CP1252; `faef7eb` makes the
+  harness output encoding-safe, and the tag was moved there before publish.
+- Not verified in this beta: a live multi-GB custom-folder Adobe install, a
+  real CP936 account, a click-through in the actual Tauri window, a fresh
+  install of the final beta packages, and a literal five-day AE warning test.
+
 Published release (v4.2.2.14, installer + portable ZIP, published 2026-12-19
 under `painsko/GenP-Auto`; hotfix for the Topaz Photo 1.8.2 signature patch in
 v4.2.2.13 and includes the same App support page, Acrobat and Photoshop
