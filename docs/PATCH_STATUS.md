@@ -90,7 +90,7 @@ reported as an aborted patch and is left unchanged.
 
 Before writing Creative Cloud's `AppsPanelBL.dll`, `AppsPanelIL.dll`,
 `ContainerBL.dll` or `HDPIM.dll`, the engine stops `Creative Cloud.exe` and
-`Adobe Desktop Service.exe` itself (unreleased source after v4.2.2.14 for
+`Adobe Desktop Service.exe` itself (included in v4.2.2.15 beta for
 `ContainerBL.dll`). Other files still need the apps closed first.
 
 ## What the log contains
