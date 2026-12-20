@@ -46,6 +46,9 @@ def find_interpreter() -> Path | None:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     interpreter = find_interpreter()
     if interpreter is None:
         print("AutoIt3_x64.exe not found (searched AUTOIT_DIR, tools/autoit/install and standard install folders).")
