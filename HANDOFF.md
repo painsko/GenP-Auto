@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated: 2026-12-20 by DSH agent (deepseek-flash) | Branch: main | Version: 4.2.2.14
+Last updated: 2026-12-20 by DSH agent (deepseek-flash) | Branch: fix/issue-11-install-path-uxp | Version: 4.2.2.14
 
 ## Current goal
 
@@ -24,8 +24,31 @@ test and strict fast checks, and issue #9 was closed as completed. The table
 still has to be copied into the shipped `GenP-Auto/README.md` during an
 approved release rebuild.
 
+Issue #11 and both bugs in its follow-up comment are addressed on the local
+branch `fix/issue-11-install-path-uxp` (not pushed or released): UXP exact
+patching now uses UTF-8 instead of the ANSI code page, custom Adobe parent
+folders keep their real app group, and the Tauri Install screen has an Install
+location field persisted as `[Options] InstallDir` and applied to Adobe's
+`products\driver.xml`.
+
 ## Status
 
+- Issue #11 fix (local branch `fix/issue-11-install-path-uxp`, not pushed):
+  `_UxpDecodeBytes` selects UTF-8 for valid UXP text and keeps a lossless ANSI
+  fallback; `_PatchAdobeUXPComponent` re-encodes with the selected encoding.
+  `_GetAppGroupName` now also detects `E:\Work\Adobe <App> <Year>` custom
+  parents (and beta siblings) without a `\Adobe\` segment. The Install screen
+  adds an Install location field, the Rust host validates it, stores
+  `[Options] InstallDir` and passes an optional sixth `-ui-install` argument;
+  the engine rewrites `<InstallDir>` in `products\driver.xml`, finds the new
+  root under the custom parent, includes it in migration and scan roots, and
+  the manual installer fallback reads the same setting. Strict fast checks
+  **25 passed, 0 failed, 0 skipped** in 58.8 s with rebuilt test/source EXEs;
+  Tauri release UI build exit 0; Rust tests 2 passed; headless Chrome demo
+  smoke passed. Evidence: `docs/VERIFICATION.md` section 45 and
+  `docs/evidence/issue11-uxp-codepage-and-install-dir-2026-12-20.txt`.
+  Not live-tested: multi-GB custom-folder Adobe install, real ACP 936 account,
+  real Tauri window click-through.
 - Post-v4.2.2.14 source fix (unreleased, local main): the selected-patch path
   aborted on `ContainerBL.dll` with `could not open target for writing` because
   only `AppsPanelBL.dll`, `AppsPanelIL.dll` and `HDPIM.dll` stopped
@@ -161,6 +184,9 @@ approved release rebuild.
     unsure about scope; package downloads are about 2.57 GB (Lightroom 10.1)
     and 2.97 GB (Classic 16.1). Not started; ask whether to profile Lightroom
     only or both.
+11. Issue #11 branch decision: review `fix/issue-11-install-path-uxp` and,
+    only with explicit OK, push/open a PR or comment on the issue. A live
+    custom-folder Adobe install and a real CP936 Windows run remain open.
 
 ## In progress
 
@@ -194,6 +220,10 @@ approved release rebuild.
 - [ ] Lightroom latest-build support | Live manifest 2026-12-20 offers
   Lightroom 10.1 and Lightroom Classic 16.1; neither build has a profile yet.
   Scope confirmation pending (Lightroom only or both) | no work started.
+- [ ] Issue #11 live follow-up | UTF-8 encoding, app grouping, driver.xml,
+  custom-root detection/migration and Tauri/demo wiring are verified; real
+  ACP 936, a real Tauri window click-through and a multi-GB custom-folder
+  Adobe install remain untested | `docs/VERIFICATION.md` section 45.
 
 ## Backlog
 
@@ -221,6 +251,15 @@ approved release rebuild.
 
 ## Done (recent)
 
+- [x] Fixed issue #11 and its comment follow-ups on local branch
+  `fix/issue-11-install-path-uxp`: selected UTF-8 for UXP decode/encode with
+  lossless ANSI fallback, grouped custom-parent Adobe folders by their real
+  app name, and added an Install location field persisted as
+  `[Options] InstallDir`, written into Adobe's driver.xml and used for root
+  detection, migration and scans. Strict fast checks 25 passed, 0 failed, 0
+  skipped; Rust tests 2 passed; Tauri release UI built; headless browser demo
+  smoke passed (2026-12-20). Not pushed or released. Evidence:
+  `docs/VERIFICATION.md` section 45.
 - [x] Removed the ClickFix comment from issue #10 and set a 24 h
   `collaborators_only` repository interaction limit after the token-scoped
   personal block failed; the deleted comment id returns 404 and a later
@@ -276,6 +315,14 @@ approved release rebuild.
 
 ## Decisions
 
+- 2026-12-20: Fix issue #11 in three focused changes on
+  `fix/issue-11-install-path-uxp`: use UTF-8 with a lossless ANSI fallback for
+  UXP text, recognize custom-parent Adobe folder names for app groups, and
+  store the chosen Adobe install parent in `[Options] InstallDir` for
+  driver.xml, root detection, migration and scans. | Reason: the issue comment
+  supplied the non-UTF-8 UXP failure and the custom-folder grouping bug; the
+  original request needs a user-selectable destination that both the engine
+  and later UI scans honour. No version bump, release or push without OK.
 - 2026-12-20: Fast-forward local `main` to include the earlier ContainerBL
   fix, the issue #9 README table/test and the issue #10 triage handoff note,
   push `main`, and close issue #9 as completed after the support test and
@@ -327,6 +374,19 @@ approved release rebuild.
 
 ## Gotchas found
 
+- UXP files are UTF-8. Do not decode them with `$SB_ANSI` / `BinaryToString(..., 1)`
+  for exact patching: on CP936 (and other non-UTF-8 Windows code pages) the
+  round trip changes non-ASCII bytes and the exact-output hash fails. Use
+  `_UxpDecodeBytes` and the returned encoding for `StringToBinary`; keep the
+  lossless ANSI fallback only for legacy non-UTF-8 files. The host ACP is
+  1252, so a real CP936 account was simulated through WinAPI conversions.
+- `[Options] InstallDir` is the Adobe parent folder (default
+  `C:\Program Files\Adobe`), not a GenP-Auto install folder. The Tauri Install
+  screen persists it before calling the engine; the engine rewrites
+  `<InstallDir>` in `products\driver.xml` only, then includes that parent in
+  `_DlSnapshotAdobeDirs`, `_DlFindInstalledRoot`, `_DlAutoMigrate` and
+  `_DlAutoPatchScanRoots`. Custom paths need XML escaping, and a file path
+  that looks like `Adobe Premiere Pro.exe` must not become an app group.
 - GitHub issue #10 was self-closed by its author and had a ClickFix-style
   PowerShell lure in a comment by `Cy9oz` (comment 7876957320). The comment was
   deleted on 2026-12-20; never run such `iex (irm ...)` instructions. The
@@ -369,6 +429,41 @@ approved release rebuild.
 - The AutoIt source keeps LF-only endings at line 55 and its two include lines. Do not let an editor normalize them. Use `git -c core.whitespace=cr-at-eol diff --check` for whitespace checks because the file is stored with CRLF.
 
 ## Session log
+
+### 2026-12-20 | Issue #11 UXP UTF-8, custom app groups and install location
+
+- Did: Read issue #11 and its four comments. Added `_UxpDecodeBytes` (UTF-8
+  with lossless ANSI fallback) and switched `_PatchAdobeUXPComponent` to
+  `StringToBinary($sData, $iTextEncoding)`. Extended `_GetAppGroupName` for
+  custom parents such as `E:\Work\Adobe After Effects 2027` (including beta
+  sibling year resolution) while skipping the file name. Added the Tauri
+  Install location field with folder picker, Rust validation and persistence
+  to `[Options] InstallDir`, optional sixth `-ui-install` argument, driver.xml
+  `<InstallDir>` rewrite, custom-root snapshot/detection, custom-base
+  migration and scan roots, both i18n dictionaries, and synced both config
+  copies.
+- Verified: before the grouping fix four custom-parent harness checks failed;
+  after it 97 PASS, FAILURES: 0. A scratch WinAPI CP936 simulation of the old
+  ANSI round trip changed both real AE fixture hashes; strict UTF-8 produced
+  the verified hashes. `GENP_UI_NO_ADMIN=1 cargo test` 2 passed; Tauri release
+  UI build exit 0; headless Chrome demo smoke passed; rebuilt hidden CLI
+  rejected a relative install folder with exit 2. Strict fast checks with
+  rebuilt test/source EXEs: 25 passed, 0 failed, 0 skipped in 58.8 s.
+- Changed files: `work\GenP-v4.2.2-UI\includes\patch-engine.au3`,
+  `ui-classic.au3`, `download-install.au3`, `migration.au3`, `ui-cli.au3`,
+  `work\GenP-v4.2.2-UI\GenP-v4.2.2.au3`, both `config.ini` files,
+  `ui\src-tauri\src\commands\install.rs`, `app.rs`, `ini.rs`,
+  `ui\web\index.html`, `js\state.js`, `js\boot.js`, `js\events.js`,
+  `js\demo.js`, `js\screens\install.js`, both i18n dictionaries,
+  `analysis\test_patch_status.au3`, new `analysis\test_ui_install_location.mjs`,
+  `analysis\run_fast_checks.ps1`, `README.md`, `docs\DOWNLOADER.md`,
+  `docs\VERIFICATION.md`, new
+  `docs\evidence\issue11-uxp-codepage-and-install-dir-2026-12-20.txt`, and
+  `HANDOFF.md`. No version bump, release artifact, tag, push, PR or issue
+  comment.
+- Left off: branch `fix/issue-11-install-path-uxp` awaits operator review and
+  an explicit push/PR decision. Live custom-folder Set-up.exe install, real
+  CP936 account and actual Tauri WebView click-through were not tested.
 
 ### 2026-12-20 | Issue #9 landed on main and closed
 

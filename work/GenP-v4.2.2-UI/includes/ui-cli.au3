@@ -74,7 +74,11 @@ Func _CliRunHelper()
 		Case "-ui-patch"
 			If $CmdLine[0] >= 2 Then Exit(_UiCliPatch($CmdLine[2]))
 		Case "-ui-install"
-			If $CmdLine[0] >= 5 Then Exit(_UiCliInstall($CmdLine[2], $CmdLine[3], $CmdLine[4], $CmdLine[5]))
+			If $CmdLine[0] >= 5 Then
+				Local $sUiInstallDir = ""
+				If $CmdLine[0] >= 6 Then $sUiInstallDir = $CmdLine[6]
+				Exit(_UiCliInstall($CmdLine[2], $CmdLine[3], $CmdLine[4], $CmdLine[5], $sUiInstallDir))
+			EndIf
 		Case "-ui-popup"
 			If $CmdLine[0] >= 3 Then
 				Local $sPopupArgs = ""
@@ -366,7 +370,7 @@ Func _UiCliPatch($sOutFile)
 	Return 2
 EndFunc
 
-Func _UiCliInstall($sSap, $sVersion, $sLang, $sOutFile)
+Func _UiCliInstall($sSap, $sVersion, $sLang, $sOutFile, $sInstallDir = "")
 	$g_bUiHeadless = True
 	$g_sUiStatusFile = $sOutFile
 	$g_bUiLastFinishDone = False
@@ -375,6 +379,7 @@ Func _UiCliInstall($sSap, $sVersion, $sLang, $sOutFile)
 	$g_sUiInstallSap = StringUpper(StringStripWS($sSap, 3))
 	$g_sUiInstallVersion = StringStripWS($sVersion, 3)
 	$g_sUiInstallLang = StringStripWS($sLang, 3)
+	$g_sUiInstallDir = StringStripWS(String($sInstallDir), 3)
 	$g_sUiPhase = "PREPARE"
 	$g_sUiMessage = "Preparing installation..."
 	$g_sUiDetail = "Preparing installation..."

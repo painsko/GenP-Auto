@@ -19,6 +19,15 @@ pub(crate) const OPTION_KEYS: [&str; 9] = [
     "DeleteSourcesAfterInstall",
 ];
 
+pub(crate) const DEFAULT_INSTALL_DIR: &str = r"C:\Program Files\Adobe";
+
+pub(crate) fn configured_install_dir(text: &str) -> String {
+    ini_get(text, "Options", "InstallDir")
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| DEFAULT_INSTALL_DIR.to_string())
+}
+
 fn ini_section_lines<'a>(text: &'a str, section: &str) -> Vec<&'a str> {
     let mut result = Vec::new();
     let mut in_section = false;

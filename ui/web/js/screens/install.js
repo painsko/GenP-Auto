@@ -79,6 +79,12 @@ export async function startInstall() {
   if (state.install.running || state.install.starting) return;
   const app = selectedApp();
   if (!app || !state.selectedVersion || !state.selectedLang) return;
+  const installDir = String(state.installDir || "").trim();
+  if (!installDir) {
+    state.install.error = t("install.locationRequired");
+    render();
+    return;
+  }
   state.install = {
     running: true,
     starting: true,
@@ -96,6 +102,7 @@ export async function startInstall() {
       sap: app.sap,
       version: state.selectedVersion,
       lang: state.selectedLang,
+      installDir,
     });
     if (!state.install.running) return;
     state.install.starting = false;
@@ -107,6 +114,22 @@ export async function startInstall() {
     state.install.error = String(error);
     render();
     toast(t("install.toast.startFailed", { error }), true);
+  }
+}
+
+export async function chooseInstallDir() {
+  try {
+    const folder = await invoke("pick_folder", {
+      title: t("install.pickLocationTitle"),
+      start: state.installDir || "",
+    });
+    if (folder) {
+      state.installDir = String(folder);
+      state.install.error = null;
+      render();
+    }
+  } catch (error) {
+    toast(t("popups.folderPickerFailed", { error }), true);
   }
 }
 
@@ -149,6 +172,9 @@ export function renderInstallForm() {
   const retry = $("manifestRetryBtn");
   const loading = $("manifestLoading");
   const form = $("installFormCard");
+  const installDirInput = $("installDirInput");
+  const installDirBrowse = $("installDirBrowseBtn");
+  if (installDirInput) installDirInput.value = state.installDir || "";
   if (form) form.setAttribute("aria-busy", state.manifestLoading ? "true" : "false");
   if (loading) loading.hidden = !state.manifestLoading;
 
@@ -205,9 +231,13 @@ export function renderInstallForm() {
     appSelect.disabled = true;
     versionSelect.disabled = true;
     langSelect.disabled = true;
+    if (installDirInput) installDirInput.disabled = true;
+    if (installDirBrowse) installDirBrowse.disabled = true;
     startButton.disabled = true;
   } else {
     langSelect.disabled = false;
+    if (installDirInput) installDirInput.disabled = false;
+    if (installDirBrowse) installDirBrowse.disabled = false;
   }
 }
 

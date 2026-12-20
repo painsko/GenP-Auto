@@ -895,53 +895,193 @@ Func _DlInstallPrefix($sSAP)
 	Return ""
 EndFunc
 
-Func _DlSnapshotAdobeDirs()
+Func _DlNormalizeInstallDir($sDir, ByRef $sErr)
+	$sErr = ""
+	Local $s = StringStripWS(String($sDir), 3)
+	If StringLen($s) >= 2 And StringLeft($s, 1) = '"' And StringRight($s, 1) = '"' Then
+		$s = StringStripWS(StringMid($s, 2, StringLen($s) - 2), 3)
+	EndIf
+	$s = StringReplace($s, "/", "\")
+	If $s = "" Then Return ""
+	Local $bDrive = StringRegExp($s, "^[A-Za-z]:\\")
+	Local $bUnc = StringRegExp($s, "^\\\\[^\\]+\\[^\\]+")
+	If Not ($bDrive Or $bUnc) Then
+		$sErr = "The installation folder must be an absolute path, for example C:\Program Files\Adobe."
+		Return ""
+	EndIf
+	If StringRegExp($s, '[<>"|?*]') Or StringRegExp($s, '[\x00-\x1F]') Then
+		$sErr = "The installation folder contains characters that are not allowed in a Windows path."
+		Return ""
+	EndIf
+	If StringRegExp($s, '(^|\\)\.\.(\\|$)') Then
+		$sErr = "The installation folder cannot contain '..' path segments."
+		Return ""
+	EndIf
+	While StringLen($s) > 3 And StringRight($s, 1) = "\"
+		$s = StringLeft($s, StringLen($s) - 1)
+	WEnd
+	Return $s
+EndFunc
+
+Func _DlReadInstallDirSetting($sIni)
+	Local $h = FileOpen($sIni, $FO_READ + $FO_BINARY)
+	If $h = -1 Then Return ""
+	Local $bData = FileRead($h)
+	FileClose($h)
+	Local $sText = BinaryToString($bData, $SB_UTF8)
+	If StringToBinary($sText, $SB_UTF8) <> $bData Then $sText = BinaryToString($bData, $SB_ANSI)
+	If StringLeft($sText, 1) = ChrW(0xFEFF) Then $sText = StringMid($sText, 2)
+	Local $aLines = StringSplit(StringReplace($sText, @CR, ""), @LF, 2)
+	Local $bOptions = False
+	For $i = 0 To UBound($aLines) - 1
+		Local $sLine = StringStripWS($aLines[$i], 3)
+		If StringLeft($sLine, 1) = "[" And StringRight($sLine, 1) = "]" Then
+			$bOptions = (StringLower(StringMid($sLine, 2, StringLen($sLine) - 2)) = "options")
+			ContinueLoop
+		EndIf
+		If $bOptions Then
+			Local $iEq = StringInStr($sLine, "=")
+			If $iEq > 0 Then
+				If StringLower(StringStripWS(StringLeft($sLine, $iEq - 1), 3)) = "installdir" Then
+					Local $sValue = StringStripWS(StringMid($sLine, $iEq + 1), 3)
+					If StringLen($sValue) >= 2 And StringLeft($sValue, 1) = '"' And StringRight($sValue, 1) = '"' Then _
+							$sValue = StringStripWS(StringMid($sValue, 2, StringLen($sValue) - 2), 3)
+					Return $sValue
+				EndIf
+			EndIf
+		EndIf
+	Next
+	Return ""
+EndFunc
+
+Func _DlConfiguredInstallDir()
+	Local $sErr = ""
+	Local $sIni = $sINIPath
+	If $sIni = "" Then $sIni = @ScriptDir & "\config.ini"
+	Return _DlNormalizeInstallDir(_DlReadInstallDirSetting($sIni), $sErr)
+EndFunc
+
+Func _DlResolveInstallDir(ByRef $sErr)
+	Local $sRaw = ""
+	If $g_bUiHeadless Then $sRaw = $g_sUiInstallDir
+	If $sRaw = "" Then
+		Local $sIni = $sINIPath
+		If $sIni = "" Then $sIni = @ScriptDir & "\config.ini"
+		$sRaw = _DlReadInstallDirSetting($sIni)
+	EndIf
+	Return _DlNormalizeInstallDir($sRaw, $sErr)
+EndFunc
+
+Func _DlSetDriverInstallDir($sWorkspace, $sDir, ByRef $sErr)
+	$sErr = ""
+	Local $sDriver = $sWorkspace & "\products\driver.xml"
+	If Not FileExists($sDriver) Then
+		$sErr = "products\driver.xml is missing."
+		Return False
+	EndIf
+	Local $h = FileOpen($sDriver, $FO_READ + $FO_BINARY)
+	If $h = -1 Then
+		$sErr = "products\driver.xml could not be read."
+		Return False
+	EndIf
+	Local $bXml = FileRead($h)
+	FileClose($h)
+	Local $sXml = BinaryToString($bXml, $SB_UTF8)
+	If StringToBinary($sXml, $SB_UTF8) <> $bXml Then
+		$sErr = "products\driver.xml is not valid UTF-8."
+		Return False
+	EndIf
+	Local $sXmlDir = StringReplace(StringReplace(StringReplace($sDir, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
+	Local $iOpen = StringInStr($sXml, "<InstallDir>")
+	If $iOpen > 0 Then
+		Local $iClose = StringInStr($sXml, "</InstallDir>", 0, 1, $iOpen + 12)
+		If $iClose <= $iOpen Then
+			$sErr = "products\driver.xml has an unclosed InstallDir element."
+			Return False
+		EndIf
+		$sXml = StringLeft($sXml, $iOpen + 11) & $sXmlDir & StringMid($sXml, $iClose)
+	Else
+		Local $iReq = StringInStr($sXml, "<RequestInfo>")
+		If $iReq = 0 Then
+			$sErr = "products\driver.xml has no RequestInfo element."
+			Return False
+		EndIf
+		$sXml = StringLeft($sXml, $iReq + 12) & "<InstallDir>" & $sXmlDir & "</InstallDir>" & StringMid($sXml, $iReq + 13)
+	EndIf
+	Local $bNew = StringToBinary($sXml, $SB_UTF8)
+	If $bNew = $bXml Then Return True
+	Local $hWrite = FileOpen($sDriver, $FO_OVERWRITE + $FO_BINARY)
+	If $hWrite = -1 Then
+		$sErr = "products\driver.xml could not be written."
+		Return False
+	EndIf
+	Local $bWritten = FileWrite($hWrite, $bNew)
+	FileClose($hWrite)
+	If Not $bWritten Then
+		$sErr = "products\driver.xml could not be written completely."
+		Return False
+	EndIf
+	Return True
+EndFunc
+
+Func _DlSnapshotAdobeDirs($sExtraBase = "")
 	Local $m = ObjCreate("Scripting.Dictionary")
-	Local $sBase = @ProgramFilesDir & "\Adobe"
-	Local $aDirs = _FileListToArray($sBase, "*", 2)
-	If @error Then Return $m
-	For $i = 1 To $aDirs[0]
-		$m.Item(StringLower($aDirs[$i])) = FileGetTime($sBase & "\" & $aDirs[$i], 0, 1)
+	Local $aBases[2] = [@ProgramFilesDir & "\Adobe", $sExtraBase]
+	For $b = 0 To 1
+		Local $sBase = StringRegExpReplace(StringStripWS($aBases[$b], 3), "\\+$", "")
+		If $sBase = "" Then ContinueLoop
+		If $b = 1 And StringLower($sBase) = StringLower(StringRegExpReplace(@ProgramFilesDir & "\Adobe", "\\+$", "")) Then ContinueLoop
+		Local $aDirs = _FileListToArray($sBase, "*", 2)
+		If @error Then ContinueLoop
+		For $i = 1 To $aDirs[0]
+			Local $sFull = $sBase & "\" & $aDirs[$i]
+			$m.Item(StringLower($sFull)) = FileGetTime($sFull, 0, 1)
+		Next
 	Next
 	Return $m
 EndFunc
 
-Func _DlFindInstalledRoot($sSAP, $mBefore)
-	Local $sBase = @ProgramFilesDir & "\Adobe"
-	If Not FileExists($sBase) Then Return ""
-	Local $aDirs = _FileListToArray($sBase, "*", 2)
-	If @error Then Return ""
+Func _DlFindInstalledRoot($sSAP, $mBefore, $sExtraBase = "")
 	Local $sPrefix = _DlInstallPrefix($sSAP)
 	Local $sNewBest = "", $sNewTime = ""
 	Local $sChangedBest = "", $sChangedTime = ""
 	Local $sAnyNewBest = "", $sAnyNewTime = ""
 	Local $sPrefixBest = "", $sPrefixTime = ""
-	For $i = 1 To $aDirs[0]
-		Local $sName = $aDirs[$i]
-		Local $sFull = $sBase & "\" & $sName
-		Local $sKey = StringLower($sName)
-		Local $sTime = FileGetTime($sFull, 0, 1)
-		Local $bPrefix = ($sPrefix <> "" And StringLower(StringLeft($sName, StringLen($sPrefix))) = StringLower($sPrefix))
-		Local $bNew = (Not IsObj($mBefore)) Or (Not $mBefore.Exists($sKey))
-		If $bNew Then
-			If $bPrefix And $sTime > $sNewTime Then
-				$sNewTime = $sTime
-				$sNewBest = $sFull
+	Local $aBases[2] = [@ProgramFilesDir & "\Adobe", $sExtraBase]
+	For $b = 0 To 1
+		Local $sBase = StringRegExpReplace(StringStripWS($aBases[$b], 3), "\\+$", "")
+		If $sBase = "" Then ContinueLoop
+		If $b = 1 And StringLower($sBase) = StringLower(StringRegExpReplace(@ProgramFilesDir & "\Adobe", "\\+$", "")) Then ContinueLoop
+		If Not FileExists($sBase) Then ContinueLoop
+		Local $aDirs = _FileListToArray($sBase, "*", 2)
+		If @error Then ContinueLoop
+		For $i = 1 To $aDirs[0]
+			Local $sName = $aDirs[$i]
+			Local $sFull = $sBase & "\" & $sName
+			Local $sKey = StringLower($sFull)
+			Local $sTime = FileGetTime($sFull, 0, 1)
+			Local $bPrefix = ($sPrefix <> "" And StringLower(StringLeft($sName, StringLen($sPrefix))) = StringLower($sPrefix))
+			Local $bNew = (Not IsObj($mBefore)) Or (Not $mBefore.Exists($sKey))
+			If $bNew Then
+				If $bPrefix And $sTime > $sNewTime Then
+					$sNewTime = $sTime
+					$sNewBest = $sFull
+				EndIf
+				If $sTime > $sAnyNewTime Then
+					$sAnyNewTime = $sTime
+					$sAnyNewBest = $sFull
+				EndIf
+			ElseIf $bPrefix Then
+				If $sTime > $mBefore.Item($sKey) And $sTime > $sChangedTime Then
+					$sChangedTime = $sTime
+					$sChangedBest = $sFull
+				EndIf
 			EndIf
-			If $sTime > $sAnyNewTime Then
-				$sAnyNewTime = $sTime
-				$sAnyNewBest = $sFull
+			If $bPrefix And $sTime > $sPrefixTime Then
+				$sPrefixTime = $sTime
+				$sPrefixBest = $sFull
 			EndIf
-		ElseIf $bPrefix Then
-			If $sTime > $mBefore.Item($sKey) And $sTime > $sChangedTime Then
-				$sChangedTime = $sTime
-				$sChangedBest = $sFull
-			EndIf
-		EndIf
-		If $bPrefix And $sTime > $sPrefixTime Then
-			$sPrefixTime = $sTime
-			$sPrefixBest = $sFull
-		EndIf
+		Next
 	Next
 	If $sNewBest <> "" Then Return $sNewBest
 	If $sChangedBest <> "" Then Return $sChangedBest
@@ -1423,11 +1563,32 @@ Func _DlStartFlow($bInstall)
 	EndIf
 	DirCreate($g_sDlDownloadsDir)
 	Local $sStage = $g_sDlDownloadsDir
-	Local $mBeforeAdobe = _DlSnapshotAdobeDirs()
+	Local $sInstallErr = ""
+	Local $sInstallBase = _DlResolveInstallDir($sInstallErr)
 	_DlTaskOpen("Adobe " & $sAppName & " " & $sVersion, "Preparing Adobe downloader...")
+	If $sInstallErr <> "" Then
+		_DlSetStatus("Invalid installation folder.")
+		_DlTaskFinish("Invalid install folder", $sInstallErr)
+		Return
+	EndIf
+	If $sInstallBase <> "" Then
+		If FileExists($sInstallBase) Then
+			If Not StringInStr(FileGetAttrib($sInstallBase), "D") Then
+				_DlSetStatus("Invalid installation folder.")
+				_DlTaskFinish("Invalid install folder", "The installation location is a file, not a folder:" & @CRLF & $sInstallBase)
+				Return
+			EndIf
+		ElseIf Not DirCreate($sInstallBase) Then
+			_DlSetStatus("Invalid installation folder.")
+			_DlTaskFinish("Invalid install folder", "The installation folder could not be created:" & @CRLF & $sInstallBase)
+			Return
+		EndIf
+	EndIf
+	Local $mBeforeAdobe = _DlSnapshotAdobeDirs($sInstallBase)
 	_DlTaskSetStage("DOWNLOAD")
 	_DlTaskAppendLog("App: " & $sAppName & " (" & $sSap & ")" & @CRLF & "Version: " & $sVersion & @CRLF & _
 			"Language: " & $sLangLabel & @CRLF & "Download folder: " & $sStage & @CRLF)
+	If $sInstallBase <> "" Then _DlTaskAppendLog("Install folder: " & $sInstallBase & @CRLF)
 	Local $sOvdExe = _DlEnsureOvdExe()
 	If $sOvdExe = "" Then
 		_DlTaskFinish("Error", "Could not extract the Adobe downloader (main.exe).")
@@ -1516,6 +1677,15 @@ Func _DlStartFlow($bInstall)
 		EndIf
 		Return
 	EndIf
+	If $sInstallBase <> "" Then
+		Local $sDriverErr = ""
+		If Not _DlSetDriverInstallDir($sWorkspace, $sInstallBase, $sDriverErr) Then
+			_DlTaskAppendLog(@CRLF & "The installation folder could not be written to products\driver.xml: " & $sDriverErr & @CRLF)
+			_DlSetStatus("The installation folder could not be applied.")
+			_DlTaskFinish("Install folder error", "GenP-Auto could not set the installation folder in Adobe's products\driver.xml: " & $sDriverErr)
+			Return
+		EndIf
+	EndIf
 	If Not $bInstall Then
 		_DlTaskAppendLog("Installer set ready: " & $sWorkspace & @CRLF)
 		_DlSetStatus("Download complete: " & $sAppName & " " & $sVersion)
@@ -1557,9 +1727,9 @@ Func _DlStartFlow($bInstall)
 		_DlTaskFinish("Installation failed (exit " & $iInstExit & ")", $sFail, $sSetup, $sWorkspace, False, $sSap, $sVersion)
 		Return
 	EndIf
-	Local $sNewRoot = _DlFindInstalledRoot($sSap, $mBeforeAdobe)
+	Local $sNewRoot = _DlFindInstalledRoot($sSap, $mBeforeAdobe, $sInstallBase)
 	_DlTaskSetStage("MIGRATE")
-	Local $sMigMsg = _DlAutoMigrate($sSap, $sNewRoot, $sVersion)
+	Local $sMigMsg = _DlAutoMigrate($sSap, $sNewRoot, $sVersion, $sInstallBase)
 	Local $bPatchQueued = False
 	If $sNewRoot <> "" Then
 		_DlTaskSetStage("PATCH")
@@ -1674,6 +1844,26 @@ Func _DlRunManualInstaller()
 				"The Adobe installer (Set-up.exe) was not found in:" & @CRLF & $sWorkspace)
 		Return False
 	EndIf
+	Local $sInstallErr = ""
+	Local $sInstallBase = _DlResolveInstallDir($sInstallErr)
+	If $sInstallErr <> "" Then
+		MsgBox(BitOR($MB_OK, $MB_ICONERROR), "Run installer manually", $sInstallErr)
+		Return False
+	EndIf
+	If $sInstallBase <> "" And Not FileExists($sInstallBase) Then
+		If Not DirCreate($sInstallBase) Then
+			MsgBox(BitOR($MB_OK, $MB_ICONERROR), "Run installer manually", _
+					"The installation folder could not be created:" & @CRLF & $sInstallBase)
+			Return False
+		EndIf
+	EndIf
+	If $sInstallBase <> "" Then
+		If Not _DlSetDriverInstallDir($sWorkspace, $sInstallBase, $sInstallErr) Then
+			MsgBox(BitOR($MB_OK, $MB_ICONERROR), "Run installer manually", _
+					"The installation folder could not be set in Adobe's products\driver.xml:" & @CRLF & $sInstallErr)
+			Return False
+		EndIf
+	EndIf
 	Return _DlStartManualSetup($sSetup, $sWorkspace, $sSap, $sVer)
 EndFunc
 
@@ -1712,7 +1902,7 @@ Func _DlStartManualSetup($sSetup, $sWorkspace, $sSap = "", $sVersion = "")
 		If $sSap = "" Then $sSap = $aWsInfo[0]
 		If $sVersion = "" Then $sVersion = $aWsInfo[1]
 	EndIf
-	Local $mBefore = _DlSnapshotAdobeDirs()
+	Local $mBefore = _DlSnapshotAdobeDirs(_DlConfiguredInstallDir())
 	Local $iPid = Run('"' & $sSetup & '"', $sWorkspace, @SW_SHOW)
 	If $iPid = 0 Then
 		MsgBox(BitOR($MB_OK, $MB_ICONERROR), "Run installer manually", _
@@ -1750,7 +1940,8 @@ Func _DlPollManualSetup()
 	If $sAppName = "" Then $sAppName = "Adobe app"
 	Sleep(800)
 	Local $sRoot = ""
-	If $sSap <> "" Then $sRoot = _DlFindInstalledRoot($sSap, $mBefore)
+	Local $sInstallBase = _DlConfiguredInstallDir()
+	If $sSap <> "" Then $sRoot = _DlFindInstalledRoot($sSap, $mBefore, $sInstallBase)
 	If $sRoot = "" Then
 		_DlSetStatus("Installer closed, but no new installation was found. Use Patch on the Main tab.")
 		_DlSetLastResult("Installer closed. No new installation was detected. Close all Adobe apps, then scan and patch on the Main tab.")
@@ -1761,7 +1952,7 @@ Func _DlPollManualSetup()
 	_DlTaskAppendLog("Installer finished: " & $sRoot & @CRLF)
 	_DlTaskSetStep("Migrating plugins and presets...")
 	Local $sMig = "Migration skipped: the app version could not be determined."
-	If $sSap <> "" And $sVersion <> "" Then $sMig = _DlAutoMigrate($sSap, $sRoot, $sVersion)
+	If $sSap <> "" And $sVersion <> "" Then $sMig = _DlAutoMigrate($sSap, $sRoot, $sVersion, $sInstallBase)
 	_DlTaskSetStep("Preparing automatic patch...")
 	Local $bPatchQueued = _DlPrepareAutoPatch($sRoot)
 	Local $sCleanupMsg = ""
@@ -1813,6 +2004,9 @@ Func _DlAutoPatchScanRoots($sNewRoot)
 	Local $aRoots[0]
 	_DlAddScanRoot($aRoots, $MyDefPath)
 	_DlAddScanRoot($aRoots, @ProgramFilesDir & "\Adobe")
+	Local $sInstallErr = ""
+	Local $sInstallBase = _DlResolveInstallDir($sInstallErr)
+	If $sInstallErr = "" Then _DlAddScanRoot($aRoots, $sInstallBase)
 	_DlAddScanRoot($aRoots, $sNewRoot)
 	If $bFindACC = 1 Then
 		_DlAddScanRoot($aRoots, EnvGet('ProgramFiles(x86)') & "\Common Files\Adobe")

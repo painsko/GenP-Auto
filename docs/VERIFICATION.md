@@ -3387,3 +3387,72 @@ The older release and its immutable assets remain untouched.
   completed (2026-12-20T14:49:49Z) after the support test and strict checks
   passed; main CI run 50639744763 for head `018ac66` succeeded. The published
   v4.2.2.14 release and its artifacts are unchanged.
+
+## 45. Issue #11: UXP UTF-8 patching, custom app groups and install location (2026-12-20)
+
+### Change
+
+- Issue #11's comment reports two follow-up bugs in addition to the original
+  install-location request. On a non-UTF-8 Windows code page, UXP exact-build
+  patching altered non-ASCII bytes because `_PatchAdobeUXPComponent` decoded
+  and re-encoded text through the ANSI code page. UXP text now goes through
+  `_UxpDecodeBytes`: it selects UTF-8 when that round-trips the input bytes
+  losslessly and keeps the old ANSI encoding only as a fallback for non-UTF-8
+  content. `StringToBinary($sData, $iTextEncoding)` replaces `Binary($sData)`.
+- `_GetAppGroupName` still prefers the existing `\Adobe\` layout. When that
+  segment is absent, it now finds the app folder component that starts with
+  `Adobe `, skips the file name, and builds the parent root for
+  `_NormaliseAppGroupName`. Custom parents such as
+  `E:\Work\Adobe After Effects 2027` and their beta sibling year now group as
+  their real app name instead of `Other`.
+- The Tauri **Install** screen adds an **Install location** field with a
+  folder picker, defaulting to `C:\Program Files\Adobe`. The Rust host
+  validates the absolute path, stores it in `[Options] InstallDir`, and passes
+  it as the optional sixth argument to `-ui-install`. The engine validates it
+  again, updates only `<InstallDir>` in Adobe's `products\driver.xml` (with
+  XML escaping and an insert fallback), and uses the chosen parent for
+  installed-root detection, migration and scan roots. The classic manual
+  installer fallback reads the same config value. Both shipped `config.ini`
+  copies contain `InstallDir=C:\Program Files\Adobe`, and both UI languages
+  have the new labels.
+- Regression coverage: `analysis/test_patch_status.au3` adds UXP encoding and
+  real exact-profile fixture checks, custom-parent and beta app-group checks,
+  install-folder normalization, driver.xml update/escape/insert, custom-base
+  snapshot and root detection, and migration collection. New
+  `analysis/test_ui_install_location.mjs` checks the UI/Rust/demo wiring and is
+  registered in `analysis/run_fast_checks.ps1`. Rust unit tests cover path
+  normalization. README, `docs/DOWNLOADER.md` and the evidence file
+  `docs/evidence/issue11-uxp-codepage-and-install-dir-2026-12-20.txt` record
+  the change.
+
+### Verification
+
+- Repro before the app-group fix: the new custom-parent checks failed four
+  cases (After Effects, Premiere Pro, Media Encoder and nested UXP all
+  returned `Other`). After the fix the harness reports 97 PASS, FAILURES: 0,
+  including beta-year resolution from a custom-parent sibling.
+- Host ACP is 1252, so the old ANSI path is lossless for these two fixture
+  files here. A scratch WinAPI CP936 simulation of the old ANSI round trip
+  changed both fixture hashes and lengths; strict UTF-8 produced the verified
+  `B02E0EF5...D7FB` and `3026F931...EA99` outputs. The issue's short "got"
+  prefixes were not matched byte-for-byte by the simulation. The permanent
+  tests check that the production decoder selects UTF-8 for multibyte input,
+  round-trips it, falls back losslessly to ANSI for non-UTF-8 input, and still
+  patches the real 5.js and desktop.js fixtures to the exact verified hashes.
+- `GENP_UI_NO_ADMIN=1 cargo test --manifest-path ui\src-tauri\Cargo.toml`:
+  2 passed, 0 failed (install path drive/UNC, relative, traversal and invalid
+  character cases). The normal test binary requires elevation only because of
+  the production manifest, so the documented no-admin test manifest was used.
+- Strict fast checks with `-BuildTestExe -BuildSourceExe`:
+  **25 passed, 0 failed, 0 skipped** in 58.8 s (2026-12-20 19:32 +01:00), in
+  the rebuilt test and source EXEs; Au3Check and doc links (41 files) passed.
+- Tauri release UI build via `analysis/build_ui.ps1 -OutDir work\issue11-ui-build`
+  exited 0. A headless Chrome demo smoke verified the install field default,
+  picker result, `start_install` wiring, locked controls during install and
+  Done state. The rebuilt hidden CLI rejected a relative install folder with
+  exit 2 and the expected "Invalid install folder" status.
+- Not tested: a live multi-GB Adobe install into a custom folder through
+  Adobe's Set-up.exe, a real ACP 936 Windows account, and a click-through in
+  the actual Tauri WebView window. No version change, release, tag, push,
+  PR or issue comment was made. Details:
+  `docs/evidence/issue11-uxp-codepage-and-install-dir-2026-12-20.txt`.

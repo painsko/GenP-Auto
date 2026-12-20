@@ -1,6 +1,6 @@
 /* GenP-Auto UI - navigation, render orchestration and start-up. */
 
-import { SCREENS, systemDark, state, requestedScreen, requestedAutoInstall, pruneSelectedApps, syncSelection } from "./state.js";
+import { SCREENS, systemDark, state, requestedScreen, requestedAutoInstall, pruneSelectedApps, syncSelection, DEFAULT_INSTALL_DIR } from "./state.js";
 import { applyTheme, renderBrand } from "./ui.js";
 import { bindEvents } from "./events.js";
 import { renderHelp } from "./screens/help.js";
@@ -120,6 +120,11 @@ export async function boot() {
     const data = await invoke("bootstrap");
     state.boot = data;
     state.engineFound = Boolean(data.engine_found);
+    if (typeof data.install_dir === "string" && data.install_dir.trim()) {
+      state.installDir = data.install_dir.trim();
+    } else if (!state.installDir) {
+      state.installDir = DEFAULT_INSTALL_DIR;
+    }
     if (data.cached_scan) {
       state.scan = data.cached_scan;
       state.scanAt = data.scan_mtime || null;

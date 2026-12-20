@@ -1386,10 +1386,28 @@ Func _GetAppGroupName($sFilePath)
 		If $sAppFolder <> "" Then Return _NormaliseAppGroupName($sAppFolder, $sFilePath)
 	EndIf
 
+	; Issue #11: apps installed into a custom parent such as
+	; E:\Work\Adobe After Effects 2027 have no separate "\Adobe\" segment.
+	; Use the top-level folder that starts with "Adobe " as the app group and
+	; skip the last path segment, which is the matched file name.
+	Local $aParts = StringSplit(StringReplace($sFilePath, "/", "\"), "\", 2)
+	For $i = 1 To UBound($aParts) - 2
+		If StringLower(StringLeft($aParts[$i], 6)) = "adobe " And StringLen($aParts[$i]) > 6 Then
+			Local $sCustomFolder = StringTrimLeft($aParts[$i], 6)
+			Local $sParentRoot = ""
+			For $j = 0 To $i - 1
+				If $j > 0 Then $sParentRoot &= "\"
+				$sParentRoot &= $aParts[$j]
+			Next
+			If $i > 0 Then $sParentRoot &= "\"
+			Return _NormaliseAppGroupName($sCustomFolder, $sFilePath, $sParentRoot)
+		EndIf
+	Next
+
 	Return "Other"
 EndFunc
 
-Func _NormaliseAppGroupName($sAppFolder, $sFilePath)
+Func _NormaliseAppGroupName($sAppFolder, $sFilePath, $sParentRoot = "")
 	If StringRegExp($sAppFolder, "\d{4}") Then Return $sAppFolder
 
 	Local $sBase = $sAppFolder
@@ -1405,8 +1423,13 @@ Func _NormaliseAppGroupName($sAppFolder, $sFilePath)
 	If Not $bIsBeta Then Return $sAppFolder
 
 	Local $iMark = StringInStr($sFilePath, "\Adobe\")
-	If $iMark <= 0 Then Return $sAppFolder
-	Local $sAdobeRoot = StringLeft($sFilePath, $iMark + 6)
+	Local $sAdobeRoot = ""
+	If $iMark > 0 Then
+		$sAdobeRoot = StringLeft($sFilePath, $iMark + 6)
+	ElseIf $sParentRoot <> "" Then
+		$sAdobeRoot = $sParentRoot
+	EndIf
+	If $sAdobeRoot = "" Then Return $sAppFolder
 
 	Local $sYear = ""
 	Local $HSEARCH = FileFindFirstFile($sAdobeRoot & "*")

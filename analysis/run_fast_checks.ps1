@@ -13,6 +13,7 @@
       * analysis/test_ae27_genuine_popup_patch.py (AE 27.0.1.10 popup-scheduler profile, unique pattern and hash; optional real binary)
       * analysis/test_topaz_patch.py       (Topaz catalogue/models, local-HTTP download flow, pack matching, apply/verify/restore; uses the AutoIt interpreter)
       * analysis/test_ui_status_model.mjs  (Home status counts and patch selection helpers; uses Node)
+      * analysis/test_ui_install_location.mjs (Install location field, picker and host/demo wiring; uses Node)
       * analysis/test_ui_motion_css.mjs    (loading spinner and reduced-motion guard; uses Node)
       * analysis/test_ui_topaz_models.mjs  (Topaz model demo flow; uses Node)
       * analysis/test_ui_i18n.mjs          (UI dictionary parity, placeholders and language resolution; uses Node)
@@ -899,6 +900,10 @@ function Invoke-UiStatusModel {
     Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_status_model.mjs'
 }
 
+function Invoke-UiInstallLocation {
+    Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_install_location.mjs'
+}
+
 function Invoke-UiMotionCss {
     Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_motion_css.mjs'
 }
@@ -1357,6 +1362,7 @@ Invoke-HostsRequiredDomainsTest
 Invoke-Ae27GenuinePopupPatchTest
 Invoke-TopazPatchTest
 Invoke-UiStatusModel
+Invoke-UiInstallLocation
 Invoke-UiMotionCss
 Invoke-UiTopazModels
 Invoke-UiI18n

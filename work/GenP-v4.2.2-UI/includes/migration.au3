@@ -433,28 +433,34 @@ Func _MigrateResultSummary($aRes)
 	Return $sText & "."
 EndFunc
 
-Func _MigrateCollectInstalls($sSAP)
+Func _MigrateCollectInstalls($sSAP, $sExtraBase = "")
 	Local $aInfo = _MigrateAppInfo($sSAP)
 	Local $aOut[0][2]
 	If Not IsArray($aInfo) Or UBound($aInfo) < 3 Then Return $aOut
 	Local $sPrefix = $aInfo[1]
 	Local $sExeRel = $aInfo[2]
-	Local $sBase = @ProgramFilesDir & "\Adobe"
-	If Not FileExists($sBase) Then Return $aOut
-	Local $aDirs = _FileListToArray($sBase, "*", 2)
-	If @error Then Return $aOut
-	For $i = 1 To $aDirs[0]
-		Local $sName = $aDirs[$i]
-		If StringLower(StringLeft($sName, StringLen($sPrefix))) <> StringLower($sPrefix) Then ContinueLoop
-		Local $sRoot = $sBase & "\" & $sName
-		Local $sExe = $sRoot & "\" & $sExeRel
-		If Not FileExists($sExe) Then ContinueLoop
-		Local $sVer = FileGetVersion($sExe)
-		If $sVer = "" Then ContinueLoop
-		Local $iRow = UBound($aOut)
-		ReDim $aOut[$iRow + 1][2]
-		$aOut[$iRow][0] = $sRoot
-		$aOut[$iRow][1] = $sVer
+	Local $aBases[2] = [@ProgramFilesDir & "\Adobe", $sExtraBase]
+	For $b = 0 To 1
+		Local $sBase = StringRegExpReplace(StringStripWS($aBases[$b], 3), "\\+$", "")
+		If $sBase = "" Then ContinueLoop
+		If $b = 1 And StringLower($sBase) = StringLower(StringRegExpReplace(@ProgramFilesDir & "\Adobe", "\\+$", "")) Then ContinueLoop
+		If Not FileExists($sBase) Then ContinueLoop
+		Local $aDirs = _FileListToArray($sBase, "*", 2)
+		If @error Then ContinueLoop
+		For $i = 1 To $aDirs[0]
+			Local $sName = $aDirs[$i]
+			If StringLower(StringLeft($sName, StringLen($sPrefix))) <> StringLower($sPrefix) Then ContinueLoop
+			Local $sRoot = $sBase & "\" & $sName
+			If FileExists($sRoot & "\" & $sExeRel) Then
+				Local $sVer = FileGetVersion($sRoot & "\" & $sExeRel)
+				If $sVer <> "" Then
+					Local $iRow = UBound($aOut)
+					ReDim $aOut[$iRow + 1][2]
+					$aOut[$iRow][0] = $sRoot
+					$aOut[$iRow][1] = $sVer
+				EndIf
+			EndIf
+		Next
 	Next
 	For $i = 1 To UBound($aOut) - 1
 		Local $sRoot = $aOut[$i][0], $sVer = $aOut[$i][1]
@@ -470,42 +476,20 @@ Func _MigrateCollectInstalls($sSAP)
 	Return $aOut
 EndFunc
 
-Func _DlAutoMigrate($sSAP, $sNewRoot, $sNewVersion)
+Func _DlAutoMigrate($sSAP, $sNewRoot, $sNewVersion, $sExtraBase = "")
 	Local $sUp = StringUpper($sSAP)
 	Local $aInfo = _MigrateAppInfo($sUp)
 	If Not IsArray($aInfo) Or UBound($aInfo) < 3 Then Return "Migration skipped: no verified plugin/preset rules for this app."
-	Local $sPrefix = $aInfo[1]
-	Local $sExeRel = $aInfo[2]
-	Local $sBase = @ProgramFilesDir & "\Adobe"
 	If $sNewRoot = "" Then Return "Migration skipped: the new install folder could not be determined."
 	Local $aOldRoots[0], $aOldVersions[0]
-	Local $aDirs = _FileListToArray($sBase, "*", 2)
-	If Not @error Then
-		For $i = 1 To $aDirs[0]
-			Local $sName = $aDirs[$i]
-			If StringLower(StringLeft($sName, StringLen($sPrefix))) <> StringLower($sPrefix) Then ContinueLoop
-			Local $sRoot = $sBase & "\" & $sName
-			If StringLower($sRoot) = StringLower($sNewRoot) Then ContinueLoop
-			Local $sExe = $sRoot & "\" & $sExeRel
-			If Not FileExists($sExe) Then ContinueLoop
-			Local $sVer = FileGetVersion($sExe)
-			If $sVer = "" Then ContinueLoop
-			_ArrayAdd($aOldRoots, $sRoot)
-			_ArrayAdd($aOldVersions, $sVer)
-		Next
-	EndIf
-	If UBound($aOldRoots) = 0 Then Return "No older version found for migration."
-	For $i = 1 To UBound($aOldRoots) - 1
-		Local $sRoot = $aOldRoots[$i], $sVer = $aOldVersions[$i]
-		Local $j = $i - 1
-		While $j >= 0 And _DlVersionCompare($aOldVersions[$j], $sVer) < 0
-			$aOldRoots[$j + 1] = $aOldRoots[$j]
-			$aOldVersions[$j + 1] = $aOldVersions[$j]
-			$j -= 1
-		WEnd
-		$aOldRoots[$j + 1] = $sRoot
-		$aOldVersions[$j + 1] = $sVer
+	Local $aInstalled = _MigrateCollectInstalls($sUp, $sExtraBase)
+	For $i = 0 To UBound($aInstalled) - 1
+		Local $sRoot = $aInstalled[$i][0]
+		If StringLower($sRoot) = StringLower($sNewRoot) Then ContinueLoop
+		_ArrayAdd($aOldRoots, $sRoot)
+		_ArrayAdd($aOldVersions, $aInstalled[$i][1])
 	Next
+	If UBound($aOldRoots) = 0 Then Return "No older version found for migration."
 	Local $aPlan[0][6]
 	Local $sNote = ""
 	Local $sAppDataAdobe = EnvGet("APPDATA") & "\Adobe"
@@ -536,8 +520,9 @@ Func _DlRunMigrationStandalone()
 	Local $aApps[7] = ["AEFT", "PHSP", "PPRO", "AME", "AUDT", "ILST", "IDSN"]
 	Local $aNames[7] = ["After Effects", "Photoshop", "Premiere Pro", "Media Encoder", "Audition", "Illustrator", "InDesign"]
 	Local $bAny = False
+	Local $sInstallBase = _DlConfiguredInstallDir()
 	For $i = 0 To 6
-		Local $aInst = _MigrateCollectInstalls($aApps[$i])
+		Local $aInst = _MigrateCollectInstalls($aApps[$i], $sInstallBase)
 		If UBound($aInst) < 2 Then ContinueLoop
 		$bAny = True
 		Local $sNewRoot = $aInst[0][0], $sNewVer = $aInst[0][1]

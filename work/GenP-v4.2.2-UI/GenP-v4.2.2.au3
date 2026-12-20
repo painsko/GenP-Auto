@@ -66,6 +66,7 @@ Global $g_bUiLastFinishDone = False
 Global $g_sUiInstallSap = ""
 Global $g_sUiInstallVersion = ""
 Global $g_sUiInstallLang = ""
+Global $g_sUiInstallDir = ""
 Global $g_sUiPatchSummary = ""
 Global $g_bUiPatchOk = False
 Global $g_sPatchAttemptOutcome = ""

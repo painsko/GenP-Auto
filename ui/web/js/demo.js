@@ -55,6 +55,7 @@ export const demoOptions = {
   ShowLaunchBar: false,
   CheckForUpdates: true,
   DeleteSourcesAfterInstall: false,
+  InstallDir: "C:\\Program Files\\Adobe",
 };
 export const demoPopupState = {
   hosts: {
@@ -294,6 +295,7 @@ export async function demoInvoke(cmd, args = {}) {
       system_language: "de_DE",
       config_version: "4.2.2.14",
       check_for_updates: true,
+      install_dir: demoOptions.InstallDir,
     };
   }
   if (cmd === "check_update") {
@@ -367,9 +369,13 @@ export async function demoInvoke(cmd, args = {}) {
       sap: args.sap,
       version: args.version,
       lang: args.lang,
+      installDir: args.installDir || null,
       lastPhase: "",
     };
-    demoLog(`=== install ${args.sap} ${args.version} ${args.lang} ===`);
+    if (typeof args.installDir === "string" && args.installDir.trim()) {
+      demoOptions.InstallDir = args.installDir.trim();
+    }
+    demoLog(`=== install ${args.sap} ${args.version} ${args.lang} ${args.installDir || ""} ===`);
     return true;
   }
   if (cmd === "install_status") {
@@ -779,7 +785,10 @@ export async function demoInvoke(cmd, args = {}) {
     };
   }
   if (cmd === "pick_folder") {
-    return demoCatalog.wintrust.path;
+    if (String(args.title || "").toLowerCase().includes("wintrust")) {
+      return demoCatalog.wintrust.path;
+    }
+    return "D:\\Adobe";
   }
   if (cmd === "pick_installer") {
     return "C:\\Users\\pyno\\Downloads\\TopazVideo-1.8.0.msi";

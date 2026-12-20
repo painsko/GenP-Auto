@@ -39,6 +39,8 @@
 #include "..\work\GenP-v4.2.2-UI\includes\ui-classic.au3"
 #include "..\work\GenP-v4.2.2-UI\includes\patch-engine.au3"
 #include "..\work\GenP-v4.2.2-UI\includes\patch-profiles.au3"
+#include "..\work\GenP-v4.2.2-UI\includes\download-install.au3"
+#include "..\work\GenP-v4.2.2-UI\includes\migration.au3"
 #include "..\work\GenP-v4.2.2-UI\includes\ui-cli.au3"
 
 Global $g_bUiHeadless = True
@@ -52,6 +54,7 @@ Global $g_sUiDetail = ""
 Global $g_sUiLogLast = ""
 Global $g_sUiPatchSummary = ""
 Global $g_bUiPatchOk = False
+Global $g_sUiInstallDir = ""
 Global $g_bFirstFileLogGap = True
 Global $g_Version = "harness"
 Global $ConfigVerVar = "harness"
@@ -378,6 +381,151 @@ If StringRegExp($sExactVersion, "^\d+\.\d+\.\d+\.\d+$") And $sExactVersion <> "0
 Else
     Check("exact-build UXP fixture needs version.dll", False, $sExactVersion)
 EndIf
+
+; Issue #11: UXP text must use its own UTF-8 encoding instead of the system
+; ANSI code page, with a lossless ANSI fallback for non-UTF-8 legacy input.
+Local $sUxpSample = 'var label = "Gruesse ' & ChrW(0x00E4) & ChrW(0x20AC) & '"; e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||"";'
+Local $bUxpSample = StringToBinary($sUxpSample, $SB_UTF8)
+Local $iUxpEncoding = 0
+Local $sUxpDecoded = _UxpDecodeBytes($bUxpSample, $iUxpEncoding)
+Check("UXP decode selects UTF-8 for valid multibyte text", $iUxpEncoding = $SB_UTF8, String($iUxpEncoding))
+Check("UXP UTF-8 decode round-trips original bytes", StringToBinary($sUxpDecoded, $iUxpEncoding) = $bUxpSample)
+Local $sUxpLegacy = 'var mode = "e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||"""; ' & ChrW(0x00E4)
+Local $bUxpLegacy = StringToBinary($sUxpLegacy, $SB_ANSI)
+Local $sUxpLegacyDecoded = _UxpDecodeBytes($bUxpLegacy, $iUxpEncoding)
+Check("UXP decode falls back to ANSI for non-UTF-8 input", $iUxpEncoding = $SB_ANSI, String($iUxpEncoding))
+Check("UXP ANSI fallback round-trips original bytes", StringToBinary($sUxpLegacyDecoded, $iUxpEncoding) = $bUxpLegacy)
+Local $sUxpRoundTrip = $sTestRoot & "\UxpUtf8\Adobe\Adobe After Effects 2027\Support Files\UXP\plugins\com.adobe.ccx.start\js\5.js"
+DirCreate(StringRegExpReplace($sUxpRoundTrip, "\\[^\\]+$", ""))
+FileWrite($sUxpRoundTrip, $sUxpSample)
+$g_sUiLogFile = $sTestRoot & "\uxp-utf8.log"
+Local $iUxpUtf8Patch = _PatchAdobeUXPComponent($sUxpRoundTrip)
+Local $hUxpOut = FileOpen($sUxpRoundTrip, $FO_READ + $FO_BINARY)
+Local $bUxpOut = FileRead($hUxpOut)
+FileClose($hUxpOut)
+Check("UXP UTF-8 patch applies", $iUxpUtf8Patch = 1, String($iUxpUtf8Patch))
+Check("UXP UTF-8 patch keeps non-ASCII bytes", StringInStr(BinaryToString($bUxpOut, $SB_UTF8), 'var label = "Gruesse ' & ChrW(0x00E4) & ChrW(0x20AC) & '"; e.AppLicenseMode="PAID";') > 0)
+
+; Real AE 27.0.1.10 fixtures when the ignored local copies and the installed
+; AfterFXLib.dll are available. They exercise the exact-build output hashes
+; that failed on a non-UTF-8 (CP936) Windows installation.
+Local $sUxpFixtureDir = @ScriptDir & "\..\work\profile-research\copies\UXP"
+Local $sAeAfterFxLib = "C:\Program Files\Adobe\Adobe After Effects 2027\Support Files\AfterFXLib.dll"
+If FileExists($sUxpFixtureDir & "\5.js") And FileExists($sUxpFixtureDir & "\desktop.js") And FileExists($sAeAfterFxLib) Then
+    Local $sUxpRealRoot = $sTestRoot & "\Adobe\Adobe After Effects 2027\Support Files"
+    Local $sUxpRealDir = $sUxpRealRoot & "\UXP\plugins\com.adobe.ccx.start\js"
+    DirCreate($sUxpRealDir)
+    FileCopy($sAeAfterFxLib, $sUxpRealRoot & "\AfterFXLib.dll")
+    Local $aUxpReal[2][2] = [["5.js", "B02E0EF5E27FB5CC53F1F5093F4B78DECD213429CDCE1540ED5EDB2ABFE6D7FB"], ["desktop.js", "3026F93152DBAD571300E3CE36EAAD440B65919F55178ABA88EECEAF506EEA99"]]
+    For $iReal = 0 To 1
+        Local $sRealPath = $sUxpRealDir & "\" & $aUxpReal[$iReal][0]
+        FileCopy($sUxpFixtureDir & "\" & $aUxpReal[$iReal][0], $sRealPath)
+        Local $iRealResult = _PatchAdobeUXPComponent($sRealPath)
+        Check("AE exact UXP fixture patches: " & $aUxpReal[$iReal][0], $iRealResult = 1, String($iRealResult))
+        Check("AE exact UXP hash matches verified profile: " & $aUxpReal[$iReal][0], _VerifiedPatchFileHash($sRealPath) = $aUxpReal[$iReal][1], _VerifiedPatchFileHash($sRealPath))
+    Next
+EndIf
+
+; Issue #11: custom Adobe parent folders such as E:\Work\Adobe After Effects 2027
+; have no "\Adobe\" path segment, but still belong to their real app group.
+Check("app group keeps standard Adobe After Effects path", _
+        _GetAppGroupName("C:\Program Files\Adobe\Adobe After Effects 2027\Support Files\AfterFXLib.dll") = "After Effects 2027", _
+        _GetAppGroupName("C:\Program Files\Adobe\Adobe After Effects 2027\Support Files\AfterFXLib.dll"))
+Check("app group accepts custom parent for After Effects", _
+        _GetAppGroupName("E:\Work\Adobe After Effects 2027\Support Files\AfterFXLib.dll") = "After Effects 2027", _
+        _GetAppGroupName("E:\Work\Adobe After Effects 2027\Support Files\AfterFXLib.dll"))
+Check("app group accepts custom parent for Premiere Pro", _
+        _GetAppGroupName("E:\Work\Adobe Premiere Pro 2027\Adobe Premiere Pro.exe") = "Premiere Pro 2027", _
+        _GetAppGroupName("E:\Work\Adobe Premiere Pro 2027\Adobe Premiere Pro.exe"))
+Check("app group accepts custom parent for Media Encoder", _
+        _GetAppGroupName("E:\Work\Adobe Media Encoder 2027\Adobe Media Encoder.exe") = "Media Encoder 2027", _
+        _GetAppGroupName("E:\Work\Adobe Media Encoder 2027\Adobe Media Encoder.exe"))
+Check("app group accepts custom parent for nested UXP files", _
+        _GetAppGroupName("E:\Work\Adobe After Effects 2027\Support Files\UXP\plugins\com.adobe.ccx.start\js\5.js") = "After Effects 2027", _
+        _GetAppGroupName("E:\Work\Adobe After Effects 2027\Support Files\UXP\plugins\com.adobe.ccx.start\js\5.js"))
+Check("app group does not use the executable name as app folder", _
+        _GetAppGroupName("E:\Work\Adobe Premiere Pro.exe") = "Other", _
+        _GetAppGroupName("E:\Work\Adobe Premiere Pro.exe"))
+Check("app group still maps unknown paths to Other", _
+        _GetAppGroupName("E:\Work\SomeTool\bin\helper.exe") = "Other", _
+        _GetAppGroupName("E:\Work\SomeTool\bin\helper.exe"))
+Local $sCustomGroupRoot = $sTestRoot & "\CustomGroup"
+DirCreate($sCustomGroupRoot & "\Adobe After Effects 2027")
+DirCreate($sCustomGroupRoot & "\Adobe After Effects (Beta)")
+Local $sCustomBetaFile = $sCustomGroupRoot & "\Adobe After Effects (Beta)\AfterFXLib.dll"
+FileWrite($sCustomBetaFile, "stub")
+Check("app group resolves a custom-parent beta year from its siblings", _
+        _GetAppGroupName($sCustomBetaFile) = "After Effects 2027 (Beta)", _
+        _GetAppGroupName($sCustomBetaFile))
+
+; Issue #11: install location for Adobe's Set-up.exe, including installed-root
+; detection and migration from the chosen custom parent.
+Local $sInstallErr = ""
+Check("install dir normalizes quotes, slashes and trailing separator", _
+        _DlNormalizeInstallDir('"D:/Adobe/Apps/"', $sInstallErr) = "D:\Adobe\Apps" And $sInstallErr = "", $sInstallErr)
+Check("install dir keeps a drive root", _DlNormalizeInstallDir("C:\", $sInstallErr) = "C:\", $sInstallErr)
+Check("install dir rejects relative paths", _
+        _DlNormalizeInstallDir("Adobe\Apps", $sInstallErr) = "" And $sInstallErr <> "", $sInstallErr)
+Check("install dir rejects traversal", _
+        _DlNormalizeInstallDir("C:\Adobe\..\Windows", $sInstallErr) = "" And $sInstallErr <> "", $sInstallErr)
+Check("install dir rejects invalid path characters", _
+        _DlNormalizeInstallDir("C:\Adobe<bad>", $sInstallErr) = "" And $sInstallErr <> "", $sInstallErr)
+Check("configured install dir comes from config", _DlConfiguredInstallDir() = "C:\Program Files\Adobe", _DlConfiguredInstallDir())
+$g_sUiInstallDir = "e:/custom/adobe/"
+$sInstallErr = ""
+Check("explicit install dir overrides config", _DlResolveInstallDir($sInstallErr) = "e:\custom\adobe" And $sInstallErr = "", $sInstallErr)
+$g_sUiInstallDir = ""
+Local $sUtf8Ini = $sTestRoot & "\utf8-install-dir.ini"
+Local $hUtf8Ini = FileOpen($sUtf8Ini, 2 + 256)
+FileWrite($hUtf8Ini, "[Options]" & @CRLF & "InstallDir=D:\" & ChrW(0x8F6F) & ChrW(0x4EF6) & "\Adobe" & @CRLF)
+FileClose($hUtf8Ini)
+Local $sSavedIni = $sINIPath
+$sINIPath = $sUtf8Ini
+Check("configured install dir reads a UTF-8 path", _
+        _DlConfiguredInstallDir() = "D:\" & ChrW(0x8F6F) & ChrW(0x4EF6) & "\Adobe", _DlConfiguredInstallDir())
+$sINIPath = $sSavedIni
+
+Local $sDriverWs = $sTestRoot & "\driver-ws"
+DirCreate($sDriverWs & "\products")
+Local $sDriverPath = $sDriverWs & "\products\driver.xml"
+FileWrite($sDriverPath, '<DriverInfo><ProductInfo><SAPCode>AEFT</SAPCode><CodexVersion>27.0.1</CodexVersion></ProductInfo><RequestInfo><InstallDir>C:\Program Files\Adobe</InstallDir><InstallLanguage>en_US</InstallLanguage></RequestInfo></DriverInfo>')
+Check("driver install dir update succeeds", _DlSetDriverInstallDir($sDriverWs, "E:\Apps & Tools\Adobe", $sInstallErr), $sInstallErr)
+Local $sDriverText = FileRead($sDriverPath)
+Check("driver install dir is replaced and XML-escaped", StringInStr($sDriverText, '<InstallDir>E:\Apps &amp; Tools\Adobe</InstallDir>') > 0)
+Check("driver install dir update keeps other values", _
+        StringInStr($sDriverText, '<SAPCode>AEFT</SAPCode>') > 0 And StringInStr($sDriverText, '<InstallLanguage>en_US</InstallLanguage>') > 0)
+Local $oDriverXml = ObjCreate("MSXML2.DOMDocument.6.0")
+If Not IsObj($oDriverXml) Then $oDriverXml = ObjCreate("MSXML2.DOMDocument")
+Local $bDriverXmlOk = False
+If IsObj($oDriverXml) Then
+    $oDriverXml.async = False
+    $bDriverXmlOk = $oDriverXml.load($sDriverPath)
+EndIf
+Check("driver install dir update keeps valid XML", $bDriverXmlOk)
+FileWrite($sDriverPath, '<DriverInfo><RequestInfo><InstallLanguage>en_US</InstallLanguage></RequestInfo></DriverInfo>')
+Check("driver install dir is inserted when missing", _DlSetDriverInstallDir($sDriverWs, "D:\Adobe", $sInstallErr), $sInstallErr)
+Check("inserted driver install dir is in RequestInfo", _
+        StringInStr(FileRead($sDriverPath), '<RequestInfo><InstallDir>D:\Adobe</InstallDir><InstallLanguage>en_US</InstallLanguage></RequestInfo>') > 0)
+
+Local $sCustomBase = $sTestRoot & "\CustomAdobeRoot"
+DirCreate($sCustomBase & "\Existing")
+Local $mBeforeCustom = _DlSnapshotAdobeDirs($sCustomBase)
+Check("Adobe dir snapshot includes the custom base", $mBeforeCustom.Exists(StringLower($sCustomBase & "\Existing")))
+Local $sCustomApp = $sCustomBase & "\Adobe After Effects 2027"
+DirCreate($sCustomApp)
+FileWrite($sCustomApp & "\AfterFX.exe", "stub")
+Local $sCustomFound = _DlFindInstalledRoot("AEFT", $mBeforeCustom, $sCustomBase)
+Check("installed root detection searches the custom base", $sCustomFound = $sCustomApp, $sCustomFound)
+
+Local $sCustomMig = $sCustomBase & "\Adobe After Effects 9999"
+DirCreate($sCustomMig & "\Support Files")
+FileCopy(@SystemDir & "\version.dll", $sCustomMig & "\Support Files\AfterFX.exe")
+Local $aCollected = _MigrateCollectInstalls("AEFT", $sCustomBase)
+Local $bCustomMigrationFound = False
+For $iMig = 0 To UBound($aCollected) - 1
+    If StringLower($aCollected[$iMig][0]) = StringLower($sCustomMig) Then $bCustomMigrationFound = True
+Next
+Check("migration collects installs from the custom base", $bCustomMigrationFound)
 
 If $sReport <> "" Then FileWriteLine($sReport, "FAILURES: " & $iFail)
 DirRemove($sTestRoot, 1)

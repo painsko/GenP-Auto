@@ -109,9 +109,11 @@ skipped. Topaz Video 1.8.0 and Topaz Photo 1.8.2 are covered separately on the
 1. **Home:** Start `GenP-Auto.exe` as administrator. It scans installed Adobe
    apps automatically. Select apps with their cards or circular checkmark,
    then choose **Patch selected** or **Patch all**. **Check again** rescans.
-2. **Install:** Open **Install**, select an app, version, and language, then
-   choose **Install & patch**. The wizard runs Download, Installer data,
-   Install, Migrate, Patch, and Done. On failure, use **Try again** or
+2. **Install:** Open **Install**, select an app, version, and language, and
+   optionally change **Install location** (default `C:\Program Files\Adobe`)
+   with the folder picker or by typing the parent folder, then choose
+   **Install & patch**. The wizard runs Download, Installer data, Install,
+   Migrate, Patch, and Done. On failure, use **Try again** or
    **Open full window**.
 3. **Check the result:** Read the **Last patch run** card. If files remain,
    choose **Open full log** and read the per-file reason. A `.bak` backup is
@@ -152,6 +154,13 @@ app's WebView settings. An installer upgrade backs up the existing
 `config.ini` and merges the saved `[Options]` values and custom Adobe/WinTrust
 paths into the new configuration. Keep separate state files such as
 `patch_states.ini` and custom hosts lists when upgrading.
+
+The **Install location** field writes the chosen Adobe parent folder to
+`[Options] InstallDir` before the install starts. The default is
+`C:\Program Files\Adobe`. GenP-Auto writes this folder into Adobe's generated
+`products\driver.xml`, uses it for installed-folder detection and migration,
+and includes it in later scans. The classic full window's installer fallback
+uses the same setting.
 
 ## Development
 

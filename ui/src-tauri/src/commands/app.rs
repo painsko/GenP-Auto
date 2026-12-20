@@ -5,7 +5,7 @@ use std::process::Command;
 use tauri::State;
 
 use crate::engine::engine_command;
-use crate::ini::ini_get;
+use crate::ini::{configured_install_dir, ini_get, DEFAULT_INSTALL_DIR};
 use crate::state::{config_path, read_ui_logs, AppState};
 use crate::util::{file_mtime_ms, read_json};
 
@@ -36,18 +36,25 @@ pub(crate) fn bootstrap(state: State<AppState>) -> Value {
     let cached_scan = read_json(&scan_path).filter(|value| {
         value.get("done").and_then(Value::as_bool) == Some(true) && value.get("files").is_some()
     });
-    let config_version = state.engine.as_ref().and_then(|engine| {
-        fs::read_to_string(config_path(engine))
-            .ok()
-            .and_then(|text| ini_get(&text, "Info", "ConfigVer"))
-    });
-    let check_for_updates = state.engine.as_ref().and_then(|engine| {
-        fs::read_to_string(config_path(engine)).ok().map(|text| {
-            ini_get(&text, "Options", "CheckForUpdates")
+    let config_text = state
+        .engine
+        .as_ref()
+        .and_then(|engine| fs::read_to_string(config_path(engine)).ok());
+    let config_version = config_text
+        .as_ref()
+        .and_then(|text| ini_get(text, "Info", "ConfigVer"));
+    let check_for_updates = config_text
+        .as_ref()
+        .map(|text| {
+            ini_get(text, "Options", "CheckForUpdates")
                 .map(|value| value.trim() == "1")
                 .unwrap_or(true)
         })
-    }).unwrap_or(false);
+        .unwrap_or(false);
+    let install_dir = config_text
+        .as_deref()
+        .map(configured_install_dir)
+        .unwrap_or_else(|| DEFAULT_INSTALL_DIR.to_string());
     json!({
         "engine_found": state.engine.is_some(),
         "engine_path": state.engine.as_ref().map(|path| path.display().to_string()),
@@ -57,6 +64,7 @@ pub(crate) fn bootstrap(state: State<AppState>) -> Value {
         "system_language": system_language(),
         "config_version": config_version,
         "check_for_updates": check_for_updates,
+        "install_dir": install_dir,
     })
 }
 

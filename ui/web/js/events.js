@@ -4,7 +4,7 @@ import { $, applyTheme, toast, openClassic } from "./ui.js";
 import { POPUP_TOOLS, state, patchableGroups, selectedApp } from "./state.js";
 import { invoke } from "./api.js";
 import { loadLogs } from "./screens/logs.js";
-import { loadManifest, startInstall, resetInstallState } from "./screens/install.js";
+import { loadManifest, startInstall, resetInstallState, chooseInstallDir } from "./screens/install.js";
 import { loadTopazStatus, startTopazAction, chooseTopazInstaller } from "./screens/topaz.js";
 import { popupActionArgs, popupNeedsCatalog, loadPopupStatus, loadPopupCatalog, loadProxyLog, setProxyModeUI, chooseWinTrustPath, runPopupAction, openPopupTool, closePopupTool } from "./screens/popups.js";
 import { renderSelectionState, setAppSelected, startScan, startPatch } from "./screens/home.js";
@@ -66,6 +66,14 @@ export function bindEvents() {
     state.selectedLang = $("langSelect").value;
   });
   $("installStartBtn").addEventListener("click", startInstall);
+  $("installDirInput").addEventListener("input", (event) => {
+    state.installDir = event.target.value;
+    if (state.install.error) {
+      state.install.error = null;
+      render();
+    }
+  });
+  $("installDirBrowseBtn").addEventListener("click", chooseInstallDir);
   $("installHomeBtn").addEventListener("click", () => setScreen("home"));
   $("installAgainBtn").addEventListener("click", () => {
     resetInstallState();

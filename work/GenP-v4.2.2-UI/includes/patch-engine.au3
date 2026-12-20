@@ -1316,6 +1316,19 @@ EndFunc
 ;  -2 = no verified UXP input/correction applies, file untouched (no-pattern),
 ;  -1 = failure that may need attention (read, backup, write, rollback,
 ;       verification or profile/output mismatch).
+Func _UxpDecodeBytes($bData, ByRef $iEncoding)
+	; UXP scripts are UTF-8. Decoding with the Windows ANSI code page corrupts
+	; non-ASCII bytes on systems whose ACP is not UTF-8 (for example CP936).
+	; Keep a lossless ANSI fallback for non-UTF-8 legacy content.
+	$iEncoding = $SB_UTF8
+	Local $sData = BinaryToString($bData, $iEncoding)
+	If StringToBinary($sData, $iEncoding) <> $bData Then
+		$iEncoding = $SB_ANSI
+		$sData = BinaryToString($bData, $iEncoding)
+	EndIf
+	Return $sData
+EndFunc
+
 Func _PatchAdobeUXPComponent($sFilePath)
 	Local $bPhotoshopNeural = _IsPhotoshop2800Neural($sFilePath)
 	Local $bCcxSharedHome = StringRegExp($sFilePath, "(?i)\\Common Files\\Adobe\\UXP\\extensions\\com\.adobe\.ccx\.start-10\.16\.4\\js\\6\.js$")
@@ -1349,7 +1362,8 @@ Func _PatchAdobeUXPComponent($sFilePath)
 	If StringRegExp($sFilePath, "(?i)\\Required\\UXP\\com\.adobe\.nfp\.gallery\\js\\143\.js$") And Not $bPhotoshopNeural Then Return -2
 	Local $bIsJs = StringRegExp($sFileName, "(?i)\.js$")
 	Local $bIsJson = StringRegExp($sFileName, "(?i)\.json$")
-	Local $sData = BinaryToString($bData, 1)
+	Local $iTextEncoding = $SB_UTF8
+	Local $sData = _UxpDecodeBytes($bData, $iTextEncoding)
 	Local $bPhotoshopHome = _IsPhotoshop2711Home($sFilePath) Or _IsPhotoshop2800Home($sFilePath)
 	Local $bVerifiedPhotoshopUXP = $bPhotoshopHome Or $bPhotoshopNeural Or $bCcxSharedHome
     Local $sVerifiedOriginal = "ACFF2276F1983451471B6FFE137C34625F09948873E0D22B50B215E66FCB0878"
@@ -1517,7 +1531,7 @@ Func _PatchAdobeUXPComponent($sFilePath)
 		If $iAlready > 0 Then Return 2
 		Return 0
 	EndIf
-	Local $bExpectedData = Binary($sData)
+	Local $bExpectedData = StringToBinary($sData, $iTextEncoding)
 	Local $bExpectedHash = _Crypt_HashData($bExpectedData, $CALG_SHA_256)
 	If BinaryLen($bExpectedHash) <> 32 Or $bExpectedHash = $bInputHash Then
 		LogWrite(1, "UXP correction failed - computed UXP content was invalid or unchanged: " & $sFileName)

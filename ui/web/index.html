@@ -183,6 +183,15 @@
               <select id="langSelect"></select>
             </div>
           </div>
+          <div class="form-row">
+            <label for="installDirInput" data-i18n="install.labelInstallLocation">Install location</label>
+            <div class="adv-input-row">
+              <input id="installDirInput" class="adv-input" type="text" spellcheck="false" autocomplete="off"
+                placeholder="C:\Program Files\Adobe" data-i18n-placeholder="install.placeholderInstallLocation">
+              <button class="ghost small" type="button" id="installDirBrowseBtn" data-i18n="install.browseLocation">Browse…</button>
+            </div>
+            <p class="form-note" data-i18n="install.hintInstallLocation">Adobe apps are installed into subfolders of this folder. The default is C:\Program Files\Adobe.</p>
+          </div>
           <button class="primary big" id="installStartBtn" disabled data-i18n="install.startButton">Install &amp; patch</button>
           <p class="form-note" data-i18n="install.note">Close open Adobe apps first. This can take a while; you can keep the window open.</p>
           <p class="form-error" id="installError" hidden></p>

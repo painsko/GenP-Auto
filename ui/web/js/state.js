@@ -66,6 +66,7 @@ export const OPTION_KEYS = [
 ];
 export const RING_CIRCUMFERENCE = 2 * Math.PI * 21;
 export const SCREENS = ["home", "install", "topaz", "options", "popups", "help", "support", "log"];
+export const DEFAULT_INSTALL_DIR = "C:\\Program Files\\Adobe";
 export const THEME_KEY = "genp-auto-theme";
 export const THEME_CHOICES = ["system", "light", "dark"];
 export const systemDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -160,6 +161,7 @@ export const state = {
   selectedSap: null,
   selectedVersion: null,
   selectedLang: null,
+  installDir: DEFAULT_INSTALL_DIR,
   options: null,
   optionsLoaded: false,
   optionsLoading: false,

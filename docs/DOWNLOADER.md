@@ -195,10 +195,21 @@ and is run from its workspace with `--silent=1`.
 `--silent=1` was determined empirically from the OVD's embedded Adobe Installer
 6.5.0.348: `--silent`, `-silent`, `--mode=silent` and `--silent=true` still
 showed the "Adobe Installer" GUI, while `--silent=1` ran headless and returned
-an exit code. The generated `products\driver.xml` already contains
-`<InstallDir>C:\Program Files\Adobe</InstallDir>` and the chosen language, so
-GenP does not need to pass them. After the installer exits, GenP checks the exit
-code and finds the new/changed app folder under `C:\Program Files\Adobe`.
+an exit code. The generated `products\driver.xml` contains the chosen language
+and `<InstallDir>C:\Program Files\Adobe</InstallDir>` by default.
+
+The Tauri **Install** screen has an **Install location** field for this parent
+folder. The Rust host validates the absolute path, stores it in
+`[Options] InstallDir` in `config.ini`, and passes it as the optional sixth
+argument to `-ui-install`. Before Adobe's installer runs, the engine rewrites
+only the `<InstallDir>` value in `products\driver.xml` (XML-escaping the path,
+or inserting the element into `<RequestInfo>` when an older file lacks it).
+The install-location rules are checked by `analysis/test_patch_status.au3`.
+After the installer exits, GenP checks the exit code and finds the new or
+changed app folder under the default Adobe root and under the chosen parent.
+Migration collects older installs from both roots, and later scans include
+`InstallDir`. The classic window's manual installer fallback reads the same
+setting.
 
 If the installer exits non-zero, the task dialog now makes clear that the
 download itself completed: it shows the setup path and any Adobe programs that
