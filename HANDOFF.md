@@ -154,6 +154,13 @@ approved release rebuild.
     versions, confirmation that config.ini is stock 4.2.2.14 and that After
     Effects/Photoshop were closed. Current source patches pristine fixtures to
     the verified hashes, so do not change the engine without that evidence.
+10. Lightroom latest-build support: the live Adobe manifest fetched
+    2026-12-20 lists Lightroom 10.1 (`10.1.202612041746`) and Lightroom
+    Classic 16.1 (`16.1.0.202612111216`), both newer than the current support
+    rows. Operator proposed pulling the newest Lightroom version but was
+    unsure about scope; package downloads are about 2.57 GB (Lightroom 10.1)
+    and 2.97 GB (Classic 16.1). Not started; ask whether to profile Lightroom
+    only or both.
 
 ## In progress
 
@@ -184,6 +191,9 @@ approved release rebuild.
   temporary repo interaction limit was lifted again at operator request.
   Pristine fixtures patch to the verified hashes, so reporter input hashes
   and app versions are needed | no code change yet.
+- [ ] Lightroom latest-build support | Live manifest 2026-12-20 offers
+  Lightroom 10.1 and Lightroom Classic 16.1; neither build has a profile yet.
+  Scope confirmation pending (Lightroom only or both) | no work started.
 
 ## Backlog
 
