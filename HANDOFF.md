@@ -43,6 +43,17 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
   failed the test before the change. Strict fast checks 22 passed, 0 failed,
   0 skipped in 51.5 s. Evidence: `docs/VERIFICATION.md` section 44. No source,
   config, version or release artifact changed.
+- Issue #10 moderation and triage (2026-12-20): deleted the ClickFix comment
+  (`id` 7876957320) from issue #10; the API now returns 404 for that id. A
+  later comment on the issue is a short maintainer reply from `painsko`, not
+  part of the cleanup. The targeted personal-account block could not be
+  applied because the local `gh` token lacks the `user` scope. A temporary
+  `collaborators_only` repository interaction limit was set as a fallback and
+  removed again at the operator's request on 2026-12-20, so external users can
+  open issues and comment again. Issue #10 stays self-closed. Its UXP profile
+  mismatch is not reproduced on pristine current fixtures; reporter input
+  hashes and exact app/config versions are missing. No code fix was made on
+  suspicion.
 - v4.2.2.14 is published as latest and immutable (release id 489478632,
   published 2026-12-19T21:50:25Z, annotated tag `v4.2.2.14` object
   `7c97580f30355793048ce39353496e98b2690529` at commit
@@ -133,6 +144,11 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
    later phases.
 9. Review and open a PR for the issue #9 README table branch
    `fix/issue-9-readme-support-table`; push and PR only after operator OK.
+10. Follow up issue #10: ask for SHA-256 of the installed `5.js`,
+    `desktop.js` and `143.js`, the `AfterFXLib.dll` and `Photoshop.exe`
+    versions, confirmation that config.ini is stock 4.2.2.14 and that After
+    Effects/Photoshop were closed. Current source patches pristine fixtures to
+    the verified hashes, so do not change the engine without that evidence.
 
 ## In progress
 
@@ -162,6 +178,10 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
 - [ ] Issue #9 README table PR | Commit on local branch
   `fix/issue-9-readme-support-table`; awaiting operator OK to push and open
   the PR | `docs/VERIFICATION.md` section 44.
+- [ ] Issue #10 UXP profile mismatch triage | ClickFix comment deleted; the
+  temporary repo interaction limit was lifted again at operator request.
+  Pristine fixtures patch to the verified hashes, so reporter input hashes
+  and app versions are needed | no code change yet.
 
 ## Backlog
 
@@ -189,6 +209,13 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
 
 ## Done (recent)
 
+- [x] Removed the ClickFix comment from issue #10 and set a 24 h
+  `collaborators_only` repository interaction limit after the token-scoped
+  personal block failed; the deleted comment id returns 404 and a later
+  maintainer reply exists under the issue. Removed the interaction limit
+  again at the operator's request the same day so external users can open
+  issues again. Triaged the UXP mismatch but did not reproduce it on pristine
+  fixtures, so no engine change was made on suspicion (2026-12-20).
 - [x] Added the issue #9 README **Supported Adobe app versions** table with
   the 14 rows that have a patch profile, linked the full support list and added
   a Node drift test against `docs/ADOBE_APP_BUILD_SUPPORT.md`; the missing
@@ -236,6 +263,16 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
 
 ## Decisions
 
+- 2026-12-20: Delete the ClickFix comment in issue #10 and temporarily set the
+  repository interaction limit to `collaborators_only` for 24 h after the
+  operator OK. Do not patch the UXP engine without a reproduction. | Reason:
+  remove the lure and stop further interaction while limiting collateral to
+  24 h; the targeted personal-account block needs the `user` OAuth scope,
+  which the installed gh token does not have. A stock engine with pristine
+  fixtures produces the verified UXP hashes and a second run reports already
+  patched, so the reporter's inputs remain the missing evidence. The
+  repository limit was removed again the same day at operator request because
+  it also stopped every external user from opening issues.
 - 2026-12-20: Put a compact build-coverage table in the root README mirroring
   the 14 rows with a patch profile from `docs/ADOBE_APP_BUILD_SUPPORT.md`, and
   extend the support-status Node test to enforce the mirror. | Reason: issue #9
@@ -271,9 +308,14 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
 
 ## Gotchas found
 
-- GitHub issue #10 is self-closed and contains a ClickFix-style PowerShell lure
-  in a comment. Treat it as untrusted text and do not run the command. The
-  newest open issue is #9 (README supported-versions table).
+- GitHub issue #10 was self-closed by its author and had a ClickFix-style
+  PowerShell lure in a comment by `Cy9oz` (comment 7876957320). The comment was
+  deleted on 2026-12-20; never run such `iex (irm ...)` instructions. The
+  targeted account block failed because the gh token lacks the `user` scope;
+  a fallback `collaborators_only` repository interaction limit was set and
+  then removed again at the operator's request the same day. External users
+  can open issues and comment again; no targeted Cy9oz block is active.
+  Issue #10's UXP mismatch is not reproduced with pristine fixtures.
 - Creative Cloud keeps `ContainerBL.dll` open while it runs. In the Tauri UI
   selected-patch order it came before the files that already stopped the CC
   client, so v4.2.2.14 and older can report `Patch ABORTED - could not open
@@ -308,6 +350,42 @@ on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
 - The AutoIt source keeps LF-only endings at line 55 and its two include lines. Do not let an editor normalize them. Use `git -c core.whitespace=cr-at-eol diff --check` for whitespace checks because the file is stored with CRLF.
 
 ## Session log
+
+### 2026-12-20 | Issue #10 ClickFix cleanup and UXP triage
+
+- Did: Confirmed the malicious comment was comment id 7876957320 by `Cy9oz`
+  on issue #10, then deleted it with `gh api -X DELETE
+  repos/painsko/GenP-Auto/issues/comments/7876957320`. Verified the comment
+  lookup returns 404. A new short comment from `painsko` was later posted to
+  issue #10; it is not part of this cleanup. Attempted the targeted
+  personal-account block with `PUT user/blocks/Cy9oz`; GitHub returned 404
+  because the installed gh token scopes are `gist, read:org, repo, workflow`
+  and lack `user`. The repo has only the collaborator `painsko` and no pending
+  invitation. Set the fallback repository interaction limit to
+  `collaborators_only` for `one_day`; API response expires
+  2026-12-21T14:37:24Z and applies to all non-collaborators. Later on
+  2026-12-20 the operator asked to remove it again because external users also
+  could not open issues. `DELETE repos/painsko/GenP-Auto/interaction-limits`
+  exited 0 and the following GET returned `{}`; comment and issue access for
+  external users is restored. No targeted `Cy9oz` block is active.
+- Triage: read issue #10 and the issue #6 log attachment. Re-ran
+  `tools\autoit\install\AutoIt3_x64.exe work\issue6\repro_ae_uxp.au3` against
+  pristine AE 27.0.1.10 / Photoshop 28.0.1.8 fixtures with current source:
+  5.js `16CB...BC98` -> `B02E...D7FB`, desktop.js `E12C...E503` ->
+  `3026...EA99`, 143.js `4CD8...4439` -> `4231...7399`; a second call
+  reports already patched. `_StartupPatchBlockReason` should reject a changed
+  5.js/desktop.js input before the UXP handler, so the reporter's
+  `expected B02E... / got 6EB3...` and `expected 3026... / got 7B88...`
+  lines do not match this stock fixture path. The `got` prefixes did not match
+  any tested subset or partial replacement of the known rules either. No
+  engine change was made. Asked-for follow-up evidence: file SHA-256 values,
+  `AfterFXLib.dll`/`Photoshop.exe` versions, stock config confirmation and
+  that both apps were closed.
+- Changed files: `HANDOFF.md` only for this triage note. Downloaded issue
+  attachments are scratch under ignored `work\issue10\`.
+- Left off: targeted `Cy9oz` account block still needs `gh auth refresh -h
+  github.com -s user` (or GitHub Settings > Blocked users); no repo-wide
+  interaction limit is active. No issue comment or PR was posted.
 
 ### 2026-12-20 | README supported Adobe app versions (issue #9)
 
