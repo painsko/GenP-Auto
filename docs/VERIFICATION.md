@@ -3345,3 +3345,39 @@ The older release and its immutable assets remain untouched.
   not observed on an installed Creative Cloud client. No release, version bump
   or publication was made for this source fix. Full details:
   `docs/evidence/cc-containerbl-lock-2026-12-19.txt`.
+
+## 44. README supported Adobe app versions table (issue #9, 2026-12-20, docs only)
+
+### Change
+
+- Issue #9 asks for a README table of the latest supported application versions
+  after a Lightroom and Creative Cloud install reported files skipped as no
+  patches exist yet.
+- `README.md` now has a **Supported Adobe app versions** section after
+  **Download and installation**. Its `App | Patch | Version` table mirrors the
+  14 rows with a patch profile from `docs/ADOBE_APP_BUILD_SUPPORT.md` (13
+  `Current`, 1 `Older only`). It links the full list for the 16 apps without a
+  profile and notes the separate Creative Cloud profiles and Topaz versions.
+- `analysis/test_ui_support_status.mjs` now parses the README table and compares
+  it with the supported rows in the support markdown. The existing in-app row,
+  issue-action and content checks are unchanged.
+- `docs/ADOBE_APP_BUILD_SUPPORT.md` points to the README mirror and
+  `ui/web/js/support-data.js` reminds maintainers to keep both copies in sync.
+  `analysis/run_fast_checks.ps1` describes the widened check.
+- No version, source behavior, config, UI behavior or release artifact changed.
+
+### Verification
+
+- Before the README section existed, `node analysis\test_ui_support_status.mjs`
+  failed with `AssertionError [ERR_ASSERTION]: README supported Adobe app
+  versions section not found`. After adding the table and sync test it reported
+  `PASS: 30 app rows match docs/ADOBE_APP_BUILD_SUPPORT.md`, `PASS: README
+  supported Adobe app versions table matches the support docs` and `RESULT:
+  PASS`.
+- Strict fast checks on 2026-12-20 15:10:40 +01:00: **22 passed, 0 failed, 0
+  skipped** in 51.5 s. Au3Check exited 0; `check_doc_links.py` checked 41 files
+  with no missing links; `node --check` passed for the changed Node test and UI
+  support data module.
+- No build was run because this is a documentation and test-only change. The
+  next release would still need the README table copied into the shipped
+  `GenP-Auto/README.md` during an approved release rebuild.

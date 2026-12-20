@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated: 2026-12-19 by DSH agent (deepseek-flash) | Branch: main | Version: 4.2.2.14
+Last updated: 2026-12-20 by DSH agent (deepseek-flash) | Branch: fix/issue-9-readme-support-table | Version: 4.2.2.14
 
 ## Current goal
 
@@ -18,6 +18,9 @@ these workflows.
 An unreleased post-v4.2.2.14 source fix stops the Creative Cloud client before
 patching `ContainerBL.dll` (see `docs/VERIFICATION.md` section 43).
 
+The issue #9 README supported-versions table and its drift check are committed
+on local branch `fix/issue-9-readme-support-table` (docs only, not pushed).
+
 ## Status
 
 - Post-v4.2.2.14 source fix (unreleased, local main): the selected-patch path
@@ -32,6 +35,14 @@ patching `ContainerBL.dll` (see `docs/VERIFICATION.md` section 43).
   Strict fast checks 24 passed, 0 failed, 0 skipped. Evidence:
   `docs/VERIFICATION.md` section 43 and
   `docs/evidence/cc-containerbl-lock-2026-12-19.txt`.
+- Issue #9 docs fix (unreleased, branch `fix/issue-9-readme-support-table`):
+  the root README has a **Supported Adobe app versions** table mirrored from
+  the 14 rows with a patch profile in `docs/ADOBE_APP_BUILD_SUPPORT.md`,
+  and links the full list for the remaining apps. The existing Node support
+  test now enforces README/support-markdown parity; the missing README section
+  failed the test before the change. Strict fast checks 22 passed, 0 failed,
+  0 skipped in 51.5 s. Evidence: `docs/VERIFICATION.md` section 44. No source,
+  config, version or release artifact changed.
 - v4.2.2.14 is published as latest and immutable (release id 489478632,
   published 2026-12-19T21:50:25Z, annotated tag `v4.2.2.14` object
   `7c97580f30355793048ce39353496e98b2690529` at commit
@@ -78,8 +89,10 @@ patching `ContainerBL.dll` (see `docs/VERIFICATION.md` section 43).
   workspace `tools\autoit\install` Aut2Exe still returns exit 0 without an EXE.
 - Local `main` is one commit ahead of `origin/main` with the unreleased
   ContainerBL lock fix; `origin/main` is the pushed v4.2.2.14 release commit
-  `7f8f215`. Nothing was pushed for this fix. Remaining untracked files under
-  `work/` and the repo root are scratch; do not stage them.
+  `7f8f215`. The issue #9 docs commit is on local branch
+  `fix/issue-9-readme-support-table`, based on that main. Nothing was pushed.
+  Remaining untracked files under `work/` and the repo root are scratch; do
+  not stage them.
 - The final v4.2.2.14 packages were not installed and re-soaked. The host
   Topaz Photo install still has the v4.2.2.13 patch until Apply patch is run
   with the new engine/pack; the corrected patch was validated on an isolated
@@ -118,6 +131,8 @@ patching `ContainerBL.dll` (see `docs/VERIFICATION.md` section 43).
    candidate probes, a copy-lab runner using the current test engine and
    isolated app smoke scripts. The Phase 1 reporter is ready; do not claim the
    later phases.
+9. Review and open a PR for the issue #9 README table branch
+   `fix/issue-9-readme-support-table`; push and PR only after operator OK.
 
 ## In progress
 
@@ -144,6 +159,9 @@ patching `ContainerBL.dll` (see `docs/VERIFICATION.md` section 43).
   section 40.
 - [ ] Topaz live-release validation | Page and model install have partial live
   evidence; export and remaining controls are untested.
+- [ ] Issue #9 README table PR | Commit on local branch
+  `fix/issue-9-readme-support-table`; awaiting operator OK to push and open
+  the PR | `docs/VERIFICATION.md` section 44.
 
 ## Backlog
 
@@ -171,6 +189,12 @@ patching `ContainerBL.dll` (see `docs/VERIFICATION.md` section 43).
 
 ## Done (recent)
 
+- [x] Added the issue #9 README **Supported Adobe app versions** table with
+  the 14 rows that have a patch profile, linked the full support list and added
+  a Node drift test against `docs/ADOBE_APP_BUILD_SUPPORT.md`; the missing
+  table failed first, strict fast checks 22 passed, 0 failed, 0 skipped
+  (2026-12-20, docs-only branch `fix/issue-9-readme-support-table`, no
+  release). Evidence: `docs/VERIFICATION.md` section 44.
 - [x] Fixed the Creative Cloud `ContainerBL.dll` patch abort reported from a
   v4.2.2.12 log: added the missing stop of `Creative Cloud.exe` and
   `Adobe Desktop Service.exe` before ContainerBL in the selected-patch path,
@@ -212,6 +236,12 @@ patching `ContainerBL.dll` (see `docs/VERIFICATION.md` section 43).
 
 ## Decisions
 
+- 2026-12-20: Put a compact build-coverage table in the root README mirroring
+  the 14 rows with a patch profile from `docs/ADOBE_APP_BUILD_SUPPORT.md`, and
+  extend the support-status Node test to enforce the mirror. | Reason: issue #9
+  asked for the latest supported versions in the README; keeping the full list
+  canonical avoids a second source of truth, and the drift check prevents
+  stale versions.
 - 2026-12-19: Stop `Creative Cloud.exe` and `Adobe Desktop Service.exe` before
   writing `ContainerBL.dll`, matching the existing `AppsPanelBL.dll`,
   `AppsPanelIL.dll` and `HDPIM.dll` handling. | Reason: the reporter's selected
@@ -241,6 +271,9 @@ patching `ContainerBL.dll` (see `docs/VERIFICATION.md` section 43).
 
 ## Gotchas found
 
+- GitHub issue #10 is self-closed and contains a ClickFix-style PowerShell lure
+  in a comment. Treat it as untrusted text and do not run the command. The
+  newest open issue is #9 (README supported-versions table).
 - Creative Cloud keeps `ContainerBL.dll` open while it runs. In the Tauri UI
   selected-patch order it came before the files that already stopped the CC
   client, so v4.2.2.14 and older can report `Patch ABORTED - could not open
@@ -275,6 +308,33 @@ patching `ContainerBL.dll` (see `docs/VERIFICATION.md` section 43).
 - The AutoIt source keeps LF-only endings at line 55 and its two include lines. Do not let an editor normalize them. Use `git -c core.whitespace=cr-at-eol diff --check` for whitespace checks because the file is stored with CRLF.
 
 ## Session log
+
+### 2026-12-20 | README supported Adobe app versions (issue #9)
+
+- Did: Treated the newest created issue #10 as closed by its author and found a
+  ClickFix-style PowerShell comment there; did not run it. Took the newest
+  open issue #9 asking for a README table of the latest supported app versions.
+  Created branch `fix/issue-9-readme-support-table`. Added the **Supported
+  Adobe app versions** section to `README.md` with the 14 rows with a patch
+  profile from `docs/ADOBE_APP_BUILD_SUPPORT.md` (13 Current, 1 Older only),
+  linked the full list, noted the separate Creative Cloud profiles and Topaz
+  versions, and updated the support-doc pointer plus the `support-data.js`
+  comment. Extended `analysis/test_ui_support_status.mjs` to parse the README
+  table and compare it with the support markdown; the test failed first with
+  `README supported Adobe app versions section not found` and passed after the
+  table was added.
+- Verified: strict fast checks 2026-12-20 15:10:40 +01:00 reported 22 passed, 0
+  failed, 0 skipped in 51.5 s; `check_doc_links.py` checked 41 files with no
+  missing links; `node --check` passed on the changed test and support data
+  module. No build was run (docs/test only).
+- Changed files: `README.md`, `analysis/test_ui_support_status.mjs`,
+  `analysis/run_fast_checks.ps1` (description line), `docs/ADOBE_APP_BUILD_SUPPORT.md`,
+  `ui/web/js/support-data.js` (comment), `docs/VERIFICATION.md` section 44,
+  `HANDOFF.md`.
+- Left off: commit is on local branch `fix/issue-9-readme-support-table`; no
+  push, PR or issue comment without operator OK. The release packaging still
+  needs the README table copied into `GenP-Auto/README.md` during an approved
+  release rebuild.
 
 ### 2026-12-19 | Creative Cloud ContainerBL.dll lock abort
 

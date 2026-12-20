@@ -1,5 +1,6 @@
 /* App/build support shown on the in-app App support page.
-   Keep the rows in sync with docs/ADOBE_APP_BUILD_SUPPORT.md. */
+   Keep the rows in sync with docs/ADOBE_APP_BUILD_SUPPORT.md and the
+   supported-app table in README.md. */
 
 export const SUPPORT_CHECKED = "2026-12-19";
 

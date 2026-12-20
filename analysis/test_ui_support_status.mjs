@@ -14,6 +14,21 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const web = path.join(root, "ui", "web");
 const read = (relative) => readFileSync(path.join(root, relative), "utf8");
 
+const statuses = { Current: "current", "Older only": "older", No: "none" };
+
+function parseSupportRows(tableLines, rowStart, source) {
+  const rows = [];
+  for (let index = rowStart + 2; index < tableLines.length; index += 1) {
+    const line = tableLines[index].trim();
+    if (!line.startsWith("|")) break;
+    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+    assert.equal(cells.length, 3, `${source} support table row must have 3 cells: ${line}`);
+    assert.ok(cells[1] in statuses, `unexpected support status in ${source}: ${cells[1]}`);
+    rows.push({ app: cells[0], status: statuses[cells[1]], version: cells[2] });
+  }
+  return rows;
+}
+
 const markdown = read("docs/ADOBE_APP_BUILD_SUPPORT.md");
 const lines = markdown.split(/\r?\n/);
 assert.match(markdown, new RegExp(`^Status: ${SUPPORT_CHECKED}, GenP-Auto v4\\.2\\.2\\.14$`, "m"));
@@ -21,17 +36,7 @@ assert.match(markdown, new RegExp(`^Status: ${SUPPORT_CHECKED}, GenP-Auto v4\\.2
 const tableStart = lines.findIndex((line) => line.trim() === "| App | Patch | Version |");
 assert.notEqual(tableStart, -1, "support markdown table header not found");
 assert.ok(lines[tableStart + 1].trim() === "|---|---|---|", "support markdown table separator changed");
-
-const statuses = { Current: "current", "Older only": "older", No: "none" };
-const markdownRows = [];
-for (let index = tableStart + 2; index < lines.length; index += 1) {
-  const line = lines[index].trim();
-  if (!line.startsWith("|")) break;
-  const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
-  assert.equal(cells.length, 3, `support table row must have 3 cells: ${line}`);
-  assert.ok(cells[1] in statuses, `unexpected support status in markdown: ${cells[1]}`);
-  markdownRows.push({ app: cells[0], status: statuses[cells[1]], version: cells[2] });
-}
+const markdownRows = parseSupportRows(lines, tableStart, "markdown");
 
 assert.ok(markdownRows.length >= 25, "expected the full Adobe app support list");
 assert.deepEqual(SUPPORT_ROWS, markdownRows, "in-app support rows must match the support markdown");
@@ -39,6 +44,23 @@ assert.equal(new Set(SUPPORT_ROWS.map((row) => row.app)).size, SUPPORT_ROWS.leng
 assert.equal(SUPPORT_ROWS.filter((row) => row.status === "current").length, 13);
 assert.equal(SUPPORT_ROWS.filter((row) => row.status === "older").length, 1);
 assert.equal(SUPPORT_ROWS.filter((row) => row.status === "none").length, 16);
+
+const readme = read("README.md");
+const readmeLines = readme.split(/\r?\n/);
+const readmeHeading = readmeLines.findIndex((line) => line.trim() === "## Supported Adobe app versions");
+assert.notEqual(readmeHeading, -1, "README supported Adobe app versions section not found");
+const readmeTableStart = readmeLines.findIndex(
+  (line, index) => index > readmeHeading && line.trim() === "| App | Patch | Version |",
+);
+assert.notEqual(readmeTableStart, -1, "README supported-versions table header not found");
+assert.equal(readmeLines[readmeTableStart + 1].trim(), "|---|---|---|", "README support table separator changed");
+const readmeRows = parseSupportRows(readmeLines, readmeTableStart, "README");
+const supportedRows = SUPPORT_ROWS.filter((row) => row.status !== "none");
+assert.deepEqual(readmeRows, supportedRows, "README supported-version rows must match the supported support-doc rows");
+assert.ok(
+  readme.includes("[docs/ADOBE_APP_BUILD_SUPPORT.md](docs/ADOBE_APP_BUILD_SUPPORT.md)"),
+  "README must link the full support list",
+);
 
 const issue = new URL(SUPPORT_ISSUE_URL);
 assert.equal(issue.origin + issue.pathname, "https://github.com/painsko/GenP-Auto/issues/new");
@@ -80,5 +102,6 @@ const eventsSource = read("ui/web/js/events.js");
 assert.match(eventsSource, /\$\("helpOpenSupportBtn"\)/);
 
 console.log(`PASS: ${SUPPORT_ROWS.length} app rows match docs/ADOBE_APP_BUILD_SUPPORT.md`);
+console.log("PASS: README supported Adobe app versions table matches the support docs");
 console.log(`PASS: issue URL is prefilled and present at the top of Help and App support`);
 console.log("RESULT: PASS");

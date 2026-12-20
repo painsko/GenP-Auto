@@ -71,6 +71,39 @@ For an unattended full cleanup, run the generated uninstaller with
 Omit `/PURGEDATA` to keep downloads, logs, state files and cached data. The
 bundled uninstaller includes this prompt in v4.2.2.14.
 
+## Supported Adobe app versions
+
+These are the newest Adobe builds with a verified patch profile. **Current**
+means an exact original/patch profile exists for that version; **Older only**
+means only the listed older builds are covered. The table shows build coverage,
+not a live test of every app. The same list is in the app under **Support > App
+support**; apps without a profile and the technical details are in
+[docs/ADOBE_APP_BUILD_SUPPORT.md](docs/ADOBE_APP_BUILD_SUPPORT.md).
+
+| App | Patch | Version |
+|---|---|---|
+| After Effects | Current | 27.0.1.10 |
+| After Effects Beta | Current | 27.1.0.70 |
+| Photoshop | Current | 28.0.1.8 |
+| Photoshop Beta | Current | 28.2.0.3774 |
+| Premiere Pro | Current | 27.0.1.7 |
+| Premiere Pro Beta | Current | 27.1.0.72 |
+| Media Encoder | Current | 27.0.1.6 |
+| Media Encoder Beta | Current | 27.1.0.71 |
+| Illustrator | Current | 31.0.1.8 |
+| InDesign | Current | 22.0.1.10 |
+| Lightroom | Current | 10.0.1.0 |
+| Lightroom Classic | Older only | 15.6.0.2, 16.0.0.13, 16.0.1.1 |
+| Photoshop Elements | Current | 27.0.0.0 |
+| Acrobat | Current | 26.3.22210.0, 1.17.0.7 |
+
+Creative Cloud Desktop has separate code-level profiles (6.11.1.1.9 binary
+verified, no live install test); see
+[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). If your build is not listed,
+GenP-Auto leaves its files unchanged and reports them as not verified or
+skipped. Topaz Video 1.8.0 and Topaz Photo 1.8.2 are covered separately on the
+[Topaz page](#topaz).
+
 ## Quick start
 
 1. **Home:** Start `GenP-Auto.exe` as administrator. It scans installed Adobe
@@ -167,9 +200,10 @@ GenP-Auto/                  Release inputs and binaries; do not edit by accident
 
 ## Known issues and limits
 
-Per-app build coverage and evidence levels are listed in
-[docs/ADOBE_APP_BUILD_SUPPORT.md](docs/ADOBE_APP_BUILD_SUPPORT.md). The plan
-for fast validation of new builds is in
+The [supported Adobe app versions](#supported-adobe-app-versions) table shows
+the newest covered builds. Per-app build coverage and evidence levels are
+listed in [docs/ADOBE_APP_BUILD_SUPPORT.md](docs/ADOBE_APP_BUILD_SUPPORT.md).
+The plan for fast validation of new builds is in
 [docs/ADOBE_BUILD_VALIDATION_PLAN.md](docs/ADOBE_BUILD_VALIDATION_PLAN.md).
 Phase 1 of that plan is implemented as
 `python analysis\adobe_build_probe.py explain --scan <scan.json>`.

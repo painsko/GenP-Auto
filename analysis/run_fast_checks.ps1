@@ -16,7 +16,7 @@
       * analysis/test_ui_motion_css.mjs    (loading spinner and reduced-motion guard; uses Node)
       * analysis/test_ui_topaz_models.mjs  (Topaz model demo flow; uses Node)
       * analysis/test_ui_i18n.mjs          (UI dictionary parity, placeholders and language resolution; uses Node)
-      * analysis/test_ui_support_status.mjs (in-app Adobe support rows and top GitHub issue action; uses Node)
+      * analysis/test_ui_support_status.mjs (in-app and README Adobe support rows, top GitHub issue action; uses Node)
       * analysis/test_adobe_build_probe.py (read-only Adobe build reporter, evidence ledger and support-table drift; uses Python)
       * analysis/test_installer_uninstall.py (uninstaller contract; when ISCC.exe is available, also compiles a small fixture and tests silent keep/purge uninstall flows)
       * Topaz CLI status                   (full engine test EXE; catches module globals missing before the UI-CLI dispatch)

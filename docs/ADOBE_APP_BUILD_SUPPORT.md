@@ -2,7 +2,9 @@
 
 Status: 2026-12-19, GenP-Auto v4.2.2.14
 
-The same list is in the app under **Support > App support**.
+The same list is in the app under **Support > App support**. The
+[README](../README.md#supported-adobe-app-versions) mirrors the rows with a
+patch profile as the quick version table.
 
 | App | Patch | Version |
 |---|---|---|
