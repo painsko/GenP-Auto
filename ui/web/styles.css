@@ -2416,6 +2416,11 @@ body {
   color: var(--warn-ink);
 }
 
+.support-badge--limited {
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+
 .support-badge--none {
   background: var(--chip-neutral-bg);
   color: var(--chip-neutral-ink);

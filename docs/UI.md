@@ -497,10 +497,11 @@ README/AGB/CREDITS stay English. The plan and scope decisions are in
   `ui/web/js/screens/support.js` from `ui/web/js/support-data.js`.
 - The page shows a semantic table with **App | Patch | Version** for the same
   30 apps as [ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md):
-  13 `Current`, 1 `Older only` (Lightroom Classic) and 16 `No`. Statuses are
-  badges with text (not color only) and use existing success, warning and
-  neutral theme tokens. The table is rebuilt through `textContent` when the
-  language changes.
+  12 `Current`, 1 `Limited` (the cloud Lightroom, see issue #14),
+  1 `Older only` (Lightroom Classic) and 16 `No`. Statuses are badges with
+  text (not color only) and use existing success, warning and neutral theme
+  tokens. The table is rebuilt through `textContent` when the language
+  changes.
 - A primary **Open an issue on GitHub** action is the first content below the
   page heading and sits above the table. **Help** gets a matching top callout
   with **Report an issue** and **Open app support** actions before Quick start.

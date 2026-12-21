@@ -14,7 +14,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const web = path.join(root, "ui", "web");
 const read = (relative) => readFileSync(path.join(root, relative), "utf8");
 
-const statuses = { Current: "current", "Older only": "older", No: "none" };
+const statuses = { Current: "current", Limited: "limited", "Older only": "older", No: "none" };
 
 function parseSupportRows(tableLines, rowStart, source) {
   const rows = [];
@@ -41,9 +41,15 @@ const markdownRows = parseSupportRows(lines, tableStart, "markdown");
 assert.ok(markdownRows.length >= 25, "expected the full Adobe app support list");
 assert.deepEqual(SUPPORT_ROWS, markdownRows, "in-app support rows must match the support markdown");
 assert.equal(new Set(SUPPORT_ROWS.map((row) => row.app)).size, SUPPORT_ROWS.length, "app names must be unique");
-assert.equal(SUPPORT_ROWS.filter((row) => row.status === "current").length, 13);
+assert.equal(SUPPORT_ROWS.filter((row) => row.status === "current").length, 12);
+assert.equal(SUPPORT_ROWS.filter((row) => row.status === "limited").length, 1);
 assert.equal(SUPPORT_ROWS.filter((row) => row.status === "older").length, 1);
 assert.equal(SUPPORT_ROWS.filter((row) => row.status === "none").length, 16);
+assert.deepEqual(
+  SUPPORT_ROWS.find((row) => row.app === "Lightroom"),
+  { app: "Lightroom", status: "limited", version: "10.0.1.0" },
+  "cloud Lightroom must stay marked Limited (issue #14)",
+);
 
 const readme = read("README.md");
 const readmeLines = readme.split(/\r?\n/);

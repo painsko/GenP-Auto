@@ -6,6 +6,7 @@ import { SUPPORT_CHECKED, SUPPORT_ROWS } from "../support-data.js";
 
 const STATUS_KEYS = Object.freeze({
   current: "help.supportStatusCurrent",
+  limited: "help.supportStatusLimited",
   older: "help.supportStatusOlder",
   none: "help.supportStatusNone",
 });

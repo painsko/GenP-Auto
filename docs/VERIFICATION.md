@@ -3597,3 +3597,92 @@ missing local CC fixtures and ignored manifest snapshot. Not run: a real
 Adobe CDN stall or full download/install, and the reporter's exact app/version
 conditions. Evidence:
 [evidence/issue12-download-stall-2026-12-21.txt](evidence/issue12-download-stall-2026-12-21.txt).
+
+## 49. Issue #14: Lightroom (cloud) online licence check (2026-12-21, support-status correction)
+
+### Report and reproduction
+
+- Issue #14 reports Lightroom 10.0.1.0 as `[Patched]` and `Up to date` in the
+  v4.2.2.15 log, but the app still shows a licence check after the Hosts,
+  proxy and other pop-up fixes. The third screenshot is a Lightroom window
+  showing `502 Bad Gateway` and `[Errno 11004] getaddrinfo failed`.
+- The host had no Lightroom before this test. The official LRCC 10.0.1
+  package (productVersion 10.0.1.202611180600, buildGuid
+  `344bd2cb-a0c9-4b9e-aefe-bb3489101bd8`, `AdobeLightroomCC-mul.zip`
+  2,802,012,291 bytes) was downloaded with the bundled OVD downloader and
+  installed through the isolated engine copy in `work\issue14\engine` using
+  `-ui-install LRCC 10.0.1 en_US` after UAC. Installed
+  `C:\Program Files\Adobe\Adobe Lightroom CC\lightroom.exe` is 29,534,704
+  bytes with FileVersion 10.0.1. Its SHA-256 is
+  `03207146163FD98862AB551E701FA48BA6E75967A6B566470B15D979DADD93DB`,
+  exactly the `[ExactBuilds]` `lightroom.exe|10.0.1.0` original. The engine
+  patched it to `B66751B9D13855CAB133C9374F359654E971DFA595AC4EAD55E601DEDF4BAEA5`
+  (the recorded exact patched output) and kept a `.bak` with the original.
+- Launching that patched app with the normal host state shows the Adobe
+  licensing dialog with document URL `.../nglresource/resources/ui/index.html?application=Lightroom&code=12082&locale=de_DE&workflow=BROWSER_NAV_ERROR_WITH_EC`
+  and `Fehlercode: 12082`. The hosts file has the GenP-Auto Adobe blocklist
+  including `0.0.0.0 workflow.licenses.adobe.com`.
+- 502 repro with shipped files only: started the bundled `mitmdump.exe` and
+  `mitmproxy_genuine_fullguard.py` on `127.0.0.1:18080` only (Windows proxy
+  stayed off) and requested `https://workflow.licenses.adobe.com/` through
+  it. Response: HTTP 502, 152 bytes, `<title>502 Bad Gateway</title>` and
+  `<p>[Errno 11004] getaddrinfo failed</p>`, the same page as the issue.
+  Python `socket.getaddrinfo` on that hosts-blocked name raises
+  `gaierror(11004, 'getaddrinfo failed')`.
+
+### Cause
+
+- The patch profile is applied, but cloud Lightroom (Adobe Lightroom CC)
+  still runs Adobe's online NGL subscription workflow. With the Hosts
+  blocklist its `workflow.licenses.adobe.com` navigation fails (12082, or
+  mitmproxy's 502 when traffic is proxied). This is not a bad patch hash.
+- Controlled checks: removing only the workflow.licenses hosts line makes
+  Lightroom load `https://workflow.licenses.adobe.com/de_DE/starttrial?...&intercepturl=https://oobe.adobe.com/`
+  and show the German start-trial page. With GenP-Auto's
+  `proxy-setup`/`proxy-start` the shipped script kills that request
+  (`NGL_STARTTRIAL_KILLED`) and Lightroom shows 12121. A local test copy
+  (not shipped) that redirects the request locally instead logs
+  `NGL_STARTTRIAL_REDIRECT_LOCAL`, `NGL_STARTTRIAL_REDIRECT`,
+  `NGL_OOBE_STUBBED`, `LCS_COPS_POST_OOBE_LICENSED`, then Lightroom shows
+  20502 while the other hosts entries remain. With the whole Adobe blocklist
+  cleared it ends at 18000.
+- The real lcs-cops response is a signed asnp payload with
+  `profileStatus: PROFILE_UNAVAILABLE`, `profileStatusReason: 3000`,
+  `profileStatusReasonText: "Profile Unavailable due to no purchase"` and
+  `relationshipProfile: "[]"`. The script's short unsigned
+  `LICENSED_PROFILE_JSON` is not accepted by Lightroom (it posts to
+  `lcs-robs.adobe.io/v1/workflow/error_notification` and fails 18000).
+  Cloud Lightroom needs a real Adobe subscription; a local binary patch
+  cannot supply it. This matches the existing engine notice in
+  `includes\diagnostics.au3` that patched cloud Lightroom is unreliable and
+  Lightroom Classic is the supported desktop alternative.
+
+### Change and verification
+
+- App support now has a `Limited` status for Lightroom: the exact 10.0.1.0
+  profile exists but the cloud app does not run with the local patch. Changed
+  `ui/web/js/support-data.js`, `ui/web/js/screens/support.js`,
+  `ui/web/js/i18n/en.js`, `ui/web/js/i18n/zh-CN.js`, `ui/web/styles.css`,
+  `README.md`, `docs/ADOBE_APP_BUILD_SUPPORT.md`, `docs/UI.md`,
+  `analysis/adobe_support_evidence.json`, `analysis/test_ui_support_status.mjs`
+  and `analysis/test_adobe_build_probe.py`. Row counts are now 12 Current,
+  1 Limited, 1 Older only and 16 No.
+- No engine patch, config profile, version or release artifact changed. The
+  existing cloud-Lightroom warning was already in the engine; the misleading
+  support row and docs now say Limited instead of Current.
+- Discarded after the test: temporary hosts unblocks (restored byte-for-byte,
+  SHA-256 `17872BAC8E5CB29D0DE445D84318AEA071FA9C3C3B23FBE506F4CBAA4F7F6E70`,
+  ReadOnly again), the temporary test proxy and its cert/dir, WinHTTP proxy
+  reset to direct, Windows manual proxy off, all mitmdump processes stopped,
+  Lightroom closed. The test proxy had its own local script copy and was
+  never shipped.
+- Left for inspection: Lightroom 10.0.1.0 installed at
+  `C:\Program Files\Adobe\Adobe Lightroom CC` (patched hash plus `.bak`). The
+  install flow's automatic scan/patch also patched 6 files: After Effects
+  2026 `RuntimeInstaller.dll`, `5.js`, `desktop.js`, `lightroom.exe`,
+  `AdobeGenuineValidator.exe` and `HDPIM.dll`; AE 2026 `jpeg_wrapper.dll`
+  stayed pending because the live file differs from its preserved backup.
+- Full record, screenshot files and the exact repro steps:
+  `docs/evidence/issue14-lightroom-cloud-2026-12-21.txt`.
+  Not tested: a paid Adobe subscription, another Lightroom build, Lightroom
+  Classic 16.1, or changes to the bundled GenP proxy/fullguard script.

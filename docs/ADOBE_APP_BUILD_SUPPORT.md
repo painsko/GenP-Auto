@@ -1,6 +1,6 @@
 # Adobe app and build support
 
-Status: 2026-12-20, GenP-Auto v4.2.2.15 beta
+Status: 2026-12-21, GenP-Auto v4.2.2.15 beta
 
 The same list is in the app under **Support > App support**. The
 [README](../README.md#supported-adobe-app-versions) mirrors the rows with a
@@ -18,7 +18,7 @@ patch profile as the quick version table.
 | Media Encoder Beta | Current | 27.1.0.71 |
 | Illustrator | Current | 31.0.1.8 |
 | InDesign | Current | 22.0.1.10 |
-| Lightroom | Current | 10.0.1.0 |
+| Lightroom | Limited | 10.0.1.0 |
 | Lightroom Classic | Older only | 15.6.0.2, 16.0.0.13, 16.0.1.1 |
 | Photoshop Elements | Current | 27.0.0.0 |
 | Acrobat | Current | 26.3.22210.0, 1.17.0.7 |
@@ -43,7 +43,8 @@ Remaining next patch targets (planned, not supported yet): Animate, Adobe Bridge
 
 ## Technical notes
 
-- Source: `work/GenP-v4.2.2-UI/config.ini` has 85 targets, 99 custom pattern sets, 24 exact-build entries and 242 patch entries. `Current` means an exact original/patch SHA-256 profile exists for that version. It is not the same as a live app test.
+- Source: `work/GenP-v4.2.2-UI/config.ini` has 85 targets, 99 custom pattern sets, 24 exact-build entries and 242 patch entries. `Current` means an exact original/patch SHA-256 profile exists for that version. It is not the same as a live app test. `Limited` means the profile exists, but the app still requires an online Adobe subscription and does not run with the local patch.
+- **Lightroom here is the cloud-based Lightroom (Adobe Lightroom CC), not Lightroom Classic.** Issue #14 and the live reproduction on 2026-12-21 showed that the official Lightroom 10.0.1.0 build matches the exact original hash `03207146...93DB`, and the engine patches it to the recorded output `B66751B9...4BAEA5` with a verified `.bak`. Launching that patched app still opens the online NGL licensing workflow (`workflow.licenses.adobe.com/de_DE/starttrial`): with the hosts blocklist it shows error 12082, with the bundled proxy it shows 502/12121, and with the hosts allowlisted the signed server profile reports `PROFILE_UNAVAILABLE` (no purchase) and Lightroom ends at error 20502 or 18000. The cloud app requires the subscription check on Adobe's servers, so a local patch profile cannot satisfy it. Use Lightroom Classic. Evidence: [VERIFICATION.md](VERIFICATION.md) section 49.
 - Three `Current` rows are live verified: After Effects 27.0.1.10 (900.8 s lab, 972.8 s installed run without a guard, and a scripted create/edit/save/H.264 render pass), Photoshop Elements 27.0.0.0 (installed exact editor patch, operator Adobe sign-in, new document with text saved as PSD and verified), and Acrobat 26.3.22210.0 / NGL 1.17.0.7 (official install, six-file exact patch, combined two generated PDFs into a saved and verified two-page PDF). Acrobat's startup info splash showed `Abonnement wird abgerufen...` until dismissed and no Adobe sign-in was completed; details and caveat are in [VERIFICATION.md](VERIFICATION.md) section 39. The other `Current` profiles are binary/profile-level or copy-fixture-level only and were not live-patched and launched here.
 - Other apps cover only their core file. AE 27.0.1.10 covers seven files, including the Genuine-alert `jpeg_wrapper.dll` fix. AE Beta 27.1.0.70 covers only `AfterFXLib.dll`. Photoshop Elements 27.0.0.0 covers only `PhotoshopElementsEditor.exe`; its Organizer and HDPIM files are not covered by the exact profile. Acrobat exact-covers four files at 26.3.22210.0 (`Acrobat.dll`, `acrodistdll.dll`, `acrotray.exe`, `AdobeCollabSync.exe`) and two NGL helpers at 1.17.0.7; `Acrobat.exe` is not a `[TargetFiles]` target. Helpers without an exact profile can still be `Skipped`.
 - `Older only` means no exact profile for the current build; the listed versions have older version-specific handlers. `No` means no exact-build profile. Animate, Audition, Bridge, Character Animator, Dreamweaver and Substance 3D have generic patterns only, as do older Photoshop Elements builds and non-exact Acrobat builds; those are not version-verified. InCopy, Dimension, Fresco, XD and Premiere Elements have no patch target.
