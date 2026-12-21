@@ -1,0 +1,123 @@
+Issue #13: "Error Code 182" (Adobe Photoshop 27.11.2 en_US install, GenP-Auto 4.2.2.14 portable)
+Date: 2026-12-21
+Branch: fix/issue-13-package-language-conditions
+
+Report
+------
+The reporter's Install log ends with:
+
+  [10:35:54] INSTALLER DATA: Preparing Adobe downloader...
+  [10:36:04] INSTALL: Preparing Adobe downloader...
+  [10:36:30] INSTALL: Installation failed (exit 182). You can run Set-up.exe manually from the Downloads tab.
+
+Adobe documents error 182 as "The created package does not contain the package
+to be installed" and says the package was not built correctly or files were
+lost/corrupted during download or transfer:
+  https://helpx.adobe.com/download-install/apps/troubleshoot/error-codes-150-199/error182.html
+  https://helpx.adobe.com/creative-cloud/kb/troubleshoot-download-install-logs.html?fxf=error182#error182
+
+Live manifest input (fetched 2026-12-21)
+------------------------------------------
+Product manifest:
+https://prod-rel-ffc-ccm.oobesaas.adobe.com/adobe-ffc-external/core/v6/products/all?_type=xml&channel=ccm&channel=sti&platform=win64,win32&productType=Desktop
+PHSP 27.11.2 win64 build GUID: ba2b32fb-0145-4c80-a60e-19f5b6e51c27
+Application JSON: 37 packages, 8,444,294,252 bytes declared in DownloadSize.
+CORE dependency (baseVersion 1.0) build GUID:
+3fc3d70f-c3fa-11e9-b9c5-12148b63a89a (product version 1.0.12), 6 packages.
+
+Of the 51 packages that apply to Windows 64-bit / en_US across PHSP 27.11.2
+and its 12 dependency application JSON files, the old package-completion
+condition filter skipped exactly two packages:
+
+  CORE AdobeColorEU_ExtraSettings_1_0-mul.zip  4,756,654 bytes
+    [installLanguage]==ja_JP||[installLanguage]==ko_KR||[installLanguage]==zh_CN||
+    [installLanguage]==zh_TW||[installLanguage]==en_US||[installLanguage]==fr_CA
+  CORE AdobeColorJA_ExtraSettings_1_0-mul.zip  1,895,573 bytes
+    [installLanguage]==ar_AE||...||[installLanguage]==es_MX||
+    [installLanguage]==en_US||[installLanguage]==fr_CA||...
+
+Both are Type-less (not "core") packages that the embedded OVD does not
+download, so they are exactly the packages that _DlCompletePackages must
+fetch. For en_US the old generated PowerShell took only the first
+[installLanguage]== match in each condition (ja_JP and ar_AE) and skipped
+these two required downloads. Their combined size is 6,652,227 bytes.
+
+Root cause
+----------
+_DlWritePackageCompleteScript treated a condition with several OR-ed
+[installLanguage] values as if it contained only the first language. A
+matching language later in the OR list was ignored.
+
+Fix
+---
+The generated PowerShell now collects every [installLanguage]== value in a
+condition and keeps the package when the selected language is any of them
+(still skipping when none match; ALL still disables language filtering).
+The architecture filter and all other completion behavior are unchanged.
+
+Regression coverage (new analysis/test_package_completion.py + .au3)
+--------------------------------------------------------------------
+The harness includes the real download-install module, builds a local HTTP
+fixture and runs the generated complete_packages.ps1 end to end with
+Windows PowerShell. It covers OR language lists with en_US late, other
+language lists that must stay skipped, 64-bit only vs 32-bit only,
+unconditional, language AND architecture, OS-version conditions, existing
+complete files, wrong-size replacement, and the two real CORE condition
+strings from the live manifest.
+
+Before the fix:
+  FAIL | localized OR condition with a later en_US downloads
+  FAIL | real CORE en_US condition starting with ja_JP downloads
+  FAIL | real CORE en_US condition starting with ar_AE downloads
+  FAIL | filtered package downloads are counted
+       Downloading missing package: CORE\arch-64.zip
+       Downloading missing package: CORE\unconditional.zip
+       Downloading missing package: CORE\lang-and-arch.zip
+       Downloading missing package: CORE\os-and-arch.zip
+       Downloading missing package: CORE\existing-wrong.zip
+       Missing package downloads completed: 5
+  FAILURES: 4
+  RESULT: FAIL (exit 1, failures 4)
+
+After the fix:
+  PASS | localized OR condition with a later en_US downloads
+  PASS | localized OR condition for other languages is skipped
+  PASS | 64-bit architecture package downloads
+  PASS | 32-bit-only package is skipped
+  PASS | unconditional package downloads
+  PASS | language AND architecture condition downloads
+  PASS | OS version condition package downloads
+  PASS | complete existing package is not requested
+  PASS | wrong-size existing package is replaced
+  PASS | real CORE en_US condition starting with ja_JP downloads
+  PASS | real CORE en_US condition starting with ar_AE downloads
+  PASS | filtered package downloads are counted
+       Downloading missing package: CORE\lang-or-us-late.zip
+       Downloading missing package: CORE\arch-64.zip
+       Downloading missing package: CORE\unconditional.zip
+       Downloading missing package: CORE\lang-and-arch.zip
+       Downloading missing package: CORE\os-and-arch.zip
+       Downloading missing package: CORE\existing-wrong.zip
+       Downloading missing package: CORE\core-eu-extra.zip
+       Downloading missing package: CORE\core-ja-extra.zip
+       Missing package downloads completed: 8
+  FAILURES: 0
+  RESULT: PASS
+
+Fast checks (clean branch worktree, AUTOIT_DIR pointed at the provisioned
+AutoIt 3.3.16.1 copy):
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1 -BuildTestExe -BuildSourceExe
+  RESULT: PASS (22 passed, 0 failed, 3 skipped, 31.3 s)
+  Au3Check exit 0; source EXE rebuilt in 8.4 s (72,248,912 bytes, PE x64,
+  requireAdministrator, self-hash OK, version 4.2.2.15); clitest EXE built;
+  all UI checks passed. The 3 SKIPs are the missing local CC fixtures and
+  ignored manifest snapshot, not related to this change.
+
+Not tested
+----------
+No live multi-GB Photoshop 27.11.2 download and no real Adobe Set-up.exe run
+were performed on this host. The fix was reproduced and verified at the
+package-completion layer against the live application JSON conditions and a
+local HTTP fixture; the reported installer exit code 182 itself was not
+re-observed because that requires the full downloaded package set and an
+Adobe installer install.

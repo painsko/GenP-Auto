@@ -1448,8 +1448,8 @@ Func _DlWritePackageCompleteScript($sWorkspace, $sLang, $sCdn)
 			"      if (($cond -match '\[OSProcessorFamily\]==32-bit') -and ($cond -notmatch '\[OSProcessorFamily\]==64-bit')) { continue }" & @CRLF & _
 			"      if ($cond -match '\[installLanguage\]==') {" & @CRLF & _
 			"        if ($lang -ne 'ALL') {" & @CRLF & _
-			"          $m = [regex]::Match($cond, '\[installLanguage\]==([A-Za-z0-9_]+)')" & @CRLF & _
-			"          if ($m.Success -and $m.Groups[1].Value -ne $lang) { continue }" & @CRLF & _
+			"          $langs = @([regex]::Matches($cond, '\[installLanguage\]==([A-Za-z0-9_]+)') | ForEach-Object { $_.Groups[1].Value })" & @CRLF & _
+			"          if ($langs.Count -gt 0 -and ($langs -notcontains $lang)) { continue }" & @CRLF & _
 			"        }" & @CRLF & _
 			"      }" & @CRLF & _
 			"    }" & @CRLF & _

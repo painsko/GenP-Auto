@@ -3512,3 +3512,42 @@ The older release and its immutable assets remain untouched.
   click-through, a fresh install of the final v4.2.2.15 packages, and a
   literal five-day AE warning test. Full record:
   `docs/evidence/release-v4.2.2.15-beta-2026-12-20.txt`.
+
+## 47. Issue #13: Photoshop installer exit code 182 (2026-12-21, issue fix)
+
+Reported on GenP-Auto 4.2.2.14 portable: after downloading Photoshop 27.11.2
+en_US, Adobe's installer returned exit code 182. Adobe documents 182 as the
+created package not containing a package to be installed. The live manifest
+and its 13 application JSON files for PHSP 27.11.2 and dependencies were
+inspected; `_DlCompletePackages` needed 51 packages for Windows 64-bit en_US
+and skipped two Type-less CORE packages the embedded OVD does not download:
+
+- `AdobeColorEU_ExtraSettings_1_0-mul.zip` (4,756,654 bytes), condition starts
+  with `[installLanguage]==ja_JP` and includes `en_US` later in the OR list;
+- `AdobeColorJA_ExtraSettings_1_0-mul.zip` (1,895,573 bytes), condition starts
+  with `[installLanguage]==ar_AE` and includes `en_US` later in the OR list.
+
+Root cause: the generated `complete_packages.ps1` used
+`[regex]::Match`, which returned only the first `[installLanguage]==` value in
+a condition, so an `en_US` match later in an OR list was treated as a
+mismatch and the required package stayed missing. The fix uses
+`[regex]::Matches` to collect every language in the condition and continues
+only when none matches the selected language. `ALL`, the 32-bit/64-bit check,
+existing-file size validation and the rest of the completion flow are
+unchanged. Files: `work/GenP-v4.2.2-UI/includes/download-install.au3`,
+new `analysis/test_package_completion.py` + `.au3`, and fast-check
+registration in `analysis/run_fast_checks.ps1`.
+
+Regression: the new test includes the real module, runs the generated
+PowerShell against a local HTTP CDN fixture and uses the two real CORE
+condition strings. Before the fix it failed 4 checks, downloading 5 packages
+and missing both required CORE packages; after the fix it passed all checks
+and downloaded 8 packages. Full run with rebuilt test and source EXEs in the
+clean branch worktree (AutoIt 3.3.16.1 tools from `C:\ProgramData\GenP-AutoIt-Test`):
+**22 passed, 0 failed, 3 skipped** in 31.3 s; Au3Check exit 0, source EXE
+72,248,912 bytes self-hash OK, all UI and fixture tests passed. The three
+SKIPs are the pre-existing missing local CC fixtures and manifest snapshot.
+Not run: a fresh multi-GB Photoshop download and a real Adobe installer
+execution; the reported exit 182 was verified at the package-selection layer,
+not re-observed with Set-up.exe. Evidence:
+[evidence/issue13-photoshop-package-conditions-2026-12-21.txt](evidence/issue13-photoshop-package-conditions-2026-12-21.txt).

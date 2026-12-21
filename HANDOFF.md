@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated: 2026-12-20 by DSH agent (deepseek-flash) | Branch: main | Version: 4.2.2.15 beta
+Last updated: 2026-12-21 by DSH agent (deepseek-flash) | Branch: fix/issue-13-package-language-conditions | Version: 4.2.2.15 beta
 
 ## Current goal
 
@@ -35,6 +35,19 @@ the Tauri Install screen has an Install location field persisted as
 
 ## Status
 
+- **Issue #13 fixed on branch `fix/issue-13-package-language-conditions`
+  (2026-12-21, not merged or pushed):** the reporter's Photoshop 27.11.2
+  en_US install failed with Adobe installer exit 182. `_DlWritePackageCompleteScript`
+  used `[regex]::Match`, so a `[installLanguage]` OR list matched only its
+  first language; two required Type-less CORE packages (en_US later in the
+  list) were never fetched. The generated PowerShell now collects every
+  language in the condition and keeps the package when any value matches.
+  New `analysis/test_package_completion.py` + `.au3` failed 4 checks before
+  the fix and passes after it. Clean-worktree fast checks with rebuilt test
+  and source EXEs: 22 passed, 0 failed, 3 skipped (missing local fixtures);
+  no live multi-GB Photoshop download or real Set-up.exe run was made.
+  Evidence: `docs/VERIFICATION.md` section 47 and
+  `docs/evidence/issue13-photoshop-package-conditions-2026-12-21.txt`.
 - **v4.2.2.15 beta pre-release (published 2026-12-20T18:48:59Z, immutable,
   prerelease, not latest):** release id 490304188, tag `v4.2.2.15` (tag object
   `9a28693ebbf44ffc01884a5acde88cb652da15d3`) targets commit
@@ -280,6 +293,14 @@ the Tauri Install screen has an Install location field persisted as
 
 ## Done (recent)
 
+- [x] Fixed **issue #13** (2026-12-21, branch
+  `fix/issue-13-package-language-conditions`, not merged/pushed): package
+  completion now honours every `[installLanguage]` value in OR conditions, so
+  the two required CORE packages for en_US are downloaded instead of leaving
+  Adobe's installer at exit 182. Reproduced with 4 failing checks in the new
+  package-completion fixture, then 0 failures and 8 downloads. Fast checks
+  22 passed, 0 failed, 3 skipped with rebuilt test/source EXEs. Evidence:
+  `docs/VERIFICATION.md` section 47.
 - [x] Released **v4.2.2.15 beta** as GitHub pre-release id 490304188 on
   2026-12-20 (tag `v4.2.2.15`, commit `faef7eb`, immutable, prerelease,
   latest still v4.2.2.14) with issue #11's fixed UXP UTF-8 patching,
