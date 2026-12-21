@@ -13,6 +13,7 @@
       * analysis/test_ae27_genuine_popup_patch.py (AE 27.0.1.10 popup-scheduler profile, unique pattern and hash; optional real binary)
       * analysis/test_topaz_patch.py       (Topaz catalogue/models, local-HTTP download flow, pack matching, apply/verify/restore; uses the AutoIt interpreter)
       * analysis/test_package_completion.py (Adobe package-completion language and architecture conditions; uses AutoIt and PowerShell)
+      * analysis/test_download_stall.py  (hidden download stall watchdog and stdin isolation; uses AutoIt and PowerShell)
       * analysis/test_ui_status_model.mjs  (Home status counts and patch selection helpers; uses Node)
       * analysis/test_ui_install_location.mjs (Install location field, picker and host/demo wiring; uses Node)
       * analysis/test_ui_motion_css.mjs    (loading spinner and reduced-motion guard; uses Node)
@@ -856,6 +857,23 @@ function Invoke-PackageCompletionTest {
     }
 }
 
+function Invoke-DownloadStallTest {
+    if (-not $script:PythonExe) {
+        Add-CheckResult -Name 'test_download_stall.py' -Status 'SKIP' -Detail 'Python not available'
+        return
+    }
+    $r = Invoke-PythonFile -ScriptPath (Join-Path $Root 'analysis\test_download_stall.py') -DisplayPath 'analysis/test_download_stall.py'
+    $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
+    $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
+    if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name 'test_download_stall.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'AutoIt and PowerShell regression checks for the hidden download stall watchdog, process-tree shutdown and progress reset.'
+    } else {
+        $detail = "exit $($r.ExitCode)"
+        if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
+        Add-CheckResult -Name 'test_download_stall.py' -Status 'FAIL' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
+    }
+}
+
 function Invoke-HostsRequiredDomainsTest {
     if (-not $script:PythonExe) {
         Add-CheckResult -Name 'test_hosts_required_domains.py' -Status 'SKIP' -Detail 'Python not available'
@@ -1380,6 +1398,7 @@ Invoke-HostsRequiredDomainsTest
 Invoke-Ae27GenuinePopupPatchTest
 Invoke-TopazPatchTest
 Invoke-PackageCompletionTest
+Invoke-DownloadStallTest
 Invoke-UiStatusModel
 Invoke-UiInstallLocation
 Invoke-UiMotionCss

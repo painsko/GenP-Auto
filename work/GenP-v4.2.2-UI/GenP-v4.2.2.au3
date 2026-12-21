@@ -409,6 +409,7 @@ Global Const $g_sDlInstallerUrls = "https://github.com/painsko/GenP-Auto/release
 Global $g_iDlTaskDlg = 0, $g_idDlTaskTitle = 0, $g_idDlTaskStep = 0
 Global $g_idDlTaskLog = 0, $g_idDlTaskBar = 0, $g_idDlTaskCancel = 0
 Global $g_sDlTaskLogText = ""
+Global $g_iDlStallSeconds = 600 ; Stop a download after this long without log or package growth (0 disables).
 Global $g_bComError = False
 Global $g_mMigratePlannedDest = 0
 Global Const $g_sUpdateCheckApiUrl = "https://api.github.com/repos/painsko/GenP-Auto/releases/latest"

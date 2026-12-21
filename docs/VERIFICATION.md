@@ -3551,3 +3551,49 @@ Not run: a fresh multi-GB Photoshop download and a real Adobe installer
 execution; the reported exit 182 was verified at the package-selection layer,
 not re-observed with Set-up.exe. Evidence:
 [evidence/issue13-photoshop-package-conditions-2026-12-21.txt](evidence/issue13-photoshop-package-conditions-2026-12-21.txt).
+
+## 48. Issue #12: hidden download stall (2026-12-21, issue fix)
+
+Reported on GenP-Auto 4.2.2.14: install stuck on "Downloading Adobe packages...".
+The supplied Install log stops at the DOWNLOAD stage. The owner's question about
+the app, free disk space and installed version had no reply at the time of the
+fix, so the reporter's exact trigger is unknown. The reproduced defect is in
+`_DlRunHiddenCapture`: it waited in `While ProcessExists($iPid)` with no
+inactivity limit, so a hidden OVD child that stalled (the embedded downloader
+is the older v0.2.1 build without the hotfix HTTP timeout/retries) could leave
+the engine and Tauri Install screen on that message forever. The hidden child
+also inherited stdin.
+
+The 600 second default (`$g_iDlStallSeconds`, 0 disables) is declared in
+`work/GenP-v4.2.2-UI/GenP-v4.2.2.au3` beside the other download globals and
+before the early UI-CLI dispatch, so headless `-ui-install` runs see it.
+In `work/GenP-v4.2.2-UI/includes/download-install.au3`, a download that
+reports a progress total, root and pattern now has that inactivity
+limit. If neither the log nor the package
+bytes change for that long, the function appends an explanation, calls
+`_DlKillTree` and returns -4. `_DlStartFlow` turns -4 into a "Download stalled"
+result explaining that packages already downloaded are kept, so a retry reuses
+them. Hidden captures also redirect stdin from NUL (`< NUL`). A user cancel
+still returns -1 and a progressing download is untouched.
+
+Regression: new `analysis/test_download_stall.py` + `.au3` include the real
+module and drive local PowerShell children through `_DlRunHiddenCapture`. One
+child prints "started", leaves the package bytes unchanged and sleeps 6 s; a
+second appends package bytes and prints ticks every 400 ms. Before the fix
+(engine file reverted to its pre-change blob) the harness reported **FAILURES: 5**
+(`result=0, elapsed=6.3 s`, child not stopped, stalls not reported); after the
+fix **FAILURES: 0**, the stalled child returned -4 in 2.4 s, its process tree
+was killed before its marker was written, the stall message and log output were
+present, and the progressing child still returned 0. The threshold was set to
+2 s for the fixture; the default 600 s value is asserted by reading the
+engine main script.
+
+Fast checks in the stacked clean worktree (issue #13 commit plus this fix),
+with rebuilt test and source EXEs and AutoIt 3.3.16.1 tools from
+`C:\ProgramData\GenP-AutoIt-Test`: **24 passed, 0 failed, 3 skipped** in 61.9 s;
+Au3Check exit 0; source EXE 72,249,424 bytes self-hash OK; `test_package_completion.py`
+still passes after the stdin redirect. The three SKIPs are the pre-existing
+missing local CC fixtures and ignored manifest snapshot. Not run: a real
+Adobe CDN stall or full download/install, and the reporter's exact app/version
+conditions. Evidence:
+[evidence/issue12-download-stall-2026-12-21.txt](evidence/issue12-download-stall-2026-12-21.txt).

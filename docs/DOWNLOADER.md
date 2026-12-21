@@ -135,13 +135,17 @@ these helper processes, so they can run while the GenP UI is open.
    `input()` call and needs no console interaction.
 3. GenP runs it through a hidden `cmd.exe /d /s /v:on /c` command that redirects
    stdout/stderr to `ovd.log` and writes the exit code to a small file, so the
-   UI remains responsive and can show progress and cancel.
+   UI remains responsive and can show progress and cancel. stdin is redirected
+   from NUL so a hidden child never waits for console input.
 4. Downloads run hidden with live log and Cancel. Before starting the OVD, the
    hidden helper mode `-dlplanbytes` resolves Adobe's manifest, dependencies and
    application JSON to an expected payload size. While the OVD runs, GenP-Auto
    sums the payload bytes in the newest `Install_<SAP>_<version>_*` folder and
    shows `downloaded / total`. The bar is capped at 99% until completion; if the
    total cannot be resolved, it falls back to the tqdm percentage/pulse.
+   If neither the log nor the package bytes change for 10 minutes
+   (`$g_iDlStallSeconds = 600`), the process tree is stopped with
+   "Download stalled"; completed packages are kept for the next attempt.
 5. Success requires exit code 0 **and** the marker `DOWNLOAD COMPLETE` in the
    OVD log (the OVD in the EXE is the GenP v4.2.1 build; it does not print
    `- VERIFIED`). `DOWNLOAD INCOMPLETE` is rejected.

@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated: 2026-12-21 by DSH agent (deepseek-flash) | Branch: fix/issue-13-package-language-conditions | Version: 4.2.2.15 beta
+Last updated: 2026-12-21 by DSH agent (deepseek-flash) | Branch: fix/issue-12-download-stall (stacked on fix/issue-13-package-language-conditions) | Version: 4.2.2.15 beta
 
 ## Current goal
 
@@ -35,6 +35,22 @@ the Tauri Install screen has an Install location field persisted as
 
 ## Status
 
+- **Issue #12 fixed on branch `fix/issue-12-download-stall` (2026-12-21,
+  stacked on issue #13, not merged or pushed):** the reporter's Install log
+  stops at "Downloading Adobe packages..." and the owner's question about app,
+  disk space and version had no reply, so the reporter's exact trigger is
+  unknown. Reproduced the unbounded wait in `_DlRunHiddenCapture`: a hidden
+  download child that made no log or package progress was never stopped (a
+  local PowerShell fixture returned normally after 6.3 s instead of stopping).
+  Added a 600 s inactivity limit for progress-tracked downloads
+  (`$g_iDlStallSeconds`), which kills the tree and returns -4; `_DlStartFlow`
+  reports "Download stalled" and keeps completed packages for a retry. Hidden
+  children now get stdin from NUL. New `analysis/test_download_stall.py` +
+  `.au3` failed 5 checks before the fix and passes after it. Stacked fast
+  checks with rebuilt test/source EXEs: 24 passed, 0 failed, 3 skipped
+  (missing local fixtures). No real Adobe stall/download/install was run.
+  Evidence: `docs/VERIFICATION.md` section 48 and
+  `docs/evidence/issue12-download-stall-2026-12-21.txt`.
 - **Issue #13 fixed on branch `fix/issue-13-package-language-conditions`
   (2026-12-21, not merged or pushed):** the reporter's Photoshop 27.11.2
   en_US install failed with Adobe installer exit 182. `_DlWritePackageCompleteScript`
@@ -293,6 +309,15 @@ the Tauri Install screen has an Install location field persisted as
 
 ## Done (recent)
 
+- [x] Fixed **issue #12** (2026-12-21, branch `fix/issue-12-download-stall`):
+  `_DlRunHiddenCapture` now stops a progress-tracked download after 10 minutes
+  without log or package growth, kills the process tree, returns -4 and
+  `_DlStartFlow` reports "Download stalled" while keeping completed packages
+  for a retry; stdin for hidden children comes from NUL so they cannot wait
+  for console input. The new fixture failed 5 checks before the fix (child
+  returned 0 after 6.3 s) and passed after it (stopped in 2.4 s). No
+  reporter app/version/space data was available. Evidence:
+  `docs/VERIFICATION.md` section 48.
 - [x] Fixed **issue #13** (2026-12-21, branch
   `fix/issue-13-package-language-conditions`, not merged/pushed): package
   completion now honours every `[installLanguage]` value in OR conditions, so

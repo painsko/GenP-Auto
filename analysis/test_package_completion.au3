@@ -17,6 +17,7 @@ Global $g_sOVD_AUTO_DIR = ""
 Global $g_sUiPhase = ""
 Global $g_sUiMessage = ""
 Global $g_sUiDetail = ""
+Global $g_iDlStallSeconds = 600 ; Engine default; the completion fixture finishes in well under this limit.
 
 Func _UiWriteStatus()
 EndFunc
