@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Regression checks for the Photoshop 2027 28.1.0.12 exact-build profile.
+
+The static checks always run. When the decoded official 28.1.0.12 executable
+is present (work/issue15/ps281-original or --binary), the script also proves
+that every configured pattern matches exactly once, that the replacements
+produce the recorded patched SHA-256, and that the unchanged 143.js fixture
+still has its verified original hash.
+"""
+from __future__ import annotations
+
+import argparse
+import configparser
+import hashlib
+import os
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG = ROOT / "work" / "GenP-v4.2.2-UI" / "config.ini"
+STAGED_CONFIG = ROOT / "GenP-Auto" / "config.ini"
+MAIN = ROOT / "work" / "GenP-v4.2.2-UI" / "GenP-v4.2.2.au3"
+PROFILE_SOURCE = ROOT / "work" / "GenP-v4.2.2-UI" / "includes" / "patch-profiles.au3"
+DEFAULT_BINARY = (
+    ROOT
+    / "work"
+    / "issue15"
+    / "ps281-original"
+    / "Photoshop-28.1.0.12.original.exe"
+)
+DEFAULT_JS_FIXTURE = ROOT / "work" / "issue15" / "ps281-original" / "143.plain.js"
+
+PROFILE_KEY = "photoshop.exe|28.1.0.12"
+ORIGINAL_SHA256 = "8EC2BABCA572114BCABC8BF80F9D86E8D7B122CD88D213313B2210FEB77F914E"
+PATCHED_SHA256 = "B3F4DD1D210CC9D7FA4C885BF3F0F36A3F4F3A28D2D23F3EE4B8DA8B82940403"
+JS_ORIGINAL_SHA256 = "4CD882A288E4D5FF3961879F2485450CDD8324B3ABFBF1942272FEFB87864439"
+JS_PATCHED_SHA256 = "42315B649A91602FCBEA1D5A513657F24B3732552F1B45E4F4C0517E2A407399"
+
+PATTERN_PAIRS = [
+    (
+        "Banner2",
+        "000000000000000072656C6174696F6E",
+        "000000000000000078656C6174696F6E",
+    ),
+    (
+        "CmpEax63",
+        "8B????85C074??83F80674????83????007D",
+        "C7????0300000083F8067400??83????00EB",
+    ),
+    (
+        "photoshop-28.1.0.12-Profile1",
+        "488D48708B19498BFD81FB6C6C756E7504488D486C",
+        "488D48708B19498BFD81FB6C6C756E7500488D486C",
+    ),
+    (
+        "ValidateLicense2",
+        "83F8040F95C281C293010000",
+        "83F8040F95C2BA0000000090",
+    ),
+    (
+        "photoshop-28.1.0.12-status-402",
+        "C7400801000000C7400C01000000488D0DF1174205488908C7401092010000488D4010488906488B7E0848895608E930080000660F6F05CBA44105F30F7F45CF",
+        "C7400801000000C7400C01000000488D0DF1174205488908C7401000000000488D4010488906488B7E0848895608E930080000660F6F05CBA44105F30F7F45CF",
+    ),
+    (
+        "photoshop-28.1.0.12-status-403",
+        "C7400801000000C7400C01000000488D0D1A164205488908C7401093010000488D4010488906488B7E0848895608E959060000C745CF28519DC7C745D3A60CF1",
+        "C7400801000000C7400C01000000488D0D1A164205488908C7401000000000488D4010488906488B7E0848895608E959060000C745CF28519DC7C745D3A60CF1",
+    ),
+    (
+        "photoshop-28.1.0.12-status-404",
+        "C7400801000000C7400C01000000488D0D57144205488908C7401094010000488D4010488906488B7E0848895608E99604000033D2488D4210488906488B7E08",
+        "C7400801000000C7400C01000000488D0D57144205488908C7401000000000488D4010488906488B7E0848895608E99604000033D2488D4210488906488B7E08",
+    ),
+]
+
+failures = 0
+
+
+def check(condition: bool, label: str, detail: str = "") -> None:
+    global failures
+    if condition:
+        print(f"PASS: {label}")
+    else:
+        failures += 1
+        print(f"FAIL: {label}" + (f" ({detail})" if detail else ""))
+
+
+def parse_config(path: Path) -> configparser.ConfigParser:
+    cp = configparser.ConfigParser(interpolation=None, strict=True)
+    cp.optionxform = str
+    with path.open("r", encoding="utf-8-sig") as f:
+        cp.read_file(f)
+    return cp
+
+
+def pattern_hits(hex_data: str, search: str) -> list[re.Match[str]]:
+    regex = "".join("." if c == "?" else c for c in search.upper())
+    return [m for m in re.finditer(regex, hex_data) if m.start() % 2 == 0]
+
+
+def apply_configured_patterns(data: bytes, pairs: list[tuple[str, str, str]]) -> bytes:
+    out = bytearray(data)
+    for name, search, replace in pairs:
+        hits = pattern_hits(bytes(out).hex().upper(), search)
+        check(len(hits) == 1, f"{name} occurs exactly once in the original binary", f"hits={len(hits)}")
+        if len(hits) != 1:
+            continue
+        hit = hits[0]
+        position = hit.start() // 2
+        full = hit.group().upper()
+        resolved = "".join(full[i] if c == "?" else c for i, c in enumerate(replace))
+        out[position : position + len(replace) // 2] = bytes.fromhex(resolved)
+    return bytes(out)
+
+
+def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+    ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "--binary",
+        default=os.environ.get("PHOTOSHOP_281_BINARY", str(DEFAULT_BINARY)),
+        help="optional decoded official Photoshop 28.1.0.12 executable to validate",
+    )
+    args = ap.parse_args()
+
+    cfg_bytes = CONFIG.read_bytes()
+    staged_bytes = STAGED_CONFIG.read_bytes()
+    check(cfg_bytes == staged_bytes, "work and staged config.ini are byte-identical")
+    check(not cfg_bytes.startswith(b"\xef\xbb\xbf"), "config.ini has no UTF-8 BOM")
+
+    cp = parse_config(CONFIG)
+    exact = cp.get("ExactBuilds", PROFILE_KEY, fallback="").strip()
+    check(
+        exact.upper() == f"{ORIGINAL_SHA256}|{PATCHED_SHA256}",
+        "ExactBuilds carries the verified 28.1.0.12 original and patched SHA-256",
+    )
+
+    custom = dict(cp.items("CustomPatterns"))
+    check(PROFILE_KEY in custom, "CustomPatterns has a version-gated Photoshop 28.1.0.12 key")
+    names = [v.strip().strip('"') for v in custom.get(PROFILE_KEY, "").split(",") if v.strip()]
+    expected_names = [name for name, _, _ in PATTERN_PAIRS]
+    check(names == expected_names, "the 28.1.0.12 profile selects the seven reviewed patterns", repr(names))
+
+    patches = dict(cp.items("Patches"))
+    for name, search, replace in PATTERN_PAIRS:
+        check(name in patches, f"Patches defines {name}")
+        pair = [v.strip().strip('"') for v in patches.get(name, "").split("|")]
+        check(len(pair) == 2, f"{name} has search and replacement fields", repr(pair))
+        if len(pair) == 2:
+            check(pair[0].upper() == search, f"{name} search bytes match the reviewed 28.1.0.12 pattern")
+            check(pair[1].upper() == replace, f"{name} replacement matches the reviewed 28.1.0.12 patch")
+        check(len(search) == len(replace), f"{name} keeps equal search and replacement length")
+
+    main_text = MAIN.read_text(encoding="utf-8-sig")
+    check('["CustomPatterns", 100]' in main_text, "CustomPatterns expected count is 100")
+    check('["ExactBuilds", 25]' in main_text, "ExactBuilds expected count is 25")
+    check('["Patches", 247]' in main_text, "Patches expected count is 247")
+
+    source_text = PROFILE_SOURCE.read_text(encoding="utf-8-sig")
+    check(
+        'Case "28.0.1.8", "28.1.0.12"' in source_text,
+        "_IsPhotoshop2800Neural covers the 28.1.0.12 Photoshop 2027 143.js",
+    )
+
+    support_doc = (ROOT / "docs" / "ADOBE_APP_BUILD_SUPPORT.md").read_text(encoding="utf-8")
+    check(
+        "| Photoshop | Current | 28.1.0.12, 28.0.1.8 |" in support_doc,
+        "support table lists both current Photoshop exact profiles",
+    )
+    check(
+        '"Photoshop|28.1.0.12"' in (ROOT / "analysis" / "adobe_support_evidence.json").read_text(encoding="utf-8"),
+        "evidence ledger has a Photoshop 28.1.0.12 entry",
+    )
+
+    binary = Path(args.binary)
+    if not binary.is_file():
+        print("binary: SKIP (verified Photoshop 28.1.0.12 fixture is not present)")
+    else:
+        data = binary.read_bytes()
+        digest = hashlib.sha256(data).hexdigest().upper()
+        if digest == ORIGINAL_SHA256:
+            check(data[:2] == b"MZ", "fixture is a PE executable")
+            candidate = apply_configured_patterns(data, PATTERN_PAIRS)
+            check(
+                hashlib.sha256(candidate).hexdigest().upper() == PATCHED_SHA256,
+                "applying the configured patterns reproduces the verified patched SHA-256",
+                hashlib.sha256(candidate).hexdigest().upper(),
+            )
+        elif digest == PATCHED_SHA256:
+            print("binary: already carries the verified patched SHA-256")
+        else:
+            print(f"binary: SKIP (hash {digest} is not the verified original or patched output)")
+
+    js_fixture = DEFAULT_JS_FIXTURE
+    if js_fixture.is_file():
+        js_hash = hashlib.sha256(js_fixture.read_bytes()).hexdigest().upper()
+        check(js_hash == JS_ORIGINAL_SHA256, "143.js fixture still has the verified plaintext original")
+        patched_js = js_fixture.read_bytes().replace(
+            b"&version=${await bl.getVMVersion()}", b""
+        )
+        check(
+            hashlib.sha256(patched_js).hexdigest().upper() == JS_PATCHED_SHA256,
+            "143.js fixture reproduces the verified patched SHA-256",
+        )
+    else:
+        print("143.js fixture: SKIP (plaintext fixture is not present)")
+
+    print(f"FAILURES: {failures}")
+    print("RESULT: PASS" if failures == 0 else "RESULT: FAIL")
+    return 0 if failures == 0 else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

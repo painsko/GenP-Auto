@@ -22,9 +22,9 @@ SUPPORT_DOC = ROOT / "docs" / "ADOBE_APP_BUILD_SUPPORT.md"
 def test_canonical_inputs() -> None:
     config = probe.load_config(probe.DEFAULT_CONFIG)
     assert config.version == "4.2.2.16"
-    assert len(config.exact_builds) == 24
-    assert len(config.custom_patterns) == 99
-    assert config.patch_count == 243
+    assert len(config.exact_builds) == 25
+    assert len(config.custom_patterns) == 100
+    assert config.patch_count == 247
     assert config.default_path.lower() == r"c:\program files\adobe"
     assert config.default_patterns == ("ProfileExpired2",)
 

@@ -2,6 +2,15 @@
   "schema": 1,
   "updated": "2026-12-19",
   "entries": {
+    "Photoshop|28.1.0.12": {
+      "level": "fixture",
+      "references": [
+        "docs/VERIFICATION.md",
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/evidence/issue15-photoshop-281-profile-2026-12-22.txt"
+      ],
+      "note": "Exact executable profile derived from the official Adobe Photoshop 28.1.0.12 package (original 8EC2BABC...77F914E -> patched B3F4DD1D...82940403), plus the unchanged 143.js fixture patch. No Photoshop launch or workflow smoke recorded."
+    },
     "After Effects|27.0.1.10": {
       "level": "live",
       "references": [

@@ -1,0 +1,130 @@
+Issue #15: Photoshop 2027 28.1.0.12 exact-build profile (2026-12-22)
+
+Issue
+-----
+https://github.com/painsko/GenP-Auto/issues/15
+Reporter: boicodjonn-hash, created 2026-12-22T19:32:47Z, no comments.
+Title: GenP-Auto v4.2.2.16 fails to activate Photoshop 2027.
+The reporter says Creative Cloud, Premiere Pro, Media Encoder, After Effects
+and Audition activated, but Photoshop 2027 (28.1) shows a subscription prompt
+immediately after launch. The attached UI screenshot shows
+"Photoshop 2027 (v28.1.0.12) (9 files)" with Photoshop.exe in the
+"Unsupported" state and the eight support files in the "Skipped" state.
+
+Official 28.1.0.12 inputs
+-------------------------
+Live Adobe manifest (2026-12-22):
+https://prod-rel-ffc-ccm.oobesaas.adobe.com/adobe-ffc-external/core/v6/products/all?_type=xml&channel=ccm&channel=sti&platform=win64&productType=Desktop
+PHSP 28.1 win64 buildGuid: 8f3a1c78-0d66-4572-a391-cfae8e6feedb
+Application data: https://cdn-ffc.oobesaas.adobe.com/core/v3/applications
+with header x-adobe-build-guid: 8f3a1c78-0d66-4572-a391-cfae8e6feedb
+ProductVersion: 28.1.0.12, codex 28.1, package AdobePhotoshop28-Core_x64.zip
+Package DownloadSize: 2,579,266,512 bytes (HTTP Range read only, not fully
+downloaded)
+Package path: /AdobeProducts/PHSP/28.1.0.12/win64/2f2be881-f0fc-414f-b5ac-d3be9224a5dd/AdobePhotoshop28-Core_x64.zip
+CDN: https://ccmdls.adobe.com
+
+ZIP entry 1/Application/Photoshop.exe is a stored Adobe LZMA2 container:
+container size 59,710,471 bytes
+decoded size 266,651,632 bytes
+decoded SHA-256 8EC2BABCA572114BCABC8BF80F9D86E8D7B122CD88D213313B2210FEB77F914E
+AutoIt FileGetVersion: 28.1.0.12
+FileVersion string: 28.1 (20261211.r.12 c1d27bf)
+Authenticode: Valid, signer CN=Adobe Inc., OU="Photoshop, Bridge"
+
+ZIP entry 1/Application/Required/UXP/com.adobe.nfp.gallery/js/143.js is the
+same 442,848-byte blob as the 28.0.1.8 package (SHA-256
+CDCAC1C0C80ED194DA72C41B6248409E26FFF4B5325E66FFCD082CF41E72B60C).
+Decoded plaintext: 2,165,644 bytes, SHA-256
+4CD882A288E4D5FF3961879F2485450CDD8324B3ABFBF1942272FEFB87864439, identical
+to the previously verified 28.0.1.8 143.js fixture. Removing the single
+VM-version suffix gives the already recorded patched hash
+42315B649A91602FCBEA1D5A513657F24B3732552F1B45E4F4C0517E2A407399.
+
+Reproduction on the unfixed 4.2.2.16 config
+-------------------------------------------
+AutoIt engine harness on a copy of the decoded 28.1.0.12 executable:
+  exeVersion=28.1.0.12
+  exeToken=28.1.0.12
+  exeProfile= (empty, no ExactBuilds row)
+  exeStartupBlock=Photoshop: this build requires a separate compatibility
+    check; only 28.0.0.20 has a verified profile.
+  exeStatus=Unsupported
+143.js in the same copy:
+  neural=False
+  jsHash=4CD882A288E4D5FF3961879F2485450CDD8324B3ABFBF1942272FEFB87864439
+  jsStartupBlock=Photoshop support files belong to an unverified newer
+    build; no changes made.
+  jsStatus=Skipped
+This matches the reporter's screenshot (Unsupported Photoshop.exe and
+Skipped support files).
+
+Fix
+---
+Added [ExactBuilds] photoshop.exe|28.1.0.12 =
+8EC2BABCA572114BCABC8BF80F9D86E8D7B122CD88D213313B2210FEB77F914E
+| B3F4DD1D210CC9D7FA4C885BF3F0F36A3F4F3A28D2D23F3EE4B8DA8B82940403
+
+Added [CustomPatterns] photoshop.exe|28.1.0.12 with seven patterns:
+  Banner2 (existing pattern, one hit at file offset 0xACFFFF0)
+  CmpEax63 (existing pattern, one hit at 0x5A2C6D8)
+  photoshop-28.1.0.12-Profile1 (new): the same 21-byte code shape as the
+    28.2.0.3774 profile site, one hit at 0x7DBAA26; jne +4 becomes jne +0
+    so lea rcx,[rax+0x6c] is always taken.
+  ValidateLicense2 (existing pattern, one hit at 0x5A54DD0)
+  photoshop-28.1.0.12-status-402 (new 64-byte site at 0x5D84FBA; immediate
+    0x192 becomes 0)
+  photoshop-28.1.0.12-status-403 (new 64-byte site at 0x5D85191; immediate
+    0x193 becomes 0)
+  photoshop-28.1.0.12-status-404 (new 64-byte site at 0x5D85354; immediate
+    0x194 becomes 0)
+All seven configured patterns occur exactly once in the original binary.
+
+_IsPhotoshop2800Neural now accepts version 28.1.0.12 for the
+Adobe Photoshop 2027\Required\UXP\com.adobe.nfp.gallery\js\143.js path, so
+the unchanged 143.js fixture remains handled by the verified UXP patch.
+
+Harness verification after the fix
+----------------------------------
+AutoIt engine harness with the updated config on a copy of the original
+28.1.0.12 executable and 143.js:
+  exeProfile=photoshop.exe|28.1.0.12
+  exeStartupBlock= (empty)
+  exeStatus=Unpatched
+  neural=1
+  jsStartupBlock= (empty)
+  jsStatus=Unpatched
+  _PatchLargeFileWithPatterns -> 7 hits
+  exeHashAfter=B3F4DD1D210CC9D7FA4C885BF3F0F36A3F4F3A28D2D23F3EE4B8DA8B82940403
+  exeBakHash=8EC2BABCA572114BCABC8BF80F9D86E8D7B122CD88D213313B2210FEB77F914E
+  exeStatusAfter=Patched
+  143.js outcome=patched handled=True
+  jsHashAfter=42315B649A91602FCBEA1D5A513657F24B3732552F1B45E4F4C0517E2A407399
+  jsStatusAfter=Patched
+
+Regression and checks
+---------------------
+analysis/test_photoshop_281_profile.py validates the static profile and,
+when the ignored fixtures are present, reproduces the patched SHA-256 by
+applying the seven configured search/replace pairs to the verified original.
+It also confirms the 143.js plaintext and patched hashes. Result: PASS
+(57 checks). Counterprobe: reverting the core config/source fix made the test
+fail 15 checks (RESULT: FAIL); restoring it passed.
+
+Final strict fast checks:
+  run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -AutoItDir C:\ProgramData\GenP-AutoIt-Test
+  -> 34 passed, 0 failed, 0 skipped in 125 s
+  -> Au3Check exit 0; doc links 44 files clean; UI JS node --check clean
+  -> source EXE 72,274,000 bytes SHA-256
+     DE68EEC6A16366D81913804795FED561AEA5BCCE033BBE47C4412B893B9AC216
+  -> test EXE 72,273,488 bytes SHA-256
+     40DC303E3526AEDEF5E2D8CC701C6BC5F328980D549573A8A563D41C47E8DE3C
+Recorded verification results are in docs/VERIFICATION.md section 66.
+
+Not verified
+------------
+No real Photoshop 28.1.0.12 install/launch or licensing UI smoke was run
+after this fix; the evidence is fixture-level. The reporter's subscription
+prompt should be rechecked with a fresh Photoshop 28.1.0.12 build on a real
+desktop.

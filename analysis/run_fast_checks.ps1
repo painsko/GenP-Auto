@@ -11,6 +11,7 @@
       * analysis/test_patch_status.py      (status model, markers and no-pattern outcome; uses the AutoIt interpreter)
       * analysis/test_hosts_required_domains.py (required licensing hosts and DNS flush in both hosts update paths; uses the AutoIt interpreter)
       * analysis/test_ae27_genuine_popup_patch.py (AE 27.0.1.10 popup-scheduler profile, unique pattern and hash; optional real binary)
+      * analysis/test_photoshop_281_profile.py (Photoshop 28.1.0.12 exact profile, unique patterns and hash; optional real binary)
       * analysis/test_topaz_patch.py       (Topaz catalogue/models, local-HTTP download flow, pack matching, apply/verify/restore; uses the AutoIt interpreter)
       * analysis/test_package_completion.py (Adobe package-completion language and architecture conditions; uses AutoIt and PowerShell)
       * analysis/test_download_stall.py  (hidden download stall watchdog and stdin isolation; uses AutoIt and PowerShell)
@@ -931,6 +932,23 @@ function Invoke-Ae27GenuinePopupPatchTest {
     }
 }
 
+function Invoke-Photoshop281ProfileTest {
+    if (-not $script:PythonExe) {
+        Add-CheckResult -Name 'test_photoshop_281_profile.py' -Status 'SKIP' -Detail 'Python not available'
+        return
+    }
+    $r = Invoke-PythonFile -ScriptPath (Join-Path $Root 'analysis\test_photoshop_281_profile.py') -DisplayPath 'analysis/test_photoshop_281_profile.py'
+    $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
+    $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
+    if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name 'test_photoshop_281_profile.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'Static exact-profile checks plus hash-checked pattern application when the official Photoshop 28.1.0.12 fixture is present.'
+    } else {
+        $detail = "exit $($r.ExitCode)"
+        if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
+        Add-CheckResult -Name 'test_photoshop_281_profile.py' -Status 'FAIL' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
+    }
+}
+
 function Invoke-NodeTest {
     param(
         [Parameter(Mandatory = $true)][string]$ScriptRelPath,
@@ -1527,6 +1545,7 @@ Invoke-CheckDocLinks
 Invoke-PatchStatusTest
 Invoke-HostsRequiredDomainsTest
 Invoke-Ae27GenuinePopupPatchTest
+Invoke-Photoshop281ProfileTest
 Invoke-TopazPatchTest
 Invoke-PackageCompletionTest
 Invoke-DownloadStallTest

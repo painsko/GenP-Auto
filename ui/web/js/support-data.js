@@ -10,7 +10,7 @@ export const SUPPORT_ISSUE_URL =
 export const SUPPORT_ROWS = Object.freeze([
   Object.freeze({ app: "After Effects", status: "current", version: "27.0.1.10" }),
   Object.freeze({ app: "After Effects Beta", status: "current", version: "27.1.0.70" }),
-  Object.freeze({ app: "Photoshop", status: "current", version: "28.0.1.8" }),
+  Object.freeze({ app: "Photoshop", status: "current", version: "28.1.0.12, 28.0.1.8" }),
   Object.freeze({ app: "Photoshop Beta", status: "current", version: "28.2.0.3774" }),
   Object.freeze({ app: "Premiere Pro", status: "current", version: "27.0.1.7" }),
   Object.freeze({ app: "Premiere Pro Beta", status: "current", version: "27.1.0.72" }),

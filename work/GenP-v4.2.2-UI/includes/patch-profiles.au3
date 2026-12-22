@@ -715,7 +715,7 @@ Func _IsPhotoshop2800Neural($sFilePath)
     Switch FileGetVersion($aRoot[0] & "Photoshop.exe")
         Case "28.0.0.20"
             Return True
-        Case "28.0.1.8"
+        Case "28.0.1.8", "28.1.0.12"
             Return StringRegExp($aRoot[0], "(?i)\\Adobe Photoshop 2027\\$")
         Case "28.2.0.3774"
             Return StringRegExp($aRoot[0], "(?i)\\Adobe Photoshop \(Beta\)\\$")

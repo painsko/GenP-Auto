@@ -4888,3 +4888,66 @@ reported the license as unlicensed and Maxon App showed the login screen.
   interactive Tauri WebView click-through, a live multi-GB Adobe
   download-to-patch run, and the full Continuum ZIP flow through the Plugins
   UI. The v4.2.2.15 beta pre-release and all earlier releases are unchanged.
+
+## 66. Issue #15: Photoshop 2027 28.1.0.12 exact profile (2026-12-22, issue fix)
+
+- Issue #15 reports Photoshop 2027 (28.1) still showing the subscription
+  prompt after v4.2.2.16 installed it. The screenshot lists
+  "Photoshop 2027 (v28.1.0.12) (9 files)": Photoshop.exe is `Unsupported` and
+  the support files are `Skipped`.
+- Root cause: the config had exact Photoshop profiles only for 28.0.1.8 and
+  28.2.0.3774. For 28.1.0.12 `_Photoshop2800BlockReason` returned "this build
+  requires a separate compatibility check", so Photoshop.exe stayed
+  `Unsupported` and was never patched. The installed 143.js also stayed
+  `Skipped` because `_IsPhotoshop2800Neural` did not accept 28.1.0.12 for the
+  Adobe Photoshop 2027 path. Reproduced with the AutoIt engine harness on a
+  decoded copy of the official binary: `Unsupported` plus the block message
+  from the code, matching the screenshot.
+- Official input: the live Adobe manifest listed PHSP 28.1 win64 buildGuid
+  `8f3a1c78-0d66-4572-a391-cfae8e6feedb`; its Application.json reported
+  ProductVersion 28.1.0.12 and the AdobePhotoshop28-Core_x64.zip package.
+  The `1/Application/Photoshop.exe` entry was fetched by HTTP Range (the full
+  2.58 GB package was not downloaded). It is an Adobe LZMA2 container of
+  59,710,471 bytes that expands to 266,651,632 bytes, AutoIt FileGetVersion
+  `28.1.0.12`, Adobe Authenticode valid. Its original SHA-256 is
+  `8EC2BABCA572114BCABC8BF80F9D86E8D7B122CD88D213313B2210FEB77F914E`.
+  The package `143.js` entry is byte-identical to the 28.0.1.8 container and
+  decodes to the existing verified 143.js fixture (original
+  `4CD882A288E4D5FF3961879F2485450CDD8324B3ABFBF1942272FEFB87864439`, patched
+  `42315B649A91602FCBEA1D5A513657F24B3732552F1B45E4F4C0517E2A407399`).
+- Fix: added the `photoshop.exe|28.1.0.12` exact SHA-256 profile
+  (`...F914E` -> `B3F4DD1D210CC9D7FA4C885BF3F0F36A3F4F3A28D2D23F3EE4B8DA8B82940403`)
+  with seven patterns: existing Banner2, CmpEax63 and ValidateLicense2 plus
+  new `photoshop-28.1.0.12-Profile1` and three 64-byte status patterns
+  (0x192/0x193/0x194 become zero). Each pattern matches exactly once
+  (offsets 0xACFFFF0, 0x5A2C6D8, 0x7DBAA26, 0x5A54DD0, 0x5D84FBA,
+  0x5D85191, 0x5D85354). Source counts became CustomPatterns 100,
+  ExactBuilds 25, Patches 247. `_IsPhotoshop2800Neural` now also accepts
+  28.1.0.12. Both `config.ini` copies are byte-identical. Support rows and
+  the evidence ledger now list Photoshop `28.1.0.12, 28.0.1.8`; the old
+  profile remains supported. Evidence:
+  `docs/evidence/issue15-photoshop-281-profile-2026-12-22.txt`.
+- Harness after the fix on the real original fixture: status `Unpatched`,
+  `_PatchLargeFileWithPatterns` found 7 hits, the patched hash equals the
+  exact profile output, `.bak` is the verified original and the status is
+  `Patched`. The 143.js fixture patches to its verified output with a
+  verified backup. New `analysis/test_photoshop_281_profile.py` passes 57
+  checks including re-applying the configured pairs to the original binary;
+  the counterprobe (core config/source files temporarily reverted) failed
+  15 checks and returned RESULT FAIL, then the restored fix passed again.
+- Final strict fast checks with
+  `-Strict -RebuildTestExe -BuildSourceExe -AutoItDir C:\ProgramData\GenP-AutoIt-Test`:
+  **34 passed, 0 failed, 0 skipped** in 125 s. Au3Check exit 0, doc links
+  44 files clean, UI JavaScript `node --check` all clean. Rebuilt source EXE
+  72,274,000 bytes SHA-256
+  `DE68EEC6A16366D81913804795FED561AEA5BCCE033BBE47C4412B893B9AC216`;
+  rebuilt test EXE 72,273,488 bytes SHA-256
+  `40DC303E3526AEDEF5E2D8CC701C6BC5F328980D549573A8A563D41C47E8DE3C`.
+  The first rebuild attempt hit the known Aut2Exe exit-0-no-output flake and
+  one later run hit a cold 30 s Topaz CLI status timeout; retries succeeded.
+- Not verified: no real Photoshop 28.1.0.12 install, launch, sign-in or
+  subscription-prompt smoke was done, and the exact 143.js patch was only
+  fixture-tested. Evidence level stays `fixture` until a live smoke passes.
+  No release, push, PR or issue comment was made. `GenP-Auto/README.md` was
+  left untouched as a release input and still shows 28.0.1.8 until the next
+  release rebuild refreshes it.

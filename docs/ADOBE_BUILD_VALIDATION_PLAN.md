@@ -55,8 +55,8 @@ files are not part of the exact editor profile.
 The repository already has most of the building blocks. Do not replace them
 with a second patch engine.
 
-- `config.ini` has 85 target files, 99 pattern sets, 24 exact-build entries and
-  242 patch definitions. `[ExactBuilds]` pins original and patched SHA-256
+- `config.ini` has 85 target files, 100 pattern sets, 25 exact-build entries and
+  247 patch definitions. `[ExactBuilds]` pins original and patched SHA-256
   pairs; `[CustomPatterns]` lists candidate patch names per file.
 - The headless test engine accepts a read-only scan:
   `GenP-clitest.exe -ui-scan <result.json>`. On 2026-12-19 it classified all
