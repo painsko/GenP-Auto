@@ -1,6 +1,6 @@
 # Adobe app and build support
 
-Status: 2026-12-22, GenP-Auto v4.2.2.16
+Status: 2026-12-22, GenP-Auto v4.2.2.17
 
 The same list is in the app under **Support > App support**. The
 [README](../README.md#supported-adobe-app-versions) mirrors the rows with a

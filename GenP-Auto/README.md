@@ -1,11 +1,11 @@
-# GenP-Auto v4.2.2.16
+# GenP-Auto v4.2.2.17
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
 plugins and presets, then patch the new app**. A separate optional **Topaz**
 page handles Topaz Video 1.8.0, its AI model packages and Topaz Photo 1.8.2.
 
-> **v4.2.2.16:** GenP-Auto is installed with a Windows installer, and the
+> **v4.2.2.17:** GenP-Auto is installed with a Windows installer, and the
 > same release also ships as a portable ZIP. The default
 > window is the redesigned **Tauri 2 UI** (Home, Install, Topaz, Plugins, Options,
 > Pop-up fixes, Help, App support, Log). It uses the included AutoIt engine for all
@@ -13,9 +13,11 @@ page handles Topaz Video 1.8.0, its AI model packages and Topaz Photo 1.8.2.
 > tabbed window is still included as **Open full window** in
 > `GenP-Auto-engine.exe`.
 
-> **New in v4.2.2.16:** the **Plugins** page installs, patches and restores
-> supported Maxon / Red Giant and Boris FX suites. Issues and feedback are
-> welcome at https://github.com/painsko/GenP-Auto/issues.
+> **New in v4.2.2.17:** Photoshop 2027 build 28.1.0.12 is now covered by the
+> exact executable profile (issue #15) and its 143.js file by the verified UXP
+> handler. The v4.2.2.16 **Plugins** page, Tiefblau theme and fixes remain
+> included. Issues and feedback are welcome at
+> https://github.com/painsko/GenP-Auto/issues.
 
 > **For educational and research purposes only.**
 > This is an unofficial community project and is not affiliated with Adobe or
@@ -47,7 +49,7 @@ them).
 The window/tray icon is embedded in the EXEs; no separate icon file is
 needed.
 
-Copy `GenP-Auto-Setup-v4.2.2.16.exe` to a normal writeable folder such as
+Copy `GenP-Auto-Setup-v4.2.2.17.exe` to a normal writeable folder such as
 Downloads and start it. The installer needs no administrator rights. Accept
 the terms and conditions,
 review the credits and follow the installer. It creates the Start Menu
@@ -55,12 +57,12 @@ entries for GenP-Auto, README, AGB and Credits; a desktop shortcut is
 optional. No separate ZIP extraction is needed. Keep `GenP-Auto.exe`,
 `GenP-Auto-engine.exe` and `config.ini` together in the install folder.
 
-Prefer no installation? Download `GenP-Auto-v4.2.2.16.zip` from the same
+Prefer no installation? Download `GenP-Auto-v4.2.2.17.zip` from the same
 release page, extract it to a normal writeable folder and start
 `GenP-Auto.exe` as administrator. The ZIP contains `GenP-Auto.exe`,
 `GenP-Auto-engine.exe`, `config.ini`, the `Topaz\` and `Plugins\` assets and this README. It
 creates no Start Menu entries or uninstaller; keep those files together. The
-release version is 4.2.2.16, and the Windows file-version metadata uses the
+release version is 4.2.2.17, and the Windows file-version metadata uses the
 same four-part number.
 
 When you install a newer version over an existing copy, your settings stay:
@@ -93,7 +95,7 @@ App support**; the full list and technical details are in the
 |---|---|---|
 | After Effects | Current | 27.0.1.10 |
 | After Effects Beta | Current | 27.1.0.70 |
-| Photoshop | Current | 28.0.1.8 |
+| Photoshop | Current | 28.1.0.12, 28.0.1.8 |
 | Photoshop Beta | Current | 28.2.0.3774 |
 | Premiere Pro | Current | 27.0.1.7 |
 | Premiere Pro Beta | Current | 27.1.0.72 |
@@ -101,10 +103,15 @@ App support**; the full list and technical details are in the
 | Media Encoder Beta | Current | 27.1.0.71 |
 | Illustrator | Current | 31.0.1.8 |
 | InDesign | Current | 22.0.1.10 |
-| Lightroom | Current | 10.0.1.0 |
+| Lightroom | Limited | 10.0.1.0 |
 | Lightroom Classic | Older only | 15.6.0.2, 16.0.0.13, 16.0.1.1 |
 | Photoshop Elements | Current | 27.0.0.0 |
 | Acrobat | Current | 26.3.22210.0, 1.17.0.7 |
+
+**Limited** applies to the cloud-based Lightroom (Adobe Lightroom CC). Its
+10.0.1.0 profile patches `lightroom.exe`, but the app still opens Adobe's
+online NGL subscription check and cannot be used as patched (issue #14). Use
+Lightroom Classic instead.
 
 Creative Cloud Desktop has separate code-level profiles (6.11.1.1.9 binary
 verified, no live install test); see the
@@ -166,7 +173,7 @@ covered separately on the Topaz page.
   and list URL; WinTrust per-app selection, trust path and registry keys;
   proxy targeting and log; and per-app firewall rules plus the Windows
   Firewall shortcut. Results and loading states update in place.
-- **After Effects 27 Genuine alert:** after updating to v4.2.2.16, run a
+- **After Effects 27 Genuine alert:** after updating to v4.2.2.17, run a
   normal scan and patch for After Effects 2027 (27.0.1.10). If the other After
   Effects files are already patched, only `jpeg_wrapper.dll` is shown as
   Unpatched. Close After Effects before patching, then start it again. The
