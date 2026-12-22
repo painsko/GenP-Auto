@@ -4799,3 +4799,40 @@ reported the license as unlicensed and Maxon App showed the login screen.
   were deleted after the host validation completed. See HANDOFF.md
   "Workspace cleanup" for the manifest and the locked leftovers. The results
   above are unchanged.
+
+## 64. Main integration and installed main app rebuild (2026-12-22, PASS)
+
+- Operator asked to integrate the latest changes directly into main
+  GenP-Auto so all changes are included. All pending work is now committed on
+  `main`: `e97c9d2` (Plugins tab, Tiefblau theme, UI polish, download stall
+  and package-language fixes, Lightroom, Acrobat, Sapphire/Continuum 2027)
+  followed by merge `5ac888b`, which records the issue #13, #12 and Lightroom
+  branch history as merged with the ours strategy because that content was
+  already in `e97c9d2`. `git branch --no-merged main` is empty; working tree
+  clean. No push, tag, version bump or published artifact changed.
+- Strict fast checks after the merge with rebuilt test and source EXEs:
+  `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -AutoItDir C:\ProgramData\GenP-AutoIt-Test` gave **33 passed, 0 failed,
+  0 skipped** in 99.4 s. Source engine EXE: 72,273,488 bytes, SHA-256
+  `6E26AF38EB52EDB0A00CE7FC89CF09C30B78D93219D999E9A9A98C9B336DA793`,
+  version 4.2.2.15. `check_doc_links.py`: 43 files, no missing links.
+- Tauri release UI rebuilt from main with `analysis\build_ui.ps1` in 87.3 s
+  (first build after the target-cache cleanup):
+  `work\mainapp-build-20261222\GenP-Auto.exe`, 9,599,488 bytes, SHA-256
+  `DDCA14DD6D04D5882D2CFBD8B1BB178C178C2A8BB53C529A622A4B21CAE926A4`,
+  version 4.2.2+15.
+- Deployed UI, engine, config, Plugins catalog/README and merged plugin
+  state into `%LOCALAPPDATA%\Programs\GenP-Auto`. Six replaced files were
+  backed up under `work\installed-genpauto-42215-before-main-20261222\`.
+  Installed hashes equal the staging build. The state keeps
+  `[Profile.maxon]` and adds `[Profile.sapphire-2027]` and
+  `[Profile.continuum-2027]` with backup paths rewritten to the install dir;
+  the new backup sets were copied into the installed `Plugins\backups`.
+- Headless test engine against the installed Plugins dir:
+  `ok:true`, `catalog_found:true`, "5 plugin suite(s), 4 installed.";
+  maxon-app-2027 19/19, redgiant-2027 19/19, sapphire-2027 1/1,
+  continuum-2027 1/1 Patched; cinema4d-2027 not installed. JSON:
+  `work\mainapp-build-20261222\installed-plugins-status.json`.
+- Not run: interactive UI clickthrough after deployment. No new installer or
+  ZIP build; the published v4.2.2.15 root artifacts and the `GenP-Auto\`
+  release staging EXEs remain at their 20.12 state.
