@@ -31,7 +31,7 @@ function parseSupportRows(tableLines, rowStart, source) {
 
 const markdown = read("docs/ADOBE_APP_BUILD_SUPPORT.md");
 const lines = markdown.split(/\r?\n/);
-assert.match(markdown, new RegExp(`^Status: ${SUPPORT_CHECKED}, GenP-Auto v4\\.2\\.2\\.15 beta$`, "m"));
+assert.match(markdown, new RegExp(`^Status: ${SUPPORT_CHECKED}, GenP-Auto v4\\.2\\.2\\.16$`, "m"));
 
 const tableStart = lines.findIndex((line) => line.trim() === "| App | Patch | Version |");
 assert.notEqual(tableStart, -1, "support markdown table header not found");

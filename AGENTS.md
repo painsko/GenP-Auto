@@ -6,8 +6,8 @@ GenP-Auto is a Windows community build of GenP with a Tauri 2 interface. It
 downloads and installs Adobe apps, migrates existing plugins and presets, and
 patches the apps. A separate Topaz page handles Topaz Video 1.8.0 and its AI
 models, plus Topaz Photo 1.8.2. The project is active for Windows end users.
-The latest stable release is v4.2.2.14. The newest beta pre-release is
-v4.2.2.15 on `main`.
+The latest stable release is v4.2.2.16 on `main`. The v4.2.2.15 beta
+pre-release remains published and immutable.
 
 ## Stack
 
@@ -94,7 +94,7 @@ Use the `github-issue-fix` workflow for GitHub issues:
 
 ## Release boundaries
 
-- Do not bump versions, tag, push, or publish without an approved release task. v4.2.2.14 is the stable release and v4.2.2.15 beta is the current pre-release; all published artifacts are immutable.
+- Do not bump versions, tag, push, or publish without an approved release task. v4.2.2.16 is the latest stable release; all published artifacts are immutable.
 - Treat `GenP-Auto/*.exe`, `GenP-Auto/README.md`, root installer/ZIP artifacts, and `SHA256SUMS.txt` as release inputs or outputs. Touch them only during an approved release rebuild, following the checklist in [docs/BUILD.md](docs/BUILD.md).
 - Do not commit binaries, archives, installer-set downloads, generated test logs, caches, or local fixtures. `.gitignore` already excludes them.
 - Do not modify `.bak` or state files in a user's Adobe/Topaz installation during development or tests.
@@ -137,4 +137,4 @@ Use the `github-issue-fix` workflow for GitHub issues:
 
 ## Last updated
 
-2026-12-22: Recorded the operator's host-first direction for Sapphire 2027.0.1 and Continuum 2027 patching; the sandbox bench is optional. The operator-approved cleanup removed staged installers, copy-labs, backups and scratch; see HANDOFF.md "Workspace cleanup".
+2026-12-22: Released v4.2.2.16 with the Plugins tab, Tiefblau theme and the latest fixes. The operator-approved cleanup removed staged installers, copy-labs, backups and scratch; see HANDOFF.md "Workspace cleanup".

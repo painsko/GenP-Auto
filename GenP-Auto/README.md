@@ -1,23 +1,21 @@
-# GenP-Auto v4.2.2.15
+# GenP-Auto v4.2.2.16
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
 plugins and presets, then patch the new app**. A separate optional **Topaz**
 page handles Topaz Video 1.8.0, its AI model packages and Topaz Photo 1.8.2.
 
-> **v4.2.2.15 beta:** GenP-Auto is installed with a Windows installer, and the
+> **v4.2.2.16:** GenP-Auto is installed with a Windows installer, and the
 > same release also ships as a portable ZIP. The default
-> window is the redesigned **Tauri 2 UI** (Home, Install, Topaz, Options,
+> window is the redesigned **Tauri 2 UI** (Home, Install, Topaz, Plugins, Options,
 > Pop-up fixes, Help, App support, Log). It uses the included AutoIt engine for all
 > patching, downloading, installation, migration and state. The classic
 > tabbed window is still included as **Open full window** in
 > `GenP-Auto-engine.exe`.
 
-> **Beta feedback:** Try the new **Install location** field, UXP UTF-8
-> patching and custom-folder app grouping. Issues and feedback for these new
-> features are very welcome at
-> https://github.com/painsko/GenP-Auto/issues. Please include the beta
-> version, your steps and the relevant log lines.
+> **New in v4.2.2.16:** the **Plugins** page installs, patches and restores
+> supported Maxon / Red Giant and Boris FX suites. Issues and feedback are
+> welcome at https://github.com/painsko/GenP-Auto/issues.
 
 > **For educational and research purposes only.**
 > This is an unofficial community project and is not affiliated with Adobe or
@@ -40,6 +38,8 @@ them).
 - `config.ini` - patch configuration. Keep it next to `GenP-Auto-engine.exe`.
 - `Topaz\` - Topaz product/model catalogues and the custom Topaz Video 1.8.0
   and Topaz Photo 1.8.2 packs. It is used only by the Topaz page.
+- `Plugins\` - the plugin catalogue for the Maxon / Red Giant and Boris FX
+  suites on the **Plugins** page.
 - `docs\README.md` - this guide (also available from the Start Menu).
 - `docs\AGB.txt` - the terms and conditions shown by the installer.
 - `docs\CREDITS.txt` - the credits shown by the installer.
@@ -47,7 +47,7 @@ them).
 The window/tray icon is embedded in the EXEs; no separate icon file is
 needed.
 
-Copy `GenP-Auto-Setup-v4.2.2.15.exe` to a normal writeable folder such as
+Copy `GenP-Auto-Setup-v4.2.2.16.exe` to a normal writeable folder such as
 Downloads and start it. The installer needs no administrator rights. Accept
 the terms and conditions,
 review the credits and follow the installer. It creates the Start Menu
@@ -55,12 +55,12 @@ entries for GenP-Auto, README, AGB and Credits; a desktop shortcut is
 optional. No separate ZIP extraction is needed. Keep `GenP-Auto.exe`,
 `GenP-Auto-engine.exe` and `config.ini` together in the install folder.
 
-Prefer no installation? Download `GenP-Auto-v4.2.2.15.zip` from the same
+Prefer no installation? Download `GenP-Auto-v4.2.2.16.zip` from the same
 release page, extract it to a normal writeable folder and start
 `GenP-Auto.exe` as administrator. The ZIP contains `GenP-Auto.exe`,
-`GenP-Auto-engine.exe`, `config.ini`, the `Topaz\` assets and this README. It
+`GenP-Auto-engine.exe`, `config.ini`, the `Topaz\` and `Plugins\` assets and this README. It
 creates no Start Menu entries or uninstaller; keep those files together. The
-release version is 4.2.2.15, and the Windows file-version metadata uses the
+release version is 4.2.2.16, and the Windows file-version metadata uses the
 same four-part number.
 
 When you install a newer version over an existing copy, your settings stay:
@@ -166,7 +166,7 @@ covered separately on the Topaz page.
   and list URL; WinTrust per-app selection, trust path and registry keys;
   proxy targeting and log; and per-app firewall rules plus the Windows
   Firewall shortcut. Results and loading states update in place.
-- **After Effects 27 Genuine alert:** after updating to v4.2.2.15, run a
+- **After Effects 27 Genuine alert:** after updating to v4.2.2.16, run a
   normal scan and patch for After Effects 2027 (27.0.1.10). If the other After
   Effects files are already patched, only `jpeg_wrapper.dll` is shown as
   Unpatched. Close After Effects before patching, then start it again. The
@@ -223,6 +223,25 @@ Topaz Photo 1.8.2 was verified for the official install, engine patch and
 patched launch with a floating license. Image processing/export, the built-in
 updater, uninstall, the Photoshop/Lightroom plugin paths and a normal-session
 built-in model download were not tested.
+
+## Plugins
+
+The **Plugins** page installs, patches and restores supported third-party
+plugin suites. Host chips cover After Effects, Premiere Pro, DaVinci Resolve
+and Cinema 4D. The suite cards are:
+
+- **Maxon App 2027.1.1**, required for the Maxon / Red Giant suites;
+- **Red Giant 2027.1.0**, including Universe 2027.1.0;
+- **Cinema 4D 2027.1.1**;
+- **Sapphire 2027.0.1** (After Effects and Premiere Pro);
+- **Continuum 2027.0.2** (After Effects and Premiere Pro).
+
+**Install** downloads the pinned official installer, verifies its size and
+SHA-256, installs it and applies the matching hash-gated patch profile.
+**Restore originals** writes the recorded backups back. The catalogue is
+`Plugins\catalog.ini`. Sapphire and Continuum were verified on After Effects
+27.0.1. The full Continuum ZIP download, extraction and install flow through
+the UI was not exercised end to end.
 
 ## Patch statuses and logs
 
@@ -372,8 +391,9 @@ https://github.com/painsko/GenP-Auto/blob/main/docs/PATCH_STATUS.md
   and non-built-in top-level preset folders, plus third-party scripts from
   `Scripts\Startup` and `Scripts\Shutdown` (for example the Video Copilot /
   FX Console panel and presets).
-- GenP-Auto migrates plugins/presets that are already installed. It does not
-  download or crack third-party plugins.
+- Besides migrating existing presets and plugins, the **Plugins** page
+  downloads, installs and patches the supported Maxon / Red Giant and Boris
+  FX suites listed in `Plugins\catalog.ini`.
 - The full automated download -> install -> automatic patch chain was verified
   with After Effects 27.0.1 in a clean Windows Sandbox on 2026-12-15, and on a
   normal Windows desktop on the same day (download, silent install, migration,

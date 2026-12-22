@@ -2,7 +2,7 @@
    Keep the rows in sync with docs/ADOBE_APP_BUILD_SUPPORT.md and the
    supported-app table in README.md. */
 
-export const SUPPORT_CHECKED = "2026-12-21";
+export const SUPPORT_CHECKED = "2026-12-22";
 
 export const SUPPORT_ISSUE_URL =
   "https://github.com/painsko/GenP-Auto/issues/new?title=%5BApp+support%5D+Problem&body=App+and+build%3A%0A%0AGenP-Auto+version%3A%0A%0AWhat+happened%3A%0A%0AStatus+or+log+from+Home+%2F+Log%3A%0A";

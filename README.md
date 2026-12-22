@@ -29,6 +29,9 @@ affiliated with Adobe or Topaz Labs.
   as a fallback for other builds; run it again after a reboot.
 - Install and patch Topaz Video 1.8.0 or Topaz Photo 1.8.2. Topaz Video also
   has direct Neuroserver model downloads with pinned ETag and size checks.
+- Install, patch or restore supported plugin suites on the **Plugins** page:
+  Maxon App, Red Giant, Cinema 4D, Sapphire 2027 and Continuum 2027. Suite
+  cards show host support, state and a combined Install action.
 - Use the Tauri 2 UI for daily work or open the classic tabbed window for
   advanced downloader controls, logs, and the full option set.
 
@@ -36,27 +39,27 @@ affiliated with Adobe or Topaz Labs.
 
 Get the newest packages from the
 [GitHub Releases page](https://github.com/painsko/GenP-Auto/releases). The
-newest **beta pre-release** is
-[v4.2.2.15](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.15).
-The current stable release remains
-[v4.2.2.14](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.14).
+current release is
+[v4.2.2.16](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.16).
 
 | Package | Use it for |
 |---|---|
-| `GenP-Auto-Setup-v4.2.2.15.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
-| `GenP-Auto-v4.2.2.15.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, and `README.md` together. |
+| `GenP-Auto-Setup-v4.2.2.16.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
+| `GenP-Auto-v4.2.2.16.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, `Plugins\`, and `README.md` together. |
 
-This beta adds the selectable Adobe install location, UXP UTF-8 patching for
-non-UTF-8 Windows code pages and correct app grouping for custom Adobe parent
-folders. Issues and feedback for these new features are very welcome in the
+v4.2.2.16 adds the **Plugins** tab for Maxon / Red Giant and Boris FX
+(Sapphire 2027 and Continuum 2027), the Tiefblau theme and UI polish, and the
+fixes for stalled downloads, Photoshop package language conditions, Acrobat
+stale backups and the Lightroom cloud support status. Issues and feedback are
+welcome in the
 [issue tracker](https://github.com/painsko/GenP-Auto/issues); please include
-the beta version and your steps or logs.
+the version and your steps or logs.
 
 Start `GenP-Auto.exe` as administrator. It needs Windows 10/11 x64, Microsoft
 Edge WebView2 Runtime, internet access for downloads and update checks, and
 enough free disk space for downloaded Adobe packages. Release notes for this
 version are in
-[docs/RELEASE_NOTES_v4.2.2.15.md](docs/RELEASE_NOTES_v4.2.2.15.md). The
+[docs/RELEASE_NOTES_v4.2.2.16.md](docs/RELEASE_NOTES_v4.2.2.16.md). The
 [installed user guide](GenP-Auto/README.md) describes the shipped build and
 its files.
 
@@ -77,7 +80,7 @@ For an unattended full cleanup, run the generated uninstaller with
 ```
 
 Omit `/PURGEDATA` to keep downloads, logs, state files and cached data. The
-bundled uninstaller includes this prompt in v4.2.2.15.
+bundled uninstaller includes this prompt in v4.2.2.16.
 
 ## Supported Adobe app versions
 
@@ -232,13 +235,13 @@ The plan for fast validation of new builds is in
 Phase 1 of that plan is implemented as
 `python analysis\adobe_build_probe.py explain --scan <scan.json>`.
 
-- The v4.2.2.15 packages were not exercised in a fresh multi-GB Adobe
+- The v4.2.2.16 packages were not exercised in a fresh multi-GB Adobe
   download-to-patch run, a full live elevated UI click-through, or a silent
   installer install/uninstall run. See [docs/VERIFICATION.md](docs/VERIFICATION.md).
 - The code fix for [GitHub issue #6](https://github.com/painsko/GenP-Auto/issues/6)
   is included; reporter confirmation remains open.
 - After Effects 27.0.1.10's **Adobe Genuine Service Alert** is fixed at its
-  source: patch After Effects 2027 with v4.2.2.15 and restart it. The fix
+  source: patch After Effects 2027 with v4.2.2.16 and restart it. The fix
   disables the popup scheduler in `jpeg_wrapper.dll` for this exact build.
   Other builds still rely on the hosts update and per-session watchdog
   fallback. A literal five-day wall-clock test was not run; the alert page
@@ -251,7 +254,9 @@ Phase 1 of that plan is implemented as
   and plugin paths were not tested, and its models are not managed by the
   Topaz page. Processing and exporting video with the installed Starlight
   mini model remains unverified.
-- The third-party plugin download store is a design proposal only. See
+- The **Plugins** page manages the supported Maxon / Red Giant and Boris FX
+  suites from `Plugins\catalog.ini`. The separate third-party plugin download
+  store is a design proposal only. See
   [docs/PLUGIN_DOWNLOADS.md](docs/PLUGIN_DOWNLOADS.md).
 - The installer and EXEs are unsigned, so Windows SmartScreen may warn.
 
