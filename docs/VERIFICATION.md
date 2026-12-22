@@ -4948,6 +4948,52 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Not verified: no real Photoshop 28.1.0.12 install, launch, sign-in or
   subscription-prompt smoke was done, and the exact 143.js patch was only
   fixture-tested. Evidence level stays `fixture` until a live smoke passes.
-  No release, push, PR or issue comment was made. `GenP-Auto/README.md` was
-  left untouched as a release input and still shows 28.0.1.8 until the next
-  release rebuild refreshes it.
+  At the fix stage `GenP-Auto/README.md` was left untouched; the subsequent
+  v4.2.2.17 release rebuild (section 67) refreshed it. No issue comment was
+  posted at fix stage.
+
+## 67. GenP-Auto v4.2.2.17 hotfix release (2026-12-22, PASS)
+
+- After the issue #15 fix was verified on `fix/issue-15-photoshop-281`
+  (commit `7d8a2ff`), the operator asked for a hotfix release and an issue
+  reply. Fast-forwarded `main` to `7d8a2ff`, bumped the version to 4.2.2.17
+  across source, both configs, installer, Tauri config (`4.2.2+17`), UI
+  fallback/demo, support status, tests and READMEs in commit `76cf210`
+  (`Prepare release 4.2.2.17`), added `docs/RELEASE_NOTES_v4.2.2.17.md` and
+  refreshed `GenP-Auto/README.md` (Photoshop `28.1.0.12, 28.0.1.8`; Lightroom
+  `Limited`).
+- Strict fast checks with rebuilt test and source EXEs on the final tree:
+  **34 passed, 0 failed, 0 skipped** in 105 s. Au3Check exit 0, doc links
+  45 files clean, UI JS syntax clean. New profile test PASS (57 checks).
+- The direct `build_release.ps1` engine step hit the known Aut2Exe exit-0
+  no-output flake twice. Rebuilt the source EXE with
+  `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe -AutoItDir
+  C:\ProgramData\GenP-AutoIt-Test`, copied it to
+  `GenP-Auto/GenP-Auto-engine.exe`, then ran `build_release.ps1 -SkipEngine`:
+  Tauri UI build 40.81 s, Inno Setup 7.1.1 compile 10.719 s, portable ZIP
+  `testzip` clean, exit 0. `release_checksums.py --check` passed.
+- Artifacts: `GenP-Auto-Setup-v4.2.2.17.exe` 75,718,864 bytes SHA-256
+  `CBA27FBA9E181CF1D70633AEBE1FFCDD01CE07B330E3776ECD2C2DA287C47791`;
+  `GenP-Auto-v4.2.2.17.zip` 74,809,946 bytes SHA-256
+  `0B56FC271D1FBD49B41EE35C9C08F87E96650DEBFBE977683A90316E282C1AD6`
+  (15 entries); `SHA256SUMS.txt` 186 bytes SHA-256
+  `9251FA26E3C78A9861E585041F52731E956F2E6BD2C58164AB7EA1D4AECE0DE9`.
+  UI 9,599,488 bytes SHA-256
+  `E034615F87BBC7DF1BDED688895BB15CDED2F31DAC68E1EFB003EF393FE17BC3`
+  (FileVersion 4.2.2+17); engine 72,273,488 bytes SHA-256
+  `4B7F2F8374431A5C01007C30A1A94B815434C7FA0114469515BEACDFD6D533C9`.
+- Annotated tag `v4.2.2.17` (tag object
+  `fd0825e2b2302b1c071e7c7f459380acd2e566b6`) targets `76cf210`; main and
+  tag pushed. CI main run 51163738918 and tag run 51163746656 succeeded.
+  Published latest immutable release id 493501526 at
+  https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.17
+  (2026-12-22T20:39:00Z). Asset digests match local, all three URLs HTTP 200.
+  Evidence: `docs/evidence/release-v4.2.2.17-2026-12-22.txt`.
+- Posted issue #15 comment id 7966858277
+  (https://github.com/painsko/GenP-Auto/issues/15#issuecomment-7966858277)
+  pointing to v4.2.2.17, asking the reporter to update, patch and report log
+  lines if the prompt persists; issue left open pending reporter feedback.
+- Not verified: live Photoshop 28.1.0.12 launch and subscription-prompt
+  check, fresh install of the final v4.2.2.17 packages, interactive Tauri
+  click-through, live multi-GB Adobe install and the full Continuum ZIP flow
+  through the Plugins UI.

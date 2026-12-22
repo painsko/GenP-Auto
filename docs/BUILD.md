@@ -433,6 +433,38 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
 
+Published hotfix release (v4.2.2.17, installer + portable ZIP, published
+2026-12-22 under `painsko/GenP-Auto`; adds exact Photoshop 2027 28.1.0.12
+support for issue #15 and includes all v4.2.2.16 content):
+- Published 2026-12-22T20:39:00Z, release id 493501526, immutable latest;
+  annotated tag `v4.2.2.17` (tag object
+  `fd0825e2b2302b1c071e7c7f459380acd2e566b6`) targets commit
+  `76cf210752eabbad16747da5eba6d3fcc8a6df5d` on `main`. CI main push run
+  51163738918 and tag run 51163746656 succeeded. Record:
+  `docs/evidence/release-v4.2.2.17-2026-12-22.txt`.
+- `GenP-Auto-Setup-v4.2.2.17.exe`: 75,718,864 bytes, SHA-256
+  `CBA27FBA9E181CF1D70633AEBE1FFCDD01CE07B330E3776ECD2C2DA287C47791`;
+  text version 4.2.2.17, numeric metadata 4.2.2.17.
+- `GenP-Auto-v4.2.2.17.zip`: 74,809,946 bytes, SHA-256
+  `0B56FC271D1FBD49B41EE35C9C08F87E96650DEBFBE977683A90316E282C1AD6`;
+  15 entries including the Plugins assets and `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,599,488 bytes, SHA-256
+  `E034615F87BBC7DF1BDED688895BB15CDED2F31DAC68E1EFB003EF393FE17BC3`;
+  FileVersion `4.2.2+17`, PE x64.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,273,488 bytes, SHA-256
+  `4B7F2F8374431A5C01007C30A1A94B815434C7FA0114469515BEACDFD6D533C9`;
+  FileVersion/ProductVersion 4.2.2.17, valid self-hash, admin manifest.
+- Strict fast checks with rebuilt test and source EXEs: 34 passed / 0 failed /
+  0 skipped in 105 s; documentation links checked 45 files. Release UI build
+  40.81 s, Inno Setup 7.1.1 compile 10.719 s, ZIP `testzip` passed;
+  `release_checksums.py --check` passed; GitHub asset digests match local.
+  The direct build_release engine step hit the known Aut2Exe no-output flake;
+  rebuilt via run_fast_checks `-BuildSourceExe` and used `-SkipEngine`.
+- Not verified: a live Photoshop 28.1.0.12 launch and subscription-prompt
+  check, a fresh install of the final v4.2.2.17 packages, an interactive Tauri
+  click-through, a live multi-GB Adobe install and the full Continuum ZIP flow
+  through the Plugins UI.
+
 Published release (v4.2.2.16, installer + portable ZIP, published 2026-12-22
 under `painsko/GenP-Auto`; adds the Plugins page for Maxon / Red Giant and
 Boris FX, the Tiefblau theme and UI polish, and the download-stall,

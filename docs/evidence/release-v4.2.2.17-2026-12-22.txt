@@ -1,0 +1,95 @@
+GenP-Auto v4.2.2.17 release record
+======================================
+
+Date: 2026-12-22
+Tag: v4.2.2.17 (annotated; tag object fd0825e2b2302b1c071e7c7f459380acd2e566b6)
+Tag target commit: 76cf210752eabbad16747da5eba6d3fcc8a6df5d
+Target branch: main
+Release URL: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.17
+Release state: PUBLISHED latest release (2026-12-22T20:39:00Z) under painsko/GenP-Auto
+Release id: 493501526
+Release title: GenP-Auto v4.2.2.17
+Prerelease: false; draft: false; immutable: true; latest: yes
+Previous v4.2.2.16 release and all earlier releases are unchanged.
+Release notes: docs/RELEASE_NOTES_v4.2.2.17.md
+
+Issue #15 reply:
+- Posted https://github.com/painsko/GenP-Auto/issues/15#issuecomment-7966858277
+  (comment id 7966858277) on 2026-12-22T20:39:10Z; issue left open for reporter
+  feedback. The reply points to v4.2.2.17 and asks for scan status/log lines
+  if the prompt remains.
+
+Release assets:
+- 923820076 (GenP-Auto-Setup-v4.2.2.17.exe), 75,718,864 bytes
+- 923820077 (GenP-Auto-v4.2.2.17.zip), 74,809,946 bytes
+- 923820080 (SHA256SUMS.txt), 186 bytes
+GitHub reports state=uploaded for all three assets. The returned digests match
+the local SHA-256 values:
+- GenP-Auto-Setup-v4.2.2.17.exe:
+  sha256:cba27fba9e181cf1d70633aebe1ffcdd01ce07b330e3776ecd2c2da287c47791
+- GenP-Auto-v4.2.2.17.zip:
+  sha256:0b56fc271d1fbd49b41ee35c9c08f87e96650debfbe977683a90316e282c1ad6
+- SHA256SUMS.txt:
+  sha256:9251fa26e3c78a9861e585041f52731e956f2e6bd2c58164ab7ea1d4aece0de9
+Download URLs returned HTTP 200 after publishing (curl HEAD, 2026-12-22).
+
+CI:
+- main push run 51163738918 for 76cf210: success
+- tag v4.2.2.17 run 51163746656 for 76cf210: success
+
+What changed
+------------
+- Issue #15: exact Photoshop 2027 28.1.0.12 profile. Original
+  Photoshop.exe SHA-256 8EC2BABCA572114BCABC8BF80F9D86E8D7B122CD88D213313B2210FEB77F914E
+  patches to B3F4DD1D210CC9D7FA4C885BF3F0F36A3F4F3A28D2D23F3EE4B8DA8B82940403
+  with the seven reviewed patterns. The unchanged 143.js fixture is handled
+  for 28.1.0.12. Evidence is fixture level; no live Photoshop launch was run.
+- Includes all v4.2.2.16 content: Plugins page, Tiefblau theme, download-stall,
+  package-language, Acrobat stale-backup and Lightroom cloud status changes.
+- Version 4.2.2.17 across source, both configs, installer, Tauri config
+  (4.2.2+17), UI fallback/demo, support status, both READMEs, support docs and
+  release notes. GenP-Auto/README.md also refreshed the Photoshop and Lightroom
+  support rows.
+
+Artifacts
+---------
+- GenP-Auto-Setup-v4.2.2.17.exe: 75,718,864 bytes, SHA-256
+  CBA27FBA9E181CF1D70633AEBE1FFCDD01CE07B330E3776ECD2C2DA287C47791,
+  text version 4.2.2.17, numeric metadata 4.2.2.17.
+- GenP-Auto-v4.2.2.17.zip: 74,809,946 bytes, SHA-256
+  0B56FC271D1FBD49B41EE35C9C08F87E96650DEBFBE977683A90316E282C1AD6,
+  15 entries (includes Plugins catalog and README) and testzip clean.
+- GenP-Auto/GenP-Auto.exe (Tauri UI, in both packages): 9,599,488 bytes,
+  SHA-256 E034615F87BBC7DF1BDED688895BB15CDED2F31DAC68E1EFB003EF393FE17BC3,
+  FileVersion 4.2.2+17, PE x64.
+- GenP-Auto/GenP-Auto-engine.exe (engine/classic window, in both packages):
+  72,273,488 bytes, SHA-256
+  4B7F2F8374431A5C01007C30A1A94B815434C7FA0114469515BEACDFD6D533C9,
+  FileVersion/ProductVersion 4.2.2.17, PE x64, requireAdministrator, valid
+  self-hash trailer.
+- SHA256SUMS.txt: 186 bytes, SHA-256
+  9251FA26E3C78A9861E585041F52731E956F2E6BD2C58164AB7EA1D4AECE0DE9;
+  python analysis\release_checksums.py --check passed on the local files.
+
+Verification
+------------
+- `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -AutoItDir C:\ProgramData\GenP-AutoIt-Test` on the final tree passed
+  **34 passed, 0 failed, 0 skipped in 105 s** (2026-12-22). Au3Check exit 0;
+  documentation links checked 45 files, none missing; rebuilt test EXE
+  72,273,488 bytes and source EXE 72,273,488 bytes (PE x64,
+  requireAdministrator, self-hash OK, version 4.2.2.17).
+- The direct build_release.ps1 engine step hit the known Aut2Exe exit-0
+  no-output flake twice (work/a2etmp). Rebuilt the source EXE via
+  run_fast_checks.ps1 with -BuildSourceExe, copied it to
+  GenP-Auto/GenP-Auto-engine.exe, then ran
+  `analysis\build_release.ps1 -SkipEngine`: Tauri UI release build 40.81 s,
+  Inno Setup 7.1.1 compile 10.719 s, portable ZIP testzip clean, exit 0.
+- GitHub asset digests equal the local SHA-256 values; release is immutable,
+  not a prerelease and is the repository's latest release. All three download
+  URLs returned HTTP 200.
+- Not verified in this release: a live Photoshop 28.1.0.12 launch and
+  subscription-prompt check, a fresh install of the final v4.2.2.17 packages,
+  an interactive Tauri WebView click-through, a live multi-GB Adobe
+  download-to-patch run, or the full Continuum ZIP flow through the Plugins UI.
+- Existing open items and release limits remain in HANDOFF.md.
