@@ -426,6 +426,64 @@ If FileExists($sUxpFixtureDir & "\5.js") And FileExists($sUxpFixtureDir & "\desk
     Next
 EndIf
 
+; Post-update stale exact-build backup: when Adobe replaces the live file with
+; the verified original for the new build but leaves the previous build's .bak,
+; the verified original must be patchable and the stale backup replaced.
+Local $sStaleVersion = FileGetVersion(@SystemDir & "\version.dll")
+If StringRegExp($sStaleVersion, "^\d+\.\d+\.\d+\.\d+$") And $sStaleVersion <> "0.0.0.0" Then
+    Local $sStaleDir = $sTestRoot & "\StaleExact\Adobe\Acrobat DC\Acrobat"
+    DirCreate($sStaleDir)
+    Local $sStaleFile = $sStaleDir & "\acrobat.dll"
+    FileCopy(@SystemDir & "\version.dll", $sStaleFile)
+    Local $hStale = FileOpen($sStaleFile, $FO_READ + $FO_BINARY)
+    Local $bStaleOriginal = FileRead($hStale)
+    FileClose($hStale)
+    Local $sStaleFind = StringUpper(Hex(BinaryMid($bStaleOriginal, 0x201, 16)))
+    Local $sStaleReplace = "00000000000000000000000000000000"
+    Local $aStalePairs[2] = [$sStaleFind, $sStaleReplace]
+    Local $bStalePatched = _BuildByteAlignedPatch($bStaleOriginal, $aStalePairs)
+    _Crypt_Startup()
+    Local $sStaleOrigHash = StringUpper(StringTrimLeft(String(_Crypt_HashData($bStaleOriginal, $CALG_SHA_256)), 2))
+    Local $sStalePatchedHash = StringUpper(StringTrimLeft(String(_Crypt_HashData($bStalePatched, $CALG_SHA_256)), 2))
+    _Crypt_Shutdown()
+    Local $hStaleBak = FileOpen($sStaleFile & ".bak", $FO_OVERWRITE + $FO_BINARY)
+    FileWrite($hStaleBak, $bStaleOriginal & Binary("0xFF"))
+    FileClose($hStaleBak)
+    Local $sStaleCfg = $sTestRoot & "\stale-exact.ini"
+    FileWrite($sStaleCfg, "[Info]" & @CRLF & "ConfigVer=test" & @CRLF & _
+        "[ExactBuilds]" & @CRLF & "acrobat.dll|" & $sStaleVersion & "=" & $sStaleOrigHash & "|" & $sStalePatchedHash & @CRLF & _
+        "[CustomPatterns]" & @CRLF & "acrobat.dll|" & $sStaleVersion & "=StaleExactPattern" & @CRLF & _
+        "[Patches]" & @CRLF & 'StaleExactPattern="' & $sStaleFind & '"|"' & $sStaleReplace & '"' & @CRLF)
+    Local $sStaleSavedIni = $sINIPath
+    Local $sStaleSavedLog = $g_sUiLogFile
+    $sINIPath = $sStaleCfg
+    $g_sUiLogFile = $sTestRoot & "\stale-exact.log"
+    FileDelete($g_sUiLogFile)
+    $g_sPatchConfigFingerprint = ""
+    $g_bUxpHandledFile = False
+    $sSpecialFiles = "|"
+    Local $aStaleProfile = _UpdatedBuildProfile($sStaleFile)
+    Check("stale exact fixture profile recognized", $aStaleProfile[0] = "acrobat.dll|" & $sStaleVersion, $aStaleProfile[0])
+    Check("stale exact backup no longer blocks a verified original", _UpdatedBuildBlockReason($sStaleFile) = "", _UpdatedBuildBlockReason($sStaleFile))
+    Check("stale exact backup keeps file Unpatched", _UpdatedBuildStatus($sStaleFile) = "Unpatched", _UpdatedBuildStatus($sStaleFile))
+    $g_sPatchAttemptOutcome = ""
+    MyGlobalPatternSearch($sStaleFile)
+    MyGlobalPatternPatch($sStaleFile, $aOutHexGlobalArray)
+    Check("stale exact backup patch succeeds", $g_sPatchAttemptOutcome = "patched", $g_sPatchAttemptOutcome)
+    Check("stale exact patched hash matches profile", _VerifiedPatchFileHash($sStaleFile) = $sStalePatchedHash, _VerifiedPatchFileHash($sStaleFile))
+    Check("stale exact backup now holds verified original", _VerifiedPatchFileHash($sStaleFile & ".bak") = $sStaleOrigHash, _VerifiedPatchFileHash($sStaleFile & ".bak"))
+    Check("stale exact backup replacement is logged", StringInStr(FileRead($g_sUiLogFile), "Exact build: replaced stale backup") > 0)
+    FileWrite($sStaleFile & ".bak", $bStaleOriginal & Binary("0x00"))
+    Local $sPatchedBlock = _UpdatedBuildBlockReason($sStaleFile)
+    Check("patched exact output with invalid backup stays blocked", StringInStr($sPatchedBlock, "preserved backup belongs to a different build") > 0, $sPatchedBlock)
+    Check("stale backup recovery rejects a patched live file", Not _UpdatedBuildRefreshStaleBackup($sStaleFile, $aStaleProfile))
+    $sINIPath = $sStaleSavedIni
+    $g_sUiLogFile = $sStaleSavedLog
+    $g_sPatchConfigFingerprint = ""
+Else
+    Check("stale exact-build fixture needs version.dll", False, $sStaleVersion)
+EndIf
+
 ; Issue #11: custom Adobe parent folders such as E:\Work\Adobe After Effects 2027
 ; have no "\Adobe\" path segment, but still belong to their real app group.
 Check("app group keeps standard Adobe After Effects path", _

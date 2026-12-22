@@ -1,0 +1,145 @@
+Issue #14 comment: latest Acrobat support and stale exact-build backup evidence
+Date: 2026-12-22 (Europe/Berlin)
+Scope: issue #14 comment by gnubufferoverflows (comment 7952774664,
+2026-12-22T13:30:12Z); isolated engine copy-lab; no host Acrobat write, no
+release build, no push.
+
+Issue report
+------------
+Comment: "Acrobat is broken as well, looks like an update borked it".
+Log excerpt:
+  SKIPPED: C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.dll - Exact
+  build: preserved backup belongs to a different build or has changed:
+  acrobat.dll|26.3.22210.0. Both files were preserved.
+  SKIPPED: ... acrodistdll.dll ...
+  SKIPPED: ... AdobeCollabSync.exe ...
+  RESULT: Patch finished; no files were changed and 3 file(s) still need
+  patching.
+  [Patched] acrotray.exe, adobe_licensing_wf_acro.exe and
+  adobe_licensing_wf_helper_acro.exe
+
+Latest public Acrobat build
+---------------------------
+Adobe release notes:
+https://www.adobe.com/devnet-docs/acrobatetk/tools/ReleaseNotesDC/continuous/dccontinuousdec2026qfe.html
+The page lists "26.003.22210 Planned update, Dec 08, 2026" and was last
+updated Dec 09, 2026 (fetched 2026-12-22). The desktop release-notes page
+also lists the 26.003.22210 update for December 2026. This is FileVersion
+26.3.22210.0, which GenP-Auto already supports.
+
+Existing support (unchanged):
+  support row: Acrobat | Current | 26.3.22210.0, 1.17.0.7
+  exact profiles: 4 files at 26.3.22210.0 (Acrobat.dll, acrodistdll.dll,
+  acrotray.exe, AdobeCollabSync.exe) and the 2 NGL helpers at 1.17.0.7.
+Installed host files were still FileVersion 26.3.22210.0 and their six live
+SHA-256 values matched the recorded patched outputs. The host's six original
+backups matched the recorded profile originals.
+
+Conclusion: the newest public Acrobat build is supported. The comment is not
+a newer unsupported build. Its live files matched the 26.3.22210.0 exact
+profile, but leftover .bak files from an older build failed the backup guard.
+
+Root cause
+----------
+_UpdatedBuildBlockReason treated any .bak hash mismatch as an invalid backup
+even when the live file was exactly the verified original for that build.
+After an older patched build is updated in place, Adobe can install the new
+build's original live file while leaving the old build's .bak beside it.
+Patching was then skipped as "preserved backup belongs to a different build
+or has changed". The patch writers also refused to replace that stale .bak.
+
+Fix (unreleased working tree, branch fix/issue-14-acrobat-stale-backup)
+-----------------------------------------------------------------------
+- patch-profiles.au3: a mismatched .bak no longer blocks when the live file
+  hash equals the exact profile's verified original. Two small helpers detect
+  and refresh a stale backup only for that verified-original case.
+- patch-engine.au3: MyGlobalPatternPatch, _PatchLargeFileWithPatterns and
+  _PatchAdobeUXPComponent replace the stale backup with the current verified
+  original before writing the patch. Missing backups, unknown live hashes,
+  and patched output with an invalid backup remain blocked.
+- analysis/test_patch_status.au3: synthetic exact-profile regression for
+  live original + stale backup, backup replacement, idempotent hash result,
+  invalid backup with patched output still blocked, and no recovery for a
+  patched live file.
+
+Isolated reproduction
+---------------------
+Scratch root: work\issue14-acrobat-stale-backup\
+Setup: work\issue14-acrobat-stale-backup\setup_repro.py
+Engine: copy of work\GenP-clitest\GenP-clitest.exe plus a scratch config
+with UseCustomDefault=1, FindACC=0, ClearLicenseCaches=0 and
+Custom_Default.Path set to the copy-lab.
+Copy-lab: real 26.3.22210.0 files from the untouched Tier 2 admin copy.
+  Acrobat.dll, acrodistdll.dll and AdobeCollabSync.exe: live file is the
+  verified original; .bak is a different-build fixture (original bytes with
+  the last byte changed).
+  acrotray.exe, adobe_licensing_wf_acro.exe and
+  adobe_licensing_wf_helper_acro.exe: already patched copies with their
+  verified original .bak files, matching the issue log.
+
+Before the fix (patch-before.json and .log):
+  ok=false, changed=0, counts: patched=9, needed=3, total=12
+  message: "Patch finished; no files were changed and 3 file(s) still need
+  patching."
+  The three SKIPPED lines are the same stale-backup reason as the issue log.
+  The three copy-lab files stayed original; no file was changed.
+
+After the fix (patch-after.json and .log), rebuilt test EXE:
+  ok=true, changed=3, counts: patched=12, needed=0, total=12
+  message: "Done. 3 file(s) patched; no further verified patches are needed."
+  For each of Acrobat.dll, acrodistdll.dll, AdobeCollabSync.exe:
+    "Exact build: replaced stale backup with the verified original for this
+    build: <name>|26.3.22210.0"
+    then "File patched by GenP 4.2.2.15 + config 4.2.2.15".
+  All six copy-lab live files equal their recorded patched SHA-256 and all
+  six .bak files equal their recorded original SHA-256:
+    Acrobat.dll original 0E253BB427DDE852EA6F5E2059C588F5CC59E456C69B2A528AB1010BD639E719
+      patched D383D80262F0C7BF7B18AAE7DFCEEE7D96DB8EACB2EF5912F16C5958A98260F4
+    acrodistdll.dll original 295A89E8D47644827D1309803C912E2B48113BF42DB08D0DD3EE50EE4B780FE9
+      patched 0DAAF93E6FE938B3426B8FB1DBCC5F74317794E684D66D56610AD71647D499F2
+    acrotray.exe original FF65B6F7F0893BDC6457A297AA68DCF202B363B8995897489B733400D0B17E1A
+      patched 72A58CCB8DB537803B86E740DD80C64CBB330B384AE07312D884DFE993DA6209
+    AdobeCollabSync.exe original 922D0DC5E34ACCFCCA36D68B5BB3BAC56DFE80959236F947B4DC30D518D36EE5
+      patched 4994802F426877E5FA1448BD4E30291A5997E92FEED96B3E8978B0016EDCE0C8
+    adobe_licensing_wf_acro.exe original 60AFD41BFDB8F5C09D0EF9B3A503096ED50690846EBFDDD890FD5136A2B7EA8F
+      patched 599295DC61BF4D3504659318B2CB0D568BF8441972AA1D51B07554D1A1290F48
+    adobe_licensing_wf_helper_acro.exe original 872035DF05EF7587B55CB09BC250ACCE3132A505C686E8DC565C9F70014F70DB
+      patched 7B75941D6F0D54048E9B8E41900C1C36012FFE57E1213223BA408553346601A8
+  Idempotence rerun (patch-after-2.json): ok=true, changed=0, all 12 rows
+  Patched, copy-lab live and backup hashes still match the table.
+  Host snapshot comparison (host-before.json): all six installed live and
+  .bak hashes and mtimes unchanged; the host Acrobat installation was not
+  written.
+
+Automated verification
+----------------------
+- Red/green check: with only the two source includes reverted, the new
+  stale-backup regression failed five assertions and then hit the missing
+  new helper; after restoring the fix the complete harness passed.
+- python analysis\test_patch_status.py: FAILURES: 0, RESULT: PASS with the
+  new stale exact-backup checks.
+- powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+  analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -AutoItDir C:\ProgramData\GenP-AutoIt-Test
+  33 passed, 0 failed, 0 skipped in 83.6 s, including Au3Check, rebuilt
+  GenP-clitest.exe, the full default check set, check_doc_links.py and a
+  verification source EXE build (72,272,976 bytes, PE x64, requireAdministrator,
+  self-hash OK, version 4.2.2.15). The local
+  tools\autoit\install Aut2Exe copy exited 0 without creating an EXE in this
+  session; C:\ProgramData\GenP-AutoIt-Test has the same Aut2Exe hash and built
+  both EXEs successfully.
+- Not run: full release build, installer, live Acrobat launch or PDF
+  workflow after this fix, real update from an older installed Acrobat build.
+  The copy-lab used real exact-profile files and directly reproduces the
+  reported stale-backup state. The previous live Acrobat Tier 3 evidence for
+  26.3.22210.0 remains section 39 of docs\VERIFICATION.md.
+
+Artifacts (ignored work copy-lab):
+  work\issue14-acrobat-stale-backup\setup_repro.py
+  work\issue14-acrobat-stale-backup\results\before.json
+  work\issue14-acrobat-stale-backup\results\host-before.json
+  work\issue14-acrobat-stale-backup\results\patch-before.json (+ .log)
+  work\issue14-acrobat-stale-backup\results\patch-after.json (+ .log)
+  work\issue14-acrobat-stale-backup\results\patch-after-2.json (+ .log)
+  work\issue14-acrobat-stale-backup\engine-fix.patch
+  work\GenP-v4.2.2-UI\GenP-Auto.exe (verification build, not a release artifact)

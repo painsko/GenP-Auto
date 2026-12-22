@@ -879,6 +879,12 @@ Func MyGlobalPatternPatch($MyFileToPatch, $MyArrayToPatch)
 		EndIf
 
 		Local $sBak = $MyFileToPatch & ".bak"
+		If _UpdatedBuildHasStaleBackup($MyFileToPatch, $aUpdatedWriterProfile) Then
+			If Not _UpdatedBuildRefreshStaleBackup($MyFileToPatch, $aUpdatedWriterProfile) Then
+				LogWrite(1, "Patch ABORTED - could not replace the stale exact-build backup; both files preserved.")
+				Return
+			EndIf
+		EndIf
 		If FileExists($sBak) Then
 			If _Crypt_HashFile($sBak, $CALG_SHA_256) <> $bOriginalHash Then
 				LogWrite(1, "Patch ABORTED - live file differs from preserved backup; both left unchanged.")
@@ -1059,6 +1065,12 @@ Func _PatchLargeFileWithPatterns($sFilePath)
 		Return 0
 	EndIf
 
+	If _UpdatedBuildHasStaleBackup($sFilePath, $aUpdatedProfile) Then
+		If Not _UpdatedBuildRefreshStaleBackup($sFilePath, $aUpdatedProfile) Then
+			LogWrite(1, "Exact build: could not replace the stale backup; file and backup preserved: " & $sFilePath)
+			Return -1
+		EndIf
+	EndIf
 	Local $sBak = $sFilePath & ".bak"
 	If FileExists($sBak) Then
 		Local $sLiveHash = _PatchStatusMD5($sFilePath)
@@ -1360,6 +1372,13 @@ Func _PatchAdobeUXPComponent($sFilePath)
 		Return -1
 	EndIf
 	If StringRegExp($sFilePath, "(?i)\\Required\\UXP\\com\.adobe\.nfp\.gallery\\js\\143\.js$") And Not $bPhotoshopNeural Then Return -2
+	Local $aExactUxp = _UpdatedBuildProfile($sFilePath)
+	If _UpdatedBuildHasStaleBackup($sFilePath, $aExactUxp) Then
+		If Not _UpdatedBuildRefreshStaleBackup($sFilePath, $aExactUxp) Then
+			LogWrite(1, "UXP correction rejected - could not replace the stale exact-build backup: " & $sFileName)
+			Return -1
+		EndIf
+	EndIf
 	Local $bIsJs = StringRegExp($sFileName, "(?i)\.js$")
 	Local $bIsJson = StringRegExp($sFileName, "(?i)\.json$")
 	Local $iTextEncoding = $SB_UTF8
@@ -1542,7 +1561,6 @@ Func _PatchAdobeUXPComponent($sFilePath)
 		LogWrite(1, "UXP correction failed - computed UXP output did not match the verified Photoshop profile: " & $sFileName)
 		Return -1
 	EndIf
-	Local $aExactUxp = _UpdatedBuildProfile($sFilePath)
 	If $aExactUxp[0] <> "" Then
 		If $sExpectedHashHex <> $aExactUxp[2] Then
 			LogWrite(1, "UXP exact-build output differs from the verified profile; file preserved: " & $sFileName & _

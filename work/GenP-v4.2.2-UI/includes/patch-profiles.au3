@@ -169,11 +169,31 @@ Func _UpdatedBuildBlockReason($sFilePath)
 	Local $sHash = _VerifiedPatchFileHash($sFilePath)
 	If $sHash <> $aProfile[1] And $sHash <> $aProfile[2] And ($aProfile[3] = "" Or $sHash <> $aProfile[3]) Then Return "Exact build: input does not match its original or complete output: " & $aProfile[0] & ". Both files were preserved."
 	If FileExists($sFilePath & ".bak") Then
-		If _VerifiedPatchFileHash($sFilePath & ".bak") <> $aProfile[1] Then Return "Exact build: preserved backup belongs to a different build or has changed: " & $aProfile[0] & ". Both files were preserved."
+		; An Adobe update can leave the previous build's .bak next to the new
+		; verified original. That stale backup must not block a fresh patch.
+		If _VerifiedPatchFileHash($sFilePath & ".bak") <> $aProfile[1] And $sHash <> $aProfile[1] Then Return "Exact build: preserved backup belongs to a different build or has changed: " & $aProfile[0] & ". Both files were preserved."
 	ElseIf $sHash = $aProfile[2] Then
 		Return "Exact build: complete output is recognized but its original backup is missing: " & $aProfile[0] & "."
 	EndIf
 	Return ""
+EndFunc
+
+Func _UpdatedBuildHasStaleBackup($sFilePath, $aProfile)
+	If Not IsArray($aProfile) Or UBound($aProfile) < 2 Then Return False
+	If $aProfile[0] = "" Or $aProfile[1] = "" Then Return False
+	If _VerifiedPatchFileHash($sFilePath) <> $aProfile[1] Then Return False
+	If Not FileExists($sFilePath & ".bak") Then Return False
+	Return _VerifiedPatchFileHash($sFilePath & ".bak") <> $aProfile[1]
+EndFunc
+
+Func _UpdatedBuildRefreshStaleBackup($sFilePath, $aProfile)
+	If Not _UpdatedBuildHasStaleBackup($sFilePath, $aProfile) Then Return False
+	Local $sBackup = $sFilePath & ".bak"
+	If Not FileCopy($sFilePath, $sBackup, $FC_OVERWRITE) Then Return False
+	FileSetTime($sBackup, "", $FT_MODIFIED)
+	If _VerifiedPatchFileHash($sBackup) <> $aProfile[1] Then Return False
+	LogWrite(1, "Exact build: replaced stale backup with the verified original for this build: " & $aProfile[0])
+	Return True
 EndFunc
 
 Func _UpdatedBuildStatus($sFilePath)
