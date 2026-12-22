@@ -1,0 +1,114 @@
+Issue #14: Lightroom (cloud) 10.0.1.0 licence check
+Date: 2026-12-21
+Host: Windows, GenP-Auto v4.2.2.15 working tree
+
+Report
+------
+Issue #14 "[App Support] Lightroom does not seem to be working" (IAmSalvaMartini)
+reports Lightroom 10.0.1.0 as [Patched] and "Up to date", but still shows a
+licence check after all pop-up fixes. Screenshot 3 shows the Lightroom window
+with "502 Bad Gateway" and "[Errno 11004] getaddrinfo failed".
+
+Reproduction
+------------
+The host had no Lightroom installed before this test. The official LRCC
+10.0.1 package was downloaded with the bundled Adobe OVD downloader:
+productVersion 10.0.1.202611180600, buildGuid
+344bd2cb-a0c9-4b9e-aefe-bb3489101bd8, AdobeLightroomCC-mul.zip
+2,802,012,291 bytes. Download exit 0.
+
+An isolated engine copy in work\issue14\engine (GenP-Auto-engine.exe
+SHA-256 21FDD7A7CE627953902DF9370587F63DF92DAFC443FDC37177F25B6ECF009EB8)
+ran -ui-install LRCC 10.0.1 en_US through UAC. Adobe installed
+C:\Program Files\Adobe\Adobe Lightroom CC\lightroom.exe: 29,534,704 bytes,
+FileVersion 10.0.1, product 10.0.1 (20261118-0600-602fda5).
+
+Original lightroom.exe SHA-256:
+  03207146163FD98862AB551E701FA48BA6E75967A6B566470B15D979DADD93DB
+This equals config [ExactBuilds] lightroom.exe|10.0.1.0 original.
+After the automatic patch (21:41:41) and with lightroom.exe.bak present:
+  B66751B9D13855CAB133C9374F359654E971DFA595AC4EAD55E601DEDF4BAEA5
+This equals the recorded exact patched output.
+
+Launching that patched app shows the Adobe licensing dialog. WebView document:
+  file:///C:/Program Files/Adobe/Adobe Lightroom CC/Resources/nglresource/
+  resources/ui/index.html?application=Lightroom&code=12082&locale=de_DE&
+  workflow=BROWSER_NAV_ERROR_WITH_EC
+Text: "Ein Fehler ist aufgetreten ... Fehlercode: 12082."
+The hosts file has the GenP-Auto Adobe blocklist (7,6xx lines, original
+SHA-256 17872BAC8E5CB29D0DE445D84318AEA071FA9C3C3B23FBE506F4CBAA4F7F6E70)
+with "0.0.0.0 workflow.licenses.adobe.com".
+
+502 repro with the shipped files only
+-------------------------------------
+Started the bundled resources\mitmproxy\mitmdump.exe with the shipped
+mitmproxy_genuine_fullguard.py on 127.0.0.1:18080 only (Windows proxy stayed
+off; the port was closed and the process killed afterwards). One request:
+  curl.exe -k --proxy http://127.0.0.1:18080 https://workflow.licenses.adobe.com/
+returned HTTP 502, 152 bytes:
+  <title>502 Bad Gateway</title> ... <p>[Errno 11004] getaddrinfo failed</p>
+Python socket.getaddrinfo on the same hosts-blocked name raises
+gaierror(11004, 'getaddrinfo failed'). This is exactly the page in the issue
+screenshot.
+
+Controlled hosts/proxy tests (all temporary, hosts restored afterwards)
+-----------------------------------------------------------------------
+1. Remove only 0.0.0.0 workflow.licenses.adobe.com from hosts: Lightroom's
+   licensing WebView loads
+   https://workflow.licenses.adobe.com/de_DE/starttrial?nglappid=Nimbus1&
+   nglappversion=10.0.1&...&intercepturl=https://oobe.adobe.com/...
+   and shows the German "Beginnen Sie Ihr kostenloses Lightroom-Probe-Abo"
+   start-trial page. So the patch does not satisfy licensing.
+2. GenP-Auto proxy setup and start through the engine
+   (-ui-popup proxy-setup, -ui-popup proxy-start; Windows proxy
+   127.0.0.1:8080): with the same single hosts line removed the Log shows
+   NGL_STARTTRIAL_KILLED for the Lightroom starttrial URL (request hook does
+   flow.kill()) and Lightroom shows error 12121.
+3. A local test copy of the script (not shipped) changed the starttrial
+   request branch to return a local redirect HTML to intercepturl. Log:
+   NGL_STARTTRIAL_REDIRECT_LOCAL, NGL_STARTTRIAL_REDIRECT, NGL_OOBE_STUBBED,
+   LCS_COPS_POST_OOBE_LICENSED. Lightroom then shows 20502
+   (MACHINE_OFFLINE_WITH_EC: "Wir koennen den Status Ihres Abos nicht
+   ueberpruefen"), while the other hosts blocklist entries remain.
+4. With the whole Adobe blocklist temporarily cleared, the same test proxy
+   reaches code 18000 (MACHINE_OFFLINE_WITH_EC). An instrumented copy of the
+   script captured the real lcs-cops response. Its signed asnp payload has
+   profileStatus PROFILE_UNAVAILABLE, profileStatusReason 3000,
+   profileStatusReasonText "Profile Unavailable due to no purchase",
+   relationshipProfile "[]". After the script replaces that response with its
+   short LICENSED_PROFILE_JSON, the client posts to
+   https://lcs-robs.adobe.io/v1/workflow/error_notification and fails with
+   18000. The fake unsigned JSON is not accepted by Lightroom.
+
+Conclusion
+----------
+The 10.0.1.0 binary profile is applied exactly, but cloud Lightroom still
+requires the online NGL subscription check. The Hosts blocklist turns that
+into 12082 or the 502 page, and the bundled proxy cannot fake the signed
+entitlement. This matches the existing engine notice in
+includes\diagnostics.au3 ("patched installs are often unreliable ... use
+Lightroom Classic"). The support table was therefore changed from Current to
+the new Limited status, with notes in README and App support.
+
+State after the test
+--------------------
+Restored: hosts equal to the original SHA-256 17872BAC... (ReadOnly, Archive),
+Windows manual proxy off (ProxyEnable=0, ProxyServer empty), WinHTTP direct,
+mitmproxy certificate and C:\ProgramData\GenP\mitmproxy removed, no mitmdump
+process left, Lightroom process closed.
+
+Left installed for inspection: Lightroom 10.0.1.0 at
+C:\Program Files\Adobe\Adobe Lightroom CC with lightroom.exe at the patched
+hash above and lightroom.exe.bak at the original hash.
+The install flow's automatic scan/patch also patched 6 files:
+After Effects 2026 RuntimeInstaller.dll, 5.js and desktop.js (UXP),
+lightroom.exe, AdobeGenuineValidator.exe and HDPIM.dll. One file stayed
+pending: After Effects 2026 Support Files\jpeg_wrapper.dll (aborted because
+the live file differs from its preserved backup; both left unchanged).
+The full engine log is in the ignored work folder:
+work\issue14\engine\install-status.json.log.
+
+Evidence images: docs\evidence\issue14-lightroom-license-12082.png,
+issue14-lightroom-starttrial.png, issue14-lightroom-subscription-20502.png.
+Local test files, logs, host/proxy helpers and the downloaded package are
+ignored under work\issue14\.

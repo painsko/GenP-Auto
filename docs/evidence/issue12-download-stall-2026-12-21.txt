@@ -1,0 +1,99 @@
+Issue #12: "[App support] Problem" (install stuck on "Downloading Adobe packages...")
+Date: 2026-12-21
+Branch: fix/issue-12-download-stall (stacked on fix/issue-13-package-language-conditions)
+
+Report and available evidence
+------------------------------
+Reporter, GenP-Auto 4.2.2.14:
+  "Install stuck on 'Downloading Adobe packages...'"
+Install log supplied with the issue:
+  [17:24:59] === install ===
+  [17:24:59] PREPARE: Preparing installation...
+  [17:24:59] PREPARE: Preparing Adobe downloader...
+  [17:24:59] DOWNLOAD: Preparing Adobe downloader...
+The owner asked at 05:19Z which app, how much disk space is free and which
+version was installed. At 2026-12-21 11:30 +01:00 there was still no reply and
+no app/version/space information. The reporter's exact trigger could therefore
+not be replayed; the log stops at the embedded OVD download stage.
+
+Reproduced code defect
+----------------------
+_DlRunHiddenCapture waits in `While ProcessExists($iPid)` with no inactivity
+limit after starting the downloader. If the hidden OVD child never exits or
+makes no progress (for example a stalled CDN connection; the embedded OVD is
+the older v0.2.1 build, not the v0.2.2 hotfix build with its 30 s HTTP timeout
+and retries), the engine and the Tauri Install screen stay on
+"Downloading Adobe packages..." forever. The hidden child also inherited the
+parent's stdin, so a child that asks for input could wait indefinitely.
+
+Reproduction on the pre-fix engine (worktree HEAD for issue #12 before the
+change, restored temporarily):
+  python analysis\test_download_stall.py
+  PASS | Windows PowerShell is available
+  FAIL | engine declares the 600 second download stall default
+  FAIL | stalled downloader is stopped with a stall result | result=0, elapsed=6.3 s
+  FAIL | stalled downloader is stopped before it finishes | 6.3 s
+  FAIL | stall message is added to the task log | started
+  FAIL | stalled process tree was terminated
+  FAILURES: 5
+  RESULT: FAIL (exit 1, failures 5)
+
+The harness includes the real download-install.au3 and runs a local PowerShell
+child through _DlRunHiddenCapture. The child prints "started", changes nothing
+in a 10-byte package file and sleeps 6 s before writing a marker. Pre-fix the
+function returned the child's normal exit code 0 after 6.3 s and the child
+finished (marker present): nothing stopped the stall. The same loop with an
+endless stall would wait forever. A second child keeps appending package bytes
+and printing ticks every 400 ms; it completes normally.
+
+Fix (work/GenP-v4.2.2-UI/includes/download-install.au3)
+--------------------------------------------------------
+- New global `$g_iDlStallSeconds = 600` (0 disables) is the inactivity limit.
+  It is declared in GenP-v4.2.2.au3 with the other download globals, before
+  the early UI-CLI dispatch, so headless `-ui-install` runs see it (top-level
+  code in later module includes is not executed on that early-exit path).
+- When a progress-tracked download (progress total, root and pattern given;
+  this is the embedded OVD call) writes neither log output nor package bytes
+  for that many seconds, _DlRunHiddenCapture appends a short explanation, kills
+  the process tree with _DlKillTree and returns -4.
+- _DlStartFlow handles -4 before the generic download failure: the task stops
+  with "Download stalled", tells the user that completed packages are kept and
+  to check the connection/proxy/firewall before running the install again. The
+  existing --skipExisting path resumes from the completed packages.
+- Hidden captures redirect stdin from NUL (`< NUL`) so a child cannot block on
+  console input. This is the same cmd command used for PowerShell helpers and
+  Adobe's Set-up.exe; the package-completion test was re-run after the change.
+
+Post-fix regression (analysis/test_download_stall.py + .au3):
+  PASS | engine declares the 600 second download stall default
+  PASS | stalled downloader is stopped with a stall result | result=-4, elapsed=2.4 s
+  PASS | stalled downloader is stopped before it finishes | 2.4 s
+  PASS | stall is not reported as a user cancel
+  PASS | stall message is added to the task log
+  PASS | stalled process tree was terminated
+  PASS | stall log keeps the downloader output
+  PASS | progressing downloader is not stopped | result=0
+  PASS | progressing downloader updates the payload | 34
+  PASS | progressing downloader completes all steps | tick 1 ... tick 8
+  FAILURES: 0
+  RESULT: PASS
+
+Fast checks in the stacked clean worktree (AutoIt 3.3.16.1 tools from
+C:\ProgramData\GenP-AutoIt-Test), with rebuilt test and source EXEs:
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1 -BuildTestExe -BuildSourceExe
+  RESULT: PASS (24 passed, 0 failed, 3 skipped, 61.9 s)
+  Au3Check exit 0; source EXE rebuilt in 8.2 s (72,249,424 bytes, PE x64,
+  requireAdministrator, self-hash OK, version 4.2.2.15); clitest EXE rebuilt;
+  test_package_completion.py and test_download_stall.py both passed.
+  The 3 SKIPs are the pre-existing missing local CC fixtures and ignored
+  manifest snapshot.
+
+Limits / what was not verified
+------------------------------
+The reporter's app, version, free disk space and actual stalled connection
+remain unknown (the clarifying comment has no reply). The reproduced defect is
+the unbounded wait in the shared hidden-download path; it was verified with a
+local fixture, not with a live Adobe download. A real OVD download stalled on a
+live CDN was not induced, and no full install was run. The 10 minute default
+was not waited through in the test: the threshold was set to 2 s for the
+fixture, while the default value itself is asserted as 600.

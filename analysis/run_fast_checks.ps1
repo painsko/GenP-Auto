@@ -12,16 +12,24 @@
       * analysis/test_hosts_required_domains.py (required licensing hosts and DNS flush in both hosts update paths; uses the AutoIt interpreter)
       * analysis/test_ae27_genuine_popup_patch.py (AE 27.0.1.10 popup-scheduler profile, unique pattern and hash; optional real binary)
       * analysis/test_topaz_patch.py       (Topaz catalogue/models, local-HTTP download flow, pack matching, apply/verify/restore; uses the AutoIt interpreter)
+      * analysis/test_package_completion.py (Adobe package-completion language and architecture conditions; uses AutoIt and PowerShell)
+      * analysis/test_download_stall.py  (hidden download stall watchdog and stdin isolation; uses AutoIt and PowerShell)
+      * analysis/test_plugins_patch.py     (Maxon / Red Giant Plugins module on synthetic fixtures: hash gates, backups, idempotence, hosts, restore; uses the AutoIt interpreter)
       * analysis/test_ui_status_model.mjs  (Home status counts and patch selection helpers; uses Node)
       * analysis/test_ui_install_location.mjs (Install location field, picker and host/demo wiring; uses Node)
       * analysis/test_ui_motion_css.mjs    (loading spinner and reduced-motion guard; uses Node)
+      * analysis/test_ui_theme_tiefblau.mjs (Tiefblau light/dark tokens and sidebar contrast; uses Node)
+      * analysis/test_ui_polish.mjs        (Home summary strip, Topaz model rows and Plugins host counts; uses Node)
       * analysis/test_ui_topaz_models.mjs  (Topaz model demo flow; uses Node)
+      * analysis/test_ui_plugins_catalog.mjs (Plugins catalogue/UI/demo drift and demo flow; uses Node)
       * analysis/test_ui_i18n.mjs          (UI dictionary parity, placeholders and language resolution; uses Node)
       * analysis/test_ui_support_status.mjs (in-app and README Adobe support rows, top GitHub issue action; uses Node)
       * analysis/test_adobe_build_probe.py (read-only Adobe build reporter, evidence ledger and support-table drift; uses Python)
+      * analysis/test_lightroom_proxy_profile.py (Lightroom lcs-cops licence payload rewrite and legacyProfile licence type; uses Python)
       * analysis/test_installer_uninstall.py (uninstaller contract; when ISCC.exe is available, also compiles a small fixture and tests silent keep/purge uninstall flows)
       * Topaz CLI status                   (full engine test EXE; catches module globals missing before the UI-CLI dispatch)
       * Topaz download action              (full engine test EXE; catches 2D catalogue rows passed to actions)
+      * Plugins CLI status                 (full engine test EXE; parses the tracked Plugins catalogue)
       * analysis/verify_cc6111.py            (needs ignored extracted CC fixtures)
       * analysis/verify_matrix.py            (needs ignored extracted CC fixtures; report only)
       * analysis/test_manifest_parse.py      (needs ignored manifest snapshot + test EXE)
@@ -838,6 +846,57 @@ function Invoke-TopazPatchTest {
     }
 }
 
+function Invoke-PluginsPatchTest {
+    if (-not $script:PythonExe) {
+        Add-CheckResult -Name 'test_plugins_patch.py' -Status 'SKIP' -Detail 'Python not available'
+        return
+    }
+    $r = Invoke-PythonFile -ScriptPath (Join-Path $Root 'analysis\test_plugins_patch.py') -DisplayPath 'analysis/test_plugins_patch.py'
+    $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
+    $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
+    if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name 'test_plugins_patch.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'AutoIt regression checks for the Maxon / Red Giant Plugins module on synthetic fixtures: hash-gated byte patches, backups, idempotence, untracked-version refusal, Topaz path exclusion, hosts block markers and restore.'
+    } else {
+        $detail = "exit $($r.ExitCode)"
+        if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
+        Add-CheckResult -Name 'test_plugins_patch.py' -Status 'FAIL' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
+    }
+}
+
+function Invoke-PackageCompletionTest {
+    if (-not $script:PythonExe) {
+        Add-CheckResult -Name 'test_package_completion.py' -Status 'SKIP' -Detail 'Python not available'
+        return
+    }
+    $r = Invoke-PythonFile -ScriptPath (Join-Path $Root 'analysis\test_package_completion.py') -DisplayPath 'analysis/test_package_completion.py'
+    $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
+    $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
+    if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name 'test_package_completion.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'AutoIt and PowerShell regression checks for Adobe package-completion language and architecture conditions against a local HTTP fixture.'
+    } else {
+        $detail = "exit $($r.ExitCode)"
+        if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
+        Add-CheckResult -Name 'test_package_completion.py' -Status 'FAIL' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
+    }
+}
+
+function Invoke-DownloadStallTest {
+    if (-not $script:PythonExe) {
+        Add-CheckResult -Name 'test_download_stall.py' -Status 'SKIP' -Detail 'Python not available'
+        return
+    }
+    $r = Invoke-PythonFile -ScriptPath (Join-Path $Root 'analysis\test_download_stall.py') -DisplayPath 'analysis/test_download_stall.py'
+    $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
+    $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
+    if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name 'test_download_stall.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'AutoIt and PowerShell regression checks for the hidden download stall watchdog, process-tree shutdown and progress reset.'
+    } else {
+        $detail = "exit $($r.ExitCode)"
+        if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
+        Add-CheckResult -Name 'test_download_stall.py' -Status 'FAIL' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
+    }
+}
+
 function Invoke-HostsRequiredDomainsTest {
     if (-not $script:PythonExe) {
         Add-CheckResult -Name 'test_hosts_required_domains.py' -Status 'SKIP' -Detail 'Python not available'
@@ -908,8 +967,20 @@ function Invoke-UiMotionCss {
     Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_motion_css.mjs'
 }
 
+function Invoke-UiPolish {
+    Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_polish.mjs'
+}
+
+function Invoke-UiThemeTiefblau {
+    Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_theme_tiefblau.mjs'
+}
+
 function Invoke-UiTopazModels {
     Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_topaz_models.mjs'
+}
+
+function Invoke-UiPluginsCatalog {
+    Invoke-NodeTest -ScriptRelPath 'analysis\test_ui_plugins_catalog.mjs'
 }
 
 function Invoke-UiI18n {
@@ -934,6 +1005,23 @@ function Invoke-AdobeBuildProbeTest {
         $detail = "exit $($r.ExitCode)"
         if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
         Add-CheckResult -Name 'test_adobe_build_probe.py' -Status 'FAIL' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
+    }
+}
+
+function Invoke-LightroomProxyProfileTest {
+    if (-not $script:PythonExe) {
+        Add-CheckResult -Name 'test_lightroom_proxy_profile.py' -Status 'SKIP' -Detail 'Python not available'
+        return
+    }
+    $r = Invoke-PythonFile -ScriptPath (Join-Path $Root 'analysis\test_lightroom_proxy_profile.py') -DisplayPath 'analysis/test_lightroom_proxy_profile.py'
+    $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
+    $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
+    if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name 'test_lightroom_proxy_profile.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'Lightroom lcs-cops profile rewrite: workflow removal, subscription timestamp fields and legacyProfile licenseType 3 for the native isFreeAccount predicate.'
+    } else {
+        $detail = "exit $($r.ExitCode)"
+        if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
+        Add-CheckResult -Name 'test_lightroom_proxy_profile.py' -Status 'FAIL' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
     }
 }
 
@@ -1187,6 +1275,85 @@ function Invoke-TopazCliDownloadAction {
     }
 }
 
+function Invoke-PluginsCliStatus {
+    $name = 'Plugins CLI status'
+    if ($script:ClitestState -ne 'fresh') {
+        Add-CheckResult -Name $name -Status 'SKIP' -Detail ('test EXE unavailable: ' + $script:ClitestStateNote)
+        return
+    }
+    $pluginCatalog = Join-Path $Root 'Plugins\catalog.ini'
+    if (-not (Test-Path -LiteralPath $pluginCatalog -PathType Leaf)) {
+        Add-CheckResult -Name $name -Status 'FAIL' -Detail 'tracked Plugins/catalog.ini is missing'
+        return
+    }
+    $tmpDir = Join-Path $Root 'work\ci-automation\tmp\plugins-cli-status'
+    if (Test-Path -LiteralPath $tmpDir) { Remove-Item -LiteralPath $tmpDir -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
+    Copy-Item -LiteralPath $pluginCatalog -Destination (Join-Path $tmpDir 'catalog.ini') -Force
+    $statusPath = Join-Path $tmpDir 'status.json'
+    $hadPluginsDir = Test-Path Env:GENP_PLUGINS_DIR
+    $oldPluginsDir = $env:GENP_PLUGINS_DIR
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $output = @()
+    $detail = ''
+    $passed = $false
+    try {
+        $env:GENP_PLUGINS_DIR = $tmpDir
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $script:ClitestExe
+        $psi.Arguments = '/ErrorStdOut -ui-plugins-list "' + $statusPath + '"'
+        $psi.WorkingDirectory = $script:ClitestDir
+        $psi.UseShellExecute = $false
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
+        $psi.CreateNoWindow = $true
+        $psi.EnvironmentVariables['GENP_PLUGINS_DIR'] = $tmpDir
+        $proc = [System.Diagnostics.Process]::Start($psi)
+        try {
+            $outTask = $proc.StandardOutput.ReadToEndAsync()
+            $errTask = $proc.StandardError.ReadToEndAsync()
+            if (-not $proc.WaitForExit(30000)) {
+                try { $proc.Kill() } catch { }
+                throw 'timed out after 30 seconds'
+            }
+            $code = $proc.ExitCode
+            $stdout = $outTask.GetAwaiter().GetResult()
+            $stderr = $errTask.GetAwaiter().GetResult()
+        } finally {
+            if ($proc) { $proc.Dispose() }
+        }
+        if ($stdout) { $output += @($stdout -split "`r?`n" | Where-Object { $_ -ne '' }) }
+        if ($stderr) { $output += @($stderr -split "`r?`n" | Where-Object { $_ -ne '' }) }
+        if ($code -ne 0) {
+            $detail = "exit $code"
+            if ($output.Count -gt 0) { $detail += '; ' + ($output | Select-Object -Last 1) }
+        } elseif (-not (Test-Path -LiteralPath $statusPath -PathType Leaf)) {
+            $detail = 'engine exited 0 but wrote no status JSON'
+        } else {
+            $status = Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
+            $hostIds = @($status.hosts | ForEach-Object { $_.id })
+            $suiteIds = @($status.suites | ForEach-Object { $_.id })
+            if ($status.schema -eq 1 -and $status.done -eq $true -and $status.ok -eq $true -and $status.catalog_found -eq $true -and $hostIds.Count -eq 4 -and $suiteIds.Count -eq 5 -and ($suiteIds -contains 'maxon-app-2027') -and ($suiteIds -contains 'sapphire-2027') -and ($suiteIds -contains 'continuum-2027')) {
+                $passed = $true
+                $detail = 'status OK; hosts=' + ($hostIds -join ',') + '; suites=' + ($suiteIds -join ',')
+            } else {
+                $detail = 'unexpected status JSON: hosts=' + ($hostIds -join ',') + '; suites=' + ($suiteIds -join ',') + '; ok=' + $status.ok
+            }
+        }
+    } catch {
+        $detail = 'runner error: ' + $_.Exception.Message
+    } finally {
+        if ($hadPluginsDir) { $env:GENP_PLUGINS_DIR = $oldPluginsDir }
+        else { Remove-Item Env:GENP_PLUGINS_DIR -ErrorAction SilentlyContinue }
+        $sw.Stop()
+    }
+    if ($passed) {
+        Add-CheckResult -Name $name -Status 'PASS' -Detail $detail -Seconds $sw.Elapsed.TotalSeconds -Output $output -Command 'GenP-clitest.exe -ui-plugins-list <out>' -Note 'Full engine test EXE with a temporary copy of the tracked Plugins catalogue. Catches Plugins module globals missing before the early UI-CLI dispatch and proves the catalogue parses in AutoIt.'
+    } else {
+        Add-CheckResult -Name $name -Status 'FAIL' -Detail $detail -Seconds $sw.Elapsed.TotalSeconds -Output $output -Command 'GenP-clitest.exe -ui-plugins-list <out>'
+    }
+}
+
 function Invoke-MigrationCheck {
     param([Parameter(Mandatory = $true)][string]$ScriptRelPath)
 
@@ -1361,13 +1528,20 @@ Invoke-PatchStatusTest
 Invoke-HostsRequiredDomainsTest
 Invoke-Ae27GenuinePopupPatchTest
 Invoke-TopazPatchTest
+Invoke-PackageCompletionTest
+Invoke-DownloadStallTest
+Invoke-PluginsPatchTest
 Invoke-UiStatusModel
 Invoke-UiInstallLocation
 Invoke-UiMotionCss
+Invoke-UiThemeTiefblau
+Invoke-UiPolish
 Invoke-UiTopazModels
+Invoke-UiPluginsCatalog
 Invoke-UiI18n
 Invoke-UiSupportStatus
 Invoke-AdobeBuildProbeTest
+Invoke-LightroomProxyProfileTest
 Invoke-InstallerUninstall
 
 # 2) Fixture-dependent report checks (local-only unless the ignored extracts exist).
@@ -1379,6 +1553,7 @@ Build-ClitestExe
 Invoke-TestManifestParse
 Invoke-TopazCliStatus
 Invoke-TopazCliDownloadAction
+Invoke-PluginsCliStatus
 Invoke-MigrationCheck -ScriptRelPath 'analysis\test_migration_fixture.py'
 Invoke-MigrationCheck -ScriptRelPath 'analysis\test_migration_extra.py'
 

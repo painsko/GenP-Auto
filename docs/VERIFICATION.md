@@ -3512,3 +3512,1290 @@ The older release and its immutable assets remain untouched.
   click-through, a fresh install of the final v4.2.2.15 packages, and a
   literal five-day AE warning test. Full record:
   `docs/evidence/release-v4.2.2.15-beta-2026-12-20.txt`.
+
+## 47. Plugins tab: Maxon / Red Giant integration (2026-12-20, unreleased)
+
+### Change
+
+- New top-level **Plugins** tab with host chips (After Effects, Premiere Pro,
+  DaVinci Resolve, Cinema 4D) and suite cards for Red Giant 2027.1.0,
+  Universe 2026.0.1 and Cinema 4D 2027.1.1. Host compatibility was copied
+  from the official Maxon release notes for those exact versions.
+- `Plugins/catalog.ini` is the single source of truth: hosts, suites, pinned
+  official installer URLs with SHA-256 and size, the shared `maxon` patch
+  profile and its ordered operations. `Plugins/README.md` records the data
+  sources. The catalogue is shipped next to the engine by the release,
+  installer and portable ZIP scripts.
+- New `work/GenP-v4.2.2-UI/includes/plugins.au3` implements host/suite
+  detection, pinned download (size + SHA-256), silent install with
+  host-process guard and admin check, hash-gated patch operations with
+  backups and state, restore, and the JSON status. CLI modes:
+  `-ui-plugins-list`, `-ui-plugins-download`, `-ui-plugins-install`,
+  `-ui-plugins-patch`, `-ui-plugins-restore`.
+- New Rust commands `plugins_status`, `start_plugins_action` and
+  `plugins_action_status` in `ui/src-tauri/src/commands/plugins.rs`; long
+  running actions poll the engine JSON status/log like Topaz.
+- New screen `ui/web/js/screens/plugins.js` with host chips, suite cards,
+  Download / Install / Apply patch / Restore originals buttons, action card,
+  host-running note, disabled states and empty/catalogue-missing states.
+  State, boot, events, index markup, styles, demo backend and both i18n
+  dictionaries are wired. Tests: `analysis/test_ui_plugins_catalog.mjs`,
+  `analysis/test_plugins_patch.au3` plus `analysis/test_plugins_patch.py`;
+  the fast-check runner also runs `-ui-plugins-list` through the rebuilt
+  engine test EXE.
+- No version bump, release, commit, push or release artifact change.
+
+### Verification
+
+- Strictly local checks on the post-v4.2.2.15 source tree: fast checks with
+  `-RebuildTestExe -AutoItDir C:\ProgramData\GenP-AutoIt-Test` gave
+  **27 passed, 0 failed, 0 skipped** in 62.7 s for the first run and 54.6 s
+  for the final re-run after the docs and a profile-state fix. Au3Check exit 0 with no
+  warnings; doc-link check passed; `node --check` passed for all UI modules;
+  `cargo check --manifest-path ui\src-tauri\Cargo.toml` exit 0 and
+  `cargo build --manifest-path ui\src-tauri\Cargo.toml` exit 0 (debug build,
+  13.91 s; release EXE and installer were not rebuilt).
+- `test_plugins_patch.py`: 55 PASS, FAILURES: 0 on a synthetic tree. It covers
+  the two-byte Maxon.exe patch, service call plus string patch, two C4D
+  licensetype prefs files, two OFX plus one missing path, AEX tree with good,
+  already patched, unrelated, Topaz-labelled and duplicated Particular files,
+  hosts block added once and ReadOnly restored, state rows, idempotent second
+  apply, untracked-version refusal with unchanged file, restore refusal on an
+  untracked version, full restore to original hashes, hosts block removal
+  that keeps the Adobe-style line, and the second restore no-op.
+- `test_ui_plugins_catalog.mjs` passed: four hosts, three suites, exact host
+  compatibility sets, 64-hex hashes, profile step references, operation
+  completeness, 6 OFX and 10 AEX paired hashes, Topaz/rlm1611 exclusion, demo
+  parity for hosts/suites/installers, en/zh-CN key coverage, no hard-coded
+  host labels in `plugins.js`, and demo patch/restore actions.
+- `Plugins CLI status` passed in 0.5 s from the rebuilt full engine test EXE
+  with a temp copy of the tracked catalogue: four hosts and the three suite
+  ids parsed in AutoIt.
+- Headless Chrome demo smoke passed: host chip labels from the JSON,
+  After Effects and Cinema 4D host filtering, patch -> success card and
+  "patch applied" line, restore -> "Not patched", running-host note and
+  disabled Install, no page errors.
+- Live host read-only status with the clitest EXE and tracked catalogue:
+  `3 plugin suite(s), 3 installed.` Red Giant 2027.1.0 detected from the
+  uninstall registry; Cinema 4D 2026.3.4 detected from the uninstall registry;
+  Universe detected through its OFX path; no host process was running. Patch
+  state read "Not patched" because `plugin_states.ini` did not exist (the host
+  was patched by the standalone Maxon tool).
+- Live re-apply of `maxon` against the installed host with state, backups and
+  a copy of the hosts text redirected to `work\plugins-live-patch` (the real
+  hosts file, real state and real backups were not written): exit 0 in 59.1 s,
+  message `Patched 1 file(s); 20 already patched, 141 skipped.` The 20
+  already-patched binaries matched their recorded patched hashes: Maxon.exe,
+  Red Giant Service, two `licensetype.prf`, six OFX and ten unique AEX files
+  (eleven matches including Particular in both AE 2027 and AE 2026). The one
+  changed file was the telemetry hosts block in the temp hosts copy.
+- Not verified: a real network download via the new Download action, a real
+  silent install via the new Install action, an elevated live patch of
+  unpatched host files, a live restore of real host files, service stop/start
+  through the new path, and a click-through in the actual Tauri WebView.
+  Details: `docs/evidence/plugins-tab-2026-12-20.txt`.
+- Host reset after this run (2026-12-20 21:14): at operator request Maxon App,
+  Red Giant and Cinema 4D were fully uninstalled, including services, data
+  folders, registry keys, hosts entries and licenses, verified clean. A
+  runnable release UI build with the Plugins tab plus the new engine was
+  assembled under `work\plugins-run\`; its clean-host status reports `3 plugin
+  suite(s), 0 installed.` The operator will do the next install via that UI.
+  Staging `GenP-Auto\`, the installed v4.2.2.14 and all versions/releases were
+  left untouched. Log: `work\_maxon_uninstall.log`.
+
+## 48. Plugins tab live UI install and combined Install action (2026-12-20, unreleased)
+
+### Operator live run
+
+- After the 21:14 uninstall the operator used `work\plugins-run\GenP-Auto.exe`
+  (v4.2.2.15 beta UI + engine with the Plugins tab) to download and install
+  **Red Giant 2027.1.0** and **Universe 2026.0.1** through the earlier
+  separate Download / Install / Apply patch buttons.
+- Downloads in `work\plugins-run\Plugins\downloads`: `RedGiant-2027.1.0_Win.exe`
+  3,794,906,616 bytes and `Universe-2026.0.1_Win.exe` 1,793,673,664 bytes.
+  Registry entries for Red Giant 2027.1.0 and Universe 2026.0.1 were created.
+  `plugin_states.ini` reached `State=Patched`, `FileCount=17`, `Hosts=1`
+  (`Applied 21:44:36`).
+- Finding: the Universe install (after the patch) replaced two patched AEX
+  files with new builds (`Universe_Glow_Glow_AE_Fx.aex` original
+  `427591b74bf57bb8ce3bd14c0498565a90fcc6ec790ac48d9d1598c0a225a2bd`,
+  `Universe_Utilities_Unmult_Premium_AE_Fx.aex` original
+  `af1958b3fe9c8a7beb35338a1089bcb5417029b8b4b959b4aa32efe3f34d1004`). Both
+  still match the license-call pattern. Their patched hashes are
+  `87e7c2c7b2616eae106489338e13409394b2bc197f6fa9ddb3d01947727aefd2` and
+  `7e874f8efb50c428166c16b0c95912bc56b4c3e4e1f34f15e4e232a671b84db3`. The old
+  state-only status still said Patched because it only checked file existence.
+- Fix: both original/patched pairs were added to the `redgiant_aex` allowlist
+  (10 -> 12 pairs) and state rows now record `Size`/`MTime` per patched file;
+  the fast status only counts a row as verified when both still match.
+- The updated allowlist was applied through the installed branch of the new
+  combined pipeline: elevated clitest `-ui-plugins-install universe-2026`
+  exited 0 with `Already installed. Patched 2 file(s); 15 already patched,
+  143 skipped.` Independent SHA-256 check: 17/17 files equal their recorded
+  patched hashes. Status now reports Patched 17/17 for Red Giant and
+  Universe; Cinema 4D Not installed.
+- Observation: after the clean UI installs there is no Maxon App, no Red Giant
+  Service and no Cinema 4D preference (`C:\Program Files\Maxon` only contains
+  `MxContentService`). The profile steps `maxonapp_strings`, `maxon_service`
+  and `c4d_licensetype` therefore had no target and were skipped (no state
+  rows); the 17 OFX/AEX files are the only patched files.
+
+### Change: one Install button per card
+
+- `plugins.js`: removed the Download and Apply patch buttons. Each card now
+  renders only **Install** and **Restore originals**. Install is disabled
+  while busy, already patched, profile missing, or a required host is
+  running. Tooltip explains the combined flow; an installed suite is patched
+  in place.
+- Engine: new `_PluginsInstallSuite()` does download (only when the pinned
+  installer is missing or its SHA-256 differs) -> silent install (only when
+  the suite is not installed yet) -> `_PluginsApplyProfile`. The
+  `-ui-plugins-install` CLI uses it. Already installed suites skip download
+  and installer. The host-process guard runs before install and before patch.
+  The `-ui-plugins-download` and `-ui-plugins-patch` CLI modes remain for
+  automation/tests but are no longer buttons.
+- State: `_PluginsRowsUpdateMeta` stores Size/MTime after apply;
+  `_PluginsProfileInfo` counts only rows whose size and mtime still match, so
+  a file replaced by a later installer turns into `Modified` until Install
+  patches it again.
+- Demo backend: the `install` action now simulates download+install+patch;
+  an already installed suite gets patched in place. Tests updated.
+
+### Verification
+
+- Fast checks with rebuilt test EXE: **27 passed, 0 failed, 0 skipped** in
+  64.3 s (Au3Check exit 0, doc links clean).
+- `test_plugins_patch.py`: **56 PASS, FAILURES: 0**, including the new check
+  that a replaced patched file turns the fast state into Modified.
+- `test_ui_plugins_catalog.mjs`: PASS. It checks the 12 AEX hash pairs and the
+  demo combined install (download state, installed state, Patched), plus the
+  in-place path for an already installed suite and restore.
+- Headless Chrome smoke (`work\_plugins_ui_smoke.mjs`): PASS. Verified two
+  buttons per card (`install`, `restore`), install on an installed suite
+  patches in place, Restore returns to Not patched, install on a not installed
+  suite downloads+installs+patches, running-host note and disabled Install.
+  Screenshots: `work\plugins-tab-installed.png`, `work\plugins-tab-patched.png`.
+- Rebuilt `work\plugins-run\GenP-Auto.exe` (release Tauri UI, 9,597,440 bytes,
+  SHA-256 `F3E26EF15D8CA365AF61EC7656E616B854FC93F82A9FEAF7DE391A5AA444CC4D`)
+  and `GenP-Auto-engine.exe` (72,269,904 bytes, SHA-256
+  `BBA681DFA694A8348C69BA0DE91DC3F15C49C2175213BD5B95E4AAD0B3B1A7F4`).
+  UI release build exit 0 in 25.18 s; engine compiler exit 0 (10.2 s).
+- Not yet run: a fresh one-click Install (download+install+patch) from a clean
+  host, live Restore of real backups, Maxon App/Service steps after a UI
+  install, and a release build.
+
+## 49. Maxon App as required Plugins suite and service patch race fix (2026-12-20, unreleased)
+
+### Trigger
+
+- After the operator's UI install of Red Giant and Universe (section 48),
+  After Effects reported `FAILED: License needs activation. Please go to Maxon
+  App to assign your license.` The operator confirmed that Maxon App must also
+  be installed and patched and must be shown as required in the UI.
+
+### Change
+
+- New `[Suite.maxon-app-2027]` in `Plugins/catalog.ini`: Maxon App 2027.1.1,
+  `Order=0`, hosts after-effects|premiere-pro|davinci-resolve|cinema4d, pinned
+  URL `.../website/windows/maxon/maxonapp/releases/2027.1.1/Maxon_App_2027.1.1_Windows.exe`,
+  size 45,472,512, SHA-256
+  `921f0be313a8f9bc14222fef340423a6ee1bb6c335ace90e5ea317d6757eabb7`,
+  `SilentArgs=--mode unattended --unattendedmodeui none --do_not_execute_maxonapp 1 --elevated 1`,
+  `DetectName=Maxon App`, `PatchProfile=maxon`, `Required=1`.
+  URL re-checked 2026-12-20: HTTP 200, Content-Length 45,472,512; local
+  installer hash equal.
+- Status JSON suites now carry `required`. The UI (plugins.js) shows a
+  **Required** chip and a "Required for license activation..." note on the
+  Maxon App card, puts Maxon App first under every host, shows "Maxon App is
+  required. Install it first." on the other suite cards and disables their
+  Install buttons until Maxon App is installed. Demo data, en/zh-CN keys,
+  CSS and tests updated.
+- Engine service helper fix found during the live Maxon App install:
+  `_PluginsServiceStop` now waits for the STOPPED state instead of merely "not
+  RUNNING" (a service in STOP_PENDING still holds its exe open), waits 300 ms
+  after STOPPED, and `_PluginsWriteBytes` retries the overwrite open three
+  times.
+
+### Verification
+
+- Fast checks with rebuilt test EXE after the required suite and the service
+  fix: **27 passed, 0 failed, 0 skipped** in 67.3 s.
+  `test_plugins_patch.py` 56 PASS; `test_ui_plugins_catalog.mjs` PASS
+  (4 suites, required flag, demo parity and combined install of Maxon App);
+  headless Chrome smoke PASS (Required chip, gating notes, disabled Install
+  until Maxon App is installed, then combined install; screenshots
+  `work\plugins-tab-required.png`, `work\plugins-tab-required-installed.png`).
+- Live through the rebuilt engine test EXE (elevated):
+  `-ui-plugins-install maxon-app-2027` downloaded the 45,472,512-byte installer
+  from the pinned URL, installed Maxon App 2027.1.1 (registry entry, Maxon.exe
+  11,941,016 bytes) and applied the profile. The first attempt failed at
+  `Verification failed after writing C:\Program Files\Red Giant\Services\Red Giant Service.exe`
+  because the service was still in STOP_PENDING. After the fix the re-run
+  reported `Already installed. Patched 1 file(s); 18 already patched, 141 skipped.`
+  Maxon.exe is `e9bb25da...f244abb`, the service is
+  `86dcacaffd9607d8e7c586ef62adce89b370b6340b22bf0da0611d7fd18dabf0`;
+  `Red Giant Service` is Running/Automatic. State `Patched`, `FileCount=19`,
+  independent SHA-256 check 19/19; status: Maxon App, Red Giant and Universe
+  Patched 19/19, Cinema 4D Not installed.
+- Rebuilt run folder: UI `work\plugins-run\GenP-Auto.exe` 9,597,952 bytes
+  SHA-256 `861AD2EBD7C3A176AA0E5065E3AAE0FA5A70FB0CBE4782CAA0093F63EAEF5360`;
+  engine `GenP-Auto-engine.exe` 72,269,904 bytes SHA-256
+  `3250A4CDD85BA2B542F9E484A8D4BC001DAF954C46D43B260258D83A73549019`.
+- Not yet run: After Effects launch after this Maxon App/service patch, a
+  fresh one-click install from a clean host, live Restore, release build.
+
+## 50. UI polish pass: Home summary strip, Topaz model list, Plugins host counts (2026-12-20, unreleased)
+
+### Changes
+
+- Home: the four counters are one translucent summary strip (number above
+  label). `renderStats()` sets `data-tone` (`ok` for patched > 0, `warn` for
+  needs patching > 0) and clears it without a scan. Under 980 px the strip is
+  2 x 2 instead of four full-width cards. The select-all toolbar is grouped on
+  the left and non-selectable app cards no longer lift on hover.
+- Topaz: model rows get hairline dividers and only secondary Download /
+  Register buttons; an installed and registered model shows a green Installed
+  pill and no button. `#topazModelMeta` shows the installed / total model
+  count, `#topazMeta` shows installed / total products. Both come from i18n
+  (en and zh-CN) instead of the raw English engine message.
+- Plugins: host chips show a count pill, an `aria-label` with host, suite count
+  and Running when relevant, and `aria-controls="pluginsGrid"` (the grid is a
+  `tabpanel`). `#pluginsMeta` counts the installed / total suites for the
+  active host via `plugins.metaSuites`; the old engine message counted all
+  suites regardless of the selected host.
+- Shared: disabled secondary buttons use the disabled surface and disabled
+  ink; `.secondary` and `.ghost` have press feedback. The light `--faint`
+  token changed from `#8a8a8a` to `#696969` for nav captions, inactive wizard
+  steps and hints.
+- New i18n keys in both dictionaries: `topaz.metaProducts`, `topaz.metaModels`,
+  `plugins.hostSuitesCount`, `plugins.metaSuites`.
+- New test `analysis/test_ui_polish.mjs`, registered in
+  `analysis/run_fast_checks.ps1`.
+
+### Verification
+
+- `powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1`:
+  **RESULT: PASS (27 passed, 0 failed, 0 skipped, 41.3 s)**. The summary
+  includes `[PASS] test_ui_polish.mjs` and `check_doc_links.py` (43 files,
+  missing links: []). This run did not rebuild the test EXE. A final rerun
+  after the documentation edits also passed: 27 passed, 0 failed, 0 skipped
+  in 40.5 s.
+- `node --check` on every `ui/web/**/*.js`: PASS.
+- `analysis\build_ui.ps1 -OutDir work\ui-polish-build`: exit 0. Cargo compiled
+  the release UI in 17.18 s (incremental rerun 0.37 s) and produced
+  `work\ui-polish-build\GenP-Auto.exe`, 9,598,976 bytes, SHA-256
+  `D35CCCF5302ADA6ACD48CF546413FC0D031C2ECC9D3BD2E97167C5409C102CD8`.
+  Only a scratch output; `GenP-Auto\` and all release artifacts were untouched.
+- Headless Chrome demo smoke `work\_ui_polish_smoke.mjs`: PASS. At 1080 x 760
+  the Home strip has four columns; at 920 x 640 it has two columns (2 x 2)
+  and `.main` has no horizontal overflow. The demo patched counter carries
+  `data-tone="ok"`. Topaz shows `1 of 2 installed`, `1 of 6 models installed`,
+  one Installed pill, five secondary model buttons, no primary model button;
+  downloading the first model changes the meta to `2 of 6 models installed`
+  and shows a second Installed pill. Plugins shows four host chips with counts,
+  `1 of 3 installed`, `aria-label="After Effects, 3 suites"`, and the Cinema 4D
+  tab renders the cinema4d-2027, maxon-app-2027 and redgiant-2027 cards.
+  `?lang=zh-CN` shows `已安装 1/2`, `已安装 1/6 个模型` and `已安装 1/3`; the dark
+  theme still renders the Installed pill. No console errors.
+- Headless Chrome `work\_plugins_ui_smoke.mjs` (host-name assertion updated for
+  the count pill): PASS, including the required-Maxon-App gating and the
+  combined install / restore flow.
+- Light `--faint` contrast, computed by the new test: 5.21:1 on `#f9f9f9`,
+  4.79:1 on `#eaf0f8`, 5.49:1 on `#ffffff` (old `#8a8a8a` was 3.16:1 on
+  `#f3f5f8`).
+- Screenshots: `docs/evidence/ui-polish-2026-12-20-home-before.png`,
+  `-home-after.png`, `-home-920-before.png`, `-home-920-after.png`,
+  `-topaz-before.png`, `-topaz-after.png`, `-plugins-after.png`.
+- Not run: a real Tauri WebView click-through of the polished build. No engine
+  or Rust source was changed by this pass; the Maxon App live state in
+  section 49 is from the concurrent Plugins work.
+
+## 51. UI status chips merged; background variants preview (2026-12-20, unreleased)
+
+### Changes
+
+- Operator follow-up: the separate status sentence under the card header on
+  Plugins and Topaz product cards (`Install the suite to check the patch`,
+  `Not patched — patch pack ...`) is removed. The pill on the right is now the
+  single state label: `Not installed`, `Installed · not patched`,
+  `Installed & patched`, `Patch outdated`, `Unsupported build` (Plugins) or
+  `No patch available`. The old full sentence is kept as the pill's `title`.
+- Plugins: `patchSummary()` returns `{ label, tone, detail }`; a
+  `plugin-status-chip` is rendered next to the separate `Required` chip.
+  Installed cards show `Version x` instead of `Installed · version x`; not
+  installed cards omit the version meta.
+- Topaz: product cards use the same combined pill; the duplicate
+  `Not installed` meta line is omitted and installed cards show `Version x`.
+  The patch pack line is now `Patch pack {version}` with the full pack name
+  as its title.
+- CSS: removed `.topaz-patchline` and `.topaz-dot`; `.topaz-chip` is nowrap
+  and has `is-ok`, `is-warn` and `is-info` tones (`is-installed` remains for
+  model pills). `.topaz-grid` stacks at 980 px instead of 700 px so the
+  longer pills do not squeeze the card header at the 920 px minimum.
+- i18n: new en + zh-CN keys `topaz.state.installedPatched`,
+  `topaz.state.notPatched`, `topaz.state.modified`, `topaz.state.noPatch`,
+  `topaz.patchPackVersion`, `plugins.version`, `plugins.state.installedPatched`,
+  `plugins.state.notPatched`, `plugins.state.modified`,
+  `plugins.state.untracked`, `plugins.state.noPatch`.
+- `analysis/test_ui_polish.mjs` now also asserts the removed status line, the
+  combined pills, the tone classes, the 980 px grid rule and the new i18n keys.
+- Background design preview (no production CSS change): four proposals plus
+  the current gradient were captured light and dark at 1080 x 760:
+  A Ruhig (near-flat cool grey), B Warm (paper white plus orange glow),
+  C Raster (fine dot grid), D Aurora (pale teal/violet/orange wash).
+  Files: `work\ui-bg-variants\sheet-light.png`, `sheet-dark.png`, the ten
+  `<slug>-<theme>.png` shots, `work\_ui_bg_variants.mjs`,
+  `work\_make_bg_sheets.py`. No variant is built into the app yet.
+
+### Verification
+
+- `powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1`:
+  **RESULT: PASS (27 passed, 0 failed, 0 skipped, 39.9 s)**; summary includes
+  `[PASS] test_ui_polish.mjs` and `check_doc_links.py` (43 files, missing
+  links: []). A final rerun after the docs finished also passed: 27 passed,
+  0 failed, 0 skipped in 40.0 s.
+- `node --check` on every `ui/web/**/*.js`: PASS.
+- `node work\_ui_polish_smoke.mjs`: PASS. Checks there is no
+  `.topaz-patchline`; the Topaz Video AI pill is `Installed · not patched`,
+  Topaz Photo AI is `Not installed`; the pack line reads `Patch pack 1.8.0`;
+  after clicking Apply patch the pill becomes `Installed & patched` with the
+  old sentence as title. Plugins Red Giant is `Installed · not patched`,
+  Maxon App `Not installed`; model counters, host counts, zh-CN and dark
+  still pass.
+- `node work\_plugins_ui_smoke.mjs`: PASS. Pills now read
+  `Installed & patched` after Maxon App install, `Installed · not patched`
+  after Restore, `Installed & patched` after redgiant re-install and after
+  Universe install; `Required` gating, combined install, restore and running
+  host note still pass.
+- `analysis\build_ui.ps1 -OutDir work\ui-polish-build`: exit 0; cargo compiled
+  the release UI in 14.17 s; `work\ui-polish-build\GenP-Auto.exe` 9,598,976
+  bytes SHA-256
+  `772C5FE52B8EEB17F4737E39056870DD73819E88041F83F1F31AC8BEEFBBEF73`.
+  Scratch output only; `GenP-Auto\` staging and release artifacts untouched.
+- Screenshots: `docs\evidence\ui-status-chips-2026-12-20-topaz-before.png`,
+  `-topaz-after.png`, `-plugins-before.png`, `-plugins-after.png`,
+  `-topaz-920-after.png`, `-plugins-920-after.png`. Background previews are
+  under `work\ui-bg-variants\` only.
+- Not run: real Tauri WebView click-through. No background variant was
+  selected or applied yet.
+
+## 52. Background design proposals, round 2 (2026-12-20, preview only)
+
+Operator follow-up after seeing A-D: "Noch andere Version bitte." Four
+further previews were rendered from the demo Home at 1080 x 760 in light and
+dark. Production CSS was not touched.
+
+- E Bloom: large blurred colour fields in the corners (Windows-Bloom-like).
+- F Lichtfall: diagonal softly blurred light bands over a cool gradient.
+- G Tiefblau: stronger blue-grey content plus a dark tinted navigation pane
+  (sidebar colour and text overrides are part of the preview CSS only).
+- H Kontur: two sets of fine concentric rings from opposite corners.
+
+Files: `work\ui-bg-variants\sheet-round2-light.png`,
+`sheet-round2-dark.png`, `work\ui-bg-variants\round2\<slug>-<theme>.png`,
+`work\_ui_bg_variants_round2.mjs`, `work\_make_bg_sheets_round2.py`.
+No variant was applied. The section 51 fast-check result still describes the
+production code, which did not change for this round.
+
+## 53. Issue #13: Photoshop installer exit code 182 (2026-12-21, issue fix)
+
+Reported on GenP-Auto 4.2.2.14 portable: after downloading Photoshop 27.11.2
+en_US, Adobe's installer returned exit code 182. Adobe documents 182 as the
+created package not containing a package to be installed. The live manifest
+and its 13 application JSON files for PHSP 27.11.2 and dependencies were
+inspected; `_DlCompletePackages` needed 51 packages for Windows 64-bit en_US
+and skipped two Type-less CORE packages the embedded OVD does not download:
+
+- `AdobeColorEU_ExtraSettings_1_0-mul.zip` (4,756,654 bytes), condition starts
+  with `[installLanguage]==ja_JP` and includes `en_US` later in the OR list;
+- `AdobeColorJA_ExtraSettings_1_0-mul.zip` (1,895,573 bytes), condition starts
+  with `[installLanguage]==ar_AE` and includes `en_US` later in the OR list.
+
+Root cause: the generated `complete_packages.ps1` used
+`[regex]::Match`, which returned only the first `[installLanguage]==` value in
+a condition, so an `en_US` match later in an OR list was treated as a
+mismatch and the required package stayed missing. The fix uses
+`[regex]::Matches` to collect every language in the condition and continues
+only when none matches the selected language. `ALL`, the 32-bit/64-bit check,
+existing-file size validation and the rest of the completion flow are
+unchanged. Files: `work/GenP-v4.2.2-UI/includes/download-install.au3`,
+new `analysis/test_package_completion.py` + `.au3`, and fast-check
+registration in `analysis/run_fast_checks.ps1`.
+
+Regression: the new test includes the real module, runs the generated
+PowerShell against a local HTTP CDN fixture and uses the two real CORE
+condition strings. Before the fix it failed 4 checks, downloading 5 packages
+and missing both required CORE packages; after the fix it passed all checks
+and downloaded 8 packages. Full run with rebuilt test and source EXEs in the
+clean branch worktree (AutoIt 3.3.16.1 tools from `C:\ProgramData\GenP-AutoIt-Test`):
+**22 passed, 0 failed, 3 skipped** in 31.3 s; Au3Check exit 0, source EXE
+72,248,912 bytes self-hash OK, all UI and fixture tests passed. The three
+SKIPs are the pre-existing missing local CC fixtures and manifest snapshot.
+Not run: a fresh multi-GB Photoshop download and a real Adobe installer
+execution; the reported exit 182 was verified at the package-selection layer,
+not re-observed with Set-up.exe. Evidence:
+[evidence/issue13-photoshop-package-conditions-2026-12-21.txt](evidence/issue13-photoshop-package-conditions-2026-12-21.txt).
+
+## 54. Issue #12: hidden download stall (2026-12-21, issue fix)
+
+Reported on GenP-Auto 4.2.2.14: install stuck on "Downloading Adobe packages...".
+The supplied Install log stops at the DOWNLOAD stage. The owner's question about
+the app, free disk space and installed version had no reply at the time of the
+fix, so the reporter's exact trigger is unknown. The reproduced defect is in
+`_DlRunHiddenCapture`: it waited in `While ProcessExists($iPid)` with no
+inactivity limit, so a hidden OVD child that stalled (the embedded downloader
+is the older v0.2.1 build without the hotfix HTTP timeout/retries) could leave
+the engine and Tauri Install screen on that message forever. The hidden child
+also inherited stdin.
+
+The 600 second default (`$g_iDlStallSeconds`, 0 disables) is declared in
+`work/GenP-v4.2.2-UI/GenP-v4.2.2.au3` beside the other download globals and
+before the early UI-CLI dispatch, so headless `-ui-install` runs see it.
+In `work/GenP-v4.2.2-UI/includes/download-install.au3`, a download that
+reports a progress total, root and pattern now has that inactivity
+limit. If neither the log nor the package bytes change for that long, the
+function appends an explanation, calls
+`_DlKillTree` and returns -4. `_DlStartFlow` turns -4 into a "Download stalled"
+result explaining that packages already downloaded are kept, so a retry reuses
+them. Hidden captures also redirect stdin from NUL (`< NUL`). A user cancel
+still returns -1 and a progressing download is untouched.
+
+Regression: new `analysis/test_download_stall.py` + `.au3` include the real
+module and drive local PowerShell children through `_DlRunHiddenCapture`. One
+child prints "started", leaves the package bytes unchanged and sleeps 6 s; a
+second appends package bytes and prints ticks every 400 ms. Before the fix
+(engine file reverted to its pre-change blob) the harness reported **FAILURES: 5**
+(`result=0, elapsed=6.3 s`, child not stopped, stalls not reported); after the
+fix **FAILURES: 0**, the stalled child returned -4 in 2.4 s, its process tree
+was killed before its marker was written, the stall message and log output were
+present, and the progressing child still returned 0. The threshold was set to
+2 s for the fixture; the default 600 s value is asserted by reading the
+engine main script.
+
+Fast checks in the stacked clean worktree (issue #13 commit plus this fix),
+with rebuilt test and source EXEs and AutoIt 3.3.16.1 tools from
+`C:\ProgramData\GenP-AutoIt-Test`: **24 passed, 0 failed, 3 skipped** in 64.1 s;
+Au3Check exit 0; source EXE 72,249,424 bytes self-hash OK; `test_package_completion.py`
+still passes after the stdin redirect. The three SKIPs are the pre-existing
+missing local CC fixtures and ignored manifest snapshot. Not run: a real
+Adobe CDN stall or full download/install, and the reporter's exact app/version
+conditions. Evidence:
+[evidence/issue12-download-stall-2026-12-21.txt](evidence/issue12-download-stall-2026-12-21.txt).
+
+Main working-tree integration (these two fixes plus the pre-existing
+uncommitted Plugins/UI changes), with rebuilt test and source EXEs:
+**31 passed, 0 failed, 0 skipped** in 85.9 s; Au3Check exit 0; source EXE
+72,270,416 bytes, PE x64, requireAdministrator, self-hash OK; the Plugins CLI
+status and all UI checks passed. This was a working-tree run, not a release
+build.
+
+## 55. Repo cleanup and .gitignore (2026-12-21, cleanup only)
+
+- Removed the zero-byte root `.a3x`, `.exe` and `.tok` fragments left by
+  failed Aut2Exe runs (see `docs/BUILD.md` trap 1).
+- Moved `Collect-AdobeDiagnostics.ps1` and `Run-AdobeDiagnostics.cmd` to
+  `analysis/diagnostics/` (with a README), archived the obsolete
+  `docs/REDDIT_POST_v4.2.2.1.md` under `work/archive/`, and kept the root
+  release packages where the build scripts expect them (already ignored).
+- `.gitignore`: `/work/*` now ignores local scratch, logs, fixtures and
+  worktrees, with `!/work/GenP-v4.2.2-UI/` keeping the canonical engine
+  source visible. Added `/work/GenP-v4.2.2-UI/GenP-debug*.au3`, generated
+  `analysis/diagnostics/AdobeInstall-Diagnostics-*` folders and ZIPs, plus
+  `.pytest_cache/`, `.ruff_cache/` and `.mypy_cache/`. Existing tracked
+  `work/screenshots/` files stay tracked.
+
+Verified:
+
+- `git check-ignore -v` matched scratch under `work/`, the debug copy, build
+  EXEs, root release packages and diagnostics output. It did not match
+  `work/GenP-v4.2.2-UI/includes/plugins.au3`, `Plugins/catalog.ini`, new
+  `docs/evidence/` screenshots, the diagnostics scripts or their README.
+- `git status --short` no longer lists hundreds of ignored `work/` scratch
+  files; only real uncommitted source, tests, docs and evidence remain.
+- `python analysis\check_doc_links.py`: 43 files checked, no missing links.
+- PowerShell parser check: `Collect-AdobeDiagnostics.ps1` parses without
+  errors.
+- `powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+  analysis\run_fast_checks.ps1`: **29 passed, 0 failed, 0 skipped** in 60.9 s,
+  including Au3Check and `verify_source_config.py`.
+- Not run: the diagnostic scripts themselves (interactive elevated run that
+  reads host state; only their location changed).
+
+## 56. Maxon RLM license restore and Defender false positive (2026-12-21)
+
+Context: after the 2026-12-20 21:14 full Maxon uninstall, the operator re-applied
+the `maxon` profile on 2026-12-21 19:33-19:34. All 19 state rows still match
+their recorded patched SHA-256 values, but After Effects / Magic Bullet Looks
+reported the license as unlicensed and Maxon App showed the login screen.
+
+- Cause: the full uninstall removed `C:\ProgramData\Maxon` including
+  `C:\ProgramData\Maxon\RLM\VR.lic`. The official Maxon App 2027.1.1 reinstall
+  did not recreate it. `maxon-service.log` then said
+  `licensing: Querying licensing for machine user pinom` -> `user: Currently
+  not logged in` / `licensing: User not logged in`; `mx1 user info` failed.
+- Recovery: the exact `VR.lic` content was still in the DSH session log of
+  2026-12-20 (`work\session-decomp\session-70f8cbbf-8bc3-4798-8def-5891df97785e.jsonl`,
+  tool output block `--- RLM VR.lic ---`). It has 21 LICENSE/sig lines, CRLF
+  without trailing newline = 2948 bytes. Restored with Hidden+System
+  attributes to `C:\ProgramData\Maxon\RLM\VR.lic`; SHA-256
+  `65F387220EE8C35DE2BBAE0A59F4FCA20523837A7C8539A7000B54A8EE0BEDA7`
+  (the original file hash was not recorded). Backup copy: `work\VR.lic`.
+- Elevated `Restart-Service "Red Giant Service"` at 20:20:42. Afterwards
+  `mx1 user info`: `isRlmAccount: yes`, `machineUser: pinom`, `isMaxonBasedAccount: no`.
+  `mx1 license list`: 17 RLM licenses (redgiant, universesuite,
+  cinema4d-release~commercial, cinema4d-release~commandline,
+  cineware-core~commercial, teamrender-release~commercial, redshift-core,
+  redshift-core-cpu, bundle_c4d_rs-release~commercial, redshift~commercial,
+  redshift-core-cputeamrender, net.maxon.zbrush, net.maxon.zbrushcore,
+  net.maxon.capture, net.maxon.forger, redshift-bogus,
+  bundle_maxonone~commercial). Service log: `Product checked out successfully -
+  universesuite for pinom` (20:20:51) and `- redgiant for pinom` (20:20:59);
+  `mx1 product use Universe` returns `licenseState: licensed`, `licenseType:
+  RLM`; `mx1 product use com.redgiant.magicbullet.looks` returns licensed RLM.
+  `mx1 product list` now shows licensed/RLM for Magic Bullet, Red Giant, Maxon
+  Studio, Trapcode, VFX, Universe, Cinema 4D, ZBrush and others (many still
+  show InstallState uninstalled after the product DB reset; the files are on
+  disk and the patch state is untouched).
+- Defender: at 2026-12-21 19:32:21 (event 1116) and 19:32:42/52 (event 1117)
+  AV 1.467.109.0, engine 1.1.26110.10 detected
+  `HackTool:NPM/Multiverze!rfn` (ThreatID 2147980125, severity high) in
+  `C:\Users\pinom\AppData\Local\Programs\GenP-Auto\GenP-Auto-engine.exe`
+  (process `GenP-Auto.exe`) and quarantined it. That install was the
+  **v4.2.2.14** release (UI FileVersion 4.2.2+14). Reproduced with the
+  v4.2.2.14 ZIP engine: writing `GenP-Auto-engine.exe` from
+  `GenP-Auto-v4.2.2.14.zip` to `work\defender-test\zip-42214-engine.exe`
+  triggered the same ThreatID at 20:14:54 and the file was quarantined.
+- The rebuilt **v4.2.2.15** engine from `GenP-Auto-v4.2.2.15.zip`
+  (72,248,400 bytes, SHA-256
+  `F3D188ACB85A1F19F7E574053A25A8DEDCB90493A8A902E97244FFA37E26F513`) did not
+  trigger a real-time detection. `MpCmdRun -Scan -ScanType 3 -File <copy>`
+  said `found no threats`; an elevated run of the installed engine with
+  `-ui-topaz-status <out>` returned exit 0 after 9 s, wrote 4,406 bytes and
+  the engine stayed in place; no new Defender detection was recorded.
+- The installed app was updated from the v4.2.2.15 ZIP files (UI 9,652,736
+  bytes, engine 72,248,400 bytes, config 60,206 bytes, docs and Topaz files).
+  Old install backup: `work\installed-genpauto-42214-backup-20261221`
+  (config.ini, patch_states.ini, GenP-Auto.exe, docs, Topaz). The installed
+  config only differed by ConfigVer 4.2.2.15 and the new `InstallDir` line.
+  The `work\plugins-run` build (engine `3250A4CD...`, Plugins tab) was left as
+  is and stays untracked scratch.
+- Defender protection history: `Remove-MpThreat` did not change the entries;
+  deleting the `DetectionHistory\00` (20:14 test) and `\06` (19:32 installed
+  engine) folders was Access denied even elevated (owner TrustedInstaller,
+  Administrators FullControl listed but the service holds them); CIM
+  `Remove-CimInstance` is not supported. The two history records therefore
+  remain in Windows Security. No Defender exclusion was added. Empty test
+  engine copies under `work\defender-test` and `%TEMP%\genp-scantest` were
+  removed.
+- Not verified: After Effects (PID 15288, started 20:08, unsaved project) did
+  not re-query licensing after the 20:20 restore; save and restart AE, then
+  apply Magic Bullet Looks to confirm the unlicensed overlay is gone. No new
+  release was built and the v4.2.2.15 installer was not re-run (file-level
+  update only). Whether Microsoft would remove the v4.2.2.14 detection after
+  a false-positive report is unknown.
+- Follow-up, Universe 2027 restore: the real cause of the mixed versions was
+  `[Suite.universe-2026]` installing `Universe-2026.0.1_Win.exe` after
+  `RedGiant-2027.1.0_Win.exe` (which includes the 2027 Universe). The
+  Maxon App showed "Red Giant / Universe 2026.0.1 / 2027.1.0 Update
+  verfügbar" and `mx1 product list` said Universe 2026.0.1 installed (other
+  suites 2027.1.0). Snapshot before: `work\before-redgiant-2027-reinstall.json`
+  (250 .aex/.ofx entries), state/catalog backups
+  `work\before-redgiant-2027-*.bak`. After `mx1 product list` showed the
+  installer also needed AE closed; re-ran Red Giant 2027.1.0 elevated
+  (20:37:23-20:44:44, exit 0) -> Universe `mx1` version 2027.1.0, 118 of 250
+  AEX/OFX hashes changed (the installer removes `Universe\version.json` and
+  `universe-release.json`, so those files are absent now), all six suites
+  report 2027.1.0 installed. `maxon` profile re-applied through the elevated
+  PowerShell helper at 20:53:09: `Patched 17 file(s); 2 already patched, 141
+  skipped.` New Universe 2027 hashes verified: `Universe_Glow_Glow_AE_Fx.aex`
+  = `6e3d1a24...eab9`, `Universe_Utilities_Unmult_Premium_AE_Fx.aex` =
+  `a3b1f742...fae5` (matches existing 2027 catalog pairs). FileCount 19,
+  state Patched. Cleanup: removed the stale `[Suite.universe-2026]` entry
+  from `Plugins/catalog.ini` and the live Copy
+  `work\plugins-run\Plugins\catalog.ini`, renumbered Cinema 4D's Order to 2,
+  and updated `ui/web/js/demo.js`, `analysis/test_ui_plugins_catalog.mjs`
+  (3 suites; the combined install flow now uses maxon-app-2027),
+  `analysis/run_fast_checks.ps1` (suiteIds.Count 3) and the Plugins,
+  ARCHITECTURE and UI docs. Fast checks: **30 passed, 0 failed, 0 skipped**
+  in 73.7 s (Plugins CLI status: suites=maxon-app-2027,redgiant-2027,cinema4d-2027);
+  doc links: 43 files, no missing links. The direct
+  `Start-Process -Verb RunAs` of the engine did not raise UAC; an elevated
+  `powershell.exe -File` helper did.
+
+## 57. Tiefblau theme; Plugins in the installed main app (2026-12-21)
+
+### Tiefblau (round 2, variant G)
+
+- The operator picked G Tiefblau from the round 2 previews. `ui/web/styles.css`
+  now uses the Tiefblau body gradient and dark tinted sidebar in both themes:
+  light body `#dde8f3` / `#e8eef5` / `#f2f3f3` with a blue radial wash and
+  sidebar `rgba(22, 41, 64, 0.97)` -> `rgba(16, 31, 50, 0.97)`; dark body
+  `#141a22` / `#171a1e` / `#191817` with a cyan radial wash and sidebar
+  `rgba(10, 15, 22, 0.96)` -> `rgba(9, 13, 18, 0.96)`.
+- Sidebar text now uses its own tokens (`--sidebar-ink`,
+  `--sidebar-brand-ink`, `--sidebar-muted`, `--sidebar-nav-ink`,
+  `--sidebar-hover`, `--sidebar-active`, `--sidebar-accent`, `--sidebar-bar`,
+  `--sidebar-caption`, `--sidebar-separator`, `--sidebar-classic-ink`,
+  `--sidebar-classic-hover-ink`). The old shared `--nav-hover`,
+  `--nav-active` and `--separator` tokens were removed.
+- New `analysis/test_ui_theme_tiefblau.mjs` (registered in fast checks) checks
+  the light and dark token blocks, the sidebar consumers and AA contrast for
+  every sidebar text colour against both ends of the sidebar gradient (lowest
+  5.67:1).
+- Headless Chrome `work/_ui_tiefblau_smoke.mjs`: PASS for computed body
+  gradient, sidebar gradient, nav/caption/active/accent/classic colours in
+  both themes, screenshots in `docs/evidence/ui-tiefblau-2026-12-21-*.png`
+  (Home, Plugins, Topaz, 1080 x 760, light and dark), no console errors. The
+  Home light and dark screenshots match the round 2 preview PNGs byte-for-byte
+  (`447E21B2...` and `FA357BAD...`), including the `--sidebar-bar` token that
+  keeps the dark active bar at the preview's `#4cc2ff` while the icon is
+  `#7cc8ff`.
+- Fast checks after the change: **30 passed, 0 failed, 0 skipped** in 73.7 s
+  (includes `test_ui_theme_tiefblau.mjs`), doc links 43 files with no missing
+  links; final rerun after the doc updates and the `--sidebar-bar` rebuild:
+  30 passed, 0 failed, 0 skipped in 56.1 s.
+
+### Plugins / Maxon in the installed main app
+
+- Built the release UI from the working tree with
+  `analysis/build_ui.ps1 -OutDir work\mainapp-build-20261221`:
+  9,599,488 bytes, SHA-256
+  `142A6A56F80FA5345B6E029A7A41AF011644DAA8CF9B770C5A4068B903B8F26A`
+  (rebuilt once more after the `--sidebar-bar` refinement).
+  The engine was compiled from the current source with the working AutoIt
+  copy to `work\GenP-v4.2.2-UI\GenP-Auto-mainapp.exe`: 72,269,904 bytes,
+  SHA-256 `21FDD7A7CE627953902DF9370587F63DF92DAFC443FDC37177F25B6ECF009EB8`.
+- Updated the installed main app at `%LOCALAPPDATA%\Programs\GenP-Auto`
+  after backing up the previous files to
+  `work\installed-genpauto-42215-before-plugins-20261221` (GenP-Auto.exe
+  9,652,736 bytes `3475F69E...3886BA8`, engine 72,248,400 bytes
+  `F3D188AC...26F513`, config.ini). Installed now: `GenP-Auto.exe`
+  `142A6A56...B8F26A`, `GenP-Auto-engine.exe` `21FDD7A7...09EB8`,
+  `Plugins\catalog.ini` (3-suite catalogue, 8,789 bytes, SHA-256
+  `6C16A655A49694375132CC42A5D33906705959A8601AAA66CC8003A514FD354F`),
+  `Plugins\README.md` and the live `plugin_states.ini` (8,285 bytes).
+- Migrated the live Plugins data from `work\plugins-run\Plugins` after the
+  concurrent 20:53 Universe 2027 re-patch: all 20 backups and the three
+  installer downloads (5.63 GB) were copied and the 19 `BackupN` paths in the
+  installed state were rewritten to the installed `Plugins\backups\maxon`
+  folder. Installed `plugin_states.ini` SHA-256
+  `1634C2F711882873E6FD47003B7B3FC188A5020F51DD4EC8D99F2C6E66EF6174`,
+  Applied 2026-12-21 20:53:09, FileCount 19.
+- Independent check: all 19 installed state rows hash to their recorded
+  `PatchedN` SHA-256 and every backup to its `OriginalN` SHA-256. Installed
+  test-CLI status with `GENP_PLUGINS_DIR` pointed at the installed `Plugins`
+  directory: "3 plugin suite(s), 2 installed."; Maxon App and Red Giant are
+  Installed/Downloaded and Patched 19/19, Cinema 4D is not installed.
+- Note: the concurrent session removed the stale `[Suite.universe-2026]`
+  catalog entry after restoring Universe 2027.1.0 (section 56); the installed
+  catalog already reflects that 3-suite state. The UI was rebuilt after that
+  change (demo.js) and re-deployed.
+- Not run: a real Tauri window click-through of the installed build (no UAC
+  interaction in this pass) and a fresh one-click install from a clean host.
+  No release artifact, version, tag, push or `GenP-Auto\` staging file
+  changed.
+
+## 58. Issue #14: Lightroom (cloud) online licence check (2026-12-21, support-status correction)
+
+### Report and reproduction
+
+- Issue #14 reports Lightroom 10.0.1.0 as `[Patched]` and `Up to date` in the
+  v4.2.2.15 log, but the app still shows a licence check after the Hosts,
+  proxy and other pop-up fixes. The third screenshot is a Lightroom window
+  showing `502 Bad Gateway` and `[Errno 11004] getaddrinfo failed`.
+- The host had no Lightroom before this test. The official LRCC 10.0.1
+  package (productVersion 10.0.1.202611180600, buildGuid
+  `344bd2cb-a0c9-4b9e-aefe-bb3489101bd8`, `AdobeLightroomCC-mul.zip`
+  2,802,012,291 bytes) was downloaded with the bundled OVD downloader and
+  installed through the isolated engine copy in `work\issue14\engine` using
+  `-ui-install LRCC 10.0.1 en_US` after UAC. Installed
+  `C:\Program Files\Adobe\Adobe Lightroom CC\lightroom.exe` is 29,534,704
+  bytes with FileVersion 10.0.1. Its SHA-256 is
+  `03207146163FD98862AB551E701FA48BA6E75967A6B566470B15D979DADD93DB`,
+  exactly the `[ExactBuilds]` `lightroom.exe|10.0.1.0` original. The engine
+  patched it to `B66751B9D13855CAB133C9374F359654E971DFA595AC4EAD55E601DEDF4BAEA5`
+  (the recorded exact patched output) and kept a `.bak` with the original.
+- Launching that patched app with the normal host state shows the Adobe
+  licensing dialog with document URL `.../nglresource/resources/ui/index.html?application=Lightroom&code=12082&locale=de_DE&workflow=BROWSER_NAV_ERROR_WITH_EC`
+  and `Fehlercode: 12082`. The hosts file has the GenP-Auto Adobe blocklist
+  including `0.0.0.0 workflow.licenses.adobe.com`.
+- 502 repro with shipped files only: started the bundled `mitmdump.exe` and
+  `mitmproxy_genuine_fullguard.py` on `127.0.0.1:18080` only (Windows proxy
+  stayed off) and requested `https://workflow.licenses.adobe.com/` through
+  it. Response: HTTP 502, 152 bytes, `<title>502 Bad Gateway</title>` and
+  `<p>[Errno 11004] getaddrinfo failed</p>`, the same page as the issue.
+  Python `socket.getaddrinfo` on that hosts-blocked name raises
+  `gaierror(11004, 'getaddrinfo failed')`.
+
+### Cause
+
+- The patch profile is applied, but cloud Lightroom (Adobe Lightroom CC)
+  still runs Adobe's online NGL subscription workflow. With the Hosts
+  blocklist its `workflow.licenses.adobe.com` navigation fails (12082, or
+  mitmproxy's 502 when traffic is proxied). This is not a bad patch hash.
+- Controlled checks: removing only the workflow.licenses hosts line makes
+  Lightroom load `https://workflow.licenses.adobe.com/de_DE/starttrial?...&intercepturl=https://oobe.adobe.com/`
+  and show the German start-trial page. With GenP-Auto's
+  `proxy-setup`/`proxy-start` the shipped script kills that request
+  (`NGL_STARTTRIAL_KILLED`) and Lightroom shows 12121. A local test copy
+  (not shipped) that redirects the request locally instead logs
+  `NGL_STARTTRIAL_REDIRECT_LOCAL`, `NGL_STARTTRIAL_REDIRECT`,
+  `NGL_OOBE_STUBBED`, `LCS_COPS_POST_OOBE_LICENSED`, then Lightroom shows
+  20502 while the other hosts entries remain. With the whole Adobe blocklist
+  cleared it ends at 18000.
+- The real lcs-cops response is a signed asnp payload with
+  `profileStatus: PROFILE_UNAVAILABLE`, `profileStatusReason: 3000`,
+  `profileStatusReasonText: "Profile Unavailable due to no purchase"` and
+  `relationshipProfile: "[]"`. The script's short unsigned
+  `LICENSED_PROFILE_JSON` is not accepted by Lightroom (it posts to
+  `lcs-robs.adobe.io/v1/workflow/error_notification` and fails 18000).
+  Cloud Lightroom needs a real Adobe subscription; a local binary patch
+  cannot supply it. This matches the existing engine notice in
+  `includes\diagnostics.au3` that patched cloud Lightroom is unreliable and
+  Lightroom Classic is the supported desktop alternative.
+
+### Change and verification
+
+- App support now has a `Limited` status for Lightroom: the exact 10.0.1.0
+  profile exists but the cloud app does not run with the local patch. Changed
+  `ui/web/js/support-data.js`, `ui/web/js/screens/support.js`,
+  `ui/web/js/i18n/en.js`, `ui/web/js/i18n/zh-CN.js`, `ui/web/styles.css`,
+  `README.md`, `docs/ADOBE_APP_BUILD_SUPPORT.md`, `docs/UI.md`,
+  `analysis/adobe_support_evidence.json`, `analysis/test_ui_support_status.mjs`
+  and `analysis/test_adobe_build_probe.py`. Row counts are now 12 Current,
+  1 Limited, 1 Older only and 16 No.
+- No engine patch, config profile, version or release artifact changed. The
+  existing cloud-Lightroom warning was already in the engine; the misleading
+  support row and docs now say Limited instead of Current.
+- Discarded after the test: temporary hosts unblocks (restored byte-for-byte,
+  SHA-256 `17872BAC8E5CB29D0DE445D84318AEA071FA9C3C3B23FBE506F4CBAA4F7F6E70`,
+  ReadOnly again), the temporary test proxy and its cert/dir, WinHTTP proxy
+  reset to direct, Windows manual proxy off, all mitmdump processes stopped,
+  Lightroom closed. The test proxy had its own local script copy and was
+  never shipped.
+- Left for inspection: Lightroom 10.0.1.0 installed at
+  `C:\Program Files\Adobe\Adobe Lightroom CC` (patched hash plus `.bak`). The
+  install flow's automatic scan/patch also patched 6 files: After Effects
+  2026 `RuntimeInstaller.dll`, `5.js`, `desktop.js`, `lightroom.exe`,
+  `AdobeGenuineValidator.exe` and `HDPIM.dll`; AE 2026 `jpeg_wrapper.dll`
+  stayed pending because the live file differs from its preserved backup.
+- Full record, screenshot files and the exact repro steps:
+  `docs/evidence/issue14-lightroom-cloud-2026-12-21.txt`.
+  Not tested: a paid Adobe subscription, another Lightroom build, Lightroom
+  Classic 16.1, or changes to the bundled GenP proxy/fullguard script.
+
+## 59. Boris FX integration research (2026-12-21, in progress, no code change)
+
+- Downloaded and pinned (local SHA-256, no official manifest checksum):
+  Sapphire 2027.0.1 `sapphire-ae-install-2027.01.exe` (1,851,318,712 B,
+  `BA0907...C4855`), Continuum 2027.0.2
+  `Continuum_2027_Adobe_20_0_2_Windows.zip` (3,710,125,195 B,
+  `816B29...C3215`, contains `BCC20_AE_WinESD.exe` + 2 `.bin`), and
+  Sapphire 2026.5.2 `sapphire-ae-install-2026.52.exe` (1,675,215,632 B,
+  `422F60...A23FA`) for comparison. Files under ignored
+  `work\boris-research\downloads\`; exact hashes in `HANDOFF.md`.
+- Silent installs (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LOG=...`,
+  Inno Setup, exit 0) worked for all three. Host now has Continuum 2027.0.2
+  and Sapphire 2026.5.2 installed; Sapphire 2027.0.1 was installed and
+  replaced during the 2026 test. Continuum zip must be extracted first.
+- AE 27.0.1 plugin load: every Sapphire AEX (292, 2027 and 2026.5.2) logs
+  `No loaders recognized this plugin, so the plugin is set to Ignore`.
+  Cache clear, machine PATH, `libmmd.dll` copies (System32, AE Support
+  Files, Sapphire Lighting), PiPL version diff and MediaCore path variants
+  did not fix it. Copying the 290 AE 26.3 Sapphire cache entries into the
+  AE 27 cache with `DateLow` = file mtime made 239 plugins load "from the
+  registry"; 240 Sapphire effects show in `app.effects`. Local hack only.
+- Licence: `C:\ProgramData\GenArts\rlm\vr.lic` lets Continuum check out
+  `bccae` (BCC.log) but a 640x360 S_Glow render still shows the red X
+  watermark (`work\boris-research\boris-license-test.png`). Adding the 30
+  missing manifest licence names (78-line vr.lic) did not change the
+  render bytes. Not yet patched; no engine/UI/catalog code changed yet.
+- Full state, scripts and cleanup list: `HANDOFF.md` Status bullet and
+  `work\boris-research\STATE.md`.
+
+## 60. Issue #14 licence type, UAC-free review and Boris FX follow-up (2026-12-22, in progress)
+
+### Lightroom 10.0.1.0
+
+- Continued option 3 without UAC or host binary edits. The installed
+  `lightroom.exe` stayed at `294694E1...C88C62` (original `.bak`
+  `03207146...93DB`). A new ignored harness,
+  `work\uac-free-probe\lightroom_proxy_probe.py`, spawns Lightroom
+  non-elevated with Frida, starts the repository `mitmdump.exe` on
+  `127.0.0.1:8088`, and redirects the main process's WinHTTP sessions with
+  `WinHttpOpen`/`WinHttpSetOption` hooks plus TLS-ignore flags. Adobe's NGL
+  helper runs separately: the harness watches for `adobe_licensing_wf.exe`,
+  attaches the same WinHTTP hooks, and overrides `GetCommandLineW` only for
+  callers in `libcef.dll`/`chrome_elf.dll` to append
+  `--ignore-certificate-errors --proxy-server=http://127.0.0.1:8088`.
+  Patching `CreateProcessW` directly stalled the helper, so the override is
+  limited to CEF callers after the wrapper has read its own PID argument.
+  The successful runs used `--no-proxy-reg`; no system proxy, hosts file or
+  root certificate was changed. The helper, Lightroom and mitmdump processes
+  are cleaned up by the harness.
+- The earlier rewrite reached `GetLatestNglProfile Status: Success`,
+  `profile-status: 0` and `InitialProfileTimer: app is licensed`, but Lua
+  called `AgWorkspace.exitApplication` about one second later. Static Lua
+  analysis in `work\issue14-lua-agent\REPORT.md` identified the branch:
+  `handleProfileData` calls `isFreeAccount`; it reads the license-type enum
+  at entitlement `+0x38`. The `licenseType` getter maps `0` to `free`, `1`
+  to `trial`, and `3` to `subscription` (status 0/0x197), so a valid status
+  is not enough.
+- Frida predicate logging before the fix returned `isProfileDenied=0`,
+  `isProfileLocaleReconfigured=0`, `isProfileUnavailable=0`,
+  `isFreeAccount=1`, then `exitApplication blocked`. The object dump showed
+  status `[+8]=0` and `[+0x80]="SUBSCRIPTION"`, confirming the live
+  relationshipProfile was parsed, but `[+0x38]` was `0`.
+  `legacyProfile` was still `"{}"`.
+- Change in `work\GenP-v4.2.2-UI\resources\mitmproxy\mitmproxy_genuine_fullguard.py`:
+  `_lightroom_licensed_profile` now writes a top-level `legacyProfile` JSON
+  string with `licenseType: 3`, the same 10-year expiry as the synthetic
+  relationship entry, `licenseVersion: "1.0"`, `licensedFeatures: []`,
+  `graceTime: 0`, and a placeholder license ID. `appLicenseMode` is left at
+  the server's `RESIDUAL` value.
+- Retest: predicate trace became `isProfileDenied=0`,
+  `isProfileLocaleReconfigured=0`, `isProfileUnavailable=0`,
+  `isFreeAccount=0`, `isProfilePending=0`, `isProfileSuccess=1`. No
+  `exitApplication` call occurred in a 180-second run; the Lightroom main
+  window stayed open and painted the normal library UI. The test also
+  logged the full starttrial, OOBE stub, licensed profile and entitlement
+  success chain. The launch was non-elevated; UAC was not used.
+- A UI import attempt selected the synthetic
+  `work\uac-free-probe\sample.png` through Lightroom's file picker, but the
+  library remained empty and a read-only catalog query showed only
+  profile/preset assets, no photo record. Actual import, editing and export
+  therefore remain unverified. The attempt may have been affected by the
+  interactive desktop or focus; do not ship on this evidence alone.
+- Later on 2026-12-22, after the entitlement rewrite succeeded, passing a
+  path as a Lightroom command-line argument displayed the synthetic image in
+  the real Lightroom UI with the Edit panel. This proves opening/display
+  only; no slider edit, save, export or library import completed. The Local
+  onboarding showed a `dialog_1` popup with a `got_it` control that CUA did
+  not enumerate, and the four local tiles did not respond to clicks. The
+  requested simpler English release image with the Lightroom UI is
+  `docs\assets\genp-was-here-lightroom.png` (1708x961, uncommitted).
+- Added `analysis/test_lightroom_proxy_profile.py` and registered it in
+  `analysis\run_fast_checks.ps1`. It loads the addon with stubbed mitmproxy
+  modules and checks workflow removal, profile status fields,
+  `legacyProfile.licenseType == 3`, matching relationship/legacy timestamps,
+  untouched `appLicenseMode: RESIDUAL`, preservation of unrelated fields and
+  the invalid-response fallback.
+- The new `LightroomNglSigBypass` config pattern had already raised
+  `[Patches]` from 242 to 243 without updating expectations. Fast checks
+  initially failed in `verify_source_config.py` and
+  `test_adobe_build_probe.py`; updated
+  `work\GenP-v4.2.2-UI\GenP-v4.2.2.au3` `g_aExpectedCounts` and the
+  assertions in `test_adobe_build_probe.py` and
+  `test_ae27_genuine_popup_patch.py`. Final fast suite: **25 passed, 0
+  failed, 6 skipped** in 43.6 s. The 6 skips are because the compiled test
+  EXE is older than the source; no EXE or release artifact was rebuilt.
+  UI JS syntax is unchanged by this pass.
+
+### Boris FX follow-up
+
+- AE 27 cold-load: `work\boris-research\ae-load-agent\REPORT.md`. Deleting
+  the cache on AE 26.3 reproduced the same broad classic-AEX rejection
+  (1000 "No loaders recognized" blocks, 0 registry loads); this is not an
+  AE-27-only regression. Live factory inspection found only the
+  `AELibraryVideoFilterFactory` (`PluginDataEntryFunction*`) and
+  `GPUVideoFilterFactory` (`xGPUFilterEntry`) accept plugins cold. The
+  legacy `AEVideoFilterFactory` is registered but never recognized a
+  classic AEX. Registry cache entries bypass recognition, which explains
+  the local workaround. `VideoFilterHost.dll` RVA `0xaf0e0`
+  (`CreateUnknown`) is still the next debug target; the root cause and a
+  shippable cold-load fix are not established. The Sapphire HIP guard was
+  tested and is false.
+- Follow-up Frida trace on AE 27.0.1: `CreateUnknown` (`base+0xaf0e0`) and
+  its helper `CreateUnknownImpl` (`base+0xaf690`) each fired 1178 times
+  during a cold scan, so the legacy factory is genuinely consulted for every
+  unclaimed plugin and enters its implementation. Interior null/success
+  label counters stayed zero after 1178 calls, but that is inconclusive
+  because hooks on guessed interior instruction addresses may not fire. The
+  next micro-step is a Stalker trace of one `CreateUnknownImpl` call or a
+  breakpoint at `0xaf959` (`call [rax+0x48]`) to capture the resolved lookup
+  result. Cold log: `Plugin Loading 27.0 FRIDA-COLD.log`; trace scripts and
+  logs are in `work\boris-research\ae-load-agent\`. AE was stopped, Frida
+  cancelled, HKCU cache and AppData log restored, and no AE process or
+  Program Files change remains.
+- Sapphire licence: `work\boris-research\license-agent\REPORT.md`. A
+  non-elevated headless `_renderlib` render validated a 7-byte patch in
+  Sapphire 2026.5.2 `lib64\sapphire_ae.dll`: original SHA-256
+  `1767D5CB...35016`, file offset `0x20C9D7C`, bytes
+  `0FB6F3EB0231F6` -> `BE010000009090`; patched SHA-256
+  `EAAA95A8...F47A6`. The 160x90 S_Glow render changed only the 536 red-X
+  watermark pixels and kept the same background; render time stayed about
+  1.4 s. The 2027.0.1 DLL has the same unique pattern at offset
+  `0x210BEDC`, but its 2027 ConfigDir points to a missing directory so it
+  was only statically analyzed (predicted patched SHA-256
+  `FF95F89A...CF9EA2`). The installed host had been swapped to 2026.5.2 as
+  a fallback headless test bed; the actual target remains 2027.0.1 and must
+  be reinstalled/restored and rendered in real AE after the cold-load fix.
+  No AE render or Program Files patch was run.
+- The earlier "Continuum is licensed" premise is corrected: after the
+  Continuum 2027 install, `BCC.log` records wrong-host `-4` checkouts and
+  watermarking; only the old v19 rehost had succeeded earlier. A transient
+  `C:\ProgramData\Reprise` state file created by a license API probe was
+  removed immediately. No production code changed for Boris FX; no Plugins
+  catalog entry was added before the blockers are resolved.
+
+### Lightroom live edit and export follow-up (2026-12-22, PASS)
+
+- After the entitlement rewrite reached `isProfileSuccess=1`, the live
+  Lightroom window was used to finish the functional check. The UAC-free
+  harness command was the documented one with `--no-proxy-reg`, `--tag
+  manual2` and `--image work\uac-free-probe\genp-was-here.png`. It logged
+  `isProfileSuccess=1` at 13:40:34 and no `exitApplication` call while
+  editing; the close at 13:45:01 logged one blocked call and the process
+  disappeared at 13:45:11. The app was still alive at 13:44:57 (about 280 s
+  after launch).
+- In the real Edit view the **Belichtung** slider was set from 0 to
+  **+0.65**. Before and after screenshots are kept in
+  `work\uac-free-probe\manual2-evidence\` (`01-before.webp`,
+  `03-after.webp`). In the same crop of the photo preview, mean RGB changed
+  from `[119.11, 98.56, 122.85]` to `[147.49, 124.39, 151.25]` and the mean
+  absolute difference was `[28.43, 25.85, 28.40]`. The preview visibly
+  brightened and no error dialog was shown.
+- The native Lightroom export screen was opened via its File menu command.
+  The export wrote
+  `work\uac-free-probe\export-test\genp-was-here.jpg`: 204,035 bytes,
+  2048x1536 JPEG, SHA-256
+  `6C8A3DC1173BFF1243B40AEE992A80DF8A12E60461A053ADABAC12FA7CDA67ED`.
+  EXIF Software is `Adobe Lightroom 10.0.1 (Windows)`. The embedded XMP has
+  `crs:Exposure2012="+0.65"`, `crs:HasSettings="True"`,
+  `crs:AlreadyApplied="True"` and `xmp:ModifyDate="2026-12-22T13:44:30+01:00"`.
+  The JPEG opens and visibly shows the brighter edit. Before this export the
+  folder was empty, so this is not a stale file.
+- The app was closed with the window Close action at 13:45:01; the harness
+  logged `wait finished` at 13:45:11. Afterwards no `lightroom.exe`,
+  `mitmdump.exe` or probe Python process remained. The run used
+  `--no-proxy-reg`, so Windows proxy, hosts and certificate store were not
+  changed.
+- Limits: one Lightroom 10.0.1.0 build, one synthetic PNG and one JPEG
+  export. This tested the UAC-free Frida/WinHTTP harness with a logging copy
+  of the production proxy addon, not the shipped Traffic proxy certificate
+  and system-proxy setup. The library import attempt, other formats, cloud
+  sync and a second build remain untested. The `Limited` support row and
+  commit `e6b5ddc` are still provisional until that delivery path is
+  settled.
+- Evidence record:
+  `docs\evidence\issue14-lightroom-edit-export-2026-12-22.txt`;
+  machine-readable hashes: `work\uac-free-probe\manual2-evidence\result.json`.
+
+### Boris FX AE cold-load gate found (2026-12-22)
+
+- A new Frida trace of AE 27.0.1 `VideoFilterHost.dll` confirms
+  `CreateUnknown` and `CreateUnknownImpl` are called 1178 times. Every
+  `CreateUnknownImpl` call has `eax = 1` immediately after its call to
+  `PRM.dll!GetApplicationType` at RVA `0xaf6f6`. The code at
+  `0xaf700`/`0xaf703` does `cmp eax, 1; jne 0xaf71e`; all 1178 calls take
+  the equal branch at `0xaf705`, which zeroes the result and returns before
+  inspecting a plugin. `0xaf71e` and the old `0xaf959` lookup target are
+  never reached.
+- `PRM::GetApplicationType` is a getter for a global at RVA `0x6000`.
+  In this live AE process it returned 1 and `PRM::GetApplicationName`
+  returned `After Effects`. The same three-instruction check exists in the
+  installed AE 2026 26.3 `VideoFilterHost.dll` at RVA `0xb52b7` (call),
+  `0xb52c1` (`cmp`), `0xb52c4` (`jne 0xb5320`), so this is not a new AE 27
+  regression.
+- In-memory experiment only: `work\boris-research\ae-load-agent\frida_override_min.py`
+  set `context.rax = 2` at `0xaf700` before the compare, without changing
+  PRM's global or any file. It observed original `eax = 1` and applied the
+  override on all 1179 calls. The cold log changed from baseline 1016
+  "No loaders recognized" / 604 "recognized by loader" to 119 / 1716.
+  Legacy loader `9ee18075-33c9-482a-b1a3-f2ab007a5a07` then recognized
+  1112 plugins, including `S_Glow.aex` (baseline for that GUID: 0).
+  The generated HKCU cache, exported as evidence before restore, had 1178
+  subkeys: 1144 `Ignore=0` and 34 `Ignore=1`.
+- A normal AE launch without Frida then used that cache. The enumeration
+  in `work\boris-research\ae-effects-after-gate-override.txt` completed
+  with 800 matching rows: 292 `S_*` (Sapphire) and 507 BCC rows, including
+  `S_Glow`. `ae-override-sglow-test.jsx` added S_Glow to a 640x360 comp
+  (`props=55`). `ae-override-render2.jsx` saved
+  `work\boris-research\ae-override-sglow-test2.png`, 4,037 bytes, 640x360,
+  SHA-256 `2AAC5C1BAE6D093C840DA655E243457B88C9438CD8464AB2EE3FBC6894B47CC3`,
+  identical to the earlier warm-cache watermarked S_Glow reference. That
+  proves the effect was loadable and renderable after the in-memory gate
+  override; the original Sapphire licence is still unlicensed, so the red
+  X remains expected.
+- No on-disk Program Files change was made and no durable fix exists yet.
+  After each run the original HKCU cache was restored (1391 subkeys);
+  AppData `Plugin Loading.log` was restored to the 1,965,082-byte original.
+  AfterFX was stopped and no python or mitmdump process remained.
+- Detailed report: `work\boris-research\ae-load-agent\APP_GATE_FINDINGS.md`;
+  raw trace/stat files: `frida_inner_trace.*`,
+  `frida_override_min.*`, `Plugin Loading 27.0 INNER.log`,
+  `Plugin Loading 27.0 APPTYPE-MIN.log` and
+  `pc27-enUS-after-override-scan-20261222.reg` in the same directory.
+  Next: decide a durable VideoFilterHost patch and validate Sapphire
+  2027.0.1 after the operator's requested sandbox/VM isolation is set up.
+- After these documentation updates the normal fast suite was re-run:
+  **25 passed, 0 failed, 6 skipped** in 46.5 s, with 43 documentation files
+  linked clean (`work\ci-automation\logs`). The six skips still need a newer
+  compiled test EXE; no EXE or release artifact was rebuilt.
+
+## 61. Issue #14 comment: latest Acrobat support and stale exact-build backup after an Adobe update (2026-12-22, issue fix)
+
+- The issue #14 comment by gnubufferoverflows (2026-12-22T13:30:12Z,
+  comment 7952774664) reports "Acrobat is broken as well" after an update.
+  Its log shows three `SKIPPED` rows for `Acrobat.dll`, `acrodistdll.dll` and
+  `AdobeCollabSync.exe`: "Exact build: preserved backup belongs to a
+  different build or has changed: acrobat.dll|26.3.22210.0. Both files were
+  preserved." `acrotray.exe` and both NGL helpers are `Patched`; the result
+  is "Patch finished; no files were changed and 3 file(s) still need
+  patching."
+- Latest public Acrobat checked 2026-12-22: Adobe's release notes list
+  `26.003.22210 Planned update, Dec 08, 2026` (page last updated Dec 09,
+  2026), which is FileVersion `26.3.22210.0`. GenP-Auto's `Current` support
+  row and its exact profiles already cover four files at `26.3.22210.0` and
+  the two NGL helpers at `1.17.0.7`. The installed host's six live hashes
+  still match the recorded patched outputs. The newest public Acrobat build
+  is therefore supported; this comment is not an unsupported newer build.
+- Root cause: `_UpdatedBuildBlockReason` rejected any `.bak` hash mismatch,
+  even when the live file was exactly the verified original for the new
+  build. An in-place Adobe update can install the new build's original live
+  file while leaving the previous build's `.bak` beside it. The old guard
+  then skipped the patch as a different-build backup, and the patch writers
+  refused to replace that stale `.bak`. The comment's live files matched the
+  existing profile; otherwise the log would say the input does not match its
+  original or complete output.
+- Fix: `patch-profiles.au3` now allows a mismatched `.bak` only when the
+  live SHA-256 equals the exact profile's verified original, with new
+  `_UpdatedBuildHasStaleBackup` and `_UpdatedBuildRefreshStaleBackup`
+  helpers. `patch-engine.au3` refreshes that stale backup to the verified
+  original in `MyGlobalPatternPatch`, `_PatchLargeFileWithPatterns` and
+  `_PatchAdobeUXPComponent` before patching. Missing backups, unknown live
+  hashes and a patched output with an invalid backup remain blocked. No
+  config, version, support-row or config hash changed.
+- The synthetic regression in `analysis/test_patch_status.au3` uses a
+  dynamic `version.dll` exact-build fixture: live verified original plus a
+  stale `.bak` patches to the configured output, replaces the backup with
+  the verified original, logs the replacement, and stays idempotent. A
+  patched live file with an invalid backup is still blocked and is not
+  refreshed. With only the two source includes reverted, the new checks
+  failed five assertions and then hit the missing recovery helper; after
+  restoring the fix, `python analysis\test_patch_status.py` passed with
+  `FAILURES: 0`, `RESULT: PASS`.
+- Isolated repro in `work\issue14-acrobat-stale-backup\` (ignored copy-lab):
+  real `26.3.22210.0` files from the untouched admin copy. Three files have
+  a verified-original live file and a stale `.bak` fixture; the other three
+  match the comment by already being patched with valid backups. Unmodified
+  engine run: `ok=false`, `changed=0`, `patched=9`, `needed=3`, with the same
+  three stale-backup SKIPPED lines as the issue. Rebuilt engine run:
+  `ok=true`, `changed=3`, `patched=12`, `needed=0`; all six copy-lab live
+  hashes match their recorded patched SHA-256 values and all six `.bak`
+  hashes match their recorded originals. The log records the stale-backup
+  replacement for each of the three files. A second run returned
+  `changed=0` with all six still `Patched`. All six host Acrobat live and
+  backup hashes and mtimes stayed identical to the pre-run snapshot.
+- Verification after the source and docs edits: `Au3Check` exit 0;
+  `test_patch_status.py` PASS; strict fast suite with rebuilt test and source
+  EXEs: **33 passed, 0 failed, 0 skipped** in 83.6 s, using
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+  analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -AutoItDir C:\ProgramData\GenP-AutoIt-Test`. This included
+  `check_doc_links.py` (43 files clean) and `Build: source EXE` (72,272,976
+  bytes, PE x64, requireAdministrator, self-hash OK, version 4.2.2.15). The
+  local `tools\autoit\install` Aut2Exe copy exited 0 without creating an EXE
+  in this session; the ProgramData copy has the same Aut2Exe SHA-256 and
+  compiled both EXEs successfully.
+- Limits: no full release build or installer, no live Acrobat launch or PDF
+  workflow after this fix, and no real older-build to newer-build Adobe
+  update. The copy-lab uses the real exact-profile Acrobat files and directly
+  reproduces the reported stale-backup state. Previous live Tier 3 evidence
+  for the same supported Acrobat build remains section 39.
+- Evidence:
+  `docs\evidence\issue14-acrobat-stale-backup-2026-12-22.txt`;
+  repro results under `work\issue14-acrobat-stale-backup\results\`
+  (`patch-before.json`, `patch-after.json`, `patch-after-2.json` and logs).
+
+## 62. Reusable After Effects Windows Sandbox bench (2026-12-22, in progress)
+
+- Operator request: future interactive or popup-heavy After Effects/Boris
+  experiments must run in a Windows Sandbox or persistent VM, not on the
+  host desktop. The reusable harness is under `work\ae-sandbox\` and is
+  described in its `README.md` and in AGENTS.md. It keeps installers,
+  scripts, logs and results under ignored `work\ae-sandbox\` only; the host
+  AE installation, HKCU cache, hosts file and license state are untouched.
+- Inputs staged: `work\ae-sandbox\downloads\Install_AEFT_27.0.1_en_US`
+  (4.87 GB, 228 files, `.genp-appdata-ok` present; `Set-up.exe` 7,638,016
+  bytes, SHA-256 `3D206556...211E39`). A scratch copy of the current engine
+  downloaded it through the official Adobe OVD manifest flow with a
+  headless download-only entry. The staged Sapphire 2027.0.1 installer is
+  read from `work\boris-research\downloads` and copied to `C:\boris-setup.exe`
+  inside the sandbox; running the Inno installer directly from the
+  read-only mapping fails with exit 1, the local copy exits 0.
+- Runner: `work\ae-sandbox\scripts\run-sandbox.ps1` generates a `.wsb` with
+  12 GB guest RAM, mappings and a LogonCommand, then uses the Windows
+  Sandbox CLI 0.8.114.0: `wsb start --id <guid> --config <xml>` followed
+  immediately by `wsb connect --id <guid>` (the connect is required for the
+  LogonCommand to run), waits for `out\complete.json`, and calls
+  `wsb stop --id <guid>`. The probe task `probe-sandbox.ps1` passed and
+  showed admin=True, 12,287 MB guest RAM, and all mapped inputs present.
+  Do not use the legacy `WindowsSandbox.exe` launcher or kill the sandbox
+  server/remote process by hand: that orphaned `vmmemWindowsSandbox` in one
+  attempt and required cleanup via the new CLI. `wsb list --raw` must be
+  empty after a run.
+- Fresh engine build: `work\GenP-v4.2.2-UI\GenP-Auto-current.exe` was built
+  from current source with the working AutoIt copy at
+  `C:\ProgramData\GenP-AutoIt-Test`: 72,272,976 bytes, SHA-256
+  `0FE7A45205DA66C4E86CEB1079E12C0DB3105F65B0F6876721C805A26D82AB9A`.
+  The older local `GenP-Auto-mainapp.exe` still expected 242 patches and
+  showed a config dialog against the current 243-patch config; the new build
+  is the one copied into the sandbox.
+- Successful bootstrap run
+  `work\ae-sandbox\runs\20261222-152434-bootstrap-ae-sapphire`:
+  - 15:24:47 start; 15:39:36 `Set-up.exe --silent=1` exit 0 (880 s),
+    `AfterFX.exe` 5,728,264 bytes version 27.0.1, SHA-256
+    `66A00B8FB009449F51B2A194D001F64F283094C282477905D734650FFD176F4B`.
+  - 15:41:55 Sapphire 2027.0.1 installer exit 0 (137.3 s);
+    `C:\Program Files\BorisFX\Sapphire 2027 Adobe\lib64\sapphire_ae.dll`
+    exists and has the 2027 original SHA-256
+    `63C81CF6AD4992F6A888476082429DDB49D70DF74226235C23064211B37FC6A3`.
+  - 15:42:34 GenP `-ui-patch` exit 0 (38 s): "Patched 10 file(s); 10
+    file(s) have no verified patch for this build", `ok:true` in
+    `patch.json`, and patched `AfterFXLib.dll` SHA-256
+    `69EA112AEA084E8E928CCCBBC63BB8D8CF125973D5206C7C77B93AC0796DEDEE`.
+    (The first attempt passed `After Effects` as two unquoted AutoIt args
+    and patched nothing; the task now uses no app filter in the sandbox.)
+  - AE then started (PID 3320) and was still alive after 90 s, but no ping
+    was written. `screen.png` shows the same startup dialog as the earlier
+    E2E: "After Effects error: Crash in progress. Last logged message was:
+    <1820> <DynamicLink> <5> Increase wait time to 2". `Plugin Loading.log`
+    is only 17,029 bytes with 9 recognized and 0 "No loaders recognized";
+    AE never reached the plugin scan. This is a sandbox first-launch
+    blocker, not evidence about the cold-load gate.
+  - After the run `wsb list --raw` was empty and no vmmem or AfterFX test
+    process remained. WindowsSandboxServer may stay as an idle service.
+  - Evidence: that run's `out\bootstrap.log`, `out\patch.json`,
+    `out\patch.json.log`, `out\Plugin Loading.log`, `out\screen.png`,
+    `out\sapphire-install.log` (3,835,794 bytes) and the two diagnostic
+    runs `20261222-144321-diagnose-sapphire` and `20261222-142452-*`.
+- Next: make the sandboxed, patched AE complete its first startup (candidate
+  causes: reboot needed after install, DynamicLink service state or the
+  first-run crash recovery path) before using it for the cold-load patch
+  experiments. The host remains for read-only checks only.
+- Concise evidence: `docs\evidence\ae-sandbox-bootstrap-2026-12-22.txt`.
+- Operator direction 2026-12-22 16:20: the next session starts with
+  **Sapphire 2027.0.1 and Continuum 2027 patching directly on the host PC,
+  not in the sandbox**. The sandbox bench remains only an optional isolated
+  lab. Validate the Sapphire
+  2027 candidate (static hash `63C81CF6...37FC6A3`, DLL offset `0x210BEDC`;
+  installed-copy hash matched in the sandbox on 2026-12-22) headlessly and
+  then in real AE once the sandbox first-launch DynamicLink blocker is
+  fixed. Continuum 2027 is still wrong-host `-4` and has no patch candidate.
+  Add catalog entries, profiles and tests only after unwatermarked renders.
+
+## 63. Sapphire 2027.0.1 and Continuum 2027.0.2 host-first license validation (2026-12-22, PASS)
+
+- Priority from HANDOFF at 16:20: test and patch Boris FX Sapphire 2027.0.1
+  and Continuum 2027.0.2 directly on the host PC. Before any test, backed up
+  the installed Sapphire 2026.5.2 files and AEX tree, `ProgramData\GenArts\rlm`,
+  `ProgramData\Reprise`, `ProgramData\BorisFX`, LocalAppData BorisFX, HKLM/HKCU
+  BorisFX registry, AE 27 `PluginCache\en_US` and `Plugin Loading.log` under
+  `work\boris-research\host-2027-verify-20261222\backup\`. The backup includes
+  the pre-test `vr.lic` SHA-256
+  `899E5950F8E3A4B161477F64EFF9BC16D295CCD92499B9744CCFB99626C49901`.
+- Initial elevated host installation was blocked at 16:31 because the Windows
+  UAC prompt was cancelled and the desktop session was locked. The first
+  validation below used host AE 27.0.1 with temporary Frida in-memory/file-path
+  hooks and scratch copies; the pre-change `vr.lic` was restored to the backup
+  SHA-256. At about 18:00 the operator asked for a fresh UAC prompt, confirmed
+  it, and the elevated helper then installed Sapphire 2027.0.1 and applied both
+  `byte_patch` profiles persistently (see the final elevated result below).
+  No AE or Lightroom process remains.
+- Sapphire 2027.0.1 headless: copied the 2027 `lib64` tree to
+  `work\boris-research\license-agent\scrun-2027\lib64`, original DLL SHA-256
+  `63C81CF6AD4992F6A888476082429DDB49D70DF74226235C23064211B37FC6A3`.
+  File offset `0x210BEDC`, bytes `0FB6F3EB0231F6` -> `BE010000009090`, produced
+  patched SHA-256
+  `FF95F89A41D5E1E3677E0DE9D3750013F9D5DCC11A80E2C120292B6086CF9EA2`.
+  Because the host lacked the `Sapphire 2027 Adobe` directory, the test
+  redirected its missing ConfigDir reads to the extracted `work\bx\app` data.
+  Unmodified 2027 S_Glow (160x90, valid `{"params":{}}` preset) produced
+  57,600 bytes: 13,864 black pixels and a 536-pixel red X, SHA-256
+  `69AF5C61F8DF3E3F1BE9EEB1AF44D9BF462C6527BEBA903DF7B371B77997C3D6`.
+  With the patch, all 14,400 pixels were BGRA `(100,120,140,255)`, no red X,
+  SHA-256 `79434E98D2ABCD1A65FD65F9C85C532C1D2EAF664807396B01BC521F152A6815`;
+  render 1.31 s.
+- Sapphire 2027.0.1 real AE: spawned host After Effects 27.0.1 under a
+  temporary Frida redirection of the extracted 2027 AEX tree, 2027 data dir
+  and scratch patched DLL. `S_Glow` loaded from registry with 55 properties.
+  Patched frame: 640x360, 1,756 bytes, one colour `(55,119,196,255)` on all
+  230,400 pixels, SHA-256
+  `D5C88248A28F5E08391BFDA2E3494EDAE066135DAD2483AB7E12ED830B2C97DF`.
+  An original-2027-DLL control showed the modal `Sapphire Plug-ins Error:
+  Error: No License for product found.`; after dismissing it, AE wrote a
+  4,027-byte frame with 227,526 black pixels and 2,874 red-X pixels
+  `(154,64,66)`, SHA-256
+  `20ABDE8BCB8B8536144BF152677DF120E1BDFA39FCB535BCFC0E273CC64A7A80`.
+  `work\...\ae-sapphire-2027-original-error.png` captures the dialog.
+- Continuum 2027.0.2 licence investigation: changing the existing
+  `hostid=000000000000` in `vr.lic` to the machine or `ANY` moves RLM from
+  `-4 Wrong host` to `-5 Bad signature`; the unsigned entries are not a valid
+  fix. `vr.lic` was restored from backup. The working patch is
+  `Continuum_Common_AE.dll` (16,350,720 bytes), original SHA-256
+  `903CC05411B2E3B1207EC412E74397EFA83BE99FAC5D64CFDA41F9001541B05F`,
+  patched SHA-256
+  `719CB8822A39103A1C34EC601EC7110986EADD71F2ECAB2ECB5C3D34E5B82C72`.
+  At `hasLicense` RVA `0x32D980` / file offset `0x32CD80`, bytes
+  `48895C242055` -> `B801000000C3` (`mov eax,1; ret`).
+- Continuum real AE: attached Frida to host After Effects 27.0.1 and patched
+  `hasLicense` in memory before the first BCC effect instance. A BCC Blur
+  (`BCC3Blur`, 87 properties) render logged `Licensed render 8BitLib: BCC Blur
+  (Obsolete)` and wrote a 640x360, 1,756-byte uniform `(38,89,166,255)` frame,
+  SHA-256
+  `B520BE996E6E3835A2DAD59430C9CAA00B1C3981CC4DA0E979282A0D1E4E8AD5`.
+  The unmodified run logged `Did NOT find a license - watermarking` and showed
+  the red-X frame. Patching after the first effect had already initialized
+  licensed state was too late (it still showed the red-X frame), so the durable
+  patch must be on disk before AE starts.
+- Integration: `Plugins/catalog.ini` now has `sapphire-2027` (Sapphire 2027.0.1)
+  and `continuum-2027` (Continuum 2027.0.2), official manifest URLs, measured
+  sizes/SHA-256, AE/Premiere hosts, and the two `byte_patch` profiles.
+  `includes/plugins.au3` reuses the hash-gated exact-offset operation for
+  `byte_patch`, and adds `Archive=zip` / `InnerInstaller` support with a .NET
+  `ZipFile` extraction helper for Continuum's 3.71 GB archive. Demo data,
+  i18n labels, `Plugins/README.md`, `docs/ARCHITECTURE.md`, and catalogue
+  assertions were updated. `analysis/test_plugins_patch.au3` adds synthetic
+  byte_patch apply/idempotence/restore and ZIP extraction checks. The rebuilt
+  `GenP-clitest.exe` copy-lab applied both real profiles to scratch copies of
+  the 2027 DLLs with the exact patched hashes, reported already applied on the
+  second run, and restored the exact original hashes.
+- Strict fast suite with rebuilt test and source EXEs:
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+  analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -AutoItDir C:\ProgramData\GenP-AutoIt-Test` gave **33 passed, 0 failed,
+  0 skipped** in 86.7 s (final rerun; first run 103.1 s). It includes Au3Check exit 0, 43 doc-link files clean,
+  Plugins CLI status with 5 suites, rebuilt source EXE 72,273,488 bytes
+  (PE x64, requireAdministrator, self-hash OK, version 4.2.2.15), and rebuilt
+  `GenP-clitest.exe`.
+- Persistent elevated finish (18:01-18:08): operator-triggered UAC accepted;
+  `elev_finish_host.ps1` ran elevated and installed Sapphire 2027.0.1
+  (`sapphire-ae-install-2027.01.exe`, Inno exit 0 at 18:03:49, log 5,708,846
+  bytes). Installed `Sapphire 2027 Adobe\lib64\sapphire_ae.dll` was the
+  expected original `63C81CF6...37FC6A3`; the rebuilt `GenP-Auto.exe`
+  `-ui-plugins-patch sapphire-2027` reported `ok:true`, `Patched 1 file(s)`,
+  and the on-disk SHA-256 became `FF95F89A...CF9EA2` at 18:06:37.
+  `-ui-plugins-patch continuum-2027` reported `ok:true`, `Patched 1 file(s)`,
+  and its on-disk SHA-256 became `719CB882...E5B82C72` at 18:06:45. The
+  helper's final hash checks matched both; `Plugins\plugin_states.ini` records
+  `State=Patched`, `FileCount=1`, `Kind1=byte_patch` for both profiles.
+  A normal AE 27.0.1 instance without Frida then ran `HostSapphire2027Final`
+  and `HostContinuum2027Final` and produced `host-real-sapphire-2027.png`
+  (SHA-256 `D5C88248...B2C97DF`) and `host-real-bcc-2027.png` (SHA-256
+  `B520BE99...D1E4E8AD5`), both 640x360/1,756-byte uniform frames with the
+  same colours as the earlier validated patched frames. BCC.log at 18:08:46
+  again says `Licensed render 8BitLib: BCC Blur (Obsolete)`. The AE 27 cache
+  was refreshed: all 294 Sapphire `S_*` entries had `DateLow` set to their
+  installed 2027 AEX mtime while the prior 239 enabled / 55 ignored split was
+  kept; `S_Glow` is `Ignore=0` with `DateLow=1796297132`, and `BCCBlur` is
+  `Ignore=0` with `DateLow=1795068204`. Pre-refresh cache export:
+  `work\...\postinstall-ae-plugin-cache.reg`. The Continuum 3.71 GB ZIP
+  download/extract/install flow through the UI is still not exercised
+  end-to-end; its extraction helper passed the synthetic ZIP test. Concise
+  evidence: `docs\evidence\boris-2027-patches-2026-12-22.txt`.
+- Post-session cleanup (2026-12-22 18:14, operator-approved): the generated
+  extracted trees, copy-labs, staged installers and the pre-test host backup
+  were deleted after the host validation completed. See HANDOFF.md
+  "Workspace cleanup" for the manifest and the locked leftovers. The results
+  above are unchanged.

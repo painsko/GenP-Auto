@@ -360,6 +360,14 @@ File security warning) for compiled EXEs. Use `ProcessStartInfo` with
 unsigned and contains admin/AutoIt code; Defender/SmartScreen may still prompt
 or flag it.
 
+On 2026-12-21 Defender AV 1.467.109.0 flagged the v4.2.2.14 release engine as
+`HackTool:NPM/Multiverze!rfn` and quarantined it. The rebuilt v4.2.2.15 engine
+(same source plus later fixes, new SHA-256) passed a normal `MpCmdRun -Scan
+-ScanType 3 -File` scan (`found no threats`) and an elevated headless run
+without a new detection. Rebuild the engine for a release instead of
+re-shipping the old v4.2.2.14 binary. A Defender exclusion is not part of the
+fix. See `docs/VERIFICATION.md` section 56.
+
 ### 7. Testing without admin
 
 The final source has `#RequireAdmin`; its manifest is requireAdministrator.

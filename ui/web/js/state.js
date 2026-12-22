@@ -65,7 +65,7 @@ export const OPTION_KEYS = [
   "DeleteSourcesAfterInstall",
 ];
 export const RING_CIRCUMFERENCE = 2 * Math.PI * 21;
-export const SCREENS = ["home", "install", "topaz", "options", "popups", "help", "support", "log"];
+export const SCREENS = ["home", "install", "topaz", "plugins", "options", "popups", "help", "support", "log"];
 export const DEFAULT_INSTALL_DIR = "C:\\Program Files\\Adobe";
 export const THEME_KEY = "genp-auto-theme";
 export const THEME_CHOICES = ["system", "light", "dark"];
@@ -206,6 +206,24 @@ export const state = {
       product: "",
       productName: "",
       model: "",
+    },
+  },
+  plugins: {
+    loading: false,
+    loaded: false,
+    error: null,
+    data: null,
+    host: null,
+    action: {
+      running: false,
+      starting: false,
+      status: null,
+      error: null,
+      pollTimer: null,
+      action: "",
+      suiteId: "",
+      suiteName: "",
+      id: "",
     },
   },
 };

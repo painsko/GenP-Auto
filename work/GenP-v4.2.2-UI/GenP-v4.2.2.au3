@@ -49,6 +49,8 @@
 ; Topaz declares module-level globals and model constants. Keep this include
 ; above the top-level UI-CLI dispatch so -ui-topaz-* actions can use them.
 #include "includes\topaz.au3"
+; Plugins module globals must also exist before the early UI-CLI dispatch.
+#include "includes\plugins.au3"
 
 AutoItSetOption("GUICloseOnESC", 0)
 
@@ -264,7 +266,7 @@ Global $g_aExpectedCounts[7][2] = [ _
 		["DefaultPatterns", 1], _
 		["CustomPatterns", 99], _
 		["ExactBuilds", 24], _
-		["Patches", 242]]
+		["Patches", 243]]
 
 Local $sCfgProblem = _ConfigHealthProblem()
 If $sCfgProblem <> "" Then
@@ -409,6 +411,7 @@ Global Const $g_sDlInstallerUrls = "https://github.com/painsko/GenP-Auto/release
 Global $g_iDlTaskDlg = 0, $g_idDlTaskTitle = 0, $g_idDlTaskStep = 0
 Global $g_idDlTaskLog = 0, $g_idDlTaskBar = 0, $g_idDlTaskCancel = 0
 Global $g_sDlTaskLogText = ""
+Global $g_iDlStallSeconds = 600 ; Stop a download after this long without log or package growth (0 disables).
 Global $g_bComError = False
 Global $g_mMigratePlannedDest = 0
 Global Const $g_sUpdateCheckApiUrl = "https://api.github.com/repos/painsko/GenP-Auto/releases/latest"

@@ -83,9 +83,11 @@ bundled uninstaller includes this prompt in v4.2.2.15.
 
 These are the newest Adobe builds with a verified patch profile. **Current**
 means an exact original/patch profile exists for that version; **Older only**
-means only the listed older builds are covered. The table shows build coverage,
-not a live test of every app. The same list is in the app under **Support > App
-support**; apps without a profile and the technical details are in
+means only the listed older builds are covered; **Limited** means a profile
+exists but the app still requires an online Adobe subscription and does not
+run with the local patch. The table shows build coverage, not a live test of
+every app. The same list is in the app under **Support > App support**; apps
+without a profile and the technical details are in
 [docs/ADOBE_APP_BUILD_SUPPORT.md](docs/ADOBE_APP_BUILD_SUPPORT.md).
 
 | App | Patch | Version |
@@ -100,10 +102,15 @@ support**; apps without a profile and the technical details are in
 | Media Encoder Beta | Current | 27.1.0.71 |
 | Illustrator | Current | 31.0.1.8 |
 | InDesign | Current | 22.0.1.10 |
-| Lightroom | Current | 10.0.1.0 |
+| Lightroom | Limited | 10.0.1.0 |
 | Lightroom Classic | Older only | 15.6.0.2, 16.0.0.13, 16.0.1.1 |
 | Photoshop Elements | Current | 27.0.0.0 |
 | Acrobat | Current | 26.3.22210.0, 1.17.0.7 |
+
+**Limited** applies to the cloud-based Lightroom (Adobe Lightroom CC). Its
+10.0.1.0 profile patches `lightroom.exe`, but the app still opens Adobe's
+online NGL subscription check and cannot be used as patched (issue #14). Use
+Lightroom Classic instead.
 
 Creative Cloud Desktop has separate code-level profiles (6.11.1.1.9 binary
 verified, no live install test); see

@@ -47,7 +47,10 @@ Func _CliHelperMode()
 			Or $sMode = "-ui-scan" Or $sMode = "-ui-patch" Or $sMode = "-ui-install" _
 			Or $sMode = "-ui-popup" Or $sMode = "-ui-topaz-status" Or $sMode = "-ui-topaz-patch" _
 			Or $sMode = "-ui-topaz-restore" Or $sMode = "-ui-topaz-install" _
-			Or $sMode = "-ui-topaz-download-install" Or $sMode = "-ui-topaz-download-model"
+			Or $sMode = "-ui-topaz-download-install" Or $sMode = "-ui-topaz-download-model" _
+			Or $sMode = "-ui-plugins-list" Or $sMode = "-ui-plugins-download" _
+			Or $sMode = "-ui-plugins-install" Or $sMode = "-ui-plugins-patch" _
+			Or $sMode = "-ui-plugins-restore"
 EndFunc
 
 Func _CliRunHelper()
@@ -97,6 +100,20 @@ Func _CliRunHelper()
 			If $CmdLine[0] >= 4 Then Exit(_TopazCliDownloadInstall($CmdLine[2], $CmdLine[3], $CmdLine[4]))
 		Case "-ui-topaz-download-model"
 			If $CmdLine[0] >= 4 Then Exit(_TopazCliDownloadModel($CmdLine[2], $CmdLine[3], $CmdLine[4]))
+		Case "-ui-plugins-list"
+			If $CmdLine[0] >= 2 Then Exit(_PluginsCliStatus($CmdLine[2]))
+		Case "-ui-plugins-download"
+			If $CmdLine[0] >= 3 Then Exit(_PluginsCliDownload($CmdLine[2], $CmdLine[3]))
+		Case "-ui-plugins-install"
+			If $CmdLine[0] >= 3 Then
+				Local $sPluginsInstaller = ""
+				If $CmdLine[0] >= 4 Then $sPluginsInstaller = $CmdLine[4]
+				Exit(_PluginsCliInstall($CmdLine[2], $CmdLine[3], $sPluginsInstaller))
+			EndIf
+		Case "-ui-plugins-patch"
+			If $CmdLine[0] >= 3 Then Exit(_PluginsCliPatch($CmdLine[2], $CmdLine[3]))
+		Case "-ui-plugins-restore"
+			If $CmdLine[0] >= 3 Then Exit(_PluginsCliRestore($CmdLine[2], $CmdLine[3]))
 	EndSwitch
 	Exit 2
 EndFunc

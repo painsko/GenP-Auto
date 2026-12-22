@@ -12,6 +12,7 @@ import { loadOptions, renderOptions } from "./screens/options.js";
 import { renderHero, renderPatchResult, renderStats, renderAppToolbar, renderApps, renderScanMeta, startScan } from "./screens/home.js";
 import { renderInstall, loadManifest, startInstall } from "./screens/install.js";
 import { renderTopaz, loadTopazStatus } from "./screens/topaz.js";
+import { renderPlugins, loadPluginsStatus } from "./screens/plugins.js";
 import { renderUpdateState, checkForUpdates } from "./update.js";
 import { applyDocumentLanguage, applyTranslations, normalizeLanguage, resolveUiLanguage, setLanguage, UI_LANGUAGE_KEY } from "./i18n/index.js";
 
@@ -75,6 +76,9 @@ export function setScreen(name) {
   if (name === "topaz" && !state.topaz.loaded && !state.topaz.loading && !state.topaz.error) {
     loadTopazStatus();
   }
+  if (name === "plugins" && !state.plugins.loaded && !state.plugins.loading && !state.plugins.error) {
+    loadPluginsStatus();
+  }
   if (name === "options" && !state.optionsLoaded && !state.optionsLoading) {
     loadOptions();
   }
@@ -96,6 +100,7 @@ export function render() {
   renderScanMeta();
   renderInstall();
   renderTopaz();
+  renderPlugins();
   renderOptions();
   if (state.screen === "log") renderLogs();
 }

@@ -1,0 +1,210 @@
+Plugins tab (Maxon / Red Giant) implementation evidence - 2026-12-20
+===================================================================
+
+Scope
+-----
+New top-level Plugins tab: catalogue (Plugins/catalog.ini), AutoIt module
+(includes/plugins.au3), CLI modes, Rust commands (commands/plugins.rs), UI
+screen (ui/web/js/screens/plugins.js), i18n (en + zh-CN), demo backend,
+tests, docs and packaging. No version bump, release, push or commit was made.
+
+Catalogue data sources
+----------------------
+Host compatibility copied from the official Maxon release notes:
+- Red Giant 2027.1.0: After Effects, Premiere Pro, DaVinci Resolve, Cinema 4D
+  https://support.maxon.net/hc/en-us/articles/13764887933596-Red-Giant-2027-1-0-December-9-2026
+- Universe 2026.0.1: After Effects, Premiere Pro, DaVinci Resolve
+  https://support.maxon.net/hc/en-us/articles/14967352172444-Universe-2026-0-1-November-5-2025
+- Cinema 4D 2027.1.1 listed under the Cinema 4D host as a standalone item.
+
+Pinned installers (local files hashed 2026-12-20, URLs answered HTTP 200 with
+the same Content-Length on 2026-12-20):
+- RedGiant-2027.1.0_Win.exe 3794906616
+  61b27cac7b9bd9488b1c6ee2206001d3c5884a177e0431307b326d97c3915679
+- Universe-2026.0.1_Win.exe 1793673664
+  99c58ad7812cae57798d6ac1be61a60229aed255e5c42de2f6c08cbeffa89299
+- Cinema4D_2027_2027.1.1_Win.exe 1318997728
+  44de4b902e8c0b8d78f23d3a70d09e64dc7cdd186e4a916479d3d68ab3c3fbce
+
+Patch data: F:\Projekte\Apps\Maxon\PATCHES.md and HANDOFF.md (2026-12-20),
+including the runtime 2027.1.1 service patch (two bytes/sites). OFX original
+and patched hashes come from payload\ofx-orig-2027.1.0 and
+payload\patched-ofx-2027.1.0. AEX original hashes come from backup\aex-orig;
+AEX patched hashes were measured on the host's 11 already-patched matches on
+2026-12-20. OFX originals were re-hashed on the host's installed copies and
+matched the recorded original hashes.
+
+Code / syntax
+-------------
+- Au3Check -q -I tools\autoit\install\Include GenP-v4.2.2.au3: exit 0,
+  no warnings or errors.
+- All files under ui\web pass node --check.
+- cargo check --manifest-path ui\src-tauri\Cargo.toml: exit 0
+  (Finished dev profile; cold run 38.75 s).
+- cargo build --manifest-path ui\src-tauri\Cargo.toml: exit 0 (debug build,
+  Finished dev profile in 13.91 s). No release EXE or installer was rebuilt.
+
+Automated tests
+---------------
+Full fast suite with rebuilt engine test EXE:
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1 -RebuildTestExe -AutoItDir C:\ProgramData\GenP-AutoIt-Test
+  RESULT: PASS (27 passed, 0 failed, 0 skipped, 62.7s)
+  Final re-run after docs and a profile-state fix:
+  RESULT: PASS (27 passed, 0 failed, 0 skipped, 54.6s)
+
+New checks inside that run:
+- test_plugins_patch.py: 55 PASS lines, FAILURES: 0. Synthetic fixtures
+  cover: catalogue parsing, maxonapp_strings two-byte patch, service_call
+  call+string patch (no real service), prefs tail 4 on two C4D folders,
+  pattern_files (2 OFX + 1 missing path), pattern_tree (good/particular in two
+  host folders/already patched/unrelated/Topaz-labelled untouched), hosts
+  block once + ReadOnly restore, state rows, second apply idempotent, untracked
+  version refusal (file unchanged), restore untracked-version refusal, restore
+  original hashes and hosts block removal (Adobe-style line kept), second
+  restore no-op.
+- test_ui_plugins_catalog.mjs: RESULT PASS. Checks catalogue schema, four
+  hosts, three suites, exact host compatibility sets, 64-hex hashes, profile
+  step references, operation completeness, all 6 OFX and 10 AEX paired hashes,
+  Topaz/rlm1611 exclusion, demo host/suite/installer parity, en/zh-CN keys,
+  no hardcoded host labels in plugins.js, and the demo patch/restore flow.
+- Plugins CLI status: PASS, full engine test EXE with a temp copy of the
+  tracked catalogue: hosts=after-effects,premiere-pro,davinci-resolve,cinema4d;
+  suites=redgiant-2027,universe-2026,cinema4d-2027.
+- test_ui_i18n.mjs: PASS (now scans plugins.* keys).
+- Existing checks all remained green (test_patch_status, Topaz, migration,
+  installer/uninstall, Adobe probe, etc.).
+
+Demo UI smoke (headless Chrome, scratch script work\_plugins_ui_smoke.mjs,
+not committed): PASS. Verified four host chips with labels from the demo JSON,
+After Effects filtering (Red Giant, Universe), Cinema 4D filtering (Red Giant,
+Cinema 4D), patch -> success card and "patch applied" line, restore ->
+"Not patched", running-host note + Running tag + disabled Install, and no
+page errors. Screenshots: work\plugins-tab-cinema4d-host.png,
+work\plugins-tab-patched.png, work\plugins-tab-running-host.png.
+
+Live host status (read-only, temp copy of tracked catalogue, no state file):
+  work\GenP-clitest\GenP-clitest.exe -ui-plugins-list <out>
+  exit 0; message "3 plugin suite(s), 3 installed."; running_hosts empty.
+  - redgiant-2027: installed 2027.1.0, Not patched, install_path
+    C:\Program Files\Red Giant\Red Giant
+  - universe-2026: installed (no version string), path detected from the
+    Universe OFX folder
+  - cinema4d-2027: installed 2026.3.4 (catalogue version 2027.1.1)
+  Patch state is "Not patched" because plugin_states.ini does not exist: the
+  host was patched externally by the standalone Maxon tool.
+
+Live re-apply against the installed host (state/backups/hosts redirected to
+work\plugins-live-patch; temp hosts copy from the real hosts text, ReadOnly;
+FlushDns=0): GenP-clitest.exe -ui-plugins-patch maxon: exit 0 in 59.1 s,
+message "Patched 1 file(s); 20 already patched, 141 skipped."
+- 20 already patched: Maxon.exe (e9bb...), Red Giant Service (86dc...),
+  2 licensetype.prf (type 4), 6 OFX files, 10 unique AEX files (11 matches
+  incl. Particular in AE 2027 and AE 2026); every hash matched the recorded
+  patched value.
+- changed 1 = the telemetry hosts block in the TEMP hosts file only; the real
+  Windows hosts file, real backups and real plugin state were not touched.
+- state: FileCount=0 (all binaries already patched), Hosts=1, State=Patched;
+  status reports Patched for all three suites.
+
+Not tested / open
+-----------------
+- No real download over the network (only URL HEAD + Content-Length and local
+  file hashes), no real silent install through the new Install action.
+- No live admin-elevated patch applied to unpatched host files, no live
+  restore of real host files, no service stop/start through the new path.
+- No real Tauri window click-through of the Plugins page (demo UI smoke only).
+- The host is currently patched by the standalone tool, so no backup exists
+  for those files; Restore would only clear state/hosts for that case.
+- No version bump, release, commit, push or release build.
+
+Host reset for the next live run (2026-12-20 21:14)
+----------------------------------------------------
+The operator asked to uninstall everything for Maxon so the next install runs
+through the Plugins UI. Maxon App 2027.1.1, Red Giant 2027.1.0 and Maxon
+Cinema 4D 2026.3.4 were uninstalled (official uninstallers; exit codes 1/0/0;
+the Maxon App batch exit 1 was followed by the manual cleanup). Leftovers
+removed: services Red Giant Service and Maxon Install Helper, all three
+uninstall entries, program and ProgramData folders (including RLM VR.lic and
+downloaded installers), AppData Maxon/MaxonApp/MaxonNeutrino/Red Giant and
+com.redgiant.MagicBulletLooks, Documents Maxon and Red Giant, the temp
+MaxonAppBackup/MaxonAppRollback/RedGiantBackup/RedGiantOnePluginBackup
+folders, Start Menu shortcuts, HKLM/HKCU Maxon keys, the Adobe Trapcode AEX
+folders and the Maxon hosts block (et.maxon.net, et-test.maxon.net, ReadOnly
+attribute kept). Verified 0 uninstall entries/services/service paths/
+processes/matching dirs/registry keys/hosts lines; C: free 513.8 GB. Log:
+work\_maxon_uninstall.log. F:\Projekte\Apps\Maxon was left untouched.
+
+Runnable test build: work\plugins-run\GenP-Auto.exe (release Tauri UI with
+Plugins tab, 9,597,440 bytes, 4.2.2+15), GenP-Auto-engine.exe (72,268,368
+bytes, SHA-256 87DCE3D57E443012CC8CE0B862A01202645A3C7BB9DFC589745C496149C05393),
+config.ini, Topaz\ and Plugins\. Clean-host -ui-plugins-list: "3 plugin
+suite(s), 0 installed." Staging GenP-Auto\ and the installed 4.2.2.14 were not
+changed.
+
+Follow-up (2026-12-20 22:00-22:10): operator UI run and two-button Install
+-----------------------------------------------------------------------
+- Operator installed Red Giant 2027.1.0 and Universe 2026.0.1 via
+  work\plugins-run\GenP-Auto.exe on the freshly uninstalled host. Installers in
+  work\plugins-run\Plugins\downloads: RedGiant-2027.1.0_Win.exe 3,794,906,616
+  bytes, Universe-2026.0.1_Win.exe 1,793,673,664 bytes. Uninstall entries Red
+  Giant 2027.1.0 and Universe 2026.0.1 present. plugin_states.ini: State=Patched,
+  FileCount=17, Hosts=1, Applied 21:44:36.
+- Universe installed after the patch replaced two AEX builds. Their new
+  original/patched hash pairs were added to redgiant_aex (now 12 pairs):
+  427591b74bf57bb8ce3bd14c0498565a90fcc6ec790ac48d9d1598c0a225a2bd ->
+  87e7c2c7b2616eae106489338e13409394b2bc197f6fa9ddb3d01947727aefd2
+  af1958b3fe9c8a7beb35338a1089bcb5417029b8b4b959b4aa32efe3f34d1004 ->
+  7e874f8efb50c428166c16b0c95912bc56b4c3e4e1f34f15e4e232a671b84db3
+- State rows now record Size and MTime. _PluginsProfileInfo verifies both;
+  a replaced file shows Modified instead of a stale Patched.
+- Elevated clitest -ui-plugins-install universe-2026 (the new combined
+  pipeline, installed branch): exit 0, "Already installed. Patched 2 file(s);
+  15 already patched, 143 skipped." SHA-256 check: 17/17 patched. Status:
+  Red Giant Patched 17/17, Universe Patched 17/17, Cinema 4D Not installed.
+- No Maxon App / Red Giant Service / C4D prefs exist after the UI install
+  (C:\Program Files\Maxon has only MxContentService); those profile steps were
+  skipped; only 17 OFX/AEX files are recorded as patched.
+- UI change: only Install (download -> install -> patch; in-place when already
+  installed) and Restore originals per card. plugins.js, demo.js, i18n and
+  tests updated. Fast checks 27/27/0 in 64.3 s; test_plugins_patch.py 56 PASS;
+  test_ui_plugins_catalog.mjs and the headless Chrome smoke passed.
+- Rebuilt: work\plugins-run\GenP-Auto.exe 9,597,440 bytes SHA-256
+  F3E26EF15D8CA365AF61EC7656E616B854FC93F82A9FEAF7DE391A5AA444CC4D;
+  GenP-Auto-engine.exe 72,269,904 bytes SHA-256
+  BBA681DFA694A8348C69BA0DE91DC3F15C49C2175213BD5B95E4AAD0B3B1A7F4.
+- Not yet run: fresh one-click install from clean host, live Restore,
+  Maxon App/Service steps, release build.
+
+Follow-up 2 (2026-12-20 22:10-22:25): Maxon App is required and was installed
+---------------------------------------------------------------------------
+- Operator screenshot after the UI install: After Effects shows "FAILED:
+  License needs activation. Please go to Maxon App to assign your license."
+  Operator: Maxon App must also be installed and patched and the UI must show
+  that it is required.
+- New [Suite.maxon-app-2027] in Plugins/catalog.ini: Maxon App 2027.1.1,
+  Order=0, all four hosts, URL .../website/windows/maxon/maxonapp/releases/
+  2027.1.1/Maxon_App_2027.1.1_Windows.exe (HTTP 200, 45,472,512 bytes),
+  SHA-256 921f0be313a8f9bc14222fef340423a6ee1bb6c335ace90e5ea317d6757eabb7,
+  SilentArgs --mode unattended --unattendedmodeui none --do_not_execute_maxonapp 1
+  --elevated 1, DetectName=Maxon App, PatchProfile=maxon, Required=1.
+- Status JSON suites include required. UI: Required chip + "Required for
+  license activation..." note on Maxon App; other cards show "Maxon App is
+  required. Install it first." and their Install button is disabled until
+  Maxon App is installed. Demo/i18n/styles and tests updated.
+- Live: elevated clitest -ui-plugins-install maxon-app-2027 downloaded the
+  45,472,512-byte installer from the pinned URL, installed Maxon App 2027.1.1
+  and patched it. First run failed on the service write because the service
+  was still STOP_PENDING ("Verification failed after writing ... Red Giant
+  Service.exe"); _PluginsServiceStop now waits for STOPPED (+300 ms) and
+  _PluginsWriteBytes retries the overwrite open 3x. Re-run: exit 0,
+  "Already installed. Patched 1 file(s); 18 already patched, 141 skipped."
+  State Patched, FileCount=19, independent SHA-256 check 19/19. Maxon.exe
+  e9bb25da...f244abb, Service 86dcacaf...d18dabf0 (Running/Automatic).
+  Status: Maxon App, Red Giant, Universe Patched 19/19; Cinema 4D Not installed.
+- Fast checks 27 passed, 0 failed, 0 skipped in 67.3 s after the fix.
+- Final run build: work\plugins-run\GenP-Auto.exe 9,597,952 bytes SHA-256
+  861AD2EBD7C3A176AA0E5065E3AAE0FA5A70FB0CBE4782CAA0093F63EAEF5360;
+  GenP-Auto-engine.exe 72,269,904 bytes SHA-256
+  3250A4CDD85BA2B542F9E484A8D4BC001DAF954C46D43B260258D83A73549019.
+- Not yet run: After Effects launch after this patch, fresh one-click install
+  from a clean host, live Restore, release build.

@@ -111,6 +111,12 @@ Use the `github-issue-fix` workflow for GitHub issues:
 - The test runner reports fixture checks as SKIP when ignored inputs are absent. `-Strict` turns those SKIPs into failures.
 - Unrelated untracked files may exist. Stage only files you changed and review `git diff` before handing off.
 
+## Local After Effects testing (this workstation)
+
+- The reusable Windows Sandbox bench is documented in `work/ae-sandbox/README.md` and remains available for isolated experiments. It is not mandatory: on 2026-12-22 16:20 the operator directed that the next Sapphire 2027.0.1 and Continuum 2027 patching session run directly on the host PC. Follow the current `HANDOFF.md` priority. Back up installed DLLs and licence state before changing them.
+- If the sandbox bench is used, run one task at a time with `work/ae-sandbox/scripts/run-sandbox.ps1`. It uses `wsb start`, then `wsb connect` (required for LogonCommand), waits for `out\complete.json`, and calls `wsb stop`; results stay in the timestamped `work/ae-sandbox/runs\...\out` folder.
+- The staged official installers under `work/ae-sandbox/downloads` and `work/boris-research/downloads` were deleted in the operator-approved 2026-12-22 cleanup. Re-download them when a repeat run needs the installers; do not commit them. Read-only/fast checks are unchanged.
+
 ## Definition of done
 
 - Run the relevant fast checks and Tauri JavaScript syntax check for UI edits.
@@ -131,4 +137,4 @@ Use the `github-issue-fix` workflow for GitHub issues:
 
 ## Last updated
 
-2026-12-16: Added the initial agent guide and skill-driven docs pass.
+2026-12-22: Recorded the operator's host-first direction for Sapphire 2027.0.1 and Continuum 2027 patching; the sandbox bench is optional. The operator-approved cleanup removed staged installers, copy-labs, backups and scratch; see HANDOFF.md "Workspace cleanup".

@@ -6,6 +6,7 @@ import { invoke } from "./api.js";
 import { loadLogs } from "./screens/logs.js";
 import { loadManifest, startInstall, resetInstallState, chooseInstallDir } from "./screens/install.js";
 import { loadTopazStatus, startTopazAction, chooseTopazInstaller } from "./screens/topaz.js";
+import { loadPluginsStatus, startPluginAction, selectPluginHost } from "./screens/plugins.js";
 import { popupActionArgs, popupNeedsCatalog, loadPopupStatus, loadPopupCatalog, loadProxyLog, setProxyModeUI, chooseWinTrustPath, runPopupAction, openPopupTool, closePopupTool } from "./screens/popups.js";
 import { renderSelectionState, setAppSelected, startScan, startPatch } from "./screens/home.js";
 import { renderUpdateState, checkForUpdates } from "./update.js";
@@ -113,6 +114,32 @@ export function bindEvents() {
       const model = button.dataset.topazModel;
       if (!product || !model) return;
       startTopazAction("download-model", product, null, null, model);
+    });
+  }
+  const pluginsRefreshBtn = $("pluginsRefreshBtn");
+  if (pluginsRefreshBtn) pluginsRefreshBtn.addEventListener("click", () => loadPluginsStatus(true));
+  const pluginsHosts = $("pluginsHosts");
+  if (pluginsHosts) {
+    pluginsHosts.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const chip = target.closest("button[data-plugin-host]");
+      if (!chip) return;
+      selectPluginHost(chip.dataset.pluginHost);
+    });
+  }
+  const pluginsGrid = $("pluginsGrid");
+  if (pluginsGrid) {
+    pluginsGrid.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest("button[data-plugins-action]");
+      if (!button || button.disabled) return;
+      const action = button.dataset.pluginsAction;
+      const suiteId = button.dataset.suite;
+      const id = button.dataset.pluginId || suiteId;
+      if (!action || !suiteId) return;
+      startPluginAction(action, suiteId, id);
     });
   }
   document.querySelectorAll("input[data-option]").forEach((input) => {

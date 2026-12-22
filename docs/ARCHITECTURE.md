@@ -14,13 +14,14 @@ engine can also run on its own as the classic tabbed window.
 | Rust host | `ui/src-tauri/src/` | Tauri 2 commands registered in `main.rs`. `engine.rs` starts the engine and reads its JSON output; `state.rs` locates the engine and selects the cache directory; `ini.rs` and `util.rs` handle config and helpers. |
 | Tauri config | `ui/src-tauri/tauri.conf.json` | Window, frontend distribution path, product name, and bundled version metadata. `manifest.xml` requests elevation for release builds. |
 | AutoIt engine | `work/GenP-v4.2.2-UI/GenP-v4.2.2.au3` | Entrypoint with globals, top-level initialization, main loop, and includes. Compiled to `GenP-Auto-engine.exe`. |
-| Engine CLI | `work/GenP-v4.2.2-UI/includes/ui-cli.au3` | Hidden `-ui-*` modes that return JSON status, scan, patch, install, pop-up, and Topaz results to the Rust host. |
+| Engine CLI | `work/GenP-v4.2.2-UI/includes/ui-cli.au3` | Hidden `-ui-*` modes that return JSON status, scan, patch, install, pop-up, Topaz and Plugins results to the Rust host. |
 | Classic window | `includes/ui-classic.au3` | Tabbed window retained as **Open full window**, including advanced downloader and log controls. |
 | Patch engine | `includes/patch-engine.au3`, `includes/patch-profiles.au3` | File scan, exact-build and generic profiles, UXP handling, patch verification, rollback, and status classification. |
 | Install and migrate | `includes/download-install.au3`, `includes/migration.au3` | Adobe manifest handling, OVD downloads, installer-set completion, silent install, and plugin/preset migration. |
 | State and diagnostics | `includes/config-state.au3`, `includes/diagnostics.au3` | `config.ini` options, `patch_states.ini` ledger, logging, and progress reporting. |
 | System fixes | `includes/popup-*.au3`, `includes/system-cleanup.au3`, `includes/update-check.au3` | Hosts, WinTrust, Proxy, Firewall, AGS, cleanup helpers, and GitHub update checks. |
 | Topaz | `includes/topaz.au3`, `Topaz/` | Topaz product detection, installer and model downloads, patch pack application/restore, and model registration. |
+| Plugins | `includes/plugins.au3`, `Plugins/` | Maxon / Red Giant host/suite catalogue, pinned downloads, hash-gated patch profile (Maxon App, service, C4D pref, OFX/AEX license calls, telemetry hosts), backups, restore and state. |
 | Installer | `installer/GenP-Auto.iss`, `installer/MergeSettings.iss` | Inno Setup package layout, shortcuts, upgrade merge of `config.ini`, and AGB/Credits pages. |
 | Verification | `analysis/` | Build scripts, patch/migration/Topaz fixtures, UI model tests, and CI runner. |
 
@@ -43,7 +44,7 @@ flowchart LR
 1. The user starts the elevated `GenP-Auto.exe`. Tauri loads the frontend from
    `ui/web/`.
 2. A screen calls a Tauri command such as `run_scan`, `run_patch`, `start_install`,
-   or a `topaz_*` command. The Rust command resolves the engine and a cache
+   or a `topaz_*` / `plugins_*` command. The Rust command resolves the engine and a cache
    directory under the app cache folder, which `GENP_UI_CACHE_DIR` can override.
 3. The Rust host starts `GenP-Auto-engine.exe` from its own directory with a
    hidden child process and an output path, for example
@@ -67,6 +68,7 @@ The release must keep these items together:
 | `config.ini` | Patch targets, profiles, options, and visible version `ConfigVer`. |
 | `patch_states.ini` | Local status ledger. Its `[Unverified]` entries remember no-match results for the current file hash and engine/config fingerprint. |
 | `Topaz/` | Topaz catalogues and patch packs, used only by the Topaz page. |
+| `Plugins/` | Maxon / Red Giant catalogue (`catalog.ini`) and README. Downloads, `backups\`, logs and `plugin_states.ini` are created at runtime and are not shipped. |
 | `docs/README.md`, `docs/AGB.txt`, `docs/CREDITS.txt` | Installed user guide and legal/credits texts. |
 | `Adobe Downloads/` | Created at runtime for cached installer sources; not shipped. |
 
@@ -114,8 +116,20 @@ per-user Tauri cache; it never recursively deletes a custom install folder.
 - The engine is compiled AutoIt, not a native Rust implementation. A broad UI
   scan can take tens of seconds.
 - Topaz support ships the Video 1.8.0 and Photo 1.8.2 product/patch packs. Only
-  Topaz Video has rows in the shipped AI model list. The third-party plugin
-  download store is a design only; see [PLUGIN_DOWNLOADS.md](PLUGIN_DOWNLOADS.md).
+  Topaz Video has rows in the shipped AI model list.
+- The **Plugins** tab ships the Maxon / Red Giant and Boris FX catalogue: four
+  host chips and five suites: **Maxon App 2027.1.1** (marked `Required=1`),
+  Red Giant 2027.1.0 (includes Universe 2027.1.0), Cinema 4D 2027.1.1,
+  Sapphire 2027.0.1 and Continuum 2027.0.2. There is no separate Universe
+  suite; its old 2026.0.1 installer downgraded Universe and was removed.
+  Every suite has a pinned installer. Maxon suites share the `maxon` patch
+  profile; the two Boris FX suites use the hash-gated `byte_patch` profiles
+  `sapphire-2027` and `continuum-2027`. Continuum's ZIP download is extracted
+  with the bundled .NET `ZipFile` before its inner installer runs. A suite card
+  has two buttons: Install (download -> install -> patch, in place when
+  already installed) and Restore originals. The generic third-party plugin
+  download store remains a design only; see
+  [PLUGIN_DOWNLOADS.md](PLUGIN_DOWNLOADS.md) and [PLUGINS_TAB_PLAN.md](PLUGINS_TAB_PLAN.md).
 - Release artifacts are unsigned, and some live scenarios remain unverified.
   Check the current handoff and verification notes before claiming coverage.
 

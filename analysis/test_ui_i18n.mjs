@@ -74,7 +74,7 @@ function jsFiles(dir) {
   return files;
 }
 
-const keyPattern = /["']((?:common|nav|classic|update|adobeLang|home|install|topaz|options|popups|help|logs|time)\.[A-Za-z0-9_.-]+)["']/g;
+const keyPattern = /["']((?:common|nav|classic|update|adobeLang|home|install|topaz|plugins|options|popups|help|logs|time)\.[A-Za-z0-9_.-]+)["']/g;
 const sourceKeys = new Set();
 for (const file of jsFiles(path.join(webDir, "js"))) {
   if (file.includes(`${path.sep}i18n${path.sep}`)) continue;

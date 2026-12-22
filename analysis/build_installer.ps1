@@ -35,6 +35,7 @@ $Required = @(
     'GenP-Auto\README.md',
     'GenP-Auto\Topaz\catalog.ini'
     'GenP-Auto\Topaz\models.ini'
+    'GenP-Auto\Plugins\catalog.ini'
 )
 foreach ($rel in $Required) {
     $path = Join-Path $RepoRoot $rel

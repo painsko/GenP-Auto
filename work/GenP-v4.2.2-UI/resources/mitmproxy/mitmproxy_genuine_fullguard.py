@@ -157,6 +157,65 @@ def _neutralize_css(flow: http.HTTPFlow, reason: str) -> bool:
     _console(reason, (flow.request.host or ""), flow.request.pretty_url)
     return True
 
+def _lightroom_licensed_profile(flow: http.HTTPFlow) -> bytes:
+    """Rewrite the real signed ASNP profile for Lightroom in flight.
+
+    The server profile reports PROFILE_UNAVAILABLE without a purchase.  The
+    paired lightroom.exe pattern LightroomNglSigBypass lets the client accept
+    this rewritten payload.  The sessionId stays the one from the live
+    response, so no cached response or personal template is reused.
+    legacyProfile licenseType 3 is required: the native entitlement maps it
+    to subscription; leaving it empty marks the account as free and Lightroom
+    calls AgWorkspace.exitApplication.
+    """
+    import base64
+    import json
+    try:
+        if not flow.response or flow.response.status_code != 200 or not flow.response.content:
+            return LICENSED_PROFILE_JSON
+        doc = json.loads(flow.response.get_text(strict=False))
+        # The unlicensed profile also carries a starttrial browser workflow.
+        # The licensed profile has no follow-up workflow.
+        doc.pop("workflow", None)
+        payload_b64 = doc["asnp"]["payload"]
+        padded = payload_b64 + "=" * (-len(payload_b64) % 4)
+        payload = json.loads(base64.b64decode(padded))
+        payload["profileStatus"] = "PROFILE_AVAILABLE"
+        payload["profileStatusReason"] = 0
+        payload["profileStatusReasonText"] = ""
+        payload["responseType"] = "INITIAL"
+        now = int(datetime.datetime.now().timestamp() * 1000)
+        expiry = now + 10 * 365 * 24 * 3600 * 1000
+        legacy = {
+            "licenseId": "00000000000000000001",
+            "licenseType": 3,
+            "licenseVersion": "1.0",
+            "effectiveEndTimestamp": expiry,
+            "licensedFeatures": [],
+            "graceTime": 0,
+        }
+        payload["legacyProfile"] = json.dumps(legacy, separators=(",", ":"))
+        relationship = [{
+            "profileGenerationTimestamp": now,
+            "licenseId": "00000000000000000001",
+            "licenseExpiryTimestamp": expiry,
+            "appEntitlementStatus": "SUBSCRIPTION",
+            "activationType": "NAMED_USER",
+            "billingStatus": "NORMAL",
+            "usedForLegacyProfile": True,
+            "licenseExpiryWarningControl": {
+                "warningStartTimestamp": expiry - 14 * 24 * 3600 * 1000,
+                "warningInterval": 0,
+            },
+        }]
+        payload["relationshipProfile"] = json.dumps(relationship, separators=(",", ":"))
+        doc["asnp"]["payload"] = base64.b64encode(
+            json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        ).decode("ascii")
+        return json.dumps(doc, separators=(",", ":")).encode("utf-8")
+    except Exception:
+        return LICENSED_PROFILE_JSON
+
 def load(l):
     try:
         sys.stdout.reconfigure(line_buffering=True)
@@ -185,8 +244,21 @@ def request(flow: http.HTTPFlow) -> None:
         host = (flow.request.host or "").lower()
         url  = (flow.request.pretty_url or "").lower()
         if "workflow.licenses.adobe.com" in host and "starttrial" in url:
-            flow.kill()
-            _console("NGL_STARTTRIAL_KILLED", host, url)
+            try:
+                import urllib.parse
+                params = urllib.parse.parse_qs(urllib.parse.urlparse(flow.request.pretty_url).query)
+                intercept = params.get("intercepturl", ["https://oobe.adobe.com/"])[0]
+            except Exception:
+                intercept = "https://oobe.adobe.com/"
+            redirect_html = (
+                b"<!doctype html><html><head><meta charset='utf-8'>"
+                b"<script>location.replace('" + intercept.encode() + b"');</script>"
+                b"</head><body></body></html>"
+            )
+            headers = _no_cache_headers({"Content-Type": "text/html; charset=UTF-8"})
+            flow.response = http.Response.make(200, redirect_html, headers)
+            _console("NGL_STARTTRIAL_REDIRECT_LOCAL", host, url)
+            return
     except Exception:
         return
 
@@ -221,7 +293,7 @@ def response(flow: http.HTTPFlow) -> None:
         if "lcs-cops.adobe.io" in host and LCS_COPS_PROFILE_RE.search(path):
             if _ngl_oobe_completed:
                 _ngl_oobe_completed = False
-                _neutralize_json(flow, "LCS_COPS_POST_OOBE_LICENSED", LICENSED_PROFILE_JSON)
+                _neutralize_json(flow, "LCS_COPS_POST_OOBE_LICENSED", _lightroom_licensed_profile(flow))
                 return
 
         if "workflow.licenses.adobe.com" in host:

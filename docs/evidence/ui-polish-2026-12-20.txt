@@ -1,0 +1,78 @@
+UI polish pass evidence (2026-12-20, unreleased)
+
+Scope
+  UI-only pass after the operator asked to improve the UI. No engine, Rust
+  command, option or flow changed. Files touched: ui/web/styles.css,
+  ui/web/index.html, ui/web/js/screens/home.js, topaz.js, plugins.js,
+  ui/web/js/i18n/en.js, zh-CN.js, the new analysis/test_ui_polish.mjs and the
+  test registration in analysis/run_fast_checks.ps1, docs and HANDOFF.
+
+Design direction
+  Layout: 860 px column, cards; Home counters are one connected strip.
+  Colour: Windows accent blue plus semantic Fluent statuses; metrics tint only
+  the number (green patched, amber needs patching).
+  Type: native Segoe UI Variable with tabular numerals; Cascadia Mono for log.
+  Surface: translucent cards, 1 px borders, gentle Mica gradient.
+  Interaction: hover lift only on selectable app cards; quiet Topaz model
+  buttons; finished models are a status pill; light caption contrast raised.
+
+Commands and results
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1
+    RESULT: PASS (27 passed, 0 failed, 0 skipped) in 41.3 s
+    Final rerun after the documentation edits: 27 passed, 0 failed, 0 skipped, 40.5 s
+    [PASS] test_ui_polish.mjs (0,0s) - RESULT: PASS
+    [PASS] check_doc_links.py - checked files: 43, missing links: []
+    Log: work\ui-polish-fast-checks.log, work\ci-automation\logs\
+
+  node --check on every ui\web\**\*.js
+    PASS
+
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\build_ui.ps1 -OutDir work\ui-polish-build
+    exit 0; cargo release build 17.18 s (incremental rerun 0.37 s)
+    work\ui-polish-build\GenP-Auto.exe 9,598,976 bytes
+    SHA-256 D35CCCF5302ADA6ACD48CF546413FC0D031C2ECC9D3BD2E97167C5409C102CD8
+    Scratch output only; GenP-Auto\ staging and release artifacts untouched.
+
+  node work\_ui_polish_smoke.mjs
+    PASS: UI polish smoke (home strip, narrow layout, Topaz models, Plugins
+    hosts, zh-CN, dark). Headless Chrome + Playwright demo backend.
+
+  node work\_plugins_ui_smoke.mjs
+    PASS after updating the host-name assertion for the count pill.
+
+Browser smoke details (1080 x 760 and 920 x 640)
+  Home wide: #stats has 4 columns; .stat[data-tone] = ok when patched > 0.
+  Home 920 x 640: #stats has 2 columns (2 x 2), .main scrollWidth == clientWidth.
+  Home document scrollHeight at 920 x 640: before 1237 px, after 1066 px.
+  Topaz: meta "1 of 2 installed", "1 of 6 models installed"; one Installed pill;
+    5 secondary model buttons; 0 primary model buttons; after downloading the
+    first model the meta reads "2 of 6 models installed" with two pills.
+  Plugins: 4 host chips each with a count pill; meta "1 of 3 installed";
+    active chip aria-label "After Effects, 3 suites"; Cinema 4D tab renders
+    cinema4d-2027, maxon-app-2027 and redgiant-2027; aria-controls=pluginsGrid.
+  zh-CN: Topaz "已安装 1/2" and "已安装 1/6 个模型"; Plugins "已安装 1/3";
+    host aria-label "After Effects, 3 个套件".
+  Dark theme: Topaz Installed pill still rendered.
+  No page errors or console errors.
+
+Contrast
+  light --faint changed from #8a8a8a to #696969.
+  Measured by analysis\test_ui_polish.mjs:
+    #696969 on #f9f9f9 5.21:1
+    #696969 on #eaf0f8 4.79:1
+    #696969 on #ffffff 5.49:1
+    #8a8a8a on #f3f5f8 3.16:1 (before)
+
+Screenshots
+  docs\evidence\ui-polish-2026-12-20-home-before.png (1080 x 760)
+  docs\evidence\ui-polish-2026-12-20-home-after.png (1080 x 760)
+  docs\evidence\ui-polish-2026-12-20-home-920-before.png (920 x 640)
+  docs\evidence\ui-polish-2026-12-20-home-920-after.png (920 x 640)
+  docs\evidence\ui-polish-2026-12-20-topaz-before.png (1080 x 760)
+  docs\evidence\ui-polish-2026-12-20-topaz-after.png (1080 x 760)
+  docs\evidence\ui-polish-2026-12-20-plugins-after.png (1080 x 760)
+
+Not run
+  Real Tauri WebView click-through of the polished build. Engine and Maxon App
+  live state belong to the concurrent Plugins work (VERIFICATION section 49)
+  and were not changed or retested by this pass.

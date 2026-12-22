@@ -1,0 +1,93 @@
+Reusable AE/Boris Windows Sandbox bench
+Date: 2026-12-22
+Result: infrastructure PASS; sandboxed AE first launch BLOCKED before plugin scan
+
+Harness
+  work\ae-sandbox\README.md
+  work\ae-sandbox\scripts\run-sandbox.ps1
+  work\ae-sandbox\scripts\run-in-sandbox.ps1
+  work\ae-sandbox\tasks\bootstrap-ae-sapphire.ps1
+  work\ae-sandbox\tasks\probe-sandbox.ps1
+  work\ae-sandbox\tasks\diagnose-sapphire.ps1
+  The runner uses Windows Sandbox CLI 0.8.114.0:
+    wsb start --id <guid> --config <xml>
+    wsb connect --id <guid>    (required for LogonCommand to run)
+    poll out\complete.json
+    wsb stop --id <guid>
+  The generated config uses 12 GB guest RAM and nine read-only/writable
+  mappings. probe-sandbox passed: admin=True, 12287 MB guest RAM, all mapped
+  inputs present, complete.json written. `wsb list --raw` was empty after
+  every successful run.
+
+Staged inputs
+  work\ae-sandbox\downloads\Install_AEFT_27.0.1_en_US
+    4.87 GB, 228 files, .genp-appdata-ok present
+    Set-up.exe 7,638,016 bytes, SHA-256
+    3D20655679C8829A6BAAD001851905927EF1B826E3EEA594B7BE3F8331211E39
+  work\boris-research\downloads\sapphire-ae-install-2027.01.exe
+    1,851,318,712 bytes, SHA-256
+    BA0907AF1CB41B222B4D637AD5B437D8AA1439E1685B35B42932B041933C4855
+  Old compiled engine GenP-Auto-mainapp.exe expected 242 patches and showed
+  a config dialog against the 243-patch config. The fresh build
+  work\GenP-v4.2.2-UI\GenP-Auto-current.exe is 72,272,976 bytes, SHA-256
+  0FE7A45205DA66C4E86CEB1079E12C0DB3105F65B0F6876721C805A26D82AB9A.
+  It was compiled from current source with the working AutoIt copy in
+  C:\ProgramData\GenP-AutoIt-Test.
+
+Installer gotchas
+  Running the Sapphire installer from the read-only mapped folder returned
+  exit 1. Copying it to C:\boris-setup.exe and running the same silent
+  switches there returned exit 0 after 378.1 s in the standalone diagnostic;
+  in the successful bootstrap it took 137.3 s. The Inno log was 3.8 MB.
+  The AE installer set is copied from C:\installer to C:\ae-install before
+  running Set-up.exe --silent=1.
+  A headless AutoIt scratch copy of the engine produced the installer set.
+  Do not use its #RequireAdmin directive under the AutoIt interpreter: it
+  triggers UAC even though the download needs no elevation. The copy skipped
+  the optional download-plan self-spawn to work under the interpreter.
+
+Clean bootstrap run
+  Directory:
+    work\ae-sandbox\runs\20261222-152434-bootstrap-ae-sapphire\out
+  Start 15:24:47, finish 15:44:05.
+  15:39:36 AE 27.0.1 Set-up.exe --silent=1 exit 0 in 880 s.
+    AfterFX.exe 5,728,264 bytes, version 27.0.1, SHA-256
+    66A00B8FB009449F51B2A194D001F64F283094C282477905D734650FFD176F4B
+  15:41:55 Sapphire 2027.0.1 installer exit 0 in 137.3 s.
+    C:\Program Files\BorisFX\Sapphire 2027 Adobe\lib64\sapphire_ae.dll
+    SHA-256 63C81CF6AD4992F6A888476082429DDB49D70DF74226235C23064211B37FC6A3
+  15:42:34 GenP-Auto-current.exe -ui-patch C:\out\patch.json exit 0 in 38 s.
+    result: done true, ok true, "Patched 10 file(s); 10 file(s) have no
+    verified patch for this build."
+    AfterFXLib.dll SHA-256
+    69EA112AEA084E8E928CCCBBC63BB8D8CF125973D5206C7C77B93AC0796DEDEE
+  The first run passed an unquoted "After Effects" filter; AutoIt split it
+  into two arguments and patched nothing. The task now omits the filter in
+  the disposable sandbox.
+
+Blocked: AE first launch after patch
+  15:42:34 AfterFX.exe started as PID 3320; at 15:44:04 it was still alive
+  and Responding=True, MainWindowTitle empty. ae-ping.txt was not written.
+  screen.png (1920x1048) shows:
+    After Effects error: Crash in progress. Last logged message was:
+    <1820> <DynamicLink> <5> Increase wait time to 2
+  Plugin Loading.log is only 17,029 bytes, 9 "recognized by loader" lines,
+  0 "No loaders recognized" lines. It never reaches the plugin scan.
+  This matches the earlier clean-sandbox E2E note in VERIFICATION section 12.
+  AfterFX was stopped by the task before shutdown.
+
+Host state
+  The sandbox did not touch the host installation, HKCU or license state.
+  Earlier host cleanups left AE stopped, HKCU cache at 1391 subkeys and the
+  Plugin Loading.log at 1,965,082 bytes. The operator's own later AE
+  instance showed S_Glow loaded from the registry cache; host Sapphire
+  remains 2026.5.2. No host AE launch was performed by the sandbox bench.
+  `wsb list --raw` is empty after the run; no vmmem or sandbox remote
+  process remains. WindowsSandboxServer may remain as an idle service.
+
+Next
+  Fix the sandboxed patched AE first-launch failure (DynamicLink crash
+  dialog) before using the bench for cold-load patch experiments. Then
+  test the 2-byte gate bypass candidate: VideoFilterHost.dll RVA 0xaf703
+  (file offset 0xaeb03) 75 19 -> EB 19 turns cmp eax,1 / jne into an
+  unconditional jump to the plugin-inspection path at 0xaf71e.

@@ -380,11 +380,21 @@ export function renderStats() {
   const openNode = $("statOpen");
   const unverifiedNode = $("statUnverified");
   if (!appNode || !patchedNode || !openNode || !unverifiedNode) return;
+  const setTone = (node, tone) => {
+    const stat = node.closest(".stat");
+    if (!stat) return;
+    if (tone) stat.dataset.tone = tone;
+    else delete stat.dataset.tone;
+  };
   if (!state.scan) {
     clearNumber(appNode);
     clearNumber(patchedNode);
     clearNumber(openNode);
     clearNumber(unverifiedNode);
+    setTone(appNode, "");
+    setTone(patchedNode, "");
+    setTone(openNode, "");
+    setTone(unverifiedNode, "");
     return;
   }
   const counts = scanCounts(state.scan);
@@ -392,6 +402,9 @@ export function renderStats() {
   animateNumber(patchedNode, counts.patched);
   animateNumber(openNode, counts.needed);
   animateNumber(unverifiedNode, counts.notVerified);
+  setTone(patchedNode, counts.patched > 0 ? "ok" : "");
+  setTone(openNode, counts.needed > 0 ? "warn" : "");
+  setTone(unverifiedNode, "");
 }
 
 export function renderAppToolbar() {

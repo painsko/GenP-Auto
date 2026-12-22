@@ -1,6 +1,6 @@
 # Workspace map
 
-Last checked: 2026-12-16.
+Last checked: 2026-12-22.
 
 Approximate sizes are volatile. At this snapshot the v4.2.2.10 release
 installer `GenP-Auto-Setup-v4.2.2.10.exe` is 75,631,355 bytes and the portable
@@ -11,6 +11,17 @@ scratch screenshots were removed; the strict-check fixtures
 (`analysis/cc6110`, `analysis/cc6111`,
 `analysis/reference/genp-4.2.2-release`, `analysis/_downloads/manifest_v6.xml`)
 remain.
+
+On 2026-12-22 the operator approved a second cleanup. It removed the Rust
+target cache (`ui/src-tauri/target`), Adobe and Topaz extracted trees and
+copy-labs, duplicate plugin installers, the Lightroom installer download,
+four clean worktrees (their branches remain), the research backup folders
+and the staged installer archives, including `work/ae-sandbox/downloads` and
+`work/boris-research/downloads`. The workspace went from 75.41 GB / 76,484
+files to 7.33 GB / about 10,200 files. A per-path manifest is in
+`work/_cleanup-2026-12-22/removed.csv`; `HANDOFF.md` "Workspace cleanup" has
+the details and the locked leftovers. Historical paths below that point to
+removed backups, installers or worktrees describe the state at the time.
 
 ## Root
 
@@ -29,16 +40,17 @@ remain.
 | `analysis/` | Research, decompiled sources, downloads, reference repos, verification scripts. |
 | `tools/` | AutoIt 3.3.16.1, SciTE/AutoIt3Wrapper, Au3Stripper, Inno Setup 7 (installer compiler). |
 | `upstream/` | Extracted `TheMythologist/GenP` repository, including the clean v4.2.1-hotfix source. |
-| `work/` | Final working source and research screenshots; scratch/test builds are recreated by scripts under `analysis/`. |
+| `work/` | Final working source and research screenshots; scratch/test builds, logs and worktrees are git-ignored and recreated by scripts under `analysis/`. |
 
 A local git repository now exists (`.git`, branch `main`). The baseline commit
 `bce97ae` contains the pre-follow-up state; later commits add the 6.11.1
 fallback, automated downloads/installs, migration, the v4.2.2.4 candidate and
 the merged Tauri 2 redesign. The main worktree is
 `F:\Projekte\Apps\AfterEffectsTry` on `main`; the temporary
-`work/wt-topaz-180` worktree holds the merged `wip/topaz-1.8.0` branch and can
-be removed once no longer needed. `beta` and the Tauri UI redesign branch were
-merged into `main` for v4.2.2.5 and their local branches/worktrees were removed
+`work/wt-topaz-180` worktree held the merged `wip/topaz-1.8.0` branch and was
+removed in the 2026-12-22 cleanup; the local branch remains. `beta` and the
+Tauri UI redesign branch were merged into `main` for v4.2.2.5 and their local
+branches/worktrees were removed
 after the release (`origin/beta` still exists as a stale remote branch).
 Reproducible downloads, extracted packages, compiler tools and test
 The `GenP-Auto/` folder holds the installer inputs; `installer/GenP-Auto.iss`
@@ -200,6 +212,15 @@ checks); the other fetched clones below were removed and can be re-fetched.
 | `parse_manifest_versions.py` | Extracts latest product versions from the saved `manifest_v6.xml` into `docs/evidence/`. |
 | `parse_manifest_products.py` | Extracts SAP-code to display-name map into `docs/evidence/`. |
 | `fetch_assets.py` | Download upstream source and AutoIt archives. |
+
+### Installer diagnostics (`analysis/diagnostics/`)
+
+`Collect-AdobeDiagnostics.ps1` and its launcher `Run-AdobeDiagnostics.cmd`
+collect OS, Adobe product, process, service, installer-log and GenP temp-log
+data for a failed Adobe install and ZIP the result for support. The default
+output goes to the Desktop (fallback: the script folder). Generated
+`AdobeInstall-Diagnostics-*` folders and ZIP archives contain machine logs and
+are git-ignored.
 
 ## tools/autoit/
 

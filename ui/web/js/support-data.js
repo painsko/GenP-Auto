@@ -2,7 +2,7 @@
    Keep the rows in sync with docs/ADOBE_APP_BUILD_SUPPORT.md and the
    supported-app table in README.md. */
 
-export const SUPPORT_CHECKED = "2026-12-20";
+export const SUPPORT_CHECKED = "2026-12-21";
 
 export const SUPPORT_ISSUE_URL =
   "https://github.com/painsko/GenP-Auto/issues/new?title=%5BApp+support%5D+Problem&body=App+and+build%3A%0A%0AGenP-Auto+version%3A%0A%0AWhat+happened%3A%0A%0AStatus+or+log+from+Home+%2F+Log%3A%0A";
@@ -18,7 +18,7 @@ export const SUPPORT_ROWS = Object.freeze([
   Object.freeze({ app: "Media Encoder Beta", status: "current", version: "27.1.0.71" }),
   Object.freeze({ app: "Illustrator", status: "current", version: "31.0.1.8" }),
   Object.freeze({ app: "InDesign", status: "current", version: "22.0.1.10" }),
-  Object.freeze({ app: "Lightroom", status: "current", version: "10.0.1.0" }),
+  Object.freeze({ app: "Lightroom", status: "limited", version: "10.0.1.0" }),
   Object.freeze({ app: "Lightroom Classic", status: "older", version: "15.6.0.2, 16.0.0.13, 16.0.1.1" }),
   Object.freeze({ app: "Photoshop Elements", status: "current", version: "27.0.0.0" }),
   Object.freeze({ app: "Acrobat", status: "current", version: "26.3.22210.0, 1.17.0.7" }),

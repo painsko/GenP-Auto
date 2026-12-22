@@ -43,6 +43,20 @@ def add_topaz_files() -> None:
 
 add_topaz_files()
 
+
+def add_plugins_files() -> None:
+    base = os.path.join(FOLDER, "Plugins")
+    if not os.path.isdir(base):
+        return
+    # Only tracked catalogue inputs ship; downloads, backups and state stay local.
+    for name in ("catalog.ini", "README.md"):
+        full = os.path.join(base, name)
+        if os.path.isfile(full):
+            entries.append((full, f"Plugins/{name}"))
+
+
+add_plugins_files()
+
 entries.sort(key=lambda x: x[1])
 with zipfile.ZipFile(OUT, "w", compression=zipfile.ZIP_DEFLATED) as z:
     for full, rel in entries:

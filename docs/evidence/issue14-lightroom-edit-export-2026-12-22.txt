@@ -1,0 +1,71 @@
+Issue #14 Lightroom cloud: live edit and export check
+Date: 2026-12-22, 13:40 to 13:45 Europe/Berlin
+Result: PASS
+
+Scope
+  Cloud Lightroom 10.0.1.0 (installed at
+  C:\Program Files\Adobe\Adobe Lightroom CC\lightroom.exe), with the
+  working-tree lightroom.exe signature patch and the current
+  mitmproxy_genuine_fullguard.py profile rewrite, run through the UAC-free
+  probe copy work\uac-free-probe\proxy_debug.py. No host binary or config
+  was changed during this check.
+
+Harness
+  python work\uac-free-probe\lightroom_proxy_probe.py --seconds 1800
+    --instrument-helpers --no-proxy-reg
+    --addon work\uac-free-probe\proxy_debug.py --tag manual2
+    --image F:\Projekte\Apps\AfterEffectsTry\work\uac-free-probe\genp-was-here.png
+  isProfileSuccess=1 was logged at 13:40:34. No exitApplication call was
+  logged while editing; the close at 13:45:01 logged one blocked call and
+  the process disappeared at 13:45:11. The harness was still reporting alive
+  at 13:44:57 (about 280 s) and logged wait finished at 13:45:11 after
+  Lightroom was closed.
+
+Edit in the real Lightroom window
+  Before screenshot:
+    work\uac-free-probe\manual2-evidence\01-before.webp
+    1708x961, SHA-256 d9dd31e45c260268da31b591a3b210cc1ae0cbd841abe7f72ffcc4eb61af99e7
+  The first double-click on the exposure track set +5.00; a single click
+  at x=1593 on the same track set +0.65. The final value shown in the
+  German UI was Belichtung +0.65.
+  After screenshot:
+    work\uac-free-probe\manual2-evidence\03-after.webp
+    1708x961, SHA-256
+    da89f8afd55b034babba63c029686ba4becc87be712e3e2215171e2929185071
+  Preview crop (232,93,1297,831) of the same Edit view:
+    before mean RGB [119.11, 98.56, 122.85]
+    after  mean RGB [147.49, 124.39, 151.25]
+    mean absolute RGB difference [28.43, 25.85, 28.40]
+  The rendered photo visibly brightened and no error dialog appeared.
+
+Export in the real Lightroom window
+  Opened the native Export menu command (command ID 40005), used
+  "1 Foto exportieren", chose
+  F:\Projekte\Apps\AfterEffectsTry\work\uac-free-probe\export-test in the
+  Windows folder picker and pressed "Ordner auswählen".
+  Export settings shown by Lightroom: JPEG, quality 90, size Klein,
+  watermark off, output sharpening off, colour space sRGB, Content
+  Credentials off.
+  Output: work\uac-free-probe\export-test\genp-was-here.jpg
+    204,035 bytes, 2048x1536, SHA-256
+    6C8A3DC1173BFF1243B40AEE992A80DF8A12E60461A053ADABAC12FA7CDA67ED
+  EXIF Software: Adobe Lightroom 10.0.1 (Windows)
+  XMP: crs:Exposure2012="+0.65", crs:HasSettings="True",
+  crs:AlreadyApplied="True", xmp:ModifyDate="2026-12-22T13:44:30+01:00"
+  The exported file visually shows the brighter edited image.
+
+Cleanup
+  Lightroom was closed with its window Close action. After the harness
+  finished, no lightroom.exe, mitmdump.exe or probe Python process
+  remained. --no-proxy-reg was used, so Windows proxy, hosts and the
+  certificate store were not changed by this run.
+
+Limits
+  One installed Lightroom 10.0.1.0 build, one synthetic PNG and JPEG
+  export only. This exercised the UAC-free Frida/WinHTTP harness using a
+  logging copy of the production proxy addon, not the shipped Traffic
+  proxy setup/certificate flow. No import into a new library, other file
+  type, cloud sync or second build was tested.
+  Machine-readable summary and hashes:
+  work\uac-free-probe\manual2-evidence\result.json
+  Raw console (contains session data): work\uac-free-probe\manual2-console.txt

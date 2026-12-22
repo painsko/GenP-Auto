@@ -1,0 +1,73 @@
+UI status chip follow-up evidence (2026-12-20, unreleased)
+
+Request
+  "Install the suite to check the patch" / "Not patched - patch pack ..."
+  repeated the installed state shown by the chip on the right. Remove the
+  extra sentence and merge installed + patch state into one short chip.
+  Also show a few background design variants.
+
+Changes
+  Plugins and Topaz product cards: the .topaz-patchline row (dot + sentence)
+  and its CSS (.topaz-patchline, .topaz-dot) are removed. A topaz-chip on the
+  right is now the only visible state:
+    Not installed
+    Installed - not patched   (middle dot in the UI)
+    Installed & patched
+    Patch outdated
+    Unsupported build         (Plugins)
+    No patch available
+  The old full sentence is the chip title (tooltip). The separate Required
+  chip on the Maxon App card stays.
+  Plugins: plain "Version x" meta when installed, no version meta when not
+  installed. Topaz: duplicate "Not installed" meta removed; installed shows
+  "Version x"; pack line is now "Patch pack {version}" with the full pack
+  name as title.
+  CSS: .topaz-chip is nowrap, is-ok / is-warn / is-info tone classes added;
+  is-installed stays for the model pills. .topaz-grid stacks at 980 px
+  instead of 700 px so the longer pills fit at the 920 px minimum window.
+
+Commands and results
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1
+    RESULT: PASS (27 passed, 0 failed, 0 skipped) in 39.9 s
+    Final rerun after the docs finished: 27 passed, 0 failed, 0 skipped, 40.0 s
+    [PASS] test_ui_polish.mjs (0,0s) - RESULT: PASS
+    [PASS] check_doc_links.py - checked files: 43, missing links: []
+  node --check on every ui\web\**\*.js
+    PASS
+  node work\_ui_polish_smoke.mjs
+    PASS: Topaz Video AI chip "Installed - not patched", Topaz Photo AI
+    "Not installed", patch pack line "Patch pack 1.8.0"; after Apply patch
+    the chip is "Installed & patched" and its title has "Custom patch applied";
+    zero .topaz-patchline elements. Plugins Red Giant "Installed - not patched",
+    Maxon App "Not installed"; model/host counts, zh-CN and dark still pass.
+  node work\_plugins_ui_smoke.mjs
+    PASS: Required gating, Maxon App install -> "Installed & patched",
+    Restore -> "Installed - not patched", Red Giant re-install ->
+    "Installed & patched", Universe install -> "Installed & patched",
+    running-host note and disabled Install still pass.
+  analysis\build_ui.ps1 -OutDir work\ui-polish-build
+    exit 0; cargo release build 14.17 s (incremental)
+    work\ui-polish-build\GenP-Auto.exe 9,598,976 bytes
+    SHA-256 772C5FE52B8EEB17F4737E39056870DD73819E88041F83F1F31AC8BEEFBBEF73
+
+Screenshots (1080 x 760 unless noted)
+  docs\evidence\ui-status-chips-2026-12-20-topaz-before.png
+  docs\evidence\ui-status-chips-2026-12-20-topaz-after.png
+  docs\evidence\ui-status-chips-2026-12-20-plugins-before.png
+  docs\evidence\ui-status-chips-2026-12-20-plugins-after.png
+  docs\evidence\ui-status-chips-2026-12-20-topaz-920-after.png  (920 x 640)
+  docs\evidence\ui-status-chips-2026-12-20-plugins-920-after.png (920 x 640)
+
+Background variants (preview only, production CSS unchanged)
+  work\ui-bg-variants\sheet-light.png   (1626 x 1400, A-D contact sheet)
+  work\ui-bg-variants\sheet-dark.png    (1626 x 1400, A-D contact sheet)
+  work\ui-bg-variants\<slug>-<theme>.png (10 shots, current + A-D x light/dark)
+  A Ruhig: near-flat cool grey with a soft top light.
+  B Warm: warm paper white with an orange glow top right.
+  C Raster: cool paper with a very fine dot grid.
+  D Aurora: pale teal, violet and a hint of orange.
+  Scripts: work\_ui_bg_variants.mjs, work\_make_bg_sheets.py.
+  No variant was selected or built into the app.
+
+Not run
+  Real Tauri WebView click-through of this build.

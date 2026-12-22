@@ -49,28 +49,33 @@ function formatSize(bytes) {
 
 function patchSummary(product) {
   const patch = product.patch || {};
-  if (!product.installed) return { text: t("topaz.patch.installToCheck"), tone: "muted" };
+  if (!product.installed) {
+    return { label: t("topaz.notInstalled"), tone: "neutral", detail: t("topaz.patch.installToCheck") };
+  }
   if (patch.state === "Patched") {
     const version = patch.applied_pack_version;
     return {
-      text: version ? t("topaz.patch.appliedWithPack", { version }) : t("topaz.patch.applied"),
+      label: t("topaz.state.installedPatched"),
       tone: "ok",
+      detail: version ? t("topaz.patch.appliedWithPack", { version }) : t("topaz.patch.applied"),
     };
   }
   if (patch.state === "Modified") {
-    return { text: t("topaz.patch.modified"), tone: "warn" };
+    return { label: t("topaz.state.modified"), tone: "warn", detail: t("topaz.patch.modified") };
   }
   if (patch.pack_available) {
     return {
-      text: t("topaz.patch.available", {
+      label: t("topaz.state.notPatched"),
+      tone: "info",
+      detail: t("topaz.patch.available", {
         version: patch.pack_version || product.version || t("topaz.thisVersion"),
       }),
-      tone: "info",
     };
   }
   return {
-    text: t("topaz.patch.noPack", { version: product.version || t("topaz.thisVersion") }),
-    tone: "muted",
+    label: t("topaz.state.noPatch"),
+    tone: "neutral",
+    detail: t("topaz.patch.noPack", { version: product.version || t("topaz.thisVersion") }),
   };
 }
 
@@ -102,28 +107,27 @@ function buildProductCard(product) {
   mark.setAttribute("aria-hidden", "true");
   const copy = el("div", "topaz-card-copy");
   copy.append(el("h4", "", product.name));
-  const version = product.installed
-    ? t("topaz.version", { version: product.version || t("topaz.unknownVersion") })
-    : t("topaz.notInstalled");
-  copy.append(el("p", "meta", version));
-  head.append(mark, copy, el("span", product.installed ? "topaz-chip is-installed" : "topaz-chip", product.installed ? t("topaz.installed") : t("topaz.notInstalled")));
-
   const patch = product.patch || {};
   const summary = patchSummary(product);
-  const patchLine = el("p", "topaz-patchline");
-  patchLine.append(el("span", `topaz-dot is-${summary.tone}`));
-  patchLine.append(document.createTextNode(summary.text));
+  if (product.installed) {
+    copy.append(
+      el("p", "meta", t("topaz.version", { version: product.version || t("topaz.unknownVersion") })),
+    );
+  }
+  const statusChip = el("span", `topaz-chip is-${summary.tone}`, summary.label);
+  statusChip.title = summary.detail || summary.label;
+  head.append(mark, copy, statusChip);
+  card.append(head);
 
   if (product.installed && product.install_path) {
     const pathLine = el("p", "meta topaz-path", product.install_path);
     pathLine.title = product.install_path;
-    card.append(head, patchLine, pathLine);
-  } else {
-    card.append(head, patchLine);
+    card.append(pathLine);
   }
 
-  if (patch.pack_name) {
-    const packLine = el("p", "meta topaz-pack", t("topaz.patchPackLabel", { name: patch.pack_name }));
+  if (patch.pack_available && patch.pack_version) {
+    const packLine = el("p", "meta topaz-pack", t("topaz.patchPackVersion", { version: patch.pack_version }));
+    if (patch.pack_name) packLine.title = t("topaz.patchPackLabel", { name: patch.pack_name });
     card.append(packLine);
   }
 
@@ -182,7 +186,9 @@ function buildProductCard(product) {
 function renderModelArea() {
   const note = $("topazModelNote");
   const list = $("topazModelList");
+  const modelMeta = $("topazModelMeta");
   if (!note || !list) return;
+  if (modelMeta) modelMeta.textContent = "";
   list.replaceChildren();
   const data = topazData();
   if (state.topaz.error) {
@@ -202,6 +208,12 @@ function renderModelArea() {
     note.textContent = t("topaz.models.noneConfigured");
     return;
   }
+  if (modelMeta) {
+    modelMeta.textContent = t("topaz.metaModels", {
+      installed: rows.filter(({ model }) => model.installed && model.app_ready).length,
+      count: rows.length,
+    });
+  }
   note.textContent = t("topaz.models.note");
   const busy = actionBusy();
   for (const { product, model } of rows) {
@@ -215,24 +227,32 @@ function renderModelArea() {
     else if (model.status === "Incomplete") {
       stateText = t("topaz.models.incomplete", { present: model.present, expected: model.expected });
     }
-    const meta = [formatSize(model.size), stateText].filter(Boolean).join(" · ");
-    info.append(el("span", "meta", meta));
     const ready = Boolean(model.installed && model.app_ready);
     const needsRegister = Boolean(model.installed && !model.app_ready);
+    const meta = [formatSize(model.size), ready ? "" : stateText].filter(Boolean).join(" · ");
+    info.append(el("span", "meta", meta));
     const label = ready
       ? t("topaz.installed")
       : needsRegister
         ? t("topaz.models.register")
         : t("topaz.models.download");
-    const button = el("button", "primary small", label);
-    button.type = "button";
-    button.dataset.topazModel = model.id;
-    button.dataset.product = product.id;
-    button.disabled = busy || !product.installed || ready;
-    if (!product.installed) button.title = t("topaz.models.installFirstTitle");
-    else if (ready) button.title = t("topaz.models.installedTitle");
-    else if (needsRegister) button.title = t("topaz.models.registerTitle");
-    row.append(info, button);
+    row.append(info);
+    if (ready) {
+      // A finished model is a state, not an action: show it as a pill instead
+      // of a disabled primary button that competes with the real actions.
+      const installedChip = el("span", "topaz-chip is-installed", label);
+      installedChip.title = t("topaz.models.installedTitle");
+      row.append(installedChip);
+    } else {
+      const button = el("button", "secondary small", label);
+      button.type = "button";
+      button.dataset.topazModel = model.id;
+      button.dataset.product = product.id;
+      button.disabled = busy || !product.installed;
+      if (!product.installed) button.title = t("topaz.models.installFirstTitle");
+      else if (needsRegister) button.title = t("topaz.models.registerTitle");
+      row.append(button);
+    }
     list.append(row);
   }
 }
@@ -286,12 +306,15 @@ export function renderTopaz() {
   const grid = $("topazGrid");
   const empty = $("topazEmpty");
   if (!meta || !grid || !empty) return;
-  const data = topazData();
   const products = topazProducts();
   if (state.topaz.loading) meta.textContent = t("common.checking");
   else if (state.topaz.error) meta.textContent = t("topaz.checkFailed");
-  else if (data && data.message) meta.textContent = data.message;
-  else meta.textContent = "";
+  else if (products.length > 0) {
+    meta.textContent = t("topaz.metaProducts", {
+      installed: products.filter((product) => product.installed).length,
+      count: products.length,
+    });
+  } else meta.textContent = "";
   grid.replaceChildren();
   if (products.length === 0) {
     empty.hidden = false;
@@ -299,7 +322,7 @@ export function renderTopaz() {
       ? t("topaz.checkFailedWithError", { error: state.topaz.error })
       : state.topaz.loading
         ? t("topaz.checkingProducts")
-        : (data && data.message) || t("topaz.noProducts");
+        : t("topaz.noProducts");
     return;
   }
   empty.hidden = true;

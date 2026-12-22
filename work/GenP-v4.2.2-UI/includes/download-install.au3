@@ -511,12 +511,17 @@ Func _DlRunHiddenCapture($sExe, $sArgs, $sWorkDir, $sLog, $sExitFile, $iCancelMo
 	$bCancelled = False
 	FileDelete($sLog)
 	FileDelete($sExitFile)
-	Local $sCmd = @ComSpec & ' /d /s /v:on /c ""' & $sExe & '" ' & $sArgs & ' > "' & $sLog & '" 2>&1 & echo !errorlevel!> "' & $sExitFile & '""'
+	; Hidden children must never wait for console input; stdin is redirected from NUL.
+	Local $sCmd = @ComSpec & ' /d /s /v:on /c ""' & $sExe & '" ' & $sArgs & ' < NUL > "' & $sLog & '" 2>&1 & echo !errorlevel!> "' & $sExitFile & '""'
 	Local $iPid = Run($sCmd, $sWorkDir, @SW_HIDE)
 	If $iPid = 0 Then Return -1
 	_DlTaskSetStep($sStepText)
 	Local $iLastSize = 0, $iPulse = 0, $tUi = TimerInit()
 	Local $iLastProgressPct = -1
+	Local $tActivity = TimerInit()
+	Local $iLastDone = -1
+	Local $bStallCheck = ($g_iDlStallSeconds > 0 And $iProgressTotal > 0 _
+			And $sProgressRoot <> "" And $sProgressPattern <> "")
 	While ProcessExists($iPid)
 		Local $iSize = FileGetSize($sLog)
 		If $iSize > $iLastSize Then
@@ -534,6 +539,7 @@ Func _DlRunHiddenCapture($sExe, $sArgs, $sWorkDir, $sLog, $sExitFile, $iCancelMo
 					EndIf
 				EndIf
 				$iLastSize = $iSize
+				If $bStallCheck Then $tActivity = TimerInit()
 			EndIf
 		EndIf
 		If Not $g_bUiHeadless Then
@@ -557,6 +563,8 @@ Func _DlRunHiddenCapture($sExe, $sArgs, $sWorkDir, $sLog, $sExitFile, $iCancelMo
 		If TimerDiff($tUi) > 160 Then
 			If $iProgressTotal > 0 And $sProgressRoot <> "" And $sProgressPattern <> "" Then
 				Local $iDone = _DlBytesInMatchingDirs($sProgressRoot, $sProgressPattern)
+				If $bStallCheck And $iDone > $iLastDone Then $tActivity = TimerInit()
+				$iLastDone = $iDone
 				Local $iPct = Int($iDone / $iProgressTotal * 100)
 				If $iPct > 99 Then $iPct = 99
 				If $iPct > $iLastProgressPct Then
@@ -569,6 +577,11 @@ Func _DlRunHiddenCapture($sExe, $sArgs, $sWorkDir, $sLog, $sExitFile, $iCancelMo
 				If $g_idDlTaskBar > 0 Then GUICtrlSetData($g_idDlTaskBar, $iPulse)
 			EndIf
 			$tUi = TimerInit()
+		EndIf
+		If $bStallCheck And TimerDiff($tActivity) > $g_iDlStallSeconds * 1000 Then
+			_DlTaskAppendLog(@CRLF & "The download made no progress for " & $g_iDlStallSeconds & " seconds and was stopped." & @CRLF)
+			_DlKillTree($iPid)
+			Return -4
 		EndIf
 		Sleep(50)
 	WEnd
@@ -1448,8 +1461,8 @@ Func _DlWritePackageCompleteScript($sWorkspace, $sLang, $sCdn)
 			"      if (($cond -match '\[OSProcessorFamily\]==32-bit') -and ($cond -notmatch '\[OSProcessorFamily\]==64-bit')) { continue }" & @CRLF & _
 			"      if ($cond -match '\[installLanguage\]==') {" & @CRLF & _
 			"        if ($lang -ne 'ALL') {" & @CRLF & _
-			"          $m = [regex]::Match($cond, '\[installLanguage\]==([A-Za-z0-9_]+)')" & @CRLF & _
-			"          if ($m.Success -and $m.Groups[1].Value -ne $lang) { continue }" & @CRLF & _
+			"          $langs = @([regex]::Matches($cond, '\[installLanguage\]==([A-Za-z0-9_]+)') | ForEach-Object { $_.Groups[1].Value })" & @CRLF & _
+			"          if ($langs.Count -gt 0 -and ($langs -notcontains $lang)) { continue }" & @CRLF & _
 			"        }" & @CRLF & _
 			"      }" & @CRLF & _
 			"    }" & @CRLF & _
@@ -1638,6 +1651,12 @@ Func _DlStartFlow($bInstall)
 	EndIf
 	If $iExit <> 0 Then
 		_DlTaskAppendLog(@CRLF & _DlLogTail($sLog, 12))
+		If $iExit = -4 Then
+			_DlSetStatus("Download stalled. Run the install again to resume.")
+			_DlTaskFinish("Download stalled", "The Adobe downloader made no progress for " & $g_iDlStallSeconds & _
+					" seconds and was stopped. Packages that were already downloaded are kept. Check your Internet connection, VPN, proxy or firewall, then run the install again to resume from the completed packages.")
+			Return
+		EndIf
 		_DlSetStatus("Download failed (exit " & $iExit & ").")
 		_DlTaskFinish("Download failed (exit " & $iExit & ")", "The Adobe downloader could not finish. See the log above for details.")
 		Return

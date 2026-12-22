@@ -24,7 +24,7 @@ def test_canonical_inputs() -> None:
     assert config.version == "4.2.2.15"
     assert len(config.exact_builds) == 24
     assert len(config.custom_patterns) == 99
-    assert config.patch_count == 242
+    assert config.patch_count == 243
     assert config.default_path.lower() == r"c:\program files\adobe"
     assert config.default_patterns == ("ProfileExpired2",)
 
@@ -101,11 +101,19 @@ def test_support_table_and_config_drift() -> None:
         for app, info in statuses.items()
         if info["status"] == "Current"
     }
-    assert len(current) == 13
+    limited = {
+        app: [value.strip() for value in info["version"].split(",")]
+        for app, info in statuses.items()
+        if info["status"] == "Limited"
+    }
+    assert len(current) == 12
+    assert limited == {"Lightroom": ["10.0.1.0"]}
     exact_versions = {
         value.key.rsplit("|", 1)[1] for value in config.exact_builds.values()
     }
-    assert {version for versions in current.values() for version in versions} == exact_versions
+    current_versions = {version for versions in current.values() for version in versions}
+    limited_versions = {version for versions in limited.values() for version in versions}
+    assert current_versions | limited_versions == exact_versions
     for app, versions in current.items():
         for version in versions:
             entry = ledger.entries.get(f"{app}|{version}")
@@ -118,7 +126,7 @@ def test_support_table_and_config_drift() -> None:
         if entry["level"] == "generic":
             assert build == "*", f"generic evidence must be app-wide: {key}"
         else:
-            assert statuses[app]["status"] in {"Current", "Older only"}, key
+            assert statuses[app]["status"] in {"Current", "Older only", "Limited"}, key
             allowed = {value.strip() for value in statuses[app]["version"].split(",")}
             assert build in allowed, key
 

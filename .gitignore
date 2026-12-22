@@ -8,33 +8,16 @@ upstream/
 tools/
 analysis/autoit/
 
-# Scratch / test build trees (recreated by scripts under analysis/)
-work/a2etmp/
-work/a2etest/
-work/baseline/
-work/fi-diag/
-work/fi-simple/
-work/fulltest-env/
-work/GenP-fulltest/
-work/GenP-preview/
-work/GenP-clitest/
-work/mig-fixture/
-work/mig-fixture-dry/
-work/mig-fixture-extra/
-work/ws-test/
-work/plan-test.txt
-work/ws-test.txt
-work/ws-test-result.txt
-work/clitest-env/
-work/clitest-shots/
-work/ccinspect/
-work/ovd-inspect-tmp/
-work/mig-report.txt
-work/mig-report-dry.txt
-work/ci-automation/logs/
-work/ci-automation/tmp/
-work/adobe-probe/
-work/adobe-build-probe/
+# Local Adobe installer diagnostics output (contains machine logs; never commit)
+/analysis/diagnostics/AdobeInstall-Diagnostics-*/
+/analysis/diagnostics/AdobeInstall-Diagnostics-*.zip
+
+# Local scratch under work/: test builds, fixtures, logs, downloads, worktrees
+# and screenshots. Existing tracked files stay tracked; only the canonical
+# engine source tree is visible to git for new source files.
+/work/*
+!/work/GenP-v4.2.2-UI/
+/work/GenP-v4.2.2-UI/GenP-debug*.au3
 
 # Downloaded Adobe installer sets (multi-GB, reproducible; recreated by the OVD)
 Adobe Downloads/
@@ -54,6 +37,9 @@ work/GenP-v4.2.2-UI/Adobe Downloads/
 # Python caches
 __pycache__/
 *.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 
 # GenP-Auto UI (Tauri) build output and local engine copies
 /ui/src-tauri/target/
@@ -71,3 +57,9 @@ __pycache__/
 /Topaz/logs/
 /Topaz/topaz_state.ini
 /GenP-Auto/Topaz/
+# Plugins runtime data (installer downloads, backups, logs and patch state)
+/Plugins/downloads/
+/Plugins/backups/
+/Plugins/logs/
+/Plugins/plugin_states.ini
+/GenP-Auto/Plugins/

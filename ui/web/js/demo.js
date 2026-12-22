@@ -249,6 +249,127 @@ export const demoTopaz = {
 };
 export let demoTopazAction = null;
 
+export const demoPlugins = {
+  schema: 1,
+  done: true,
+  ok: true,
+  phase: "DONE",
+  plugins_dir: "Plugins",
+  catalog_found: true,
+  message: "5 plugin suite(s), 2 installed.",
+  running_hosts: [],
+  hosts: [
+    { id: "after-effects", name: "After Effects", order: 1, process: "AfterFX.exe", running: false },
+    { id: "premiere-pro", name: "Premiere Pro", order: 2, process: "Adobe Premiere Pro.exe", running: false },
+    { id: "davinci-resolve", name: "DaVinci Resolve", order: 3, process: "Resolve.exe", running: false },
+    { id: "cinema4d", name: "Cinema 4D", order: 4, process: "Cinema 4D.exe", running: false },
+  ],
+  suites: [
+    {
+      id: "maxon-app-2027",
+      name: "Maxon App",
+      vendor: "Maxon",
+      version: "2027.1.1",
+      hosts: ["after-effects", "premiere-pro", "davinci-resolve", "cinema4d"],
+      installed: false,
+      installed_version: "",
+      install_path: "",
+      patch_profile: "maxon",
+      required: true,
+      downloaded: false,
+      download_path: "",
+      installer: {
+        file: "Maxon_App_2027.1.1_Windows.exe",
+        url: "https://mx-app-blob-prod.maxon.net/mx-package-production/website/windows/maxon/maxonapp/releases/2027.1.1/Maxon_App_2027.1.1_Windows.exe",
+        sha256: "921f0be313a8f9bc14222fef340423a6ee1bb6c335ace90e5ea317d6757eabb7",
+        size: 45472512,
+      },
+      patch: { profile: "maxon", state: "Not installed", verified: 0, total: 0, applied: "" },
+    },
+    {
+      id: "redgiant-2027",
+      name: "Red Giant",
+      vendor: "Maxon",
+      version: "2027.1.0",
+      hosts: ["after-effects", "premiere-pro", "davinci-resolve", "cinema4d"],
+      installed: true,
+      installed_version: "2027.1.0",
+      install_path: "C:\\Program Files\\Red Giant\\Red Giant",
+      patch_profile: "maxon",
+      downloaded: false,
+      download_path: "",
+      installer: {
+        file: "RedGiant-2027.1.0_Win.exe",
+        url: "https://mx-app-blob-prod.maxon.net/mx-package-production/installer/windows/maxon/redgiant/releases/2027.1.0/RedGiant-2027.1.0_Win.exe",
+        sha256: "61b27cac7b9bd9488b1c6ee2206001d3c5884a177e0431307b326d97c3915679",
+        size: 3794906616,
+      },
+      patch: { profile: "maxon", state: "Not patched", verified: 0, total: 0, applied: "" },
+    },
+    {
+      id: "cinema4d-2027",
+      name: "Cinema 4D",
+      vendor: "Maxon",
+      version: "2027.1.1",
+      hosts: ["cinema4d"],
+      installed: true,
+      installed_version: "2026.3.4",
+      install_path: "C:\\Program Files\\Maxon Cinema 4D 2026",
+      patch_profile: "maxon",
+      downloaded: false,
+      download_path: "",
+      installer: {
+        file: "Cinema4D_2027_2027.1.1_Win.exe",
+        url: "https://mx-app-blob-prod.maxon.net/mx-package-production/installer/windows/maxon/cinema4d/releases/2027.1.1/Cinema4D_2027_2027.1.1_Win.exe",
+        sha256: "44de4b902e8c0b8d78f23d3a70d09e64dc7cdd186e4a916479d3d68ab3c3fbce",
+        size: 1318997728,
+      },
+      patch: { profile: "maxon", state: "Not patched", verified: 0, total: 0, applied: "" },
+    },
+    {
+      id: "sapphire-2027",
+      name: "Sapphire",
+      vendor: "Boris FX",
+      version: "2027.0.1",
+      hosts: ["after-effects", "premiere-pro"],
+      installed: false,
+      installed_version: "",
+      install_path: "",
+      patch_profile: "sapphire-2027",
+      downloaded: false,
+      download_path: "",
+      installer: {
+        file: "sapphire-ae-install-2027.01.exe",
+        url: "https://borisfxdownloads.com/borisfx/store/sapphire-adobe/sapphire-ae-install-2027.01.exe",
+        sha256: "ba0907af1cb41b222b4d637ad5b437d8aa1439e1685b35b42932b041933c4855",
+        size: 1851318712,
+      },
+      patch: { profile: "sapphire-2027", state: "Not installed", verified: 0, total: 0, applied: "" },
+    },
+    {
+      id: "continuum-2027",
+      name: "Continuum",
+      vendor: "Boris FX",
+      version: "2027.0.2",
+      hosts: ["after-effects", "premiere-pro"],
+      installed: false,
+      installed_version: "",
+      install_path: "",
+      patch_profile: "continuum-2027",
+      downloaded: false,
+      download_path: "",
+      installer: {
+        file: "Continuum_2027_Adobe_20_0_2_Windows.zip",
+        url: "https://borisfxdownloads.com/borisfx/store/continuum-adobe/Continuum_2027_Adobe_20_0_2_Windows.zip",
+        sha256: "816b292d1d4fdcf4a194dfbf6a1141d7e55d21380d2ce5458700992ace0c3215",
+        size: 3710125195,
+      },
+      patch: { profile: "continuum-2027", state: "Not installed", verified: 0, total: 0, applied: "" },
+    },
+  ],
+};
+export let demoPluginsAction = null;
+
 export function demoLog(message) {
   demoLogs.push(`[${new Date().toLocaleTimeString()}] ${message}`);
 }
@@ -529,6 +650,98 @@ export async function demoInvoke(cmd, args = {}) {
       message: demoTopazAction.message,
       detail: "",
       status: JSON.parse(JSON.stringify(demoTopaz)),
+    };
+  }
+  if (cmd === "plugins_status") {
+    await sleep(180);
+    return JSON.parse(JSON.stringify(demoPlugins));
+  }
+  if (cmd === "start_plugins_action") {
+    const action = String(args.action || "");
+    const id = String(args.id || "");
+    if (!["download", "install", "patch", "restore"].includes(action)) {
+      throw new Error("Unknown Plugins action.");
+    }
+    demoPluginsAction = { started: Date.now(), finished: false, action, id };
+    demoLog(`=== Plugins ${action} ${id} ===`);
+    return true;
+  }
+  if (cmd === "plugins_action_status") {
+    if (!demoPluginsAction) return null;
+    const elapsed = (Date.now() - demoPluginsAction.started) / 1000;
+    if (elapsed < 0.9) {
+      return {
+        done: false,
+        ok: false,
+        phase: "WORKING",
+        message: "Working on the Plugins action…",
+        detail: "",
+      };
+    }
+    if (!demoPluginsAction.finished) {
+      demoPluginsAction.finished = true;
+      const action = demoPluginsAction.action;
+      const id = demoPluginsAction.id;
+      const suite = demoPlugins.suites.find((item) => item.id === id);
+      const setPatchState = (state) => {
+        for (const item of demoPlugins.suites) {
+          if (!item.installed) continue;
+          item.patch.state = state === "Patched" ? "Patched" : "Not patched";
+          item.patch.verified = state === "Patched" ? 10 : 0;
+          item.patch.total = state === "Patched" ? 10 : 0;
+          item.patch.applied = state === "Patched" ? new Date().toLocaleString() : "";
+        }
+      };
+      let ok = true;
+      let message = "";
+      if (action === "download") {
+        if (!suite) {
+          ok = false;
+          message = "Unknown plugin suite.";
+        } else {
+          suite.downloaded = true;
+          suite.download_path = `C:\\ProgramData\\GenP-Auto\\Plugins\\downloads\\${suite.installer.file}`;
+          message = `Downloaded ${suite.name} ${suite.version}.`;
+        }
+      } else if (action === "install") {
+        if (!suite) {
+          ok = false;
+          message = "Unknown plugin suite.";
+        } else {
+          const wasInstalled = suite.installed;
+          if (!wasInstalled) {
+            suite.downloaded = true;
+            suite.download_path = `C:\\ProgramData\\GenP-Auto\\Plugins\\downloads\\${suite.installer.file}`;
+            suite.installed = true;
+            suite.installed_version = suite.version;
+            suite.install_path = `C:\\Program Files\\${suite.name}`;
+          }
+          setPatchState("Patched");
+          message = wasInstalled
+            ? `Already installed. Patch applied to ${suite.name}.`
+            : `Installed ${suite.name} ${suite.version} and applied the patch.`;
+        }
+        demoPlugins.message = `${demoPlugins.suites.length} plugin suite(s), ${demoPlugins.suites.filter((item) => item.installed).length} installed.`;
+      } else if (action === "patch") {
+        setPatchState("Patched");
+        message = "Patched 10 file(s); 1 already patched, 3 skipped.";
+      } else if (action === "restore") {
+        setPatchState("Restored");
+        message = "Restored 10 file(s); 0 were already original, 0 skipped.";
+      }
+      demoPluginsAction.ok = ok;
+      demoPluginsAction.message = message;
+      demoLog(`Plugins ${action}: ${message}`);
+    }
+    return {
+      done: true,
+      ok: demoPluginsAction.ok,
+      phase: demoPluginsAction.ok ? "DONE" : "FAILED",
+      action: demoPluginsAction.action,
+      id: demoPluginsAction.id,
+      message: demoPluginsAction.message,
+      detail: "",
+      status: JSON.parse(JSON.stringify(demoPlugins)),
     };
   }
   if (cmd === "read_options") {

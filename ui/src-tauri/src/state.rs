@@ -71,6 +71,7 @@ pub(crate) fn read_ui_logs(cache_dir: &Path) -> String {
         ("Selected patch log", "patch-selected.json.log"),
         ("Install log", "install-status.json.log"),
         ("Topaz log", "topaz-action.json.log"),
+        ("Plugins log", "plugins-action.json.log"),
     ] {
         let text = fs::read(cache_dir.join(file))
             .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())

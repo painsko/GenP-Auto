@@ -38,6 +38,7 @@
         <button class="nav-item active" data-screen="home"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.home">Home</span></button>
         <button class="nav-item" data-screen="install"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.install">Install</span></button>
         <button class="nav-item" data-screen="topaz"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.topaz">Topaz</span></button>
+        <button class="nav-item" data-screen="plugins"><span class="nav-icon" aria-hidden="true"></span><span data-i18n="nav.plugins">Plugins</span></button>
 
         <div class="nav-separator"></div>
         <div class="nav-caption" data-i18n="nav.captionSettings">Settings</div>
@@ -254,12 +255,47 @@
 
         <div class="section-head">
           <h3 data-i18n="topaz.aiModels">AI models</h3>
+          <span class="meta" id="topazModelMeta"></span>
         </div>
         <section class="card topaz-download-card">
           <p class="form-note" id="topazModelNote" data-i18n="topaz.loadingSources">Loading Topaz model sources…</p>
           <div class="topaz-download-list" id="topazModelList"></div>
         </section>
 
+      </section>
+
+      <section class="screen" id="screen-plugins" aria-label="Plugins" data-i18n-aria-label="nav.plugins">
+        <header class="screen-head">
+          <div>
+            <p class="eyebrow" data-i18n="plugins.eyebrow">Plugins</p>
+            <h1 data-i18n="plugins.title">Plugins</h1>
+            <p class="sub" data-i18n="plugins.subtitle">Download, install and patch Maxon / Red Giant suites for the host application you use.</p>
+          </div>
+          <button class="ghost" id="pluginsRefreshBtn" type="button" data-i18n="common.refresh">Refresh</button>
+        </header>
+
+        <section class="card topaz-action" id="pluginsAction" role="status" aria-live="polite" hidden>
+          <span class="spinner" id="pluginsActionSpinner" aria-hidden="true"></span>
+          <span class="status-glyph" id="pluginsActionGlyph" aria-hidden="true" hidden></span>
+          <div class="topaz-action-copy">
+            <strong id="pluginsActionTitle">Plugins</strong>
+            <p id="pluginsActionMessage"></p>
+            <p class="meta" id="pluginsActionDetail"></p>
+          </div>
+        </section>
+
+        <div class="section-head">
+          <h3 data-i18n="plugins.hostsHeading">Software</h3>
+        </div>
+        <div class="plugin-hosts" id="pluginsHosts" role="tablist" aria-label="Host software" data-i18n-aria-label="plugins.hostsLabel"></div>
+        <p class="form-note plugin-host-note" id="pluginsHostNote" hidden></p>
+
+        <div class="section-head">
+          <h3 data-i18n="plugins.suitesHeading">Suites</h3>
+          <span class="meta" id="pluginsMeta" data-i18n="common.loading">Loading…</span>
+        </div>
+        <div class="topaz-grid" id="pluginsGrid" role="tabpanel"></div>
+        <p class="empty" id="pluginsEmpty" hidden></p>
       </section>
 
       <section class="screen" id="screen-options" aria-label="Options" data-i18n-aria-label="nav.options">

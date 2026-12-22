@@ -1,0 +1,110 @@
+Boris FX 2027 patch validation evidence (2026-12-22, Europe/Berlin)
+=============================================================================
+
+Host before tests
+  AE 27.0.1, Sapphire 2026.5.2, Continuum 2027.0.2.
+  Backups: work\boris-research\host-2027-verify-20261222\backup\
+  Included Sapphire program files + installed AEX, ProgramData GenArts/rlm,
+  ProgramData Reprise, ProgramData/LocalAppData BorisFX, HKLM/HKCU BorisFX,
+  AE 27 PluginCache export and Plugin Loading.log.
+  Original vr.lic SHA-256:
+  899E5950F8E3A4B161477F64EFF9BC16D295CCD92499B9744CCFB99626C49901
+
+Sapphire 2027.0.1 headless
+  Pristine DLL SHA-256:
+  63C81CF6AD4992F6A888476082429DDB49D70DF74226235C23064211B37FC6A3
+  Patched DLL SHA-256 (scratch scrun-2027\lib64\sapphire_ae.dll):
+  FF95F89A41D5E1E3677E0DE9D3750013F9D5DCC11A80E2C120292B6086CF9EA2
+  Patch: file offset 0x210BEDC, 0FB6F3EB0231F6 -> BE010000009090.
+  Missing 2027 ConfigDir redirected to work\bx\app for the uninstalled test.
+  Original raw 160x90 S_Glow frame (57600 B, SHA-256
+  69AF5C61F8DF3E3F1BE9EEB1AF44D9BF462C6527BEBA903DF7B371B77997C3D6):
+  black 13864 pixels, red X 536 pixels, BGRA (66,64,154,255).
+  Patched raw frame (SHA-256
+  79434E98D2ABCD1A65FD65F9C85C532C1D2EAF664807396B01BC521F152A6815):
+  one colour, all 14400 pixels BGRA (100,120,140,255); render 1.31 s.
+
+Sapphire 2027.0.1 real AE 27.0.1
+  Host still has 2026.5.2 installed. Test run via temporary Frida path redirect
+  to the extracted 2027 AEX tree and scratch patched DLL; no Program Files file
+  was changed. AE plugin log shows S_Glow loaded from the registry, and the
+  Frida module event reports the loaded path scrun-2027\lib64\sapphire_ae.dll.
+  Patched: S_Glow, 55 properties, PNG 640x360, 1756 B, one colour
+  (55,119,196,255) on all 230400 pixels. SHA-256
+  D5C88248A28F5E08391BFDA2E3494EDAE066135DAD2483AB7E12ED830B2C97DF.
+  Original 2027 DLL: AE modal "Sapphire Plug-ins Error: Error: No License for
+  product found." After dismissing it, PNG 4027 B with black 227526 pixels +
+  red X 2874 pixels (154,64,66), SHA-256
+  20ABDE8BCB8B8536144BF152677DF120E1BDFA39FCB535BCFC0E273CC64A7A80.
+  Note: that unlicensed save wrote only after the error dialog was dismissed.
+  Evidence in work\boris-research\host-2027-verify-20261222\:
+    ae-sapphire-2027-original.png / .txt / -error.png / -original-plugin-loading.log
+    ae-sapphire-2027-patched.png / .txt / .log
+    ae-redirect-driver.log, ae-redirect-original-driver.log
+
+Continuum 2027.0.2
+  vr.lic hostid tests: original all-zero hostid gives RLM -4 Wrong host;
+  hostid=ANY gives RLM -5 Bad signature. vr.lic was restored byte-for-byte to
+  the backup hash above; no unsigned license edit retained.
+  DLL Continuum_Common_AE.dll 16,350,720 B:
+  original SHA-256
+  903CC05411B2E3B1207EC412E74397EFA83BE99FAC5D64CFDA41F9001541B05F
+  patched SHA-256
+  719CB8822A39103A1C34EC601EC7110986EADD71F2ECAB2ECB5C3D34E5B82C72
+  Function RVA 0x32D980 (hasLicense), file offset 0x32CD80, exact bytes
+  48895C242055 -> B801000000C3 (mov eax,1; ret).
+  Real AE 27.0.1 test used BCC Blur (BCC3Blur, 87 properties) and a temporary
+  AE cache Ignore=0 for BCCBlur.aex. In-memory Frida patch must be installed
+  before the first effect instance; patching after an effect existed left the
+  cached red-X frame. Fresh AE with hasLicense patched on module load logged
+  "Licensed render 8BitLib: BCC Blur (Obsolete)" and produced PNG 640x360,
+  1756 B, one colour (38,89,166,255) on all 230400 pixels, SHA-256
+  B520BE996E6E3835A2DAD59430C9CAA00B1C3981CC4DA0E979282A0D1E4E8AD5.
+  Unpatched run logged "Did NOT find a license - watermarking" and produced a
+  4675-byte red-X frame. Evidence:
+    work\boris-research\continuum-2027-agent\ae-bcc-license-test.png / .txt
+    frida_wait_patch_fresh.log, BCC.log (host LocalAppData)
+    Continuum_Common_AE.patched.dll (scratch patched copy)
+
+Engine copy-lab
+  Rebuilt work\GenP-clitest\GenP-clitest.exe with the new byte_patch op and
+  ran both real profiles against copies of the two original DLLs.
+  Each apply returned ok=true and produced the exact patched SHA-256 above;
+  each second apply reported already applied (1 verified); each restore
+  returned the exact original SHA-256. State/log/JSON in
+  work\boris-research\host-2027-verify-20261222\engine-copy-lab\.
+
+Persistent elevated finish (operator confirmed new UAC prompt at about 18:00)
+  Elevated helper: work\boris-research\host-2027-verify-20261222\scripts\elev_finish_host.ps1
+  Log: work\boris-research\host-2027-verify-20261222\elev-finish-host.log
+  - Sapphire 2027.0.1 installer exit 0 at 18:03:49 (5,708,846-byte Inno log).
+    Installed DLL original SHA-256 63C81CF6...37FC6A3.
+  - Elevated engine patch sapphire-2027 exit 0 at 18:06:37:
+    C:\Program Files\BorisFX\Sapphire 2027 Adobe\lib64\sapphire_ae.dll
+    now FF95F89A41D5E1E3677E0DE9D3750013F9D5DCC11A80E2C120292B6086CF9EA2.
+  - Elevated engine patch continuum-2027 exit 0 at 18:06:45:
+    C:\Program Files\BorisFX\Continuum 2027 Adobe\20\lib\Continuum_Common_AE.dll
+    now 719CB8822A39103A1C34EC601EC7110986EADD71F2ECAB2ECB5C3D34E5B82C72.
+  - Plugins\plugin_states.ini: both profiles State=Patched, FileCount=1,
+    Kind1=byte_patch; backups in Plugins\backups\; JSON results in
+    work\...\host-sapphire-2027-patch.json and host-continuum-2027-patch.json.
+  - Normal AE 27.0.1, no Frida hooks, 18:08: produced
+    host-real-sapphire-2027.png and host-real-bcc-2027.png in
+    work\boris-research\host-2027-verify-20261222\, both 640x360, 1,756 bytes,
+    one uniform colour each, with the same SHA-256 values as the patched
+    frames in the sections above. BCC.log at 18:08:46 says
+    "Licensed render 8BitLib: BCC Blur (Obsolete)".
+  - AE 27 cache refresh: all 294 Sapphire S_ entries got DateLow equal to the
+    installed 2027 AEX mtime while retaining the previous 239 enabled / 55
+    ignored split; S_Glow Ignore=0 DateLow=1796297132; BCCBlur Ignore=0
+    DateLow=1795068204. Pre-refresh export:
+    work\...\postinstall-ae-plugin-cache.reg.
+  - Because the compiled engine carries a Zone.Identifier, Windows showed
+    "Datei öffnen - Sicherheitswarnung" for each direct engine launch; the
+    operator clicked Ausführen, and the elevated helper completed both times.
+
+Remaining / cleanup
+  The actual 3.71 GB Continuum ZIP download/extract/install flow through the
+  UI was not exercised end-to-end; the extraction helper passed a synthetic
+  ZIP test. AE 27 Plugin Loading.log was restored from backup before the final
+  normal AE run. Reprise probe state files were removed. No AE process remains.

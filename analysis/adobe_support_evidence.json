@@ -87,9 +87,10 @@
       "level": "profile-only",
       "references": [
         "docs/ADOBE_APP_BUILD_SUPPORT.md",
-        "docs/VERIFICATION.md"
+        "docs/VERIFICATION.md",
+        "docs/evidence/issue14-lightroom-cloud-2026-12-21.txt"
       ],
-      "note": "Exact lightroom.exe profile; no app-level fixture or live smoke recorded."
+      "note": "Exact lightroom.exe profile for the cloud-based Lightroom (Adobe Lightroom CC), not Lightroom Classic. Live launch on 2026-12-21: the exact patched output was applied, but the app still opened the online NGL subscription workflow and ended at error 12082, 502, 20502 or 18000 depending on Hosts/proxy state. Limited: it needs an Adobe subscription; use Lightroom Classic."
     },
     "Lightroom Classic|15.6.0.2": {
       "level": "profile-only",

@@ -442,6 +442,58 @@ launch still requires a normal user-run release test.
   flow. The Rust command surface is checked by the Tauri build; a live
   click-through of the built Topaz page is still pending.
 
+## Plugins page (2026-12-20, unreleased)
+
+- A new top-level **Plugins** screen sits directly after Topaz in the sidebar
+  (`data-screen="plugins"`, `ui/web/js/screens/plugins.js`) and is wired through
+  `state.js`, `boot.js`, `events.js`, `index.html`, `styles.css` and the
+  `en.js`/`zh-CN.js` dictionaries. The Rust bridge is
+  `ui/src-tauri/src/commands/plugins.rs` (`plugins_status`,
+  `start_plugins_action`, `plugins_action_status`).
+- Host chips at the top (After Effects, Premiere Pro, DaVinci Resolve,
+  Cinema 4D) come from the engine JSON, which reads `Plugins/catalog.ini`.
+  The UI has no second host or suite list: `analysis/test_ui_plugins_catalog.mjs`
+  compares the catalogue, the demo backend and the Plugins module strings.
+- Selecting a host shows only the suites Maxon documents for that exact suite
+  version: Red Giant 2027.1.0 (includes Universe 2027.1.0) for all four hosts
+  and Cinema 4D 2027.1.1 for Cinema 4D. There is no separate Universe card.
+  Each suite card shows install state, catalogue version, supported hosts,
+  installer size/downloaded state and the patch state. A card has exactly two
+  buttons: **Install** and **Restore originals**. Install is the single
+  combined action: it downloads the pinned installer when it is missing, runs
+  the silent installer when the suite is not installed, then applies the
+  suite's patch profile automatically. If the suite is already installed (for
+  example after Restore originals) it applies the patch in place without
+  downloading or installing again. Install is disabled while the suite is
+  already patched, while a required host is running, or while an action is
+  busy; the engine repeats the running-host check before the patch phase.
+- **Maxon App 2027.1.1 is the first card on every host and is marked
+  Required.** Its card says "Required for license activation. Install and
+  patch Maxon App before the plugin suites work." The other suites show
+  "Maxon App is required. Install it first." and their Install buttons stay
+  disabled until Maxon App is installed. Without it the Red Giant plugins
+  report `FAILED: License needs activation. Please go to Maxon App to assign
+  your license.`
+- A host process that is running is marked on its chip and a note names the
+  applications to close; Install stays disabled for suites whose host is open
+  because the Maxon installer refuses to run. Restore originals is disabled
+  when no patch is applied.
+- One action card (spinner, message, detail) shows long-running work polled
+  from `plugins_action_status`. The engine refreshes state in each action
+  result, so cards update after Install and Restore. Empty state, "catalogue
+  missing" and check-failure messages are translated. The patch status uses
+  recorded file size and modification time: a file replaced by a later
+  installer turns the state into **Modified** until Install patches it again.
+- Tests: the Plugins demo backend covers the combined install flow and restore
+  in `analysis/test_ui_plugins_catalog.mjs`; `analysis/test_plugins_patch.py`
+  covers the engine module on synthetic fixtures; the fast-check runner also
+  runs `-ui-plugins-list` through the rebuilt engine test EXE. The operator
+  exercised the real Tauri Plugins window on 2026-12-20: Red Giant 2027.1.0
+  and Universe 2026.0.1 were downloaded, installed and patched through the
+  screen; Maxon App 2027.1.1 was installed and patched through the combined
+  `-ui-plugins-install maxon-app-2027` path after the required-card change
+  (see `docs/VERIFICATION.md` sections 48-49).
+
 ## Main UI localization (2026-12-17, unreleased)
 
 The Tauri main UI can be displayed in English (`en`) or Simplified Chinese
@@ -497,10 +549,11 @@ README/AGB/CREDITS stay English. The plan and scope decisions are in
   `ui/web/js/screens/support.js` from `ui/web/js/support-data.js`.
 - The page shows a semantic table with **App | Patch | Version** for the same
   30 apps as [ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md):
-  13 `Current`, 1 `Older only` (Lightroom Classic) and 16 `No`. Statuses are
-  badges with text (not color only) and use existing success, warning and
-  neutral theme tokens. The table is rebuilt through `textContent` when the
-  language changes.
+  12 `Current`, 1 `Limited` (the cloud Lightroom, see issue #14),
+  1 `Older only` (Lightroom Classic) and 16 `No`. Statuses are badges with
+  text (not color only) and use existing success, warning and neutral theme
+  tokens. The table is rebuilt through `textContent` when the language
+  changes.
 - A primary **Open an issue on GitHub** action is the first content below the
   page heading and sits above the table. **Help** gets a matching top callout
   with **Report an issue** and **Open app support** actions before Quick start.
@@ -538,3 +591,165 @@ README/AGB/CREDITS stay English. The plan and scope decisions are in
 - The inner `GenP-Auto list` info screen still uses the old centered list-view
   text; it is functional but not part of the header redesign.
 - The UI preview covered all nine tabs; this was done with the preview harness.
+
+## UI polish pass (2026-12-20, unreleased)
+
+After the operator asked to improve the UI, this pass kept the Windows 11
+Fluent baseline and tightened hierarchy, state clarity, small-window
+behaviour and light-theme caption contrast. No screen, engine call, Rust
+command or option was added or renamed.
+
+Design choices for this pass:
+
+- Layout: the 860 px content column and card grid stay. Home's four counters
+  are one connected summary strip instead of four separate cards.
+- Colour: Windows accent blue and the Fluent status tokens remain the only
+  action and status colours. A summary number is tinted only when it is
+  meaningful (green for patched files, amber for files that need a patch).
+- Type: native Segoe UI Variable with tabular numerals, Cascadia Mono for the
+  log. The packaged app stays offline and uses no web fonts.
+- Surface: translucent cards with 1 px borders and the gentle Mica gradient
+  stay. Disabled secondary buttons now use the Fluent disabled surface.
+- Interaction: the hover lift is limited to app cards that can be selected.
+  Topaz model actions are quiet secondary buttons and a finished model is a
+  status pill instead of a disabled primary button.
+
+Changes:
+
+- Home (`ui/web/index.html`, `js/screens/home.js`, `styles.css`): `#stats`
+  is one bordered container with four cells; each cell shows its number above
+  the label. `renderStats()` sets `data-tone="ok"` on the patched counter and
+  `data-tone="warn"` on the needs-patching counter when their value is above
+  zero, and clears the tone when there is no scan. The 980 px media block now
+  keeps the strip in 2 x 2 cells instead of four full-width cards, which
+  removes 171 px of height at the minimum 920 x 640 window (1237 -> 1066 px
+  document height). The select-all toolbar is grouped on the left, and app
+  cards with `data-selectable="false"` no longer lift on hover.
+- Topaz (`js/screens/topaz.js`, `styles.css`): model rows get hairline
+  dividers and only secondary Download / Register buttons. An installed and
+  registered model shows a green Installed pill and no button. The new
+  `#topazModelMeta` shows the installed / total model count; `#topazMeta`
+  shows installed / total products. Both strings come from i18n (en and
+  zh-CN) instead of the raw English engine message.
+- Plugins (`js/screens/plugins.js`, `styles.css`): host chips show a count
+  pill, carry an `aria-label` with host, suite count and Running when
+  relevant, and expose `aria-controls="pluginsGrid"` (the grid is a
+  `tabpanel`). `#pluginsMeta` counts the installed / total suites for the
+  active host via `plugins.metaSuites` in both languages; the old engine
+  message counted all suites regardless of the selected host.
+- Buttons and accessibility (`styles.css`, i18n): the
+  `.secondary:disabled:not(.is-loading)` rule gives disabled secondary buttons
+  the disabled surface and disabled ink (opacity 1); `.secondary` and `.ghost`
+  get press feedback. The light `--faint` token changed from `#8a8a8a` to
+  `#696969` (at least 4.5:1 on the light canvas, sidebar tint and cards), which
+  affects nav captions, inactive wizard steps and hints. `#8a8a8a` was 3.16:1
+  on the light canvas.
+- Tests: new `analysis/test_ui_polish.mjs`, registered in
+  `analysis/run_fast_checks.ps1`, guards the strip, the 2 x 2 narrow layout,
+  the tone logic, the disabled style, secondary Topaz buttons, the installed
+  pill, localized meta strings, host counts and aria, and the light faint
+  contrast.
+
+Evidence screenshots:
+[home before](evidence/ui-polish-2026-12-20-home-before.png),
+[home after](evidence/ui-polish-2026-12-20-home-after.png),
+[home 920 before](evidence/ui-polish-2026-12-20-home-920-before.png),
+[home 920 after](evidence/ui-polish-2026-12-20-home-920-after.png),
+[Topaz before](evidence/ui-polish-2026-12-20-topaz-before.png),
+[Topaz after](evidence/ui-polish-2026-12-20-topaz-after.png),
+[Plugins after](evidence/ui-polish-2026-12-20-plugins-after.png).
+
+### Status chips follow-up (2026-12-20)
+
+The operator asked to drop the second status sentence under the card header.
+The pill on the right now carries installed and patch state in one short
+label; the old full sentence is the pill's title (tooltip).
+
+- Plugins: `patchSummary()` returns `{ label, tone, detail }` and the
+  `plugin-status-chip` shows `Not installed`, `Installed · not patched`,
+  `Installed & patched`, `Patch outdated`, `Unsupported build` or
+  `No patch available`. The separate `Required` chip stays. Installed cards
+  show the plain `Version x` meta; not installed cards omit it.
+- Topaz: product cards use the same combined states. The duplicate
+  `Not installed` meta line is omitted, installed cards show `Version x`, and
+  the pack line is shortened to `Patch pack {version}` while the full pack
+  name stays as the line's title.
+- CSS: `.topaz-patchline` and `.topaz-dot` are removed. `.topaz-chip` never
+  wraps and has `is-ok`, `is-warn` and `is-info` tones (`is-installed` remains
+  for the model pills). `.topaz-grid` stacks at 980 px instead of 700 px so
+  the longer pills do not squeeze card headers at the 920 px minimum window.
+- i18n: new keys in en and zh-CN are `topaz.state.installedPatched`,
+  `topaz.state.notPatched`, `topaz.state.modified`, `topaz.state.noPatch`,
+  `topaz.patchPackVersion`, `plugins.version`, `plugins.state.installedPatched`,
+  `plugins.state.notPatched`, `plugins.state.modified`,
+  `plugins.state.untracked` and `plugins.state.noPatch`.
+- Tests: `analysis/test_ui_polish.mjs` now also guards the removed status
+  line, the combined chips, the tone classes, the 980 px grid rule and the new
+  i18n keys. Evidence screenshots:
+  [Topaz before](evidence/ui-status-chips-2026-12-20-topaz-before.png),
+  [Topaz after](evidence/ui-status-chips-2026-12-20-topaz-after.png),
+  [Plugins before](evidence/ui-status-chips-2026-12-20-plugins-before.png),
+  [Plugins after](evidence/ui-status-chips-2026-12-20-plugins-after.png),
+  [Topaz 920](evidence/ui-status-chips-2026-12-20-topaz-920-after.png),
+  [Plugins 920](evidence/ui-status-chips-2026-12-20-plugins-920-after.png).
+
+### Background design proposals (preview only, 2026-12-20)
+
+The operator asked for background variants. Four proposals plus the current
+gradient were rendered in light and dark at 1080 x 760 from the demo Home
+screen. These previews only override `body` background in the browser; none of
+round 1 was adopted (production later took G Tiefblau from round 2, see below).
+
+| Variant | Direction |
+|---|---|
+| A · Ruhig | Almost flat cool grey with one soft light wash at the top. Closest to Windows Settings. |
+| B · Warm | Warm paper white with an orange glow top right. Closer to the old GenP brand. |
+| C · Raster | Cool paper with a very fine dot grid. Technical, tool-like. |
+| D · Aurora | Pale teal, violet and a hint of orange. Most colourful, still washed out. |
+
+Files: `work/ui-bg-variants/sheet-light.png`, `sheet-dark.png`, the individual
+`<slug>-<theme>.png` screenshots, and `work/_ui_bg_variants.mjs` plus
+`work/_make_bg_sheets.py`.
+
+### Background design proposals, round 2 (2026-12-20; G Tiefblau applied 2026-12-21)
+
+The operator asked for more versions. Four further directions were rendered
+the same way (demo Home, 1080 x 760, light and dark; preview CSS only at the
+time).
+
+| Variant | Direction |
+|---|---|
+| E · Bloom | Large, soft colour fields in the corners, like a calm Windows Bloom wallpaper. |
+| F · Lichtfall | Diagonal, softly blurred light bands over a cool gradient. |
+| G · Tiefblau | Stronger blue-grey content and a dark tinted navigation pane. |
+| H · Kontur | Fine concentric rings from two corners, like a sonar. |
+
+Files: `work/ui-bg-variants/sheet-round2-light.png`,
+`sheet-round2-dark.png`, `work/ui-bg-variants/round2/<slug>-<theme>.png`,
+`work/_ui_bg_variants_round2.mjs` and `work/_make_bg_sheets_round2.py`.
+
+### Tiefblau theme applied (2026-12-21)
+
+The operator picked **G Tiefblau** from round 2. The production theme now uses
+the cooler blue-grey canvas in light and dark and a permanently dark tinted
+sidebar:
+
+- Light: body gradient from `#dde8f3` through `#e8eef5` to `#f2f3f3` with a
+  blue radial wash; sidebar gradient `rgba(22, 41, 64, 0.97)` to
+  `rgba(16, 31, 50, 0.97)`, nav ink `#dfe9f3`, caption `#8ea3b8`, accent
+  `#7cc8ff`, classic button `#9bb0c5`.
+- Dark: body gradient `#141a22` to `#171a1e` to `#191817` with a cyan radial
+  wash; sidebar `rgba(10, 15, 22, 0.96)` to `rgba(9, 13, 18, 0.96)`, active
+  row `rgba(255, 255, 255, 0.09)`, classic button `#93a7b8`.
+- Sidebar-only tokens (`--sidebar-ink`, `--sidebar-brand-ink`,
+  `--sidebar-muted`, `--sidebar-nav-ink`, `--sidebar-hover`,
+  `--sidebar-active`, `--sidebar-accent`, `--sidebar-caption`,
+  `--sidebar-separator`, `--sidebar-classic-ink`,
+  `--sidebar-classic-hover-ink`) replace the shared `--nav-hover`,
+  `--nav-active` and `--separator` tokens, so the light content ink never
+  leaks into the tinted pane.
+- Guard: `analysis/test_ui_theme_tiefblau.mjs` checks both theme blocks, the
+  sidebar rules and AA contrast for every sidebar text colour against both
+  ends of the sidebar gradient (lowest 5.67:1).
+- Screenshots: `docs/evidence/ui-tiefblau-2026-12-21-<screen>-<theme>.png`
+  for Home, Plugins and Topaz at 1080 x 760 in light and dark.

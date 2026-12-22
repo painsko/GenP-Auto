@@ -56,6 +56,24 @@ if (Test-Path -LiteralPath $TopazSrc) {
     Write-Host "Topaz assets: $TopazDst"
 }
 
+# Ship the Plugins catalogue next to the engine. Runtime downloads, backups and
+# plugin_states.ini stay local and are never copied from the working tree.
+$PluginsSrc = Join-Path $RepoRoot 'Plugins'
+if (Test-Path -LiteralPath $PluginsSrc) {
+    $PluginsDst = Join-Path $ReleaseDir 'Plugins'
+    if (Test-Path -LiteralPath $PluginsDst) {
+        Remove-Item -LiteralPath $PluginsDst -Recurse -Force
+    }
+    New-Item -ItemType Directory -Force -Path $PluginsDst | Out-Null
+    foreach ($name in @('catalog.ini', 'README.md')) {
+        $srcFile = Join-Path $PluginsSrc $name
+        if (Test-Path -LiteralPath $srcFile) {
+            Copy-Item -LiteralPath $srcFile -Destination (Join-Path $PluginsDst $name) -Force
+        }
+    }
+    Write-Host "Plugins assets: $PluginsDst"
+}
+
 if (-not $SkipInstaller) {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build_installer.ps1')
     if ($LASTEXITCODE -ne 0) { throw "Installer build failed (exit $LASTEXITCODE)." }
