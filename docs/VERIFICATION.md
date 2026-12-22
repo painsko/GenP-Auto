@@ -4836,3 +4836,55 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Not run: interactive UI clickthrough after deployment. No new installer or
   ZIP build; the published v4.2.2.15 root artifacts and the `GenP-Auto\`
   release staging EXEs remain at their 20.12 state.
+
+## 65. GenP-Auto v4.2.2.16 release (2026-12-22, PASS)
+
+- Operator approved releasing the integrated main state as v4.2.2.16 because
+  v4.2.2.15 is already an immutable beta pre-release from 20.12. Version
+  4.2.2.16 was bumped across source (`Global $g_Version`), both configs
+  (`ConfigVer`), installer AppVersion/AppFileVersion, Tauri config
+  (`4.2.2+16`), UI fallback/demo, support date, both READMEs, support and
+  patch docs and tests. The new release notes start with the operator-requested
+  heading `# YAHOOOO PLUGINS NOW AVAILABLE` and document the Plugins page,
+  Tiefblau theme, UI polish, download-stall, package-language, Acrobat
+  stale-backup and Lightroom cloud status changes.
+- Strict fast checks on the final tree with
+  `-Strict -RebuildTestExe -BuildSourceExe -AutoItDir C:\ProgramData\GenP-AutoIt-Test`:
+  **33 passed, 0 failed, 0 skipped** in 116.4 s. Au3Check exit 0;
+  `check_doc_links.py`: 44 files, no missing links. Rebuilt test EXE
+  72,272,976 bytes and source EXE 72,273,488 bytes (PE x64,
+  requireAdministrator, self-hash OK, version 4.2.2.16).
+- Build: the first `build_release.ps1` engine step exited 0 but produced no
+  EXE (known `tools\...\Aut2Exe` flake; same compiler hash as the ProgramData
+  copy). Rebuilt the source EXE with
+  `run_fast_checks.ps1 -Strict -BuildSourceExe -AutoItDir C:\ProgramData\GenP-AutoIt-Test`
+  (32 passed, 0 failed, 0 skipped in 97.8 s; test EXE already fresh), copied
+  it to `GenP-Auto\GenP-Auto-engine.exe`, then ran
+  `analysis\build_release.ps1 -SkipEngine`: Tauri UI, Inno Setup 7.1.1
+  installer and portable ZIP built, exit 0 in 45 s.
+- Artifacts: `GenP-Auto-Setup-v4.2.2.16.exe` 75,717,529 bytes, SHA-256
+  `E59E3393A26316E7C546EF9EFA18CFEBB7A6B58D5958860B93DFFD24540FDBF9`;
+  `GenP-Auto-v4.2.2.16.zip` 74,809,286 bytes, SHA-256
+  `8CD2E514BB5A92557E5843ABADCD93A24467D11CBC2A319471DEF2065C572FDB`
+  (15 entries including Plugins assets, `testzip` clean);
+  `SHA256SUMS.txt` 186 bytes, SHA-256
+  `CEDCA7F1DA0599DEF127079EA070F80E3D938AEDAAC503E7AC3F98C3E65D9361`,
+  `release_checksums.py --check` passed.
+- UI `GenP-Auto/GenP-Auto.exe`: 9,599,488 bytes, SHA-256
+  `EDF971D4CCCA4005BDF3CDFD2EC4A1C7CAF98CAFF4572D8E123EEA02BA43B76A`,
+  FileVersion `4.2.2+16`. Engine `GenP-Auto/GenP-Auto-engine.exe`:
+  72,273,488 bytes, SHA-256
+  `838A8F7DAEDAE7495223C4B034F25C672713FE93C8A77D946C5053C9D91C2C88`,
+  FileVersion/ProductVersion 4.2.2.16.
+- Published as latest, immutable release 493301681 at
+  https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.16 (published
+  2026-12-22T18:06:59Z). Annotated tag `v4.2.2.16` (tag object
+  `d9acec58ecbf08272ca841f0f5569e060aab3007`) targets commit
+  `f98ba737285eb23f2597ea469e8e476c6d3cc5ba`. CI main run 51131105908 and
+  tag run 51131106202 passed. GitHub asset digests match the local hashes;
+  all three download URLs returned HTTP 200. Record:
+  `docs/evidence/release-v4.2.2.16-2026-12-22.txt`.
+- Not verified: a fresh install of the final v4.2.2.16 packages, an
+  interactive Tauri WebView click-through, a live multi-GB Adobe
+  download-to-patch run, and the full Continuum ZIP flow through the Plugins
+  UI. The v4.2.2.15 beta pre-release and all earlier releases are unchanged.

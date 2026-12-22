@@ -1,0 +1,105 @@
+GenP-Auto v4.2.2.16 release record
+======================================
+
+Date: 2026-12-22
+Tag: v4.2.2.16 (annotated; tag object d9acec58ecbf08272ca841f0f5569e060aab3007)
+Tag target commit: f98ba737285eb23f2597ea469e8e476c6d3cc5ba
+Target branch: main
+Release URL: https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.16
+Release state: PUBLISHED latest release (2026-12-22T18:06:59Z) under painsko/GenP-Auto
+Release id: 493301681
+Release title: GenP-Auto v4.2.2.16
+Prerelease: false; draft: false; immutable: true; latest: yes
+Previous v4.2.2.15 beta pre-release and all earlier releases are unchanged.
+Release notes: docs/RELEASE_NOTES_v4.2.2.16.md
+Release body first line: # YAHOOOO PLUGINS NOW AVAILABLE
+The release notes invite issues and feedback in the GitHub issue tracker.
+
+Release assets:
+- 923130359 (GenP-Auto-Setup-v4.2.2.16.exe), 75,717,529 bytes
+- 923130358 (GenP-Auto-v4.2.2.16.zip), 74,809,286 bytes
+- 923130360 (SHA256SUMS.txt), 186 bytes
+GitHub reports state=uploaded for all three assets. The returned digests match
+the local SHA-256 values:
+- GenP-Auto-Setup-v4.2.2.16.exe:
+  sha256:e59e3393a26316e7c546ef9efa18cfebb7a6b58d5958860b93dffd24540fdbf9
+- GenP-Auto-v4.2.2.16.zip:
+  sha256:8cd2e514bb5a92557e5843abadcd93a24467d11cbc2a319471def2065c572fdb
+- SHA256SUMS.txt:
+  sha256:cedca7f1da0599def127079ea070f80e3d938aedaac503e7ac3f98c3e65d9361
+Download URLs returned HTTP 200 after publishing (curl HEAD, 2026-12-22).
+
+CI:
+- main push run 51131105908 for f98ba73: success
+- tag v4.2.2.16 run 51131106202 for f98ba73: success
+
+What changed
+------------
+- New Plugins page for Maxon / Red Giant and Boris FX: host chips, suite cards
+  for Maxon App 2027.1.1, Red Giant 2027.1.0 (including Universe 2027.1.0),
+  Cinema 4D 2027.1.1, Sapphire 2027.0.1 and Continuum 2027.0.2; Install and
+  Restore originals. Maxon App is shown as required for the Maxon / Red Giant
+  suites. Sapphire and Continuum were verified with unwatermarked After Effects
+  27.0.1 renders; the full 3.71 GB Continuum ZIP flow through the UI was not
+  exercised end to end.
+- Tiefblau light/dark theme, merged status chips, the compact Home summary and
+  easier-to-scan Topaz model rows.
+- Issue #12: a download with no progress for 600 s is stopped and reported as
+  Download stalled; completed packages are kept for the next try.
+- Issue #13: all language conditions in Adobe package completion are read, so
+  required packages such as AdobeColorEU/AdobeColorJA ExtraSettings are
+  downloaded and Photoshop installs no longer stop with exit code 182.
+- Issue #14: stale exact-build backups from an older Acrobat build are replaced
+  when the live file is the verified original; Lightroom cloud is marked
+  Limited with its online-subscription explanation.
+- Maxon App service patch waits for STOPPED before writing the patched binary.
+- Includes the v4.2.2.15 beta changes: selectable install location, UXP UTF-8
+  patching, custom Adobe parent grouping, ContainerBL lock fix and README
+  supported-versions table.
+- Version 4.2.2.16 across source, both configs, installer, Tauri config
+  (4.2.2+16), UI fallback/demo, support date, both READMEs, support docs and
+  release notes. The new Plugins catalogue and README ship in the installer
+  and the portable ZIP.
+
+Artifacts
+---------
+- GenP-Auto-Setup-v4.2.2.16.exe: 75,717,529 bytes, SHA-256
+  E59E3393A26316E7C546EF9EFA18CFEBB7A6B58D5958860B93DFFD24540FDBF9,
+  text version 4.2.2.16, numeric metadata 4.2.2.16.
+- GenP-Auto-v4.2.2.16.zip: 74,809,286 bytes, SHA-256
+  8CD2E514BB5A92557E5843ABADCD93A24467D11CBC2A319471DEF2065C572FDB,
+  15 entries (includes Plugins/ catalog and README) and testzip clean.
+- GenP-Auto/GenP-Auto.exe (Tauri UI, in both packages): 9,599,488 bytes,
+  SHA-256 EDF971D4CCCA4005BDF3CDFD2EC4A1C7CAF98CAFF4572D8E123EEA02BA43B76A,
+  FileVersion 4.2.2+16, PE x64.
+- GenP-Auto/GenP-Auto-engine.exe (engine/classic window, in both packages):
+  72,273,488 bytes, SHA-256
+  838A8F7DAEDAE7495223C4B034F25C672713FE93C8A77D946C5053C9D91C2C88,
+  FileVersion/ProductVersion 4.2.2.16, PE x64, requireAdministrator, valid
+  self-hash trailer.
+- SHA256SUMS.txt: 186 bytes, SHA-256
+  CEDCA7F1DA0599DEF127079EA070F80E3D938AEDAAC503E7AC3F98C3E65D9361;
+  python analysis\release_checksums.py --check passed on the local files.
+
+Verification
+------------
+- `analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -AutoItDir C:\ProgramData\GenP-AutoIt-Test` on the final tree passed
+  **33 passed, 0 failed, 0 skipped in 116.4 s** (2026-12-22). Au3Check exit 0;
+  documentation links checked 44 files, none missing; rebuilt test EXE
+  72,272,976 bytes and source EXE 72,273,488 bytes (PE x64,
+  requireAdministrator, self-hash OK, version 4.2.2.16).
+- The first build_release engine step returned exit 0 but produced no EXE
+  (known tools\...\Aut2Exe flake; its compiler hash equals the ProgramData
+  copy). Rebuilt the source EXE via run_fast_checks with -AutoItDir
+  (32 passed, 0 failed, 0 skipped in 97.8 s because the fresh test EXE did not
+  need a rebuild), copied it to GenP-Auto/GenP-Auto-engine.exe, then ran
+  `analysis\build_release.ps1 -SkipEngine`: Tauri UI, Inno Setup 7.1.1
+  installer and portable ZIP built, exit 0 in 45 s. ZIP testzip clean.
+- GitHub asset digests equal the local SHA-256 values; release is immutable,
+  not a prerelease and is the repository's latest release. All three download
+  URLs returned HTTP 200.
+- Not verified in this release: a fresh install of the final v4.2.2.16
+  packages, an interactive Tauri WebView click-through, a live multi-GB Adobe
+  download-to-patch run, or the full Continuum ZIP flow through the Plugins UI.
+- Existing open items and release limits remain in HANDOFF.md.

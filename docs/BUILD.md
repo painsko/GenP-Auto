@@ -433,6 +433,36 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
 
+Published release (v4.2.2.16, installer + portable ZIP, published 2026-12-22
+under `painsko/GenP-Auto`; adds the Plugins page for Maxon / Red Giant and
+Boris FX, the Tiefblau theme and UI polish, and the download-stall,
+package-language, Acrobat stale-backup and Lightroom status fixes):
+- Published 2026-12-22T18:06:59Z, release id 493301681, immutable latest;
+  annotated tag `v4.2.2.16` (tag object
+  `d9acec58ecbf08272ca841f0f5569e060aab3007`) targets commit
+  `f98ba737285eb23f2597ea469e8e476c6d3cc5ba` on `main`. CI main push run
+  51131105908 and tag run 51131106202 succeeded. Record:
+  `docs/evidence/release-v4.2.2.16-2026-12-22.txt`.
+- `GenP-Auto-Setup-v4.2.2.16.exe`: 75,717,529 bytes, SHA-256
+  `E59E3393A26316E7C546EF9EFA18CFEBB7A6B58D5958860B93DFFD24540FDBF9`;
+  text version 4.2.2.16, numeric metadata 4.2.2.16.
+- `GenP-Auto-v4.2.2.16.zip`: 74,809,286 bytes, SHA-256
+  `8CD2E514BB5A92557E5843ABADCD93A24467D11CBC2A319471DEF2065C572FDB`;
+  15 entries including the Plugins assets and `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,599,488 bytes, SHA-256
+  `EDF971D4CCCA4005BDF3CDFD2EC4A1C7CAF98CAFF4572D8E123EEA02BA43B76A`;
+  FileVersion `4.2.2+16`, PE x64.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,273,488 bytes, SHA-256
+  `838A8F7DAEDAE7495223C4B034F25C672713FE93C8A77D946C5053C9D91C2C88`;
+  FileVersion/ProductVersion 4.2.2.16, valid self-hash, admin manifest.
+- Strict fast checks with rebuilt test and source EXEs: 33 passed / 0 failed /
+  0 skipped in 116.4 s; documentation links checked 44 files. Release UI
+  build, Inno Setup 7.1.1 compile and ZIP `testzip` passed;
+  `release_checksums.py --check` passed; GitHub asset digests match local.
+- Not verified: a fresh install of the final v4.2.2.16 packages, an
+  interactive Tauri click-through, a live multi-GB Adobe install and the full
+  Continuum ZIP flow through the Plugins UI.
+
 Pre-release (v4.2.2.15 beta, installer + portable ZIP, published 2026-12-20
 under `painsko/GenP-Auto`; contains issue #11's install location, UXP UTF-8
 patching and custom-folder app grouping, plus the earlier ContainerBL lock
