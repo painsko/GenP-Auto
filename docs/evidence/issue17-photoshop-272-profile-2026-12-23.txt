@@ -1,0 +1,137 @@
+Issue #17: Photoshop 2026 27.2.0.15 exact-build profile (2026-12-23)
+
+Issue
+-----
+https://github.com/painsko/GenP-Auto/issues/17
+Reporter: DooSHeK2 (artdooh), created 2026-12-23T13:21:50Z, no comments.
+Title: Photoshop 27.2.0 crash after patch.
+The reporter says Photoshop 27.2.0 crashes a few seconds after launch once
+patched with GenP-Auto; patching with GenP 4.2.1 still works. The attached
+screenshot is only the generic Photoshop error dialog
+("Sorry, an error occurred"), with no module or exception detail.
+
+Official 27.2.0.15 inputs
+-------------------------
+Live Adobe manifest (2026-12-23):
+https://prod-rel-ffc-ccm.oobesaas.adobe.com/adobe-ffc-external/core/v6/products/all?_type=xml&channel=ccm&channel=sti&platform=win64&productType=Desktop
+PHSP 27.2 win64 buildGuid: 7cb5c3ae-44b5-45d7-ab8f-4b7a85cd414d
+Application data: https://cdn-ffc.oobesaas.adobe.com/core/v3/applications
+with header x-adobe-build-guid: 7cb5c3ae-44b5-45d7-ab8f-4b7a85cd414d
+ProductVersion: 27.2.0.15, codex 27.2, AssetGuid
+46ef567a-cca6-4a9c-9527-5e478a116172, package AdobePhotoshop27-Core_x64.zip
+Package DownloadSize: 2,519,578,892 bytes (downloaded in full for the lab)
+Package path: /AdobeProducts/PHSP/27.2.0.15/win64/46ef567a-cca6-4a9c-9527-5e478a116172/AdobePhotoshop27-Core_x64.zip
+CDN: https://ccmdls.adobe.com
+
+ZIP entry 1/Application/Photoshop.exe is a stored Adobe LZMA2 container:
+container size 52,376,427 bytes
+decoded size 243,087,344 bytes
+decoded SHA-256 FF9B96A5EAFF0F161F71A372F145C4E3C4FAC63DABC2C5767F0F0DCC7B253EA5
+AutoIt FileGetVersion: 27.2.0.15
+FileVersion string: 27.2 (20251213.r.15 e3408e7)
+ProductVersionRaw: 27.2.0.15
+FileDescription: Adobe Photoshop 2026
+Authenticode: Valid, signer CN=Adobe Inc., OU="Photoshop, Bridge"
+
+The full core archive was extracted and decoded for a launch attempt in the
+lab. A standalone copy is not a proper installation: after installing the
+en_US locale payload it exits silently, so it was not used as a crash or fix
+proof. Evidence level stays fixture.
+
+Reproduction on the unfixed 4.2.2.17 config
+-------------------------------------------
+AutoIt engine harness on a copy of the decoded 27.2.0.15 executable, with
+photoshop.exe in $sSpecialFiles as in the real scan:
+  exeVersion=27.2.0.15
+  exeToken=27.2.0.15
+  exeProfile= (empty, no ExactBuilds row)
+  exeStartupBlock= (empty)
+  exeStatus=Unknown
+  _PatchLargeFileWithPatterns -> 12 replacements
+  exeHashAfter=ED343A987B4662C20CF0609A8AFBD061FB72B99A95235DC3569A96B90E2AC00A
+  exeStatusAfter=Modified
+The generic photoshop.exe pattern list selected 10 writes from 8 patterns:
+Banner2, CmpEax63, Profile1, ProfileStateOverride1-3, ProfileExpired9 (3
+hits), RunningVulture4 (2 hits) and ValidateLicense2. The live executable
+changed to an output that has no verified identity.
+
+Root cause
+----------
+Photoshop.exe 27.2.0.15 fell through to the legacy generic photoshop.exe
+pattern list because no exact profile existed and the Photoshop guard allowed
+every major version below 28. That list is not the Photoshop 27.2 fix.
+GenP CGP v3.8.0 (config only, the release that fixed the Photoshop 27.2+
+crash) uses a different Photoshop pattern set: a generalized
+ProfileExpired8A match (`...4889??C7??109201`) and no ProfileStateOverride1-3
+or old ProfileExpired9 entry. Applying only the patterns used by that set to
+the official binary gives 10 writes from 7 patterns and the distinct output
+hash 471BCA7C072E8EDF280EAB4BA58147ED43F7826AB5D0C19E145169A6338020D2.
+Reference config: https://github.com/etherized/GenP tree tag cgp-v3.8.0,
+src/GenP/config.ini (fetched 2026-12-23).
+
+Fix
+---
+Added [ExactBuilds] photoshop.exe|27.2.0.15 =
+FF9B96A5EAFF0F161F71A372F145C4E3C4FAC63DABC2C5767F0F0DCC7B253EA5
+| 471BCA7C072E8EDF280EAB4BA58147ED43F7826AB5D0C19E145169A6338020D2
+
+Added [CustomPatterns] photoshop.exe|27.2.0.15 with seven patterns and new
+name-scoped definitions for the two changed bytes sets:
+  Banner2 (existing, 1 hit at 0x993C378)
+  CmpEax63 (existing, 1 hit at 0x72A0432)
+  Profile1 (existing, 1 hit at 0x72C7706)
+  photoshop-27.2.0.15-ProfileExpired7C (GenP 3.8.0 ProfileExpired7C,
+    3 hits at 0x7577941, 0x7577B13, 0x7577CD0)
+  photoshop-27.2.0.15-ProfileExpired8A (GenP 3.8.0 ProfileExpired8A,
+    1 hit at 0x7577970)
+  RunningVulture4 (existing, 2 hits at 0x16EBF72, 0x6994302)
+  ValidateLicense2 (existing, 1 hit at 0x72C5EE8)
+The legacy generic pattern names and other Photoshop profiles are unchanged.
+Config counts became CustomPatterns 101, ExactBuilds 26 and Patches 249.
+
+_Photoshop2800BlockReason now blocks other unverified Photoshop 2026 builds
+from 27.2 onward (except the existing 27.11.0.26 profile) instead of letting
+them take the legacy generic path. Older Photoshop builds below 27.2 are
+unchanged. The exact 27.2.0.15 profile is checked before this fallback.
+
+Harness verification after the fix
+----------------------------------
+AutoIt engine harness with the updated config on a copy of the original
+27.2.0.15 executable:
+  exeProfile=photoshop.exe|27.2.0.15
+  exeStartupBlock= (empty)
+  exeStatus=Unpatched
+  _PatchLargeFileWithPatterns -> 10 replacements, outcome patched
+  exeHashAfter=471BCA7C072E8EDF280EAB4BA58147ED43F7826AB5D0C19E145169A6338020D2
+  exeBakHash=FF9B96A5EAFF0F161F71A372F145C4E3C4FAC63DABC2C5767F0F0DCC7B253EA5
+  exeStatusAfter=Patched
+Second patch run: exePatchResult=0, hash unchanged, status Patched.
+
+Regression and checks
+--------------------
+analysis/test_photoshop_272_profile.py validates the exact profile, support
+table, evidence ledger and block guard, and (when the ignored fixture is
+present) reproduces both the verified 471BCA7C hash from the seven configured
+patterns and the old ED343A98 generic output hash. Result: PASS (67 checks).
+It is registered in analysis/run_fast_checks.ps1. Counterprobe: reverting the
+core config/source changes to HEAD failed 12 checks (RESULT: FAIL); restoring
+the fix passed again.
+
+Final strict fast checks:
+  run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -AutoItDir C:\ProgramData\GenP-AutoIt-Test
+  -> 35 passed, 0 failed, 0 skipped in 111.3 s
+  -> Au3Check exit 0; doc links 45 files clean; all UI JS checks pass
+  -> source EXE work/GenP-v4.2.2-UI/GenP-Auto.exe, 72,274,000 bytes, SHA-256
+     CD2F25FE8FFC5E038A15DF896518A395B75F64E03CE86DE56E10BBEAC9C89FE5
+  -> test EXE work/GenP-clitest/GenP-clitest.exe, 72,274,000 bytes, SHA-256
+     128DBEB168FAB011EDCE16FFBDC3D9949963E900348AF80A48DBA033DF2BB535
+Recorded verification results are in docs/VERIFICATION.md section 68.
+Log: work/issue17/fastchecks_issue17_final.log
+
+Not verified
+------------
+No installed Photoshop 27.2.0.15 desktop launch was run after this fix. The
+standalone extracted copy exits and is not a valid installation, so the
+evidence stays fixture-level. A reporter-side launch check after updating
+and restoring the original .bak is still needed.

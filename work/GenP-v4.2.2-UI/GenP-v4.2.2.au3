@@ -264,9 +264,9 @@ Global $g_aExpectedCounts[7][2] = [ _
 		["RuntimeInstallers", 2], _
 		["FirewallTrust", 36], _
 		["DefaultPatterns", 1], _
-		["CustomPatterns", 100], _
-		["ExactBuilds", 25], _
-		["Patches", 247]]
+		["CustomPatterns", 101], _
+		["ExactBuilds", 26], _
+		["Patches", 249]]
 
 Local $sCfgProblem = _ConfigHealthProblem()
 If $sCfgProblem <> "" Then

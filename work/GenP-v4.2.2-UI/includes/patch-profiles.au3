@@ -623,7 +623,13 @@ Func _Photoshop2800BlockReason($sFilePath)
         Local $aMajor = StringRegExp($sVersion, "^(\d+)\.", 1)
         If Not IsArray($aMajor) Then Return "Photoshop: executable version could not be identified; no changes were made."
         If Number($aMajor[0]) = 0 Then Return "Photoshop: file version could not be identified; no changes were made."
-        If Number($aMajor[0]) < 28 Then Return ""
+        If Number($aMajor[0]) < 28 Then
+            Local $aMinor = StringRegExp($sVersion, "^\d+\.(\d+)\.", 1)
+            If Number($aMajor[0]) = 27 And IsArray($aMinor) And Number($aMinor[0]) >= 2 And $sVersion <> "27.11.0.26" Then
+                Return "Photoshop: this build requires a separate compatibility check; only 27.2.0.15 and 27.11.0.26 have verified Photoshop 2026 profiles."
+            EndIf
+            Return ""
+        EndIf
         If $sVersion <> "28.0.0.20" Then Return "Photoshop: this build requires a separate compatibility check; only 28.0.0.20 has a verified profile."
         Local $sHash = _VerifiedPatchFileHash($sFilePath)
         If $sHash = "569C310E5EE75A12A4450C24394EFBE2D901948A7683DD7FF7DF5A1873A87AF2" Then _

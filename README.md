@@ -100,7 +100,7 @@ without a profile and the technical details are in
 |---|---|---|
 | After Effects | Current | 27.0.1.10 |
 | After Effects Beta | Current | 27.1.0.70 |
-| Photoshop | Current | 28.1.0.12, 28.0.1.8 |
+| Photoshop | Current | 28.1.0.12, 28.0.1.8, 27.2.0.15 |
 | Photoshop Beta | Current | 28.2.0.3774 |
 | Premiere Pro | Current | 27.0.1.7 |
 | Premiere Pro Beta | Current | 27.1.0.72 |

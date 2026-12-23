@@ -156,9 +156,9 @@ def main() -> int:
         check(len(search) == len(replace), f"{name} keeps equal search and replacement length")
 
     main_text = MAIN.read_text(encoding="utf-8-sig")
-    check('["CustomPatterns", 100]' in main_text, "CustomPatterns expected count is 100")
-    check('["ExactBuilds", 25]' in main_text, "ExactBuilds expected count is 25")
-    check('["Patches", 247]' in main_text, "Patches expected count is 247")
+    check('["CustomPatterns", 101]' in main_text, "CustomPatterns expected count is 101")
+    check('["ExactBuilds", 26]' in main_text, "ExactBuilds expected count is 26")
+    check('["Patches", 249]' in main_text, "Patches expected count is 249")
 
     source_text = PROFILE_SOURCE.read_text(encoding="utf-8-sig")
     check(
@@ -168,8 +168,8 @@ def main() -> int:
 
     support_doc = (ROOT / "docs" / "ADOBE_APP_BUILD_SUPPORT.md").read_text(encoding="utf-8")
     check(
-        "| Photoshop | Current | 28.1.0.12, 28.0.1.8 |" in support_doc,
-        "support table lists both current Photoshop exact profiles",
+        "| Photoshop | Current | 28.1.0.12, 28.0.1.8, 27.2.0.15 |" in support_doc,
+        "support table lists the current Photoshop exact profiles",
     )
     check(
         '"Photoshop|28.1.0.12"' in (ROOT / "analysis" / "adobe_support_evidence.json").read_text(encoding="utf-8"),

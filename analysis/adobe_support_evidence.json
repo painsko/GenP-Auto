@@ -11,6 +11,15 @@
       ],
       "note": "Exact executable profile derived from the official Adobe Photoshop 28.1.0.12 package (original 8EC2BABC...77F914E -> patched B3F4DD1D...82940403), plus the unchanged 143.js fixture patch. No Photoshop launch or workflow smoke recorded."
     },
+    "Photoshop|27.2.0.15": {
+      "level": "fixture",
+      "references": [
+        "docs/VERIFICATION.md",
+        "docs/ADOBE_APP_BUILD_SUPPORT.md",
+        "docs/evidence/issue17-photoshop-272-profile-2026-12-23.txt"
+      ],
+      "note": "Exact executable profile derived from the official Adobe Photoshop 27.2.0.15 package (original FF9B96A5...7B253EA5 -> patched 471BCA7C...338020D2) using the GenP 3.8.0 Photoshop 27.2 pattern set. No live Photoshop installation or launch smoke recorded."
+    },
     "After Effects|27.0.1.10": {
       "level": "live",
       "references": [
