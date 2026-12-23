@@ -8,6 +8,11 @@ no comments. Title: Trial popup on Photoshop 28.1.0.
 Body: "After patching Photoshop 28.1.0 trial popup appear. WinTrust does not
 help." Attachment GenP-diagnostics-20261223.txt (local copy:
 work/issue17/issue18-diagnostics.txt).
+Body edited 15:34:02Z: "According to the information, version 28.1.0.12 is
+supported; however, it shows a status of Skipped in the GenP program." plus
+screenshot (local work/issue18/issue18-screenshot.png): "Photoshop 2027
+(v28.1.0.12) (9 files)", Photoshop.exe and 143.js Patched, the other seven
+support files Skipped.
 
 Reported diagnostics
 --------------------
@@ -107,8 +112,11 @@ Log: work/issue18/fastchecks_issue18_first.log
 Not verified
 ------------
 No installed Photoshop 28.1.0.12 launch was run, so the trial popup removal
-is not yet confirmed live. Evidence level stays fixture. The reporter should
-update to a build with this fix and report whether the popup is gone. The
-remaining six skipped support files (desktop.js, 524.js and the DLLs) were
-not part of this fix because the 28.0.0.20 reference profile only needed
-exe, 143.js and 6.js.
+  is not yet confirmed live. Evidence level stays fixture. The reporter should
+  update to a build with this fix and report whether the popup is gone. The
+  remaining six skipped support files (desktop.js, 524.js and the DLLs) were
+  not part of this fix because the 28.0.0.20 reference profile only needed
+  exe, 143.js and 6.js.
+
+Issue #18 reply posted 2026-12-23T15:39:36Z, id 7998653890:
+https://github.com/painsko/GenP-Auto/issues/18#issuecomment-7998653890

@@ -5130,7 +5130,12 @@ reported the license as unlicensed and Maxon App showed the login screen.
   test EXE `work/GenP-clitest/GenP-clitest.exe`, 72,274,512 bytes, SHA-256
   `83B65BB0EDC267D543B57612632BEC0A4D62506CABA6F327F2CDDCE040411525`.
   Evidence: `docs/evidence/issue18-photoshop-281-home-2026-12-23.txt`.
+- Reporter update at 15:34:02Z added a screenshot showing
+  "Photoshop 2027 (v28.1.0.12) (9 files)": Photoshop.exe and 143.js Patched,
+  seven support files Skipped, matching the diagnostics. Reply comment
+  https://github.com/painsko/GenP-Auto/issues/18#issuecomment-7998653890
+  (id 7998653890) posted 15:39:36Z explains the skipped Home 6.js, the new
+  profile and the next-release steps, and asks for confirmation.
 - Not verified: no installed Photoshop 28.1.0.12 launch, so trial-popup removal
   is not confirmed live; evidence stays `fixture`. The six other skipped
-  support files were left alone. No release, push, tag or issue comment for
-  #18 was made at fix stage.
+  support files were left alone. No release, push or tag was made.
