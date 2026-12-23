@@ -187,6 +187,8 @@ Func _UXPPatchedState($sFilePath)
     If $iPS28Neural <> -1 Then Return $iPS28Neural
     Local $iPS28Home = _Photoshop2800HomeState($sFilePath)
     If $iPS28Home <> -1 Then Return $iPS28Home
+    Local $iPS281Home = _Photoshop281HomeState($sFilePath)
+    If $iPS281Home <> -1 Then Return $iPS281Home
 	Local $iPhotoshopHome = _Photoshop2711HomeState($sFilePath)
 	If $iPhotoshopHome <> -1 Then Return $iPhotoshopHome
 	Local $sFileName = StringLower(StringRegExpReplace($sFilePath, "^.*\\", ""))
@@ -1383,7 +1385,7 @@ Func _PatchAdobeUXPComponent($sFilePath)
 	Local $bIsJson = StringRegExp($sFileName, "(?i)\.json$")
 	Local $iTextEncoding = $SB_UTF8
 	Local $sData = _UxpDecodeBytes($bData, $iTextEncoding)
-	Local $bPhotoshopHome = _IsPhotoshop2711Home($sFilePath) Or _IsPhotoshop2800Home($sFilePath)
+	Local $bPhotoshopHome = _IsPhotoshop2711Home($sFilePath) Or _IsPhotoshop2800Home($sFilePath) Or _IsPhotoshop281Home($sFilePath)
 	Local $bVerifiedPhotoshopUXP = $bPhotoshopHome Or $bPhotoshopNeural Or $bCcxSharedHome
     Local $sVerifiedOriginal = "ACFF2276F1983451471B6FFE137C34625F09948873E0D22B50B215E66FCB0878"
     Local $sVerifiedPatched = "3F5C7FFAE61EB66207FD8740F13C455B8A0EE52908B78F91C6F5E65D1BA7AA75"
@@ -1396,7 +1398,10 @@ Func _PatchAdobeUXPComponent($sFilePath)
     ElseIf _IsPhotoshop2800Home($sFilePath) Then
         $sVerifiedOriginal = "FD1BC42CD5BB5A341E707B0BB1938651B69225A1CD0A04A8AE25B272664FD27B"
         $sVerifiedPatched = "BD0FDA11CD4E12C38BB302DAC66F918607212E64116163AF32237A62F84921B4"
-    EndIf
+    ElseIf _IsPhotoshop281Home($sFilePath) Then
+        $sVerifiedOriginal = "9A2AABEBC486F9C783894D599E506CE216539A1F9A2B43958C4AB4259EF1E22E"
+        $sVerifiedPatched = "D64FDEEE654F029F9050BA62E4D49FA278BFBFBCC81C640431AAC953CAD9425F"
+	EndIf
 	Local $iApplied = 0
 	Local $iAlready = 0
 	Local $iTotal = 0

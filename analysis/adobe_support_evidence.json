@@ -7,9 +7,10 @@
       "references": [
         "docs/VERIFICATION.md",
         "docs/ADOBE_APP_BUILD_SUPPORT.md",
-        "docs/evidence/issue15-photoshop-281-profile-2026-12-22.txt"
+        "docs/evidence/issue15-photoshop-281-profile-2026-12-22.txt",
+        "docs/evidence/issue18-photoshop-281-home-2026-12-23.txt"
       ],
-      "note": "Exact executable profile derived from the official Adobe Photoshop 28.1.0.12 package (original 8EC2BABC...77F914E -> patched B3F4DD1D...82940403), plus the unchanged 143.js fixture patch. No Photoshop launch or workflow smoke recorded."
+      "note": "Exact executable profile derived from the official Adobe Photoshop 28.1.0.12 package (original 8EC2BABC...77F914E -> patched B3F4DD1D...82940403), plus the unchanged 143.js fixture patch. Issue #18 adds the Home Screen 6.js profile (original 9A2AABEB...9EF1E22E -> patched D64FDEEE...CAD9425F). No Photoshop launch or workflow smoke recorded."
     },
     "Photoshop|27.2.0.15": {
       "level": "fixture",

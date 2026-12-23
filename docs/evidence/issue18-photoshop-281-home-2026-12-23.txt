@@ -1,0 +1,114 @@
+Issue #18: Photoshop 28.1.0.12 Home Screen 6.js profile (2026-12-23)
+
+Issue
+-----
+https://github.com/painsko/GenP-Auto/issues/18
+Reporter: DooSHeK2 (artdooh), created 2026-12-23T15:22:15Z, open, no labels,
+no comments. Title: Trial popup on Photoshop 28.1.0.
+Body: "After patching Photoshop 28.1.0 trial popup appear. WinTrust does not
+help." Attachment GenP-diagnostics-20261223.txt (local copy:
+work/issue17/issue18-diagnostics.txt).
+
+Reported diagnostics
+--------------------
+GenP-Auto 4.2.2.17, ConfigVer 4.2.2.17, config health OK, search folder
+H:\Programy, Windows 11 build 26300. Scan found 42 files. The activity log
+shows H:\Programy\Adobe Photoshop 2027\Photoshop.exe was patched by the
+28.1.0.12 exact profile (MD5 E55D80F6FE24F9E7B321AE1BDEAEB231) and
+143.js was patched (MD5 E250F3360053E360DE8FE5D2ED34BB3C). These seven
+Photoshop files were skipped with "Photoshop support files belong to an
+unverified newer build; no changes made.":
+  dvaappsupport.dll (top level)
+  Required\DynamicLinkMediaServer\dvaappsupport.dll
+  Required\DynamicLinkMediaServer\RuntimeInstaller.dll
+  Required\DynamicLinkMediaServer\SweetPeaSupport.dll
+  Required\UXP\com.adobe.ccx.start\js\6.js
+  Required\UXP\com.adobe.ccx.start\js\desktop.js
+  Required\UXP\com.adobe.unifiedpanel\js\524.js
+No File details section and no explicit Photoshop FileVersion were included.
+Because Photoshop.exe was patched it matches an exact profile, so it is
+28.1.0.12 (the only 28.1 profile).
+
+Reproduction on the unfixed tree
+--------------------------------
+The official 28.1.0.12 Core zip entry
+1/Application/Required/UXP/com.adobe.ccx.start/js/6.js is a stored LZMA2
+container: 1,563,384 bytes -> 9,560,793 bytes, SHA-256
+9A2AABEBC486F9C783894D599E506CE216539A1F9A2B43958C4AB4259EF1E22E.
+It contains the same single AppLicenseMode reset as the verified 28.0.0.20
+Home file:
+  e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""
+The 28.0.0.20 6.js is FD1BC42C...FD27B -> BD0FDA11...84921B4 (same bytes
+as the official 28.0.1.8 6.js); 28.1.0.12 has a new original hash.
+
+AutoIt harness on the official 28.1.0.12 exe and 6.js fixture before the fix:
+  exeVersion=28.1.0.12
+  exeProfile=photoshop.exe|28.1.0.12, status Unpatched (already supported)
+  _IsPhotoshop2800Home(6.js)=False
+  _Photoshop2800HomeState(6.js)=-1
+  jsHash=9A2AABEBC486F9C783894D599E506CE216539A1F9A2B43958C4AB4259EF1E22E
+  jsStartupBlock=Photoshop support files belong to an unverified newer build; no changes made.
+  jsStatus=Skipped
+That is the exact skip line in the reporter's log.
+
+Root cause
+----------
+_IsPhotoshop2800Home only accepted Photoshop.exe version 28.0.0.20, so the
+28.1.0.12 Home Screen 6.js was rejected as an unverified newer build before
+_PatchAdobeUXPComponent could apply the same PAID AppLicenseMode replacement
+used by the 28.0.0.20 profile. The Photoshop.exe and 143.js patches from #15
+still ran. The trial UI reads AppLicenseMode from this Home Screen script.
+
+Fix
+---
+Added _IsPhotoshop281Home and _Photoshop281HomeState for Photoshop
+28.1.0.12 with the verified 6.js pair:
+  original 9A2AABEBC486F9C783894D599E506CE216539A1F9A2B43958C4AB4259EF1E22E
+  patched  D64FDEEE654F029F9050BA62E4D49FA278BFBFBCC81C640431AAC953CAD9425F
+The state is wired into _UXPPatchedState, _Photoshop2800BlockReason,
+_PatchAdobeUXPComponent's verified hash branch and $bPhotoshopHome.
+The original is only patched after the input hash and optional .bak match
+the verified original; the output hash must be the verified patched hash.
+No config entries or counts changed.
+
+Harness verification after the fix
+----------------------------------
+First run on the original 6.js fixture:
+  home281=True, home281State=0, jsStartupBlock= (empty), jsStatus=Unpatched
+  MyGlobalPatternSearch -> jsPatchOutcome=patched, handled=True
+  jsHashAfter=D64FDEEE654F029F9050BA62E4D49FA278BFBFBCC81C640431AAC953CAD9425F
+  jsBakExists=1, jsBakHash=9A2AABEBC486F9C783894D599E506CE216539A1F9A2B43958C4AB4259EF1E22E
+  jsStatusAfter=Patched
+Second run: jsPatchOutcome=no-pattern, handled=True, hash unchanged,
+jsStatusAfter=Patched. The harness also patched the official 28.1.0.12
+Photoshop.exe copy to B3F4DD1D...82940403 as before (7 replacements).
+
+Regression and checks
+--------------------
+analysis/test_photoshop_281_profile.py now also checks the _IsPhotoshop281Home
+gate and both Home hashes; when the official 6.js fixture is present it
+confirms the original hash, the single AppLicenseMode reset and the patched
+hash. Result: PASS (63 checks). Counterprobe: reverting the two include files
+(patch-profiles.au3, patch-engine.au3) to commit a140b27 failed 3 checks
+(RESULT: FAIL); restoring the fix passed again.
+
+Final strict fast checks:
+  run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe
+  -AutoItDir C:\ProgramData\GenP-AutoIt-Test
+  -> 35 passed, 0 failed, 0 skipped in 128.6 s
+  -> Au3Check exit 0; doc links 45 files clean; all UI JS checks pass
+  -> source EXE work/GenP-v4.2.2-UI/GenP-Auto.exe, 72,275,024 bytes, SHA-256
+     AC4C499EE30E63D2A5F00E0B0FB8AFE39477469CE9A3F986933796AFE990BC73
+  -> test EXE work/GenP-clitest/GenP-clitest.exe, 72,274,512 bytes, SHA-256
+     83B65BB0EDC267D543B57612632BEC0A4D62506CABA6F327F2CDDCE040411525
+Recorded verification results are in docs/VERIFICATION.md section 69.
+Log: work/issue18/fastchecks_issue18_first.log
+
+Not verified
+------------
+No installed Photoshop 28.1.0.12 launch was run, so the trial popup removal
+is not yet confirmed live. Evidence level stays fixture. The reporter should
+update to a build with this fix and report whether the popup is gone. The
+remaining six skipped support files (desktop.js, 524.js and the DLLs) were
+not part of this fix because the 28.0.0.20 reference profile only needed
+exe, 143.js and 6.js.

@@ -5,7 +5,8 @@ The static checks always run. When the decoded official 28.1.0.12 executable
 is present (work/issue15/ps281-original or --binary), the script also proves
 that every configured pattern matches exactly once, that the replacements
 produce the recorded patched SHA-256, and that the unchanged 143.js fixture
-still has its verified original hash.
+still has its verified original hash. When the official 6.js fixture is
+present, it also proves the Home Screen AppLicenseMode patch hash.
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ CONFIG = ROOT / "work" / "GenP-v4.2.2-UI" / "config.ini"
 STAGED_CONFIG = ROOT / "GenP-Auto" / "config.ini"
 MAIN = ROOT / "work" / "GenP-v4.2.2-UI" / "GenP-v4.2.2.au3"
 PROFILE_SOURCE = ROOT / "work" / "GenP-v4.2.2-UI" / "includes" / "patch-profiles.au3"
+ENGINE_SOURCE = ROOT / "work" / "GenP-v4.2.2-UI" / "includes" / "patch-engine.au3"
 DEFAULT_BINARY = (
     ROOT
     / "work"
@@ -30,12 +32,26 @@ DEFAULT_BINARY = (
     / "Photoshop-28.1.0.12.original.exe"
 )
 DEFAULT_JS_FIXTURE = ROOT / "work" / "issue15" / "ps281-original" / "143.plain.js"
+DEFAULT_HOME_FIXTURE = (
+    ROOT
+    / "work"
+    / "issue17"
+    / "ps281-files"
+    / "Required"
+    / "UXP"
+    / "com.adobe.ccx.start"
+    / "js"
+    / "6.js"
+)
 
 PROFILE_KEY = "photoshop.exe|28.1.0.12"
 ORIGINAL_SHA256 = "8EC2BABCA572114BCABC8BF80F9D86E8D7B122CD88D213313B2210FEB77F914E"
 PATCHED_SHA256 = "B3F4DD1D210CC9D7FA4C885BF3F0F36A3F4F3A28D2D23F3EE4B8DA8B82940403"
 JS_ORIGINAL_SHA256 = "4CD882A288E4D5FF3961879F2485450CDD8324B3ABFBF1942272FEFB87864439"
 JS_PATCHED_SHA256 = "42315B649A91602FCBEA1D5A513657F24B3732552F1B45E4F4C0517E2A407399"
+HOME_ORIGINAL_SHA256 = "9A2AABEBC486F9C783894D599E506CE216539A1F9A2B43958C4AB4259EF1E22E"
+HOME_PATCHED_SHA256 = "D64FDEEE654F029F9050BA62E4D49FA278BFBFBCC81C640431AAC953CAD9425F"
+HOME_NEEDLE = b'e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""'
 
 PATTERN_PAIRS = [
     (
@@ -165,6 +181,22 @@ def main() -> int:
         'Case "28.0.1.8", "28.1.0.12"' in source_text,
         "_IsPhotoshop2800Neural covers the 28.1.0.12 Photoshop 2027 143.js",
     )
+    check(
+        'Func _IsPhotoshop281Home($sFilePath)' in source_text
+        and 'Return FileGetVersion($aRoot[0] & "Photoshop.exe") = "28.1.0.12"' in source_text,
+        "_IsPhotoshop281Home is gated to Photoshop 28.1.0.12",
+    )
+    check(
+        HOME_ORIGINAL_SHA256 in source_text and HOME_PATCHED_SHA256 in source_text,
+        "_Photoshop281HomeState carries both verified 6.js SHA-256 values",
+    )
+    engine_text = ENGINE_SOURCE.read_text(encoding="utf-8-sig")
+    check(
+        "Or _IsPhotoshop281Home($sFilePath)" in engine_text
+        and HOME_ORIGINAL_SHA256 in engine_text
+        and HOME_PATCHED_SHA256 in engine_text,
+        "_PatchAdobeUXPComponent accepts the verified 28.1 Home profile",
+    )
 
     support_doc = (ROOT / "docs" / "ADOBE_APP_BUILD_SUPPORT.md").read_text(encoding="utf-8")
     check(
@@ -208,6 +240,22 @@ def main() -> int:
         )
     else:
         print("143.js fixture: SKIP (plaintext fixture is not present)")
+
+    home_fixture = DEFAULT_HOME_FIXTURE
+    if home_fixture.is_file():
+        home_data = home_fixture.read_bytes()
+        check(
+            hashlib.sha256(home_data).hexdigest().upper() == HOME_ORIGINAL_SHA256,
+            "6.js fixture still has the verified plaintext original",
+        )
+        check(home_data.count(HOME_NEEDLE) == 1, "6.js has one AppLicenseMode reset")
+        home_patched = home_data.replace(HOME_NEEDLE, b'e.AppLicenseMode="PAID"', 1)
+        check(
+            hashlib.sha256(home_patched).hexdigest().upper() == HOME_PATCHED_SHA256,
+            "6.js fixture reproduces the verified PAID patched SHA-256",
+        )
+    else:
+        print("6.js fixture: SKIP (plaintext fixture is not present)")
 
     print(f"FAILURES: {failures}")
     print("RESULT: PASS" if failures == 0 else "RESULT: FAIL")

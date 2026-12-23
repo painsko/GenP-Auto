@@ -5072,3 +5072,65 @@ reported the license as unlicensed and Maxon App showed the login screen.
   https://github.com/painsko/GenP-Auto/issues/17#issuecomment-7997881823
   (id 7997881823) was posted on 2026-12-23T15:16:59Z with the crash-log
   confirmation, the fix status and restore-first instructions.
+
+## 69. Issue #18: Photoshop 28.1.0.12 Home Screen 6.js patch (2026-12-23, issue fix)
+
+- Same reporter DooSHeK2 (artdooh) opened issue #18, "Trial popup on
+  Photoshop 28.1.0", at 15:22:15Z. Body: after patching Photoshop 28.1.0 a
+  trial popup appears; WinTrust does not help. The attached diagnostics
+  (`work/issue17/issue18-diagnostics.txt`) show GenP-Auto 4.2.2.17 patched
+  `H:\Programy\Adobe Photoshop 2027\Photoshop.exe` (MD5
+  `E55D80F6FE24F9E7B321AE1BDEAEB231`) and `143.js` (MD5
+  `E250F3360053E360DE8FE5D2ED34BB3C`). Seven Photoshop support files were
+  skipped with "Photoshop support files belong to an unverified newer build;
+  no changes made.": `dvaappsupport.dll` (top level and DynamicLinkMediaServer),
+  `RuntimeInstaller.dll`, `SweetPeaSupport.dll`, `6.js`, `desktop.js` and
+  `524.js`. No File details or explicit Photoshop FileVersion were in the
+  report; the patched Photoshop.exe implies the exact profile 28.1.0.12.
+- Root cause: `_IsPhotoshop2800Home` accepted only Photoshop.exe 28.0.0.20.
+  The official 28.1.0.12 `Required\UXP\com.adobe.ccx.start\js\6.js` has the
+  same single AppLicenseMode reset as the verified 28.0.0.20 Home file but a
+  new hash. It was rejected before `_PatchAdobeUXPComponent` could apply the
+  PAID replacement. The issue #15 exe and 143.js patches still ran, which is
+  why the log looks half patched.
+- Official input: 28.1.0.12 Core zip entry 6.js is a stored LZMA2 container
+  of 1,563,384 bytes that decodes to 9,560,793 bytes, SHA-256
+  `9A2AABEBC486F9C783894D599E506CE216539A1F9A2B43958C4AB4259EF1E22E`.
+  It contains `e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""` once.
+  The known 28.0.0.20 Home file is `FD1BC42C...FD27B` -> `BD0FDA11...84921B4`
+  (the official 28.0.1.8 6.js is byte-identical to it). Replacing the same
+  reset in the 28.1.0.12 file gives SHA-256
+  `D64FDEEE654F029F9050BA62E4D49FA278BFBFBCC81C640431AAC953CAD9425F`.
+- Harness before the fix on the official 28.1.0.12 exe and 6.js: exe profile
+  already matched and patched; 6.js `_IsPhotoshop2800Home=False`,
+  `_Photoshop2800HomeState=-1`, `jsStartupBlock=Photoshop support files belong
+  to an unverified newer build; no changes made.`, `jsStatus=Skipped`. This is
+  the exact line in the reporter's log.
+- Fix: added `_IsPhotoshop281Home` / `_Photoshop281HomeState` for 28.1.0.12
+  and wired them into `_UXPPatchedState`, `_Photoshop2800BlockReason`,
+  `_PatchAdobeUXPComponent` (verified hash branch) and `$bPhotoshopHome`.
+  A mismatching input or `.bak` is rejected; the output must equal the
+  verified patched hash. Config entries and counts did not change. No other
+  support files were enabled.
+- Harness after the fix on the real fixture: `home281=True`,
+  `home281State=0`, empty startup block, `jsStatus=Unpatched`; the patch wrote
+  `D64FDEEE...CAD9425F`, `.bak` stayed `9A2AABEB...9EF1E22E`, status became
+  `Patched`; the 28.1.0.12 Photoshop.exe still patched to
+  `B3F4DD1D...82940403` with 7 replacements. A second run was `no-pattern`
+  and left the hash unchanged. `analysis/test_photoshop_281_profile.py` now
+  has 63 checks PASS including the optional 6.js fixture; counterprobe with
+  the two include files reverted to `a140b27` failed 3 checks and passed
+  again after restore.
+- Final strict fast checks with
+  `-Strict -RebuildTestExe -BuildSourceExe -AutoItDir C:\ProgramData\GenP-AutoIt-Test`:
+  **35 passed, 0 failed, 0 skipped** in 128.6 s; Au3Check exit 0, doc links
+  45 files clean. Source EXE `work/GenP-v4.2.2-UI/GenP-Auto.exe`, 72,275,024
+  bytes, SHA-256
+  `AC4C499EE30E63D2A5F00E0B0FB8AFE39477469CE9A3F986933796AFE990BC73`;
+  test EXE `work/GenP-clitest/GenP-clitest.exe`, 72,274,512 bytes, SHA-256
+  `83B65BB0EDC267D543B57612632BEC0A4D62506CABA6F327F2CDDCE040411525`.
+  Evidence: `docs/evidence/issue18-photoshop-281-home-2026-12-23.txt`.
+- Not verified: no installed Photoshop 28.1.0.12 launch, so trial-popup removal
+  is not confirmed live; evidence stays `fixture`. The six other skipped
+  support files were left alone. No release, push, tag or issue comment for
+  #18 was made at fix stage.
