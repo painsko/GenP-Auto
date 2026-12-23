@@ -177,13 +177,31 @@
       ],
       "note": "Live-verified installed profiles for the two Acrobat NGL helpers adobe_licensing_wf_acro.exe and adobe_licensing_wf_helper_acro.exe (1.17.0.7). Installed originals matched and were patched; the same live Acrobat workflow as the 26.3.22210.0 files passed. A first-launch subscription info splash was dismissed before use; no Adobe sign-in was completed. No Genuine/license error dialog was observed."
     },
+    "Acrobat|26.3.22075.0": {
+      "level": "fixture",
+      "references": [
+        "docs/VERIFICATION.md",
+        "docs/evidence/issue16-acrobat-26322075-profile-2026-12-24.txt",
+        "docs/ADOBE_APP_BUILD_SUPPORT.md"
+      ],
+      "note": "Exact profile for official Acrobat Pro 64-bit 26.3.22075.0 (2026-11-02 continuous update): Acrobat.dll, acrodistdll.dll, acrotray.exe and AdobeCollabSync.exe. Copy-lab verified the recorded original/patched SHA-256 pairs, stale backup recovery and idempotence. No installed Acrobat 26.3.22075.0 launch was run."
+    },
+    "Acrobat|1.17.0.4": {
+      "level": "fixture",
+      "references": [
+        "docs/VERIFICATION.md",
+        "docs/evidence/issue16-acrobat-26322075-profile-2026-12-24.txt",
+        "docs/ADOBE_APP_BUILD_SUPPORT.md"
+      ],
+      "note": "Exact profiles for the two Acrobat NGL helpers adobe_licensing_wf_acro.exe and adobe_licensing_wf_helper_acro.exe bundled with Acrobat 26.3.22075.0 (1.17.0.4). Copy-lab verified the original/patched SHA-256 pairs and stale backup recovery. No installed Acrobat 26.3.22075.0 launch was run."
+    },
     "Acrobat|*": {
       "level": "generic",
       "references": [
         "docs/ADOBE_APP_BUILD_SUPPORT.md",
         "docs/evidence/adobe-acrobat-26322210-tier01-2026-12-19.txt"
       ],
-      "note": "Generic fallback for Acrobat builds other than the exact 26.3.22210.0 and NGL 1.17.0.7 profiles; not version-verified."
+      "note": "Generic fallback for Acrobat builds other than the exact 26.3.22210.0 / 26.3.22075.0 and NGL 1.17.0.7 / 1.17.0.4 profiles; not version-verified."
     },
     "Animate|*": {
       "level": "generic",

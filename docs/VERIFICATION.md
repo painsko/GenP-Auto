@@ -5202,3 +5202,91 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Recommendation: a v4.2.2.18 hotfix with the #17 and #18 fixes is worth
   doing next. #1, #12 and #16 do not block it. It still needs operator
   approval, a version bump, release notes, and the full release build.
+
+## 71. Issue #16: Acrobat 26.3.22075.0 and NGL 1.17.0.4 exact profiles (2026-12-24, issue fix)
+
+- Issue #16 (jsdpr15): "Acrobat, why it still shows Modified". The screenshot
+  shows "Acrobat (v26.3.22075.0) (6 files)" with all six rows Modified. The
+  five open full-issue notes and the screenshot are in
+  `docs/evidence/issue-audit-20261224.txt` and
+  `work/issue-audit-20261223/issue16-att0.png`.
+- Official inputs: the Adobe continuous update for 26.003.22075 (2026-11-02),
+  `AcrobatDCx64Upd2600322075.msp`, is 884,383,744 bytes SHA-256
+  `CAC137ACD1361B42676A586CC0B0A9B5CE0792AB7C387DFC0A1D1C5E876ED1F9`, valid
+  Adobe signature. It was merged with the official WWMUI `AcroPro.msi`
+  (13,197,312 bytes, SHA-256
+  `089DC9A23F5EB868A6F6B8A6A901C2A29FAEF113AD296C8D40F6CE9DE60F4B2D`) and
+  six base cabs via `msiexec /a ... /qn TARGETDIR=...` in a disposable
+  Windows Sandbox, exit 0 after 349.8 s. The host's installed MSI product is
+  managed, so the same admin extraction on the host now returns 1625. The
+  sandbox image had 11,902 files / 2,764,020,267 bytes. The six target files
+  were copied to ignored `work/issue16-acrobat/fixtures/`.
+- The four main files are version 26.3.22075.0 and the two NGL helpers are
+  1.17.0.4 (the existing exact profiles cover only 26.3.22210.0 / 1.17.0.7):
+  `Acrobat.dll` 92,545,496 bytes `00C26EB3...398821`;
+  `acrodistdll.dll` 10,864,088 bytes `05CBBF55...6AE45C`;
+  `acrotray.exe` 9,434,072 bytes `793938CC...53B12`;
+  `AdobeCollabSync.exe` 45,601,240 bytes `2BA48209...46EB8F`;
+  `adobe_licensing_wf_acro.exe` 3,857,368 bytes `F260AC3B...52B3DE`;
+  `adobe_licensing_wf_helper_acro.exe` 470,488 bytes `5726953D...3F4D33`.
+  `Acrobat.exe` is 6,882,264 bytes version 26.3.22075.0 SHA-256
+  `52255490...F5006A4` and is not a target file.
+- Root cause: no exact profile existed for 26.3.22075.0 or 1.17.0.4. After
+  an Adobe update leaves the previous build's `.bak` next to the new originals,
+  `_UpdatedBuildStatus` has no exact original hash to verify. The generic path
+  reports all six files Modified and aborts with "Patch ABORTED - live file
+  differs from preserved backup; both left unchanged." Issue #16's screenshot
+  is that state. The issue #14 stale-backup recovery can only run when the
+  exact original hash is known.
+- Reproduction on the unfixed tree: copy-lab `work/issue16-acrobat/repro/copy-lab/`
+  with the six official 26.3.22075.0 originals plus a stale `.bak` (original
+  plus a trailing 0x00) on each. Using the old-config GenP-clitest.exe with
+  `UseCustomDefault=1`, `Custom_Default.Path=...\copy-lab\Adobe`,
+  `ClearLicenseCaches=0`: `-ui-scan` exit 2, all six `Modified`; `-ui-patch
+  ... Acrobat` exit 2, ok=false, changed=0, "Patch finished; no files were
+  changed and 6 file(s) still need patching."; the log has the six abort lines.
+- Fix: both config copies got six `[ExactBuilds]` original|patched pairs and
+  six version-gated `[CustomPatterns]` rows (same pattern lists as the generic
+  entries) for Acrobat 26.3.22075.0 (4 files) and NGL 1.17.0.4 (2 files):
+  `Acrobat.dll` -> `EE5D7A00...4991CD7`; `acrodistdll.dll` ->
+  `62571D81...13318B5`; `acrotray.exe` -> `FE327E85...F5B2479E`;
+  `AdobeCollabSync.exe` -> `CB459A6B...C9D316E`; `adobe_licensing_wf_acro.exe`
+  -> `D2949101...E2F9624`; `adobe_licensing_wf_helper_acro.exe` ->
+  `76119067...60333C5`. Full hashes are in config.ini and
+  `analysis/test_acrobat_26322075_profile.py`. Counts became CustomPatterns
+  107 and ExactBuilds 32; Patches stays 249. No engine code change was needed:
+  the existing exact stale-backup path now has verified originals.
+- Verification after the fix: rebuilt GenP-clitest.exe with the new counts;
+  same copy-lab (six originals plus stale .bak) now scans as six `Unpatched`;
+  `-ui-patch ... Acrobat` exits 0, ok=true, changed=6, all six `Patched`; each
+  live SHA-256 equals its exact patched value and each `.bak` equals the
+  verified 26.3.22075.0 original (not the stale copy); the log names the six
+  "Exact build: replaced stale backup with the verified original" lines. A
+  second patch exits 0 with changed=0 and all six remain `Patched`. Result
+  snapshot: `work/issue16-acrobat/repro/exact-fix-results.json`; logs
+  `scan-after-fix.json`, `patch-after-fix.json.log`,
+  `patch-after-fix-second.json.log`.
+- Regression: new `analysis/test_acrobat_26322075_profile.py`, registered in
+  the fast checks. Static checks verify both config copies byte-identical,
+  counts 107/32, the six pairs, version-gated pattern lists, support row and
+  ledger entries. With the official fixtures present it also checks each
+  configured pattern's hit count, all six original hashes and the six
+  reproduced patched hashes. Result PASS, FAILURES 0. Counterprobe: reverting
+  the three config/count files to HEAD fails 28 checks, then restoring them
+  passes again. The optional fixture block only runs when the files exist.
+- Support and ledger: Acrobat support row now lists `26.3.22210.0,
+  26.3.22075.0, 1.17.0.7, 1.17.0.4`; ui support-data.js, README, BUILD.md,
+  ADOBE_BUILD_VALIDATION_PLAN.md and count assertions are updated.
+  adobe_support_evidence.json has `Acrobat|26.3.22075.0` and
+  `Acrobat|1.17.0.4` as fixture entries, and the Acrobat|* fallback note
+  names the four exact builds. Full evidence:
+  `docs/evidence/issue16-acrobat-26322075-profile-2026-12-24.txt`.
+- Validation: strict fast checks with `-Strict -RebuildTestExe -BuildSourceExe
+  -AutoItDir C:\ProgramData\GenP-AutoIt-Test` passed **36 passed, 0 failed,
+  0 skipped** in 116.8 s. Log: `work/issue16-acrobat/fastchecks_issue16_profile.log`.
+  Rebuilt test EXE 72,275,024 bytes SHA-256
+  `A364096574EE1BFA7D5E0ACC060CD856F3AEEC6BDBD98D0352ED53EF26378BA5`;
+  rebuilt source EXE 72,275,536 bytes SHA-256
+  `9483045F62B6EAE27A2F82DD18E2373EB0EBFB7B25EB71708AB82009351495CF`.
+- Not verified: no installed Acrobat 26.3.22075.0 launch or live GUI smoke
+  was run; the host has 26.3.22210.0. Evidence level stays `fixture`.

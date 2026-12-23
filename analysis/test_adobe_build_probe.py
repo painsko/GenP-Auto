@@ -22,8 +22,8 @@ SUPPORT_DOC = ROOT / "docs" / "ADOBE_APP_BUILD_SUPPORT.md"
 def test_canonical_inputs() -> None:
     config = probe.load_config(probe.DEFAULT_CONFIG)
     assert config.version == "4.2.2.17"
-    assert len(config.exact_builds) == 26
-    assert len(config.custom_patterns) == 101
+    assert len(config.exact_builds) == 32
+    assert len(config.custom_patterns) == 107
     assert config.patch_count == 249
     assert config.default_path.lower() == r"c:\program files\adobe"
     assert config.default_patterns == ("ProfileExpired2",)
@@ -67,6 +67,30 @@ def test_acrobat_exact_profiles() -> None:
         "adobe_licensing_wf_helper_acro.exe|1.17.0.7": (
             "872035DF05EF7587B55CB09BC250ACCE3132A505C686E8DC565C9F70014F70DB",
             "7B75941D6F0D54048E9B8E41900C1C36012FFE57E1213223BA408553346601A8",
+        ),
+        "acrobat.dll|26.3.22075.0": (
+            "00C26EB347EC88AC1A63CFBC849D21E89A70D55B5304693ECF604A718C398821",
+            "EE5D7A003EC70801A1512B71E014C6A8244CD92A5F59E81C8AF707A9A4991CD7",
+        ),
+        "acrodistdll.dll|26.3.22075.0": (
+            "05CBBF5590B3471B3E8110285A35F3C00E846C51DA08CA41A517BC3D6E6AE45C",
+            "62571D81E51E6C56E2FEBAD7DBA828AF3274B2A9BA0034BBFE031153381318B5",
+        ),
+        "acrotray.exe|26.3.22075.0": (
+            "793938CC42CCA05B2901E08E8169BAB494777A639298B3856559240036153B12",
+            "FE327E8564B4C40D918641CE112881329BB34B8BF226642BB26001A7F5B2479E",
+        ),
+        "adobecollabsync.exe|26.3.22075.0": (
+            "2BA4820902047B602C5A8E59E6679BE98C23B6589B1B78DF582664A89646EB8F",
+            "CB459A6B8338EEB28A354B22B4061977B85F12294B0E91A8C7DC1D9A7C9D316E",
+        ),
+        "adobe_licensing_wf_acro.exe|1.17.0.4": (
+            "F260AC3B6793C46E1EFDF7AD3D7149D277BD78EA68D45900A9E7992F1D52B3DE",
+            "D294910112182274EBEBE93734128F13CAB6E7AFA369FFEB51D92D777E2F9624",
+        ),
+        "adobe_licensing_wf_helper_acro.exe|1.17.0.4": (
+            "5726953D7CC625EBC2678598F77E15CFDE41E4A8D5E34EEE83A3191C673F4D33",
+            "76119067DAE50121392208ADCEA45A600CB6CAB35C938AC6E70CB627960333C5",
         ),
     }
     for key, (original, patched) in expected.items():
@@ -142,6 +166,9 @@ def test_support_table_and_config_drift() -> None:
     assert ledger.entries["Acrobat|26.3.22210.0"]["level"] == "live"
     assert ledger.entries["Acrobat|26.3.22210.0"]["references"]
     assert ledger.entries["Acrobat|1.17.0.7"]["level"] == "live"
+    for key in ("Acrobat|26.3.22075.0", "Acrobat|1.17.0.4"):
+        assert ledger.entries[key]["level"] == "fixture"
+        assert ledger.entries[key]["references"]
     assert ledger.entries["Acrobat|*"]["level"] == "generic"
 
 

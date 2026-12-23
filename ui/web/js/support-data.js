@@ -21,7 +21,7 @@ export const SUPPORT_ROWS = Object.freeze([
   Object.freeze({ app: "Lightroom", status: "limited", version: "10.0.1.0" }),
   Object.freeze({ app: "Lightroom Classic", status: "older", version: "15.6.0.2, 16.0.0.13, 16.0.1.1" }),
   Object.freeze({ app: "Photoshop Elements", status: "current", version: "27.0.0.0" }),
-  Object.freeze({ app: "Acrobat", status: "current", version: "26.3.22210.0, 1.17.0.7" }),
+  Object.freeze({ app: "Acrobat", status: "current", version: "26.3.22210.0, 26.3.22075.0, 1.17.0.7, 1.17.0.4" }),
   Object.freeze({ app: "Animate", status: "none", version: "-" }),
   Object.freeze({ app: "Audition", status: "none", version: "-" }),
   Object.freeze({ app: "Adobe Bridge", status: "none", version: "-" }),

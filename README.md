@@ -17,9 +17,9 @@ affiliated with Adobe or Topaz Labs.
   installer fallback, and automatic migration and patching afterwards.
 - Patch installed Adobe apps with verified build profiles. Unsupported builds
   stay unpatched and are reported per file instead of being changed blindly.
-  Recent coverage includes the complete Acrobat 26.3.22210.0 set with its NGL
-  1.17.0.7 helpers, the Photoshop Elements 27.0.0.0 editor and Photoshop 2027
-  28.1.0.12.
+  Recent coverage includes the Acrobat 26.3.22210.0 and 26.3.22075.0 sets with
+  their NGL helpers (1.17.0.7 and 1.17.0.4), the Photoshop Elements 27.0.0.0
+  editor and Photoshop 2027 28.1.0.12.
 - Review per-app build coverage on the in-app **App support** page and report
   an unsupported or broken build with the prefilled issue action.
 - Migrate existing plugins and presets for supported Adobe apps. After Effects
@@ -111,7 +111,7 @@ without a profile and the technical details are in
 | Lightroom | Limited | 10.0.1.0 |
 | Lightroom Classic | Older only | 15.6.0.2, 16.0.0.13, 16.0.1.1 |
 | Photoshop Elements | Current | 27.0.0.0 |
-| Acrobat | Current | 26.3.22210.0, 1.17.0.7 |
+| Acrobat | Current | 26.3.22210.0, 26.3.22075.0, 1.17.0.7, 1.17.0.4 |
 
 **Limited** applies to the cloud-based Lightroom (Adobe Lightroom CC). Its
 10.0.1.0 profile patches `lightroom.exe`, but the app still opens Adobe's

@@ -1,0 +1,147 @@
+Issue #16: Acrobat 26.3.22075.0 and NGL 1.17.0.4 exact profiles (2026-12-24)
+
+Issue
+-----
+https://github.com/painsko/GenP-Auto/issues/16
+Reporter: jsdpr15, created 2026-12-23T06:07:02Z, open, no labels, no comments.
+Title: "Acrobat, why it still shows Modified".
+Body: "I Patched Acrobat using Letest Version But Its Status still Shows
+Modified. Why??" Screenshot (local work/issue-audit-20261223/issue16-att0.png)
+shows "Acrobat (v26.3.22075.0) (6 files)": Acrobat.dll, acrodistdll.dll,
+acrotray.exe, AdobeCollabSync.exe and the two NGL cefWorkflow helpers are all
+Modified.
+
+Official inputs
+---------------
+Adobe Acrobat continuous release notes:
+https://www.adobe.com/devnet-docs/acrobatetk/tools/ReleaseNotesDC/continuous/dccontinuousnov2026.html
+26.003.22075, planned update, 2026-11-02.
+64-bit update (downloaded 2026-12-24, 884,383,744 bytes, SHA-256
+CAC137ACD1361B42676A586CC0B0A9B5CE0792AB7C387DFC0A1D1C5E876ED1F9,
+Authenticode Valid, CN=Adobe Inc.):
+https://ardownload3.adobe.com/pub/adobe/acrobat/win/AcrobatDC/2600322075/AcrobatDCx64Upd2600322075.msp
+
+The update was merged into the Acrobat Pro 64-bit WWMUI package:
+https://trials.adobe.com/AdobeProducts/APRO/Acrobat_HelpX/win32/Acrobat_DC_Web_x64_WWMUI.zip
+The zip is 1,637,563,844 bytes. AcroPro.msi was fetched from the zip with HTTP
+Range requests and is 13,197,312 bytes, SHA-256
+089DC9A23F5EB868A6F6B8A6A901C2A29FAEF113AD296C8D40F6CE9DE60F4B2D,
+Authenticode Valid (same base MSI as the 26.3.22210.0 image in section 36).
+The six base cabs (AlfSdPack, Core, Extras, Intermediate, Languages, Optional)
+were fetched the same way.
+
+The host has Acrobat 26.3.22210.0 installed and its MSI product is managed, so
+running `msiexec /a` on the host now returns 1625. The admin extraction was
+run in a disposable Windows Sandbox (administrator):
+
+  msiexec /a AcroPro.msi /p AcrobatDCx64Upd2600322075.msp /qn TARGETDIR=... /L*v ...
+  -> exit 0 after 349.8 s
+  -> 11,902 files, 2,764,020,267 bytes
+
+The six target files from the admin image were copied to ignored
+work/issue16-acrobat/fixtures/ for the copy-lab and regression test.
+
+Tier 0 inventory (admin image, Program Files 64\Adobe\Acrobat DC\Acrobat\)
+name                                    size_bytes version      SHA-256 original
+Acrobat.dll                             92,545,496 26.3.22075.0 00C26EB347EC88AC1A63CFBC849D21E89A70D55B5304693ECF604A718C398821
+acrodistdll.dll                         10,864,088 26.3.22075.0 05CBBF5590B3471B3E8110285A35F3C00E846C51DA08CA41A517BC3D6E6AE45C
+acrotray.exe                             9,434,072 26.3.22075.0 793938CC42CCA05B2901E08E8169BAB494777A639298B3856559240036153B12
+AdobeCollabSync.exe                     45,601,240 26.3.22075.0 2BA4820902047B602C5A8E59E6679BE98C23B6589B1B78DF582664A89646EB8F
+NGL\cefWorkflow\adobe_licensing_wf_acro.exe       3,857,368 1.17.0.4 F260AC3B6793C46E1EFDF7AD3D7149D277BD78EA68D45900A9E7992F1D52B3DE
+NGL\cefWorkflow\adobe_licensing_wf_helper_acro.exe  470,488 1.17.0.4 5726953D7CC625EBC2678598F77E15CFDE41E4A8D5E34EEE83A3191C673F4D33
+
+Acrobat.exe is 6,882,264 bytes, version 26.3.22075.0, SHA-256
+52255490A105C7D925F22F5D5148EF5CE7BCE30B44652D9B9B0BE0D79F5006A4.
+The previous exact profiles are 26.3.22210.0 (4 files) and NGL 1.17.0.7
+(2 files). There was no exact profile for 26.3.22075.0 or NGL 1.17.0.4.
+
+Reproduction on the unfixed 4.2.2.17 tree
+-----------------------------------------
+Copy-lab: work/issue16-acrobat/repro/copy-lab/Adobe/Acrobat DC/Acrobat/
+with the six official 26.3.22075.0 originals. Each file got a stale `.bak`
+equal to the current original plus one trailing 0x00 byte, simulating the
+previous build's backup left after an Adobe update. A scratch copy of
+GenP-clitest.exe (current branch, canonical 4.2.2.17 config) used
+UseCustomDefault=1, Custom_Default.Path=...\repro\copy-lab\Adobe and
+ClearLicenseCaches=0.
+
+  GenP-clitest.exe -ui-scan  scan-before.json
+  -> exit 2; all six copy-lab files are "Modified"
+  -> identical status appearance to the issue #16 screenshot
+
+  GenP-clitest.exe -ui-patch patch-before.json Acrobat
+  -> exit 2, ok=false, changed=0,
+     "Patch finished; no files were changed and 6 file(s) still need patching."
+  -> log for each file:
+     "Checking File: ... - using Default/Custom Patterns"
+     "Patch ABORTED - live file differs from preserved backup; both left unchanged."
+
+Root cause
+----------
+26.3.22075.0 and NGL 1.17.0.4 had no exact-build profile. Without one,
+_UpdatedBuildStatus can only classify the live/backup pair through the
+generic path. The old build's `.bak` differs from the new live original, so
+the file is "Modified" and the generic patch aborts before writing. The
+stale-backup recovery from issue #14 only runs for a verified exact original
+hash, which did not exist for these builds. The result is exactly the six
+Modified rows in issue #16.
+
+A fresh copy-lab without .bak classified the six originals as Unknown and
+the generic patch succeeded (changed=6), producing these hashes, which were
+then recorded as the exact patched side.
+
+Fix
+---
+Both config.ini copies got six new [ExactBuilds] original|patched pairs and
+six matching version-gated [CustomPatterns] rows (same lists as the generic
+patterns), for Acrobat 26.3.22075.0 (4 files) and NGL 1.17.0.4 (2 files):
+
+name                                      original -> patched SHA-256
+Acrobat.dll                               00C26EB3...398821 -> EE5D7A00...4991CD7
+acrodistdll.dll                           05CBBF55...6AE45C -> 62571D81...13318B5
+acrotray.exe                              793938CC...53B12  -> FE327E85...F5B2479E
+AdobeCollabSync.exe                       2BA48209...46EB8F -> CB459A6B...C9D316E
+adobe_licensing_wf_acro.exe (1.17.0.4)    F260AC3B...52B3DE -> D2949101...E2F9624
+adobe_licensing_wf_helper_acro.exe (1.17.0.4) 5726953D...3F4D33 -> 76119067...60333C5
+
+Full hashes are in config.ini and analysis/test_acrobat_26322075_profile.py.
+Counts became CustomPatterns 107 and ExactBuilds 32; Patches stays 249.
+The existing _UpdatedBuildHasStatus / _UpdatedBuildRefreshStaleBackup code
+does the recovery: with the exact original now known, the stale backup is
+replaced by the verified 26.3.22075.0 original and the patch can proceed.
+
+Copy-lab verification after the fix
+-----------------------------------
+After rebuilding the test EXE with the new count expectations, the repro
+copy-lab (six originals plus stale .bak) was scanned and patched again:
+  scan: all six now Unpatched (was Modified)
+  patch: exit 0, ok=true, changed=6, all six Patched
+  each patched hash equals the exact pair above
+  each .bak equals the 26.3.22075.0 original (not the stale copy)
+  second patch: changed=0, all six stay Patched
+  full hashes in work/issue16-acrobat/repro/exact-fix-results.json
+
+Regression coverage
+-------------------
+New analysis/test_acrobat_26322075_profile.py (registered in fast checks):
+- static: both config copies byte-identical, counts 107/32, the six exact
+  pairs and version-gated pattern lists, support row, ledger entries
+- with the official files present: every configured pattern's hit count,
+  the original hashes and all six reproduced patched SHA-256 values.
+Result PASS, FAILURES 0. With fixtures absent the optional fixture block
+prints SKIP but the static checks still run.
+
+Support and ledger
+------------------
+Support row: Acrobat Current, versions "26.3.22210.0, 26.3.22075.0,
+1.17.0.7, 1.17.0.4". adobe_support_evidence.json got fixture entries for
+Acrobat|26.3.22075.0 and Acrobat|1.17.0.4, and the Acrobat|* fallback note
+now names the four exact builds. UI support-data.js, README.md, BUILD.md,
+ADOBE_BUILD_VALIDATION_PLAN.md and test count assertions were updated.
+
+Not verified
+------------
+No installed Acrobat 26.3.22075.0 launch or live patch was run on the host;
+the host has 26.3.22210.0. Evidence level is fixture. No new engine code:
+the existing exact-profile stale-backup path is reused after adding the
+verified profile rows.
