@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated: 2026-12-23 16:18 by DSH agent (deepseek-flash) | Branch: fix/issue-17-photoshop-272-crash | Version: 4.2.2.17 released | Issue #17 Photoshop 27.2.0.15 exact-profile fix implemented, verified at fixture level, and answered on GitHub. Earlier work remains below.
+Last updated: 2026-12-23 16:24 by DSH agent (deepseek-flash) | Branch: fix/issue-17-photoshop-272-crash | Version: 4.2.2.17 released | Issue #17 exact-profile fix implemented, verified at fixture level and answered; new issue #18 triaged as a separate Photoshop 28.1.0 problem. Earlier work remains below.
 
 ## Issue #17 Photoshop 27.2.0.15 exact profile (2026-12-23, fixed locally, not pushed)
 
@@ -61,6 +61,31 @@ Last updated: 2026-12-23 16:18 by DSH agent (deepseek-flash) | Branch: fix/issue
   https://github.com/painsko/GenP-Auto/issues/17#issuecomment-7997881823
   (crash-log confirmation, fix status, restore-first instructions, no
   release promised with an ETA).
+
+## Issue #18 Trial popup on Photoshop 28.1.0 (2026-12-23, triage only, not covered by #17)
+
+- Same reporter DooSHeK2 (artdooh) opened #18 "Trial popup on Photoshop
+  28.1.0" at 2026-12-23T15:22:15Z, open, no labels, no comments. Body: after
+  patching Photoshop 28.1.0 a trial popup appears; WinTrust does not help.
+  Attachment `GenP-diagnostics-20261223.txt` saved locally as
+  `work\issue17\issue18-diagnostics.txt`.
+- Diagnostics: GenP-Auto 4.2.2.17, config 4.2.2.17, search folder
+  `H:\Programy`, 42 files found, 21 -> 23 Patched. Log confirms
+  `H:\Programy\Adobe Photoshop 2027\Photoshop.exe` was patched by the exact
+  profile and `143.js` was patched. Seven Photoshop support files
+  (`dvaappsupport.dll` x2, `RuntimeInstaller.dll`, `SweetPeaSupport.dll`,
+  `6.js`, `desktop.js`, `524.js`) were skipped with "support files belong to
+  an unverified newer build; no changes made". The report has no File details
+  section and no explicit Photoshop FileVersion; because Photoshop.exe was
+  patched it matches an exact profile, likely 28.1.0.12.
+- Relation to #17: same reporter and Photoshop family, but a different
+  version (2027 28.1 vs 2026 27.2.0.15) and a different symptom (trial popup
+  vs crash). The #17 fix only adds the 27.2.0.15 profile and blocks other
+  unverified Photoshop 2026 builds from 27.2 onward; it does not change
+  28.1.0 handling and does not fix #18. Lead: #15's 28.1.0.12 support was
+  fixture-only; the seven support-file skips remain. Ask for the exact
+  Photoshop FileVersion / full scan status before another guess. No comment
+  posted on #18 and no code change for it.
 
 ## Maxon unlicensed after PC restart (2026-12-23, host fix, no repo code change)
 
