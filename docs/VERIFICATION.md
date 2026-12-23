@@ -5003,7 +5003,11 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Issue #17 (DooSHeK2 / artdooh): Photoshop 27.2.0 crashes a few seconds
   after launch once patched; patching with GenP 4.2.1 still works according
   to the report. The screenshot is only Photoshop's generic error dialog.
-  No logs or version detail were attached at the time.
+  A crash_ps.txt attachment added at 13:26:45Z confirms Photoshop.exe
+  27.2.0.15 (applicationVersion 27.2.0, build 20251213.r.15) and
+  EXCEPTION_STACK_OVERFLOW `0xc00000fd` at `0x00007FF7EAC7EC62`, with two
+  `WRStrSafe::sprintf` frames and EndlessStack TRUE, on Windows 11 Pro build
+  26300. Local copy: `work/issue17/crash_ps.txt`.
 - Official input from the live Adobe manifest on 2026-12-23: PHSP 27.2
   win64 buildGuid `7cb5c3ae-44b5-45d7-ab8f-4b7a85cd414d`, ProductVersion
   `27.2.0.15`, package `AdobePhotoshop27-Core_x64.zip` (2,519,578,892
@@ -5064,4 +5068,7 @@ reported the license as unlicensed and Maxon App showed the login screen.
   Evidence level stays `fixture` until a reporter-side launch check confirms
   the patch. Users who already ran the old generic patch must restore
   Photoshop.exe.bak (the verified original) before the fixed build can
-  patch the exact original. No release, push, tag or issue comment was made.
+  patch the exact original. No release, push or tag was made. Issue comment
+  https://github.com/painsko/GenP-Auto/issues/17#issuecomment-7997881823
+  (id 7997881823) was posted on 2026-12-23T15:16:59Z with the crash-log
+  confirmation, the fix status and restore-first instructions.

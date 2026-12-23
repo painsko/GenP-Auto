@@ -3,12 +3,16 @@ Issue #17: Photoshop 2026 27.2.0.15 exact-build profile (2026-12-23)
 Issue
 -----
 https://github.com/painsko/GenP-Auto/issues/17
-Reporter: DooSHeK2 (artdooh), created 2026-12-23T13:21:50Z, no comments.
+Reporter: DooSHeK2 (artdooh), created 2026-12-23T13:21:50Z.
 Title: Photoshop 27.2.0 crash after patch.
 The reporter says Photoshop 27.2.0 crashes a few seconds after launch once
 patched with GenP-Auto; patching with GenP 4.2.1 still works. The attached
 screenshot is only the generic Photoshop error dialog
-("Sorry, an error occurred"), with no module or exception detail.
+("Sorry, an error occurred"). A crash_ps.txt attachment was added at
+13:26:45Z (local copy work/issue17/crash_ps.txt): applicationVersion 27.2.0,
+build 20251213.r.15, binaryImage adobe\Photoshop.exe version 27.2.0.15,
+EXCEPTION_STACK_OVERFLOW 0xc00000fd at 0x00007FF7EAC7EC62 with two
+WRStrSafe::sprintf frames and EndlessStack TRUE. Windows 11 Pro build 26300.
 
 Official 27.2.0.15 inputs
 -------------------------
