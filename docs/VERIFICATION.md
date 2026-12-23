@@ -5139,3 +5139,66 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Not verified: no installed Photoshop 28.1.0.12 launch, so trial-popup removal
   is not confirmed live; evidence stays `fixture`. The six other skipped
   support files were left alone. No release, push or tag was made.
+
+## 70. Issue audit and issue #15 follow-up (2026-12-24, triage only)
+
+- Read all 17 GitHub issues with comments on 2026-12-24 00:02 CET
+  (2026-12-23 23:02 UTC). Snapshot: `work/issue-audit-20261223/issues.json`.
+  12 closed, 5 open: #1, #12, #16, #17, #18. No open pull request (only
+  the closed Dependabot PR #7). Full per-issue notes:
+  `docs/evidence/issue-audit-20261224.txt`.
+- Release mapping checked with `git tag --contains`: #2 and #3 fixed in
+  v4.2.2.8.1, #4 in v4.2.2.9, #5 in v4.2.2.10, #6 and #8 in v4.2.2.11,
+  #9 and #11 in v4.2.2.15, #12, #13 and #14 in v4.2.2.16, #15 in v4.2.2.17.
+  #10 was closed by the reporter without a reproduction and has no code
+  change. #1 stays an undecided suggestion. #12 is still open waiting for
+  the reporter. The #17 fix f9bb42c and the #18 fix 64c4a24 are only on the
+  local stacked branch and in no release tag.
+- Issue #15 was closed by the owner at 2026-12-23T09:45:02Z. Reporter
+  boicodjonn-hash commented again at 19:55:37Z: after Patch all the
+  activation window still appears on launch, but closing it leaves
+  Photoshop running and usable. Attachments are in
+  `work/issue15-followup-20261223/` (log.txt, shot1.png, shot2.png). The
+  log is GenP-Auto 4.2.2.17 and shows Photoshop.exe patched with MD5
+  `E55D80F6FE24F9E7B321AE1BDEAEB231`. That equals the MD5 of the patched
+  28.1.0.12 executable produced by the #18 harness, so the #15 exact
+  profile did apply. 143.js is patched too. The same seven support files
+  as in #18 are Skipped, including `Required\UXP\com.adobe.ccx.start\js\6.js`
+  with "support files belong to an unverified newer build".
+- Therefore the remaining window is the skipped Home Screen 6.js, the
+  exact root cause of #18. The local fix 64c4a24 (AppLicenseMode PAID)
+  covers it. No further code change was made for #15 in this audit; it
+  needs the #18 fix to be released, then reporter feedback. The post-patch
+  summary also reports 1 Modified file that the log does not name; ask for
+  the full diagnostics if the window remains after 6.js shows Patched.
+- New issue #16 (jsdpr15, 06:07:02Z, no comments, no log): screenshot shows
+  "Acrobat (v26.3.22075.0) (6 files)" with all six rows Modified. Config
+  exact profiles exist only for Acrobat 26.3.22210.0 and NGL 1.17.0.7.
+  26.3.22075.0 is the older 2026-11-02 continuous update; Adobe lists
+  26.003.22210 (2026-12-08) as the current latest. The older build has
+  only the generic Acrobat fallback, which is not version-verified. No
+  log or binary was available, so this was not reproduced and no fix was
+  guessed. Next: ask for the Activity Log and diagnostics, and retry
+  after updating Acrobat to 26.3.22210.0.
+- No source or config change; no comment, push, tag or release. Doc links
+  `python analysis\check_doc_links.py`: 45 files clean. Both profile tests
+  pass: `test_photoshop_281_profile.py` and `test_photoshop_272_profile.py`
+  (FAILURES: 0).
+- Validation note: the first strict fast-check run inside the file sandbox
+  failed two checks because of sandbox access errors, not source errors:
+  Python could not write inside newly created tempfile directories, and
+  taskkill saw access denied when trying to stop the download-stall test
+  child. Its log is `work/issue-audit-20261223/fastchecks_audit.log`
+  (25 passed, 2 failed, 6 skipped because the test EXE mtime was older than
+  two source files). The rerun outside the sandbox, with
+  `-Strict -RebuildTestExe -BuildSourceExe -AutoItDir
+  C:\ProgramData\GenP-AutoIt-Test`, passed: **35 passed, 0 failed,
+  0 skipped** in 136.9 s. Log:
+  `work/issue-audit-20261223/fastchecks_audit_fullaccess.log`. Rebuilt
+  test EXE 72,274,512 bytes SHA-256
+  `EC08D2240961D3CC80667DBB733B1B0BBAF9ED9EAF0C837546E927AC99A96171`;
+  rebuilt source EXE 72,275,024 bytes SHA-256
+  `8B66D62474C20D6F15933D59325A198D094CA07AD35896754AB9BECB32ECCD02`.
+- Recommendation: a v4.2.2.18 hotfix with the #17 and #18 fixes is worth
+  doing next. #1, #12 and #16 do not block it. It still needs operator
+  approval, a version bump, release notes, and the full release build.
