@@ -27,6 +27,7 @@ in [handoff-log.md](handoff-log.md).
 | [VERIFICATION.md](VERIFICATION.md) | Commands, outputs, test evidence and known unverified areas. |
 | [SESSION_LOG.md](SESSION_LOG.md) | Chronological record of the work, discoveries and dead ends. |
 | [handoff-log.md](handoff-log.md) | Archive of the detailed handoff that preceded the short living `HANDOFF.md`. |
+| [RELEASE_NOTES_v4.2.2.18.md](RELEASE_NOTES_v4.2.2.18.md) | v4.2.2.18 release notes (Photoshop 27.2.0.15 and 28.1.0.12 hotfixes, Acrobat 26.3.22075.0 support). |
 | [RELEASE_NOTES_v4.2.2.17.md](RELEASE_NOTES_v4.2.2.17.md) | v4.2.2.17 release notes (Photoshop 2027 28.1.0.12 hotfix, issue #15). |
 | [RELEASE_NOTES_v4.2.2.16.md](RELEASE_NOTES_v4.2.2.16.md) | v4.2.2.16 release notes (Plugins tab for Maxon / Red Giant and Boris FX, Tiefblau theme, download, Acrobat and Lightroom fixes). |
 | [RELEASE_NOTES_v4.2.2.15.md](RELEASE_NOTES_v4.2.2.15.md) | v4.2.2.15 beta release notes (install location, UXP UTF-8 patching, custom-folder app grouping). |
@@ -45,11 +46,13 @@ in [handoff-log.md](handoff-log.md).
 | [RELEASE_NOTES_v4.2.2.3.md](RELEASE_NOTES_v4.2.2.3.md) | Previous v4.2.2.3 release notes (published). |
 | [evidence/](evidence/) | Generated check outputs (pattern matrix, source/config check, binary hashes, self-hash check, OVD help). |
 
-Current state (2026-12-22): `main` is the integration branch. The latest
-release is **GenP-Auto v4.2.2.17**
-(`GenP-Auto-Setup-v4.2.2.17.exe` and `GenP-Auto-v4.2.2.17.zip`). This hotfix
-adds exact Photoshop 2027 28.1.0.12 support (issue #15) and the unchanged
-143.js handler for that build. It includes v4.2.2.16: the
+Current state (2026-12-24): `main` is the integration branch. The latest
+release is **GenP-Auto v4.2.2.18**
+(`GenP-Auto-Setup-v4.2.2.18.exe` and `GenP-Auto-v4.2.2.18.zip`). This hotfix
+adds the exact Photoshop 2026 27.2.0.15 profile (issue #17), the Photoshop
+2027 28.1.0.12 Home Screen 6.js patch (issue #18 and the remaining activation
+window from #15), and the Acrobat 26.3.22075.0 / NGL 1.17.0.4 profiles with
+stale-backup recovery (issue #16). It includes v4.2.2.17 and v4.2.2.16: the
 **Plugins** page for Maxon / Red Giant and Boris FX (Sapphire 2027.0.1 and
 Continuum 2027.0.2), the Tiefblau theme and UI polish, and the download-stall,
 Photoshop package-language, Acrobat stale-backup and Lightroom cloud status
@@ -57,18 +60,21 @@ changes. The installer does a per-user installation to
 `%LOCALAPPDATA%\Programs\GenP-Auto` with no UAC needed; the portable ZIP holds
 the UI, engine, config, Topaz and Plugins assets and README at its root. The
 release includes the Tauri 2 UI in English and Simplified Chinese, the in-app
-App support page, exact-build profiles for Acrobat 26.3.22210.0 / NGL 1.17.0.7
-and the Photoshop Elements 27.0.0.0 editor, Topaz Photo 1.8.2 and Topaz Video
-1.8.0 support, and the After Effects 27 Genuine-alert popup-scheduler fix. The
-visible app version and Windows binary metadata use 4.2.2.17
-(`tauri.conf.json` 4.2.2+17). The classic window remains available as
-**Open full window**. See [VERIFICATION.md](VERIFICATION.md) section 67 for
-the release, section 66 for the issue #15 fix, section 65 for v4.2.2.16,
-section 63 for the Boris FX validation, section 46 for the
-v4.2.2.15 beta, section 42 for the v4.2.2.14 hotfix evidence, section 41 for
-the v4.2.2.13 release, section 40 for Topaz Photo, section 39 for Acrobat,
-section 35 for Photoshop Elements, section 33 for the probe, section 32 for
-App support, and section 30 for the AE popup-scheduler fix.
+App support page, exact-build profiles for Acrobat 26.3.22210.0 / 26.3.22075.0
+with NGL 1.17.0.7 / 1.17.0.4, Photoshop 28.1.0.12 / 28.0.1.8 / 27.2.0.15,
+Photoshop Beta 28.2.0.3774 and the Photoshop Elements 27.0.0.0 editor, Topaz
+Photo 1.8.2 and Topaz Video 1.8.0 support, and the After Effects 27
+Genuine-alert popup-scheduler fix. The visible app version and Windows binary
+metadata use 4.2.2.18 (`tauri.conf.json` 4.2.2+18). The classic window remains
+available as **Open full window**. See [VERIFICATION.md](VERIFICATION.md)
+section 72 for the release, section 71 for the issue #16 fix, section 70 for
+the issue audit, section 69 for issue #18, section 68 for issue #17, section
+67 for v4.2.2.17, section 66 for the issue #15 fix, section 65 for v4.2.2.16,
+section 63 for the Boris FX validation, section 46 for the v4.2.2.15 beta,
+section 42 for the v4.2.2.14 hotfix evidence, section 41 for the v4.2.2.13
+release, section 40 for Topaz Photo, section 39 for Acrobat, section 35 for
+Photoshop Elements, section 33 for the probe, section 32 for App support, and
+section 30 for the AE popup-scheduler fix.
 For what is verified for each Adobe app and build, and how new builds should
 be triaged, see [ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md) and
 [ADOBE_BUILD_VALIDATION_PLAN.md](ADOBE_BUILD_VALIDATION_PLAN.md).

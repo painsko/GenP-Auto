@@ -19,7 +19,7 @@ affiliated with Adobe or Topaz Labs.
   stay unpatched and are reported per file instead of being changed blindly.
   Recent coverage includes the Acrobat 26.3.22210.0 and 26.3.22075.0 sets with
   their NGL helpers (1.17.0.7 and 1.17.0.4), the Photoshop Elements 27.0.0.0
-  editor and Photoshop 2027 28.1.0.12.
+  editor, Photoshop 2026 27.2.0.15 and Photoshop 2027 28.1.0.12.
 - Review per-app build coverage on the in-app **App support** page and report
   an unsupported or broken build with the prefilled issue action.
 - Migrate existing plugins and presets for supported Adobe apps. After Effects
@@ -41,20 +41,23 @@ affiliated with Adobe or Topaz Labs.
 Get the newest packages from the
 [GitHub Releases page](https://github.com/painsko/GenP-Auto/releases). The
 current release is
-[v4.2.2.17](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.17).
+[v4.2.2.18](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.18).
 
 | Package | Use it for |
 |---|---|
-| `GenP-Auto-Setup-v4.2.2.17.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
-| `GenP-Auto-v4.2.2.17.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, `Plugins\`, and `README.md` together. |
+| `GenP-Auto-Setup-v4.2.2.18.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
+| `GenP-Auto-v4.2.2.18.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, `Plugins\`, and `README.md` together. |
 
-v4.2.2.17 is a hotfix for Photoshop 2027 28.1.0.12: the exact executable
-profile and the 143.js handler now cover that build (issue #15). It includes
-everything from v4.2.2.16, including the **Plugins** tab for Maxon / Red Giant
-and Boris FX (Sapphire 2027 and Continuum 2027), the Tiefblau theme and UI
-polish, and the fixes for stalled downloads, Photoshop package language
-conditions, Acrobat stale backups and the Lightroom cloud support status.
-Issues and feedback are welcome in the
+v4.2.2.18 is a hotfix for Photoshop and Acrobat build support: Photoshop
+2026 27.2.0.15 gets its verified exact profile instead of the legacy generic
+patch that crashed it (issue #17); Photoshop 2027 28.1.0.12 now also patches
+the Home Screen 6.js that showed the trial prompt (issue #18, and the
+remaining activation window from #15); and Acrobat 26.3.22075.0 with its NGL
+1.17.0.4 helpers recovers from a stale update backup and patches cleanly
+(issue #16). It includes everything from v4.2.2.17 and v4.2.2.16: the
+**Plugins** tab for Maxon / Red Giant and Boris FX (Sapphire 2027 and
+Continuum 2027), the Tiefblau theme and UI polish, and the earlier download,
+Acrobat and Lightroom fixes. Issues and feedback are welcome in the
 [issue tracker](https://github.com/painsko/GenP-Auto/issues); please include
 the version and your steps or logs.
 
@@ -62,7 +65,7 @@ Start `GenP-Auto.exe` as administrator. It needs Windows 10/11 x64, Microsoft
 Edge WebView2 Runtime, internet access for downloads and update checks, and
 enough free disk space for downloaded Adobe packages. Release notes for this
 version are in
-[docs/RELEASE_NOTES_v4.2.2.17.md](docs/RELEASE_NOTES_v4.2.2.17.md). The
+[docs/RELEASE_NOTES_v4.2.2.18.md](docs/RELEASE_NOTES_v4.2.2.18.md). The
 [installed user guide](GenP-Auto/README.md) describes the shipped build and
 its files.
 
@@ -83,7 +86,7 @@ For an unattended full cleanup, run the generated uninstaller with
 ```
 
 Omit `/PURGEDATA` to keep downloads, logs, state files and cached data. The
-bundled uninstaller includes this prompt in v4.2.2.17.
+bundled uninstaller includes this prompt in v4.2.2.18.
 
 ## Supported Adobe app versions
 
@@ -238,13 +241,13 @@ The plan for fast validation of new builds is in
 Phase 1 of that plan is implemented as
 `python analysis\adobe_build_probe.py explain --scan <scan.json>`.
 
-- The v4.2.2.17 packages were not exercised in a fresh multi-GB Adobe
+- The v4.2.2.18 packages were not exercised in a fresh multi-GB Adobe
   download-to-patch run, a full live elevated UI click-through, or a silent
   installer install/uninstall run. See [docs/VERIFICATION.md](docs/VERIFICATION.md).
 - The code fix for [GitHub issue #6](https://github.com/painsko/GenP-Auto/issues/6)
   is included; reporter confirmation remains open.
 - After Effects 27.0.1.10's **Adobe Genuine Service Alert** is fixed at its
-  source: patch After Effects 2027 with v4.2.2.17 and restart it. The fix
+  source: patch After Effects 2027 with v4.2.2.18 and restart it. The fix
   disables the popup scheduler in `jpeg_wrapper.dll` for this exact build.
   Other builds still rely on the hosts update and per-session watchdog
   fallback. A literal five-day wall-clock test was not run; the alert page
