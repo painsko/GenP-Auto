@@ -117,7 +117,7 @@ def main() -> int:
         ('["TargetFiles", 85]', "TargetFiles count is updated to 85"),
         ('["CustomPatterns", 107]', "CustomPatterns count is updated to 107"),
         ('["ExactBuilds", 32]', "ExactBuilds count is updated to 32"),
-        ('["Patches", 249]', "Patches count is updated to 249"),
+        ('["Patches", 248]', "Patches count is updated to 248"),
     ):
         check(label in main_text, value)
 

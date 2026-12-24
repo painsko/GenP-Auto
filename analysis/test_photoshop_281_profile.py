@@ -174,7 +174,7 @@ def main() -> int:
     main_text = MAIN.read_text(encoding="utf-8-sig")
     check('["CustomPatterns", 107]' in main_text, "CustomPatterns expected count is 107")
     check('["ExactBuilds", 32]' in main_text, "ExactBuilds expected count is 32")
-    check('["Patches", 249]' in main_text, "Patches expected count is 249")
+    check('["Patches", 248]' in main_text, "Patches expected count is 248")
 
     source_text = PROFILE_SOURCE.read_text(encoding="utf-8-sig")
     check(

@@ -56,7 +56,7 @@ The repository already has most of the building blocks. Do not replace them
 with a second patch engine.
 
 - `config.ini` has 85 target files, 107 pattern sets, 32 exact-build entries and
-  249 patch definitions. `[ExactBuilds]` pins original and patched SHA-256
+  248 patch definitions. `[ExactBuilds]` pins original and patched SHA-256
   pairs; `[CustomPatterns]` lists candidate patch names per file.
 - The headless test engine accepts a read-only scan:
   `GenP-clitest.exe -ui-scan <result.json>`. On 2026-12-19 it classified all

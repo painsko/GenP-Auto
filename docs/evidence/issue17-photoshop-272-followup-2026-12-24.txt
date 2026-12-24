@@ -1,0 +1,90 @@
+Issue #17 follow-up: Photoshop 27.2.0.15 profile (2026-12-24)
+
+Reporter feedback
+-----------------
+DooSHeK2 commented on issue #17 at 2026-12-24T07:40:43Z: the v4.2.2.18
+fix still crashes, and patching with GenP 4.2.1 works. The new diagnostics
+and crash log are saved in work/issue-audit-20261224/:
+  issue17-diagnostics-20261224.txt
+  issue17-crash-27.2.0.txt
+
+The diagnostic is GenP-Auto 4.2.2.18 (engine SHA-256 AE19C6DD...50216,
+config SHA-256 BE8D7EDC...080CFAD). It shows Photoshop.exe from
+H:\Programy\Adobe Photoshop 2026 with MD5 A024F9209DCE233EBA86690FACA7C7D7.
+That equals the SHA-256 471BCA7C072E8EDF280EAB4BA58147ED43F7826AB5D0C19E145169A6338020D2
+produced by the previous seven-pattern exact profile. The new crash log again
+shows Photoshop 27.2.0.15 and EXCEPTION_STACK_OVERFLOW 0xc00000fd in
+WRStrSafe::sprintf with EndlessStack TRUE.
+
+Root cause
+----------
+The previous fix did not reproduce GenP 4.2.1's Photoshop.exe output. The
+official GenP 4.2.1 source (work/issue17/upstream-421-hotfix/GenP-v4.2.1.au3,
+SHA-256 DC871246...55DDA5B89; config SHA-256 F12A7975...78B21003E) takes the
+large-file path for Photoshop.exe (>200 MB). In _PatchLargeFileWithPatterns
+that version applies the whole photoshop.exe pattern list, including Good1,
+without checking EnableGood1. Its config has EnableGood1=0 but the large-file
+path still makes that write.
+
+Applying the GenP 4.2.1 list to the official 27.2.0.15 original makes 13
+writes:
+  Banner2 (1), CmpEax63 (1), Good1 (1), Profile1 (1),
+  ProfileStateOverride1-3 (1 each), ProfileExpired9 (3),
+  RunningVulture4 (2), ValidateLicense2 (1).
+The resulting SHA-256 is
+1F3152FAE1AA715CFCAA2CB042353C3B9B8B6F52F40595C9961A90EC02E4A954
+and MD5 is 039AE569C7E49F80496416B0CB4F1838.
+
+GenP-Auto's large-file path filters Good1 when EnableGood1 is 0. That is why
+v4.2.2.17's generic path made 12 writes and produced
+ED343A987B4662C20CF0609A8AFBD061FB72B99A95235DC3569A96B90E2AC00A.
+The v4.2.2.18 exact profile then used seven patterns copied from the CGP
+v3.8.0 config, omitted Good1, and used generalized 7C/8A replacements plus
+state overrides in place of the 4.2.1 set. It made 10 writes and produced
+471BCA7C..., the exact output the reporter still sees crash.
+
+Fix
+---
+The Photoshop 27.2.0.15 [CustomPatterns] profile now lists the ten patterns
+used by the GenP 4.2.1 large-file result, in that order:
+  Banner2, CmpEax63, photoshop-27.2.0.15-Good1, Profile1,
+  ProfileStateOverride1, ProfileStateOverride2, ProfileStateOverride3,
+  ProfileExpired9, RunningVulture4, ValidateLicense2.
+The profile-scoped photoshop-27.2.0.15-Good1 has the Good1 search/replacement
+bytes, so it is not removed by the global EnableGood1 filter. The two unused
+photoshop-27.2.0.15-ProfileExpired7C/8A definitions were removed, reducing
+[Patches] from 249 to 248. The ExactBuilds output is now
+1F3152FAE1AA715CFCAA2CB042353C3B9B8B6F52F40595C9961A90EC02E4A954.
+
+Verification
+------------
+analysis/test_photoshop_272_profile.py was updated first and failed five
+checks against the old config. It now checks the ten pattern names and
+bytes, the new output, and reproduces both previous outputs as counterexamples.
+Result PASS, FAILURES 0.
+
+Real AutoIt harness, fresh copy of the official 27.2.0.15 original:
+  exeHash=FF9B96A5...7B253EA5
+  exeStatus=Unpatched
+  exePatchResult=13
+  exeHashAfter=1F3152FA...E02E4A954
+  exeBakHash=FF9B96A5...7B253EA5
+  exeStatusAfter=Patched
+  second run: exePatchResult=0, hash unchanged, status Patched.
+Logs: work/issue-audit-20261224/ps272_harness_after_fix_*.out
+
+Counterprobe: with only the config copies and source count restored to
+HEAD, analysis/test_photoshop_272_profile.py failed five checks and exited 1.
+Restoring the fix returned PASS. Logs:
+work/issue-audit-20261224/counterprobe17/.
+
+Focused config checks: verify_source_config.py PASS (counts Patches 248),
+test_photoshop_281_profile.py PASS, test_adobe_build_probe.py PASS,
+test_ae27_genuine_popup_patch.py PASS.
+
+Not verified
+------------
+No installed Photoshop 27.2.0.15 launch was run. Evidence remains fixture
+level until the reporter launches the new build. The reported working
+reference is GenP 4.2.1, whose config and large-file algorithm produced the
+1F3152FA... output above.

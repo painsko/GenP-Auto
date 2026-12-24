@@ -266,7 +266,7 @@ Global $g_aExpectedCounts[7][2] = [ _
 		["DefaultPatterns", 1], _
 		["CustomPatterns", 107], _
 		["ExactBuilds", 32], _
-		["Patches", 249]]
+		["Patches", 248]]
 
 Local $sCfgProblem = _ConfigHealthProblem()
 If $sCfgProblem <> "" Then

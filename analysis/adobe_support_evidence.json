@@ -17,9 +17,10 @@
       "references": [
         "docs/VERIFICATION.md",
         "docs/ADOBE_APP_BUILD_SUPPORT.md",
-        "docs/evidence/issue17-photoshop-272-profile-2026-12-23.txt"
+        "docs/evidence/issue17-photoshop-272-profile-2026-12-23.txt",
+        "docs/evidence/issue17-photoshop-272-followup-2026-12-24.txt"
       ],
-      "note": "Exact executable profile derived from the official Adobe Photoshop 27.2.0.15 package (original FF9B96A5...7B253EA5 -> patched 471BCA7C...338020D2) using the GenP 3.8.0 Photoshop 27.2 pattern set. No live Photoshop installation or launch smoke recorded."
+      "note": "Exact executable profile derived from the official Adobe Photoshop 27.2.0.15 package (original FF9B96A5...7B253EA5 -> patched 1F3152FA...E02E4A954). Reproduces GenP 4.2.1's large-file output with 13 writes including Good1. The v4.2.2.18 output 471BCA7C... was reported to still crash. No live Photoshop installation or launch smoke recorded."
     },
     "After Effects|27.0.1.10": {
       "level": "live",

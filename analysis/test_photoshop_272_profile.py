@@ -3,8 +3,8 @@
 
 The static checks always run. When the decoded official 27.2.0.15 executable
 is present (work/issue17/ps272-original or --binary), the script also proves
-that the reviewed GenP 3.8.0 Photoshop 27.2 pattern set, not the legacy
-generic photoshop.exe list, produces the recorded patched SHA-256.
+that the profile matches the output of GenP 4.2.1's large-file patcher,
+including its Good1 write, and not the broken v4.2.2.18 or legacy outputs.
 """
 from __future__ import annotations
 
@@ -31,13 +31,13 @@ DEFAULT_BINARY = (
 
 PROFILE_KEY = "photoshop.exe|27.2.0.15"
 ORIGINAL_SHA256 = "FF9B96A5EAFF0F161F71A372F145C4E3C4FAC63DABC2C5767F0F0DCC7B253EA5"
-PATCHED_SHA256 = "471BCA7C072E8EDF280EAB4BA58147ED43F7826AB5D0C19E145169A6338020D2"
+PATCHED_SHA256 = "1F3152FAE1AA715CFCAA2CB042353C3B9B8B6F52F40595C9961A90EC02E4A954"
 OLD_GENERIC_OUTPUT_SHA256 = "ED343A987B4662C20CF0609A8AFBD061FB72B99A95235DC3569A96B90E2AC00A"
+PREVIOUS_FIX_OUTPUT_SHA256 = "471BCA7C072E8EDF280EAB4BA58147ED43F7826AB5D0C19E145169A6338020D2"
 
-# Pattern order and bytes from the GenP CGP v3.8.0 config, the release that
-# fixed the Photoshop 27.2+ crash. This differs from the legacy generic
-# photoshop.exe list in two places: the generalized ProfileExpired8A form and
-# no ProfileStateOverride1-3 entries.
+# GenP 4.2.1's large-file patcher applies this exact set to Photoshop.exe.
+# It includes Good1 even though EnableGood1 is 0 for small files in the same
+# config. The reporter confirmed that the GenP 4.2.1 output works for 27.2.0.15.
 PATTERN_PAIRS = [
     (
         "Banner2",
@@ -52,22 +52,40 @@ PATTERN_PAIRS = [
         1,
     ),
     (
+        "photoshop-27.2.0.15-Good1",
+        "C7????????????1045????45????33??48????????????FF15",
+        "C7??????01????0045????45????33??48????????????FF15",
+        1,
+    ),
+    (
         "Profile1",
         "00007504488D4850",
         "00007500488D4850",
         1,
     ),
     (
-        "photoshop-27.2.0.15-ProfileExpired7C",
+        "ProfileStateOverride1",
+        "C7411092010000488D4110488906488B5E0848894E08E9",
+        "C7411000000000488D4110488906488B5E0848894E08E9",
+        1,
+    ),
+    (
+        "ProfileStateOverride2",
+        "C7411093010000488D4110488906488B5E0848894E08E9",
+        "C7411000000000488D4110488906488B5E0848894E08E9",
+        1,
+    ),
+    (
+        "ProfileStateOverride3",
+        "C7411094010000488D4110488906488B5E0848894E08E9",
+        "C7411000000000488D4110488906488B5E0848894E08E9",
+        1,
+    ),
+    (
+        "ProfileExpired9",
         "E8????????????75??B918000000E8????????48????????????4885C00F84????0000",
         "E8????????????6690B918000000E8????????48????????????4885C0660F1F440000",
         3,
-    ),
-    (
-        "photoshop-27.2.0.15-ProfileExpired8A",
-        "00C740??01000000??????????????4889??C7??109201",
-        "00C740??01000000??????????????4889??C7??100000",
-        1,
     ),
     (
         "RunningVulture4",
@@ -82,6 +100,26 @@ PATTERN_PAIRS = [
         1,
     ),
 ]
+
+PROFILE_7C = (
+    "photoshop-27.2.0.15-ProfileExpired7C",
+    "E8????????????75??B918000000E8????????48????????????4885C00F84????0000",
+    "E8????????????6690B918000000E8????????48????????????4885C0660F1F440000",
+    3,
+)
+PROFILE_8A = (
+    "photoshop-27.2.0.15-ProfileExpired8A",
+    "00C740??01000000??????????????4889??C7??109201",
+    "00C740??01000000??????????????4889??C7??100000",
+    1,
+)
+
+
+def pair(name: str) -> tuple[str, str, str, int]:
+    for item in PATTERN_PAIRS:
+        if item[0] == name:
+            return item
+    raise KeyError(name)
 
 failures = 0
 
@@ -156,22 +194,22 @@ def main() -> int:
     check(PROFILE_KEY in custom, "CustomPatterns has a version-gated Photoshop 27.2.0.15 key")
     names = [v.strip().strip('"') for v in custom.get(PROFILE_KEY, "").split(",") if v.strip()]
     expected_names = [name for name, _, _, _ in PATTERN_PAIRS]
-    check(names == expected_names, "the 27.2.0.15 profile selects the seven reviewed patterns", repr(names))
+    check(names == expected_names, "the 27.2.0.15 profile selects the ten reviewed patterns", repr(names))
 
     patches = dict(cp.items("Patches"))
     for name, search, replace, _ in PATTERN_PAIRS:
         check(name in patches, f"Patches defines {name}")
-        pair = [v.strip().strip('"') for v in patches.get(name, "").split("|")]
-        check(len(pair) == 2, f"{name} has search and replacement fields", repr(pair))
-        if len(pair) == 2:
-            check(pair[0].upper() == search.upper(), f"{name} search bytes match the reviewed 27.2.0.15 pattern")
-            check(pair[1].upper() == replace.upper(), f"{name} replacement matches the reviewed 27.2.0.15 patch")
+        fields = [v.strip().strip('"') for v in patches.get(name, "").split("|")]
+        check(len(fields) == 2, f"{name} has search and replacement fields", repr(fields))
+        if len(fields) == 2:
+            check(fields[0].upper() == search.upper(), f"{name} search bytes match the reviewed 27.2.0.15 pattern")
+            check(fields[1].upper() == replace.upper(), f"{name} replacement matches the reviewed 27.2.0.15 patch")
         check(len(search) == len(replace), f"{name} keeps equal search and replacement length")
 
     main_text = MAIN.read_text(encoding="utf-8-sig")
     check('["CustomPatterns", 107]' in main_text, "CustomPatterns expected count is 107")
     check('["ExactBuilds", 32]' in main_text, "ExactBuilds expected count is 32")
-    check('["Patches", 249]' in main_text, "Patches expected count is 249")
+    check('["Patches", 248]' in main_text, "Patches expected count is 248")
 
     source_text = PROFILE_SOURCE.read_text(encoding="utf-8-sig")
     check(
@@ -185,6 +223,10 @@ def main() -> int:
     check(
         OLD_GENERIC_OUTPUT_SHA256 != PATCHED_SHA256,
         "legacy generic Photoshop output is distinct from the verified 27.2.0.15 output",
+    )
+    check(
+        PREVIOUS_FIX_OUTPUT_SHA256 != PATCHED_SHA256,
+        "the broken v4.2.2.18 output is distinct from the verified 27.2.0.15 output",
     )
 
     support_doc = (ROOT / "docs" / "ADOBE_APP_BUILD_SUPPORT.md").read_text(encoding="utf-8")
@@ -214,41 +256,38 @@ def main() -> int:
             legacy = apply_configured_patterns(
                 data,
                 [
-                    ("Banner2", PATTERN_PAIRS[0][1], PATTERN_PAIRS[0][2], 1),
-                    ("CmpEax63", PATTERN_PAIRS[1][1], PATTERN_PAIRS[1][2], 1),
-                    ("Profile1", PATTERN_PAIRS[2][1], PATTERN_PAIRS[2][2], 1),
-                    (
-                        "legacy ProfileExpired9",
-                        "E8????????????75??B918000000E8????????48????????????4885C00F84????0000",
-                        "E8????????????6690B918000000E8????????48????????????4885C0660F1F440000",
-                        3,
-                    ),
-                    (
-                        "legacy ProfileStateOverride1",
-                        "C7411092010000488D4110488906488B5E0848894E08E9",
-                        "C7411000000000488D4110488906488B5E0848894E08E9",
-                        1,
-                    ),
-                    (
-                        "legacy ProfileStateOverride2",
-                        "C7411093010000488D4110488906488B5E0848894E08E9",
-                        "C7411000000000488D4110488906488B5E0848894E08E9",
-                        1,
-                    ),
-                    (
-                        "legacy ProfileStateOverride3",
-                        "C7411094010000488D4110488906488B5E0848894E08E9",
-                        "C7411000000000488D4110488906488B5E0848894E08E9",
-                        1,
-                    ),
-                    ("RunningVulture4", PATTERN_PAIRS[5][1], PATTERN_PAIRS[5][2], 2),
-                    ("ValidateLicense2", PATTERN_PAIRS[6][1], PATTERN_PAIRS[6][2], 1),
+                    pair("Banner2"),
+                    pair("CmpEax63"),
+                    pair("Profile1"),
+                    pair("ProfileExpired9"),
+                    pair("ProfileStateOverride1"),
+                    pair("ProfileStateOverride2"),
+                    pair("ProfileStateOverride3"),
+                    pair("RunningVulture4"),
+                    pair("ValidateLicense2"),
                 ],
             )
             check(
                 hashlib.sha256(legacy).hexdigest().upper() == OLD_GENERIC_OUTPUT_SHA256,
                 "the legacy generic pattern list reproduces the old output hash",
                 hashlib.sha256(legacy).hexdigest().upper(),
+            )
+            previous = apply_configured_patterns(
+                data,
+                [
+                    pair("Banner2"),
+                    pair("CmpEax63"),
+                    pair("Profile1"),
+                    PROFILE_7C,
+                    PROFILE_8A,
+                    pair("RunningVulture4"),
+                    pair("ValidateLicense2"),
+                ],
+            )
+            check(
+                hashlib.sha256(previous).hexdigest().upper() == PREVIOUS_FIX_OUTPUT_SHA256,
+                "the v4.2.2.18 profile reproduces the reported crashing output hash",
+                hashlib.sha256(previous).hexdigest().upper(),
             )
         elif digest == PATCHED_SHA256:
             print("binary: already carries the verified patched SHA-256")

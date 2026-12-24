@@ -5350,3 +5350,38 @@ reported the license as unlicensed and Maxon App showed the login screen.
   8015705243 (6.js should show Patched). Bodies were verified equal to the
   drafts. No issue was closed or reopened; #16, #17 and #18 remain open
   pending reporter confirmation.
+
+## 73. Issue #17 follow-up: Photoshop 27.2.0.15 profile (2026-12-24, fixture PASS)
+
+- Reporter DooSHeK2 commented at 2026-12-24T07:40:43Z that v4.2.2.18 still
+  crashes for Photoshop 27.2.0.15 and that GenP 4.2.1 works. Fresh
+  diagnostics show Photoshop.exe MD5 A024F9209DCE233EBA86690FACA7C7D7,
+  equal to the v4.2.2.18 seven-pattern output `471BCA7C...`. The new crash
+  log again reports EXCEPTION_STACK_OVERFLOW in WRStrSafe::sprintf.
+- Root cause: the v4.2.2.18 profile did not reproduce GenP 4.2.1's
+  large-file output. Official GenP 4.2.1's `_PatchLargeFileWithPatterns`
+  applies Good1 even when config `EnableGood1=0`, so its Photoshop.exe list
+  makes 13 writes and produces
+  `1F3152FA...E02E4A954` / MD5 `039AE569...4F1838`. GenP-Auto's large-file
+  path filters Good1, so v4.2.2.17 made 12 writes (`ED343A98...`) and the
+  #17 seven-pattern CGP v3.8.0 profile made 10 writes (`471BCA7C...`).
+- Fix: [CustomPatterns] `photoshop.exe|27.2.0.15` now selects the ten
+  GenP 4.2.1 large-file patterns in order, including profile-scoped
+  `photoshop-27.2.0.15-Good1`; the unused 7C/8A profile-scoped definitions
+  were removed. [ExactBuilds] output is now
+  `1F3152FAE1AA715CFCAA2CB042353C3B9B8B6F52F40595C9961A90EC02E4A954`.
+  [Patches] count is 248. Both config copies remain byte-identical.
+- Regression: `analysis/test_photoshop_272_profile.py` was updated first
+  and failed five checks before the config fix. It verifies the ten pattern
+  names and bytes and reproduces the previous v4.2.2.18 and legacy generic
+  outputs as counterexamples. Final result PASS, FAILURES 0. Counterprobe
+  with config copies and source count restored to HEAD failed five checks;
+  restoring the fix passed. Focused source/config, 28.1 profile, build-probe
+  and AE27 popup tests PASS; `verify_source_config.py` reports Patches 248.
+- Real AutoIt harness on a fresh copy of the official 27.2.0.15 original:
+  Unpatched -> 13 replacements -> hash `1F3152FA...`, `.bak` is the
+  original `FF9B96A5...`, status Patched; second run 0 replacements and
+  unchanged hash. Logs under `work/issue-audit-20261224/`. Evidence:
+  `docs/evidence/issue17-photoshop-272-followup-2026-12-24.txt`.
+- Not verified: no installed Photoshop 27.2.0.15 launch after this fix;
+  evidence stays `fixture`. No push, comment or release.
