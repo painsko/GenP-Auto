@@ -5342,4 +5342,11 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Not verified: live Photoshop 27.2.0.15 / 28.1.0.12 launch, live Acrobat
   26.3.22075.0 launch, fresh install of the final v4.2.2.18 packages,
   interactive Tauri click-through, live multi-GB Adobe install and full
-  Continuum ZIP flow. No issue comment was posted in this release session.
+  Continuum ZIP flow.
+- Operator asked "mach kommentare" at about 02:13 CET on 2026-12-24. Posted
+  as painsko at 2026-12-24T01:13:51Z to 01:13:54Z: #15 comment 8015703967
+  (6.js fix in v4.2.2.18), #16 comment 8015704504 (exact profiles and stale
+  backup), #17 comment 8015704875 (restore .bak first), #18 comment
+  8015705243 (6.js should show Patched). Bodies were verified equal to the
+  drafts. No issue was closed or reopened; #16, #17 and #18 remain open
+  pending reporter confirmation.

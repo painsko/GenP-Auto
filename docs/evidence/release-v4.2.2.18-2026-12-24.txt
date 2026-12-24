@@ -85,3 +85,17 @@ No live Photoshop 27.2.0.15 or 28.1.0.12 launch, no live Acrobat 26.3.22075.0
 launch, no fresh install of the final v4.2.2.18 packages, no interactive Tauri
 click-through, no live multi-GB Adobe install, and no full Continuum ZIP flow.
 Those remain fixture/copy-lab level.
+
+Issue replies (operator: "mach kommentare")
+------------------------------------------
+Posted as painsko on 2026-12-24, bodies equal the v4.2.2.18 drafts:
+- #15 https://github.com/painsko/GenP-Auto/issues/15#issuecomment-8015703967
+  (id 8015703967, 2026-12-24T01:13:51Z): 6.js fix in v4.2.2.18.
+- #16 https://github.com/painsko/GenP-Auto/issues/16#issuecomment-8015704504
+  (id 8015704504, 2026-12-24T01:13:53Z): exact profiles and stale backup.
+- #17 https://github.com/painsko/GenP-Auto/issues/17#issuecomment-8015704875
+  (id 8015704875, 2026-12-24T01:13:54Z): restore .bak first, then patch.
+- #18 https://github.com/painsko/GenP-Auto/issues/18#issuecomment-8015705243
+  (id 8015705243, 2026-12-24T01:13:54Z): 6.js should show Patched.
+No issue was closed or reopened. #15 is closed; #16, #17 and #18 remain open
+pending reporter confirmation.

@@ -57,13 +57,23 @@ Last updated: 2026-12-24 01:05 by DSH agent (deepseek-flash) | Branch: main | Ve
   --check passed. One transient Defender WinError 225 on the freshly compiled
   installer-uninstall fixture occurred during a first strict run; the retry
   and final strict run passed.
-- Not done: no issue comments or close actions were posted (AGENTS requires
-  explicit OK; the operator only approved the fix and release). Drafts for
-  #15, #16, #17 and #18 updated for v4.2.2.18 are in
-  work/issue-audit-20261223; none were posted. Not verified live: Photoshop
-  27.2.0.15 / 28.1.0.12 launch, Acrobat 26.3.22075.0 launch, fresh install of
-  v4.2.2.18 packages, Tauri click-through, multi-GB Adobe install and full
-  Continuum ZIP flow.
+- Operator asked "mach kommentare" at about 02:13 CET on 2026-12-24. Posted
+  the updated v4.2.2.18 replies as painsko at 2026-12-24T01:13:51Z to
+  01:13:54Z:
+  #15 comment 8015703967 (6.js fix in v4.2.2.18, ask for feedback)
+  https://github.com/painsko/GenP-Auto/issues/15#issuecomment-8015703967
+  #16 comment 8015704504 (exact profiles, stale backup, ask for log)
+  https://github.com/painsko/GenP-Auto/issues/16#issuecomment-8015704504
+  #17 comment 8015704875 (restore .bak first, then update and patch)
+  https://github.com/painsko/GenP-Auto/issues/17#issuecomment-8015704875
+  #18 comment 8015705243 (6.js should show Patched, ask about popup)
+  https://github.com/painsko/GenP-Auto/issues/18#issuecomment-8015705243
+  Comment bodies were verified equal to the drafts in
+  work/issue-audit-20261223. No issue was closed or reopened: #15 is closed,
+  #16, #17 and #18 remain open waiting reporter feedback.
+- Not verified live: Photoshop 27.2.0.15 / 28.1.0.12 launch, Acrobat
+  26.3.22075.0 launch, fresh install of v4.2.2.18 packages, Tauri
+  click-through, multi-GB Adobe install and full Continuum ZIP flow.
 
 ## Issue audit, #15 follow-up and release recommendation (2026-12-24 00:14, triage only)
 
