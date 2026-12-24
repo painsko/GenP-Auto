@@ -1,0 +1,84 @@
+GenP-Auto v4.2.2.18 release record (2026-12-24)
+
+Scope
+-----
+Hotfix release for three Photoshop and Acrobat build-support issues:
+#17 Photoshop 2026 27.2.0.15 crash after patch (exact profile and guard),
+#18 Photoshop 2027 28.1.0.12 Home Screen 6.js trial popup, and
+#16 Acrobat 26.3.22075.0 / NGL 1.17.0.4 exact profiles and stale backup
+recovery. Includes all v4.2.2.17 and v4.2.2.16 content.
+Operator approved: "fix erst Acrobat sechzehn und dann machen Hotfix Release".
+
+Git and CI
+----------
+main before: 2080570d280e7c09a9ad9aa4a452d59bc817de24 "Record release 4.2.2.17".
+Release commit: e69918a7fea33d4d4165db59bd27765fc43968dd
+"Prepare release 4.2.2.18" (main fast-forwarded from 2080570).
+Annotated tag v4.2.2.18: tag object
+44f77462c1987917300d44ffef0412f0c9ef15e5, target e69918a.
+Pushed origin main and v4.2.2.18.
+CI runs (Fast verification) both success:
+  main e69918a push: 51468671211
+  tag v4.2.2.18: 51468681525
+
+Release
+-------
+Published 2026-12-24T00:02:06Z (local 2026-12-24 01:02 CET), release id
+495403663, immutable true, draft false, prerelease false, latest:
+https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.18
+
+Assets (local SHA-256 equal GitHub asset digests; all download URLs HTTP 200):
+- GenP-Auto-Setup-v4.2.2.18.exe: 75,720,288 bytes, SHA-256
+  ACE1C4495A83175FC21A11AE9CD35602EB5262B7446EB86CD6C7376D708B4B2F
+- GenP-Auto-v4.2.2.18.zip: 74,658,592 bytes, SHA-256
+  914C432FE45E52CE503DC5841488AE62C3077D07391BD5EBE99EC2DD5FA32A05
+  15 entries, testzip clean (same layout as v4.2.2.17).
+- SHA256SUMS.txt: 186 bytes, SHA-256
+  73D3956D6A3A1F7E309F54B9D39D36EAEE6BB259F5ECE197463E164D8B9A723F
+  release_checksums.py and --check passed.
+
+Binaries inside both packages:
+- GenP-Auto/GenP-Auto.exe (Tauri UI): 9,599,488 bytes, SHA-256
+  9E5389B068A408D6AD13FF76A5F65009FD9EB2291FC20941C030D127FDF3292B,
+  FileVersion/ProductVersion 4.2.2+18, PE x64.
+- GenP-Auto/GenP-Auto-engine.exe: 72,275,536 bytes, SHA-256
+  AE19C6DD868BDDE8C0AC3685C7602ADD55E8A01989BC305D4A47C27E74850216,
+  FileVersion/ProductVersion 4.2.2.18, valid self-hash trailer and
+  requireAdministrator manifest (validated by the source EXE build).
+- GenP-Auto/README.md and config.ini shipped with the release are the bumped
+  v4.2.2.18 copies; config has ConfigVer 4.2.2.18, 107 CustomPatterns and
+  32 ExactBuilds.
+
+Validation and build
+--------------------
+- Strict fast checks with rebuilt test/source EXEs on the bumped tree:
+  36 passed, 0 failed, 0 skipped in 122.8 s (log
+  work/issue16-acrobat/fastchecks_v42218_final.log), then the recovery
+  rebuild after the Aut2Exe no-output flake:
+  36 passed, 0 failed, 0 skipped in 104 s (log
+  work/issue16-acrobat/fastchecks_v42218_rebuild.log).
+- The new Acrobat test plus all existing checks passed; both Photoshop profile
+  tests and the Acrobat 26.3.22075.0 test reproduce their exact hashes.
+- build_release.ps1 direct: engine step hit the known Aut2Exe exit-0 no-output
+  flake (compiler exit=0 elapsed=33.6s, output exists=False). Recovered with
+  run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe -AutoItDir
+  C:\ProgramData\GenP-AutoIt-Test (36/0/0, 104 s), copied
+  work/GenP-v4.2.2-UI/GenP-Auto.exe to GenP-Auto/GenP-Auto-engine.exe, then
+  build_release.ps1 -SkipEngine exited 0:
+    Tauri release UI build finished in 37.03 s (UI SHA-256 9E5389B...3292B),
+    Inno Setup 7.1.1 compile 8.063 s (setup SHA-256 ACE1C44...B4B2F),
+    portable ZIP 15 entries, testzip None, SHA-256 914C432...32A05.
+    Log: work/issue16-acrobat/build_release_v42218_skipe.log
+- docs/check_doc_links.py: 46 files, no missing links (after the release record
+  docs update re-run to confirm).
+- release_checksums.py --check: "SHA256SUMS.txt matches GenP-Auto v4.2.2.18."
+- Release metadata: GitHub API release id 495403663, immutable true, latest;
+  asset digests (sha256: prefix in API) equal local hashes. All three asset
+  download URLs returned HTTP 200.
+
+Not verified
+------------
+No live Photoshop 27.2.0.15 or 28.1.0.12 launch, no live Acrobat 26.3.22075.0
+launch, no fresh install of the final v4.2.2.18 packages, no interactive Tauri
+click-through, no live multi-GB Adobe install, and no full Continuum ZIP flow.
+Those remain fixture/copy-lab level.

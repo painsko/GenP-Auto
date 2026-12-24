@@ -433,6 +433,42 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
 
+Published hotfix release (v4.2.2.18, installer + portable ZIP, published
+2026-12-24 under `painsko/GenP-Auto`; adds Photoshop 2026 27.2.0.15 exact
+profile and guard (#17), Photoshop 2027 28.1.0.12 Home Screen 6.js (#18) and
+Acrobat 26.3.22075.0 / NGL 1.17.0.4 profiles with stale backup recovery (#16),
+and includes all v4.2.2.17 and v4.2.2.16 content):
+- Published 2026-12-24T00:02:06Z, release id 495403663, immutable latest;
+  annotated tag `v4.2.2.18` (tag object
+  `44f77462c1987917300d44ffef0412f0c9ef15e5`) targets commit
+  `e69918a7fea33d4d4165db59bd27765fc43968dd` on `main`. CI main push run
+  51468671211 and tag run 51468681525 succeeded. Record:
+  `docs/evidence/release-v4.2.2.18-2026-12-24.txt`.
+- `GenP-Auto-Setup-v4.2.2.18.exe`: 75,720,288 bytes, SHA-256
+  `ACE1C4495A83175FC21A11AE9CD35602EB5262B7446EB86CD6C7376D708B4B2F`;
+  text version 4.2.2.18, numeric metadata 4.2.2.18.
+- `GenP-Auto-v4.2.2.18.zip`: 74,658,592 bytes, SHA-256
+  `914C432FE45E52CE503DC5841488AE62C3077D07391BD5EBE99EC2DD5FA32A05`;
+  15 entries including the Plugins assets and `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,599,488 bytes, SHA-256
+  `9E5389B068A408D6AD13FF76A5F65009FD9EB2291FC20941C030D127FDF3292B`;
+  FileVersion `4.2.2+18`, PE x64.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,275,536 bytes, SHA-256
+  `AE19C6DD868BDDE8C0AC3685C7602ADD55E8A01989BC305D4A47C27E74850216`;
+  FileVersion/ProductVersion 4.2.2.18, valid self-hash, admin manifest.
+- Strict fast checks with rebuilt test and source EXEs: 36 passed / 0 failed /
+  0 skipped in 122.8 s and again 104 s after the Aut2Exe recovery; documentation
+  links checked 46 files. Release UI build 37.03 s, Inno Setup 7.1.1 compile
+  8.063 s, ZIP `testzip` passed; `release_checksums.py --check` passed;
+  GitHub asset digests match local files and all asset URLs returned HTTP 200.
+  The direct build_release engine step hit the known Aut2Exe no-output flake;
+  rebuilt via run_fast_checks `-BuildSourceExe`, copied it and used
+  `-SkipEngine`.
+- Not verified: live Photoshop 27.2.0.15 / 28.1.0.12 launch, live Acrobat
+  26.3.22075.0 launch, a fresh install of the final v4.2.2.18 packages, an
+  interactive Tauri click-through, a live multi-GB Adobe install and the full
+  Continuum ZIP flow through the Plugins UI.
+
 Published hotfix release (v4.2.2.17, installer + portable ZIP, published
 2026-12-22 under `painsko/GenP-Auto`; adds exact Photoshop 2027 28.1.0.12
 support for issue #15 and includes all v4.2.2.16 content):

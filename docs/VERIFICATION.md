@@ -5290,3 +5290,54 @@ reported the license as unlicensed and Maxon App showed the login screen.
   `9483045F62B6EAE27A2F82DD18E2373EB0EBFB7B25EB71708AB82009351495CF`.
 - Not verified: no installed Acrobat 26.3.22075.0 launch or live GUI smoke
   was run; the host has 26.3.22210.0. Evidence level stays `fixture`.
+
+## 72. GenP-Auto v4.2.2.18 hotfix release (2026-12-24, PASS)
+
+- Operator approved the sequence "fix erst Acrobat sechzehn und dann machen
+  Hotfix Release". The release includes #17 Photoshop 27.2.0.15, #18
+  Photoshop 28.1.0.12 Home Screen 6.js and #16 Acrobat 26.3.22075.0 /
+  NGL 1.17.0.4, plus all v4.2.2.17 and v4.2.2.16 content. Version bumped in
+  the source, both configs, installer AppVersion/AppFileVersion, Tauri
+  `4.2.2+18`, UI fallback/demo, tests, READMEs, support status and docs in
+  commit e69918a "Prepare release 4.2.2.18". `main` was fast-forwarded from
+  2080570 to e69918a. Annotated tag `v4.2.2.18` (tag object
+  `44f77462c1987917300d44ffef0412f0c9ef15e5`) targets e69918a; main and the
+  tag were pushed. CI main run 51468671211 and tag run 51468681525 succeeded.
+- Strict fast checks on the bumped tree with rebuilt test and source EXEs:
+  **36 passed, 0 failed, 0 skipped** in 122.8 s
+  (`work/issue16-acrobat/fastchecks_v42218_final.log`), then again after the
+  Aut2Exe recovery in 104 s
+  (`work/issue16-acrobat/fastchecks_v42218_rebuild.log`). This includes the
+  new Acrobat regression test, both Photoshop profile tests and all existing
+  checks; docs links checked 46 files clean.
+- Build: the direct `build_release.ps1` engine step hit the known Aut2Exe
+  exit-0 no-output flake (compiler exit=0, 33.6 s, no output). Recovered with
+  `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe -AutoItDir
+  C:\ProgramData\GenP-AutoIt-Test`, copied the rebuilt source EXE to
+  `GenP-Auto/GenP-Auto-engine.exe`, then ran `build_release.ps1 -SkipEngine`
+  which exited 0: Tauri release UI build 37.03 s, Inno Setup 7.1.1 compile
+  8.063 s, portable ZIP 15 entries `testzip` clean. Log:
+  `work/issue16-acrobat/build_release_v42218_skipe.log`.
+- Release published latest immutable at
+  https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.18
+  (id 495403663, published 2026-12-24T00:02:06Z). Local hashes equal GitHub
+  asset digests and all three download URLs returned HTTP 200. No earlier
+  release or tag changed.
+- `GenP-Auto-Setup-v4.2.2.18.exe`: 75,720,288 bytes, SHA-256
+  `ACE1C4495A83175FC21A11AE9CD35602EB5262B7446EB86CD6C7376D708B4B2F`.
+- `GenP-Auto-v4.2.2.18.zip`: 74,658,592 bytes, SHA-256
+  `914C432FE45E52CE503DC5841488AE62C3077D07391BD5EBE99EC2DD5FA32A05`.
+- `SHA256SUMS.txt`: 186 bytes, SHA-256
+  `73D3956D6A3A1F7E309F54B9D39D36EAEE6BB259F5ECE197463E164D8B9A723F`.
+- Tauri UI in both packages: 9,599,488 bytes, SHA-256
+  `9E5389B068A408D6AD13FF76A5F65009FD9EB2291FC20941C030D127FDF3292B`,
+  FileVersion/ProductVersion `4.2.2+18`, PE x64.
+- Engine in both packages: 72,275,536 bytes, SHA-256
+  `AE19C6DD868BDDE8C0AC3685C7602ADD55E8A01989BC305D4A47C27E74850216`,
+  FileVersion/ProductVersion `4.2.2.18`, valid self-hash trailer and
+  `requireAdministrator` manifest. `release_checksums.py --check` passed.
+- Release evidence: `docs/evidence/release-v4.2.2.18-2026-12-24.txt`.
+- Not verified: live Photoshop 27.2.0.15 / 28.1.0.12 launch, live Acrobat
+  26.3.22075.0 launch, fresh install of the final v4.2.2.18 packages,
+  interactive Tauri click-through, live multi-GB Adobe install and full
+  Continuum ZIP flow. No issue comment was posted in this release session.

@@ -1,6 +1,68 @@
 # HANDOFF
 
-Last updated: 2026-12-24 00:14 by DSH agent (deepseek-flash) | Branch: fix/issue-18-photoshop-281-trial-popup (stacked on fix/issue-17-photoshop-272-crash) | Version: 4.2.2.17 released | Issue audit done: all 17 issues read, new #15 comment traced to the skipped Home 6.js (already fixed by local #18), #16 triaged, release recommendation v4.2.2.18 hotfix for #17 + #18. Earlier work remains below.
+Last updated: 2026-12-24 01:05 by DSH agent (deepseek-flash) | Branch: main | Version: 4.2.2.18 released | #16 Acrobat 26.3.22075.0 / NGL 1.17.0.4 fix done; v4.2.2.18 hotfix with #16, #17 and #18 published, verified and CI green. Earlier work remains below.
+
+## v4.2.2.18 hotfix release, Acrobat #16 and issue audit (2026-12-24 01:05, released)
+
+- Operator: "Okay, dann fix erst Acrobat sechzehn und dann machen Hotfix
+  Release." Done in that order on the stacked branch, then main was
+  fast-forwarded and the release was published.
+- Issue #16 root cause: Acrobat 26.3.22075.0 (2026-11-02) and NGL 1.17.0.4
+  had no exact profiles. After an Adobe update leaves the previous build's
+  `.bak`, the generic path reports all six files Modified and aborts with
+  "live file differs from preserved backup; both left unchanged". Reproduced
+  on an official 26.3.22075.0 copy-lab with stale .bak files (six Modified,
+  changed=0). Fix: six new [ExactBuilds] pairs and matching version-gated
+  [CustomPatterns] rows for the 4 main files (26.3.22075.0) and 2 NGL helpers
+  (1.17.0.4); no engine code change. Counts now CustomPatterns 107,
+  ExactBuilds 32. Rebuilt copy-lab: six Unpatched -> six Patched, hashes equal
+  exact outputs, .bak replaced by verified originals, second run changed=0.
+- Official Acrobat inputs: MSP 26.003.22075 884,383,744 bytes SHA-256
+  CAC137AC...6ED1F9; AcroPro.msi 13,197,312 bytes SHA-256 089DC9A2...60F4B2D;
+  admin extraction in a disposable Windows Sandbox (msiexec 1625 on the host
+  because the installed product is managed) exit 0, 11,902 files /
+  2,764,020,267 bytes. Files: work/issue16-acrobat/fixtures/ (ignored).
+  Evidence: docs/evidence/issue16-acrobat-26322075-profile-2026-12-24.txt,
+  VERIFICATION section 71. New test analysis/test_acrobat_26322075_profile.py
+  is registered; counterprobe with the three config/count files reverted to
+  HEAD failed 28 checks. Support row and ledger include 26.3.22075.0 and
+  1.17.0.4; support data date is 2026-12-24.
+- Commit sequence: e4e1e98 "fix: support Acrobat 26.3.22075.0 and NGL
+  1.17.0.4 (#16)" on top of the audit commit 20d3552 and the #17/#18 work.
+  Release preparation commit e69918a "Prepare release 4.2.2.18" bumps source,
+  both configs, installer, Tauri (4.2.2+18), UI fallback/demo, tests,
+  READMEs, support status and docs, adds docs/RELEASE_NOTES_v4.2.2.18.md and
+  records the hotfix for #16, #17 and #18. main fast-forwarded 2080570 ->
+  e69918a.
+- Release: annotated tag v4.2.2.18 (tag object
+  44f77462c1987917300d44ffef0412f0c9ef15e5) targets e69918a; main and tag
+  pushed. CI main run 51468671211 and tag run 51468681525 both succeeded.
+  Latest immutable release id 495403663 published 2026-12-24T00:02:06Z:
+  https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.18
+  Setup 75,720,288 bytes SHA-256 ACE1C449...B4B2F; ZIP 74,658,592 bytes
+  SHA-256 914C432F...32A05 (15 entries, testzip clean); SHA256SUMS.txt 186
+  bytes SHA-256 73D3956D...9A723F. UI 9,599,488 bytes SHA-256
+  9E5389B0...F3292B (4.2.2+18); engine 72,275,536 bytes SHA-256
+  AE19C6DD...50216 (4.2.2.18). All GitHub asset digests match local files and
+  all three URLs returned HTTP 200. Record:
+  docs/evidence/release-v4.2.2.18-2026-12-24.txt, VERIFICATION section 72.
+- Verification: final strict fast checks with rebuilt test and source EXEs
+  passed **36 passed, 0 failed, 0 skipped** in 122.8 s, then 104 s after the
+  Aut2Exe recovery; doc links 46 files clean. build_release.ps1 direct hit the
+  known Aut2Exe exit-0 no-output flake at the engine step; recovered with
+  run_fast_checks -Strict -RebuildTestExe -BuildSourceExe -AutoItDir
+  C:\ProgramData\GenP-AutoIt-Test, copied the source EXE to
+  GenP-Auto/GenP-Auto-engine.exe and ran build_release.ps1 -SkipEngine: UI
+  37.03 s, Inno Setup 7.1.1 8.063 s, ZIP testzip clean. release_checksums.py
+  --check passed. One transient Defender WinError 225 on the freshly compiled
+  installer-uninstall fixture occurred during a first strict run; the retry
+  and final strict run passed.
+- Not done: no issue comments or close actions were posted (AGENTS requires
+  explicit OK; the operator only approved the fix and release). Drafts for
+  #15 and #16 are in work/issue-audit-20261223; update them for v4.2.2.18
+  before posting. Not verified live: Photoshop 27.2.0.15 / 28.1.0.12 launch,
+  Acrobat 26.3.22075.0 launch, fresh install of v4.2.2.18 packages, Tauri
+  click-through, multi-GB Adobe install and full Continuum ZIP flow.
 
 ## Issue audit, #15 follow-up and release recommendation (2026-12-24 00:14, triage only)
 
