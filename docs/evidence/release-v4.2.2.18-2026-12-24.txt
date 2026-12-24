@@ -20,6 +20,9 @@ Pushed origin main and v4.2.2.18.
 CI runs (Fast verification) both success:
   main e69918a push: 51468671211
   tag v4.2.2.18: 51468681525
+Release record commit: ff9f885a70d3030c7ca3a94b3b95f40e9c1f13b5
+"Record release 4.2.2.18" (docs only); post-release main CI run 51469267438
+succeeded.
 
 Release
 -------

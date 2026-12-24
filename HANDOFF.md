@@ -59,10 +59,11 @@ Last updated: 2026-12-24 01:05 by DSH agent (deepseek-flash) | Branch: main | Ve
   and final strict run passed.
 - Not done: no issue comments or close actions were posted (AGENTS requires
   explicit OK; the operator only approved the fix and release). Drafts for
-  #15 and #16 are in work/issue-audit-20261223; update them for v4.2.2.18
-  before posting. Not verified live: Photoshop 27.2.0.15 / 28.1.0.12 launch,
-  Acrobat 26.3.22075.0 launch, fresh install of v4.2.2.18 packages, Tauri
-  click-through, multi-GB Adobe install and full Continuum ZIP flow.
+  #15, #16, #17 and #18 updated for v4.2.2.18 are in
+  work/issue-audit-20261223; none were posted. Not verified live: Photoshop
+  27.2.0.15 / 28.1.0.12 launch, Acrobat 26.3.22075.0 launch, fresh install of
+  v4.2.2.18 packages, Tauri click-through, multi-GB Adobe install and full
+  Continuum ZIP flow.
 
 ## Issue audit, #15 follow-up and release recommendation (2026-12-24 00:14, triage only)
 

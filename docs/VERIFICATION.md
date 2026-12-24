@@ -5303,6 +5303,8 @@ reported the license as unlicensed and Maxon App showed the login screen.
   2080570 to e69918a. Annotated tag `v4.2.2.18` (tag object
   `44f77462c1987917300d44ffef0412f0c9ef15e5`) targets e69918a; main and the
   tag were pushed. CI main run 51468671211 and tag run 51468681525 succeeded.
+  Release record docs commit ff9f885 "Record release 4.2.2.18"; post-release
+  main CI run 51469267438 succeeded.
 - Strict fast checks on the bumped tree with rebuilt test and source EXEs:
   **36 passed, 0 failed, 0 skipped** in 122.8 s
   (`work/issue16-acrobat/fastchecks_v42218_final.log`), then again after the
