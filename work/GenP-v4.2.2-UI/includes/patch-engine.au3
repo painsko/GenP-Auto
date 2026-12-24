@@ -1428,6 +1428,7 @@ EndFunc
 Func _PatchAdobeUXPComponent($sFilePath)
 	Local $bPhotoshopNeural = _IsPhotoshop2800Neural($sFilePath)
 	Local $bCcxSharedHome = StringRegExp($sFilePath, "(?i)\\Common Files\\Adobe\\UXP\\extensions\\com\.adobe\.ccx\.start-10\.16\.4\\js\\6\.js$")
+	Local $bCcxSixJs = StringRegExp($sFilePath, "(?i)\\com\.adobe\.ccx\.start\\js\\6\.js$")
 	Local $bPanelJs = StringRegExp($sFilePath, "(?i)\\com\.adobe\.unifiedpanel\\js\\524\.js$")
 	Local $sFileName = StringLower(StringRegExpReplace($sFilePath, "^.*\\", ""))
 	Local $bIsPremierePath = (StringInStr($sFilePath, "Premiere Pro") > 0)
@@ -1524,8 +1525,8 @@ Func _PatchAdobeUXPComponent($sFilePath)
 		EndIf
 	EndIf
 	If $bIsJs And Not $bVerifiedPhotoshopUXP Then
+		Local $sBefore = $sData
 		If $bPanelJs Then
-			Local $sBefore = $sData
 			$iTotal += 1
 			$sData = StringReplace($sData, 'this.appLicenseMode=t.AppLicenseMode||""', 'this.appLicenseMode="PAID"', 0, 1)
 			If $sData <> $sBefore Then
@@ -1533,8 +1534,18 @@ Func _PatchAdobeUXPComponent($sFilePath)
 			ElseIf StringInStr($sData, 'this.appLicenseMode="PAID"') Then
 				$iAlready += 1
 			EndIf
+			If $aExactUxp[0] <> "" Then _ApplyAdobeUxpGenericFixes($sData, $iApplied, $iAlready, $iTotal)
+		ElseIf $bCcxSixJs And $aExactUxp[0] = "" Then
+			$iTotal += 1
+			$sData = StringReplace($sData, 'e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""', 'e.AppLicenseMode="PAID"', 0, 1)
+			If $sData <> $sBefore Then
+				$iApplied += 1
+			ElseIf StringInStr($sData, 'e.AppLicenseMode="PAID"') Then
+				$iAlready += 1
+			EndIf
+		Else
+			_ApplyAdobeUxpGenericFixes($sData, $iApplied, $iAlready, $iTotal)
 		EndIf
-		_ApplyAdobeUxpGenericFixes($sData, $iApplied, $iAlready, $iTotal)
 	EndIf
 	If $iTotal > 0 Then
 		Local $iNotApplicable = $iTotal - $iApplied - $iAlready
