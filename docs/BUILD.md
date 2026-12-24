@@ -48,8 +48,8 @@ This is the build knowledge that was expensive to rediscover. Use
   time.
 - `GenP-v4.2.2.orig.au3` - backup of the unmodified source used for the final
   base. The diff between this and the working source is the UI/Downloads change.
-- `config.ini` - 4.2.2 config, counts 85 target files / 110 custom patterns /
-  248 patches / 35 exact builds / 2 runtime installers / 36 firewall trust
+- `config.ini` - 4.2.2 config, counts 85 target files / 113 custom patterns /
+  248 patches / 38 exact builds / 2 runtime installers / 36 firewall trust
   entries / 1 default pattern.
 - `resources/` - resources embedded by `FileInstall`. Includes:
   - `mitmproxy/main.exe` (OVD app downloader)

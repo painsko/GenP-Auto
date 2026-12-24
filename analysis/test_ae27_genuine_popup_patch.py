@@ -115,8 +115,8 @@ def main() -> int:
     main_text = MAIN.read_text(encoding="utf-8-sig")
     for label, value in (
         ('["TargetFiles", 85]', "TargetFiles count is updated to 85"),
-        ('["CustomPatterns", 110]', "CustomPatterns count is updated to 110"),
-        ('["ExactBuilds", 35]', "ExactBuilds count is updated to 35"),
+        ('["CustomPatterns", 113]', "CustomPatterns count is updated to 113"),
+        ('["ExactBuilds", 38]', "ExactBuilds count is updated to 38"),
         ('["Patches", 248]', "Patches count is updated to 248"),
     ):
         check(label in main_text, value)

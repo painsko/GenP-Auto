@@ -89,12 +89,13 @@
       "note": "Exact executable profile; no app-level fixture or live smoke recorded."
     },
     "Illustrator|31.0.1.8": {
-      "level": "profile-only",
+      "level": "fixture",
       "references": [
         "docs/ADOBE_APP_BUILD_SUPPORT.md",
-        "docs/VERIFICATION.md"
+        "docs/VERIFICATION.md",
+        "docs/evidence/issue20-illustrator-31018-uxp-2026-12-24.txt"
       ],
-      "note": "Exact executable profile; no app-level fixture or live smoke recorded."
+      "note": "Exact Illustrator.exe profile plus official fixture patches for 4.js, desktop.js and 524.js added for issue #20. No live Illustrator launch or General Terms smoke recorded."
     },
     "InDesign|22.0.1.10": {
       "level": "profile-only",

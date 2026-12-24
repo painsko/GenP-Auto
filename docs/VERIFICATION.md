@@ -5435,3 +5435,53 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Not verified: installed Photoshop 28.1.0.12 launch and reporter
   confirmation of the popup behavior. Evidence stays `fixture`. No push,
   comment or release.
+
+## 75. Issue #20: Illustrator 31.0.1.8 UXP exact profiles (2026-12-24, fixture PASS)
+
+- Reporter DooSHeK2 opened #20 at 2026-12-24T09:08:05Z: after patching
+  Illustrator 31.0.1.8 with WinTrust, an "Adobe General Terms" popup appears;
+  blocking Illustrator.exe in the firewall resolves it. The diagnostic
+  (`work/issue-audit-20261224/issue20-diagnostics.txt`, GenP-Auto 4.2.2.18)
+  shows Illustrator.exe patched with MD5 D3B7B17A...74B750 and four skipped
+  Illustrator 2027 support files: dvaappsupport.dll, 4.js, desktop.js,
+  524.js.
+- Official input: live Adobe manifest entry ILST 31.0.1 buildGuid
+  8b4e3364-603e-4f33-9eb2-1c23cc68a569, Application.json ProductVersion
+  31.0.1.8, package AdobeIllustrator31-Core.zip. Artifacts from the official
+  package were fetched by HTTP Range into the ignored
+  work/issue-audit-20261224/ilst-31.0.1.8-files folder. Illustrator.exe
+  original is F5041E87...A6A155B and the configured six patterns produce
+  F668C579...169E054F (MD5 D3B7B17A...74B750, equal to the reporter's live
+  output). Original and UXP outputs:
+  4.js      EAE29CB2...9179FBBE -> B5A7E7AE...AFE072C3
+  desktop.js E12CB33C...00DBE503 -> 3026F931...F506EEA99
+  524.js    A9202B15...C1E0A303 -> FA51A6CA...812A24A756
+  desktop.js matches the already verified AE 27.0.1.10 fixture bytes.
+- Root cause: the executable was already patched correctly, but the
+  Illustrator support-file gate only treats 31.0.0.84 as known and skipped
+  the 31.0.1.8 UXP scripts. They never reached the generic UXP fixes for
+  trial/entitlement checks and the workflow.licenses hosts. The desktop.js
+  transform maps the workflow hosts to 0.0.0.0, matching the firewall
+  workaround in the report.
+- Fix: `_ExactBuildVersionToken` derives the version from the sibling
+  `Support Files\Contents\Windows\Illustrator.exe`. Added [ExactBuilds] and
+  `@uxp` [CustomPatterns] entries for the three UXP keys above. The shared
+  generic UXP path handles them; 524.js also gets its panel AppLicenseMode
+  replacement. The legacy 31.0.0.84 path and other-build gate are unchanged.
+  Counts are CustomPatterns 113, ExactBuilds 38, Patches 248.
+- New `analysis/test_illustrator_31018_profile.py` is registered in
+  run_fast_checks.ps1. It failed nine checks before the profiles were
+  present; final result PASS, FAILURES 0. Counterprobe with config copies,
+  source count and patch-profiles restored to HEAD failed nine checks;
+  restoring the fix passed. Log:
+  `work/issue-audit-20261224/counterprobe20/counterprobe.out`.
+- Real AutoIt harness on fresh official fixtures: all four profiles
+  recognized and Unpatched; Illustrator.exe -> F668C579... Patched;
+  4.js -> B5A7E7AE... Patched; desktop.js -> 3026F931... Patched;
+  524.js -> FA51A6CA... Patched. The skipped dvaappsupport.dll stayed
+  skipped/unchanged. Second run was no-pattern with unchanged hashes.
+  Logs: `ilst_uxp_check.out`, `ilst_uxp_patch.out`,
+  `ilst_uxp_patch_second.out`.
+- Not verified: installed Illustrator 31.0.1.8 launch and reporter
+  confirmation that the General Terms popup is gone. Evidence stays
+  `fixture`. No push, comment or release.

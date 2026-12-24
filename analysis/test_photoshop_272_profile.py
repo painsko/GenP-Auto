@@ -207,8 +207,8 @@ def main() -> int:
         check(len(search) == len(replace), f"{name} keeps equal search and replacement length")
 
     main_text = MAIN.read_text(encoding="utf-8-sig")
-    check('["CustomPatterns", 110]' in main_text, "CustomPatterns expected count is 110")
-    check('["ExactBuilds", 35]' in main_text, "ExactBuilds expected count is 35")
+    check('["CustomPatterns", 113]' in main_text, "CustomPatterns expected count is 113")
+    check('["ExactBuilds", 38]' in main_text, "ExactBuilds expected count is 38")
     check('["Patches", 248]' in main_text, "Patches expected count is 248")
 
     source_text = PROFILE_SOURCE.read_text(encoding="utf-8-sig")

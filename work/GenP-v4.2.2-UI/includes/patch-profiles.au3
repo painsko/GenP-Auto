@@ -129,6 +129,11 @@ Func _ExactBuildVersionToken($sFilePath)
 		Local $sPsVersion = FileGetVersion($aPsRoot[0] & "Photoshop.exe")
 		If Not @error And StringRegExp($sPsVersion, "^\d+\.\d+\.\d+\.\d+$") And $sPsVersion <> "0.0.0.0" Then Return $sPsVersion
 	EndIf
+	Local $aAiRoot = StringRegExp($sFilePath, "(?i)^(.*\\Adobe Illustrator [^\\]+\\)", 1)
+	If IsArray($aAiRoot) Then
+		Local $sAiVersion = FileGetVersion($aAiRoot[0] & "Support Files\Contents\Windows\Illustrator.exe")
+		If Not @error And StringRegExp($sAiVersion, "^\d+\.\d+\.\d+\.\d+$") And $sAiVersion <> "0.0.0.0" Then Return $sAiVersion
+	EndIf
 	Return ""
 EndFunc
 

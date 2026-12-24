@@ -1,0 +1,120 @@
+Issue #20: Illustrator 31.0.1.8 UXP exact profiles (2026-12-24)
+
+Issue
+-----
+https://github.com/painsko/GenP-Auto/issues/20
+Reporter DooSHeK2 (artdooh), created 2026-12-24T09:08:05Z, no comments.
+"After patching Illustrator 31.0.1.8 (using WinTrust), an 'Adobe General
+Terms' pop-up appears. Only blocking Illustrator.exe in the firewall resolves
+this." Diagnostic attachment:
+work/issue-audit-20261224/issue20-diagnostics.txt.
+
+The diagnostic is GenP-Auto 4.2.2.18 (engine SHA-256 AE19C6DD...50216).
+It found 48 files and reports Illustrator.exe "File patched by GenP-Auto
+4.2.2.18", MD5 D3B7B17A3B3E92EE7EC1E7019D74B750. Four Illustrator 2027
+files were Skipped as unverified support files:
+  Support Files\Contents\Windows\dvaappsupport.dll
+  Support Files\Required\UXP\extensions\com.adobe.ccx.start\js\4.js
+  Support Files\Required\UXP\extensions\com.adobe.ccx.start\js\desktop.js
+  Support Files\Required\UXP\extensions\com.adobe.unifiedpanel\js\524.js
+
+Official Illustrator 31.0.1.8 inputs
+------------------------------------
+Live Adobe manifest (fetched 2026-12-24, saved as
+work/issue-audit-20261224/manifest_v6_20261224.xml): ILST win64 version
+31.0.1, buildGuid 8b4e3364-603e-4f33-9eb2-1c23cc68a569.
+Application metadata saved as ilst-31.0.1-application.json: ProductVersion
+31.0.1.8, Core package
+/AdobeProducts/ILST/31.0.1.8/win64/2ed1edd2-cadd-4f2a-90a8-abb703264874/AdobeIllustrator31-Core.zip
+(CDN URL under https://ccmdls.adobe.com, Content-Length 1,991,585,632).
+Range-read the ZIP, decoded the Adobe LZMA2 entries, and saved the
+unmodified official files under
+work/issue-audit-20261224/ilst-31.0.1.8-files/Support Files:
+
+  Contents\Windows\Illustrator.exe
+    decoded 55,907,320 bytes, SHA-256
+    F5041E871F8C629606E9733494408E2448E04DDFBCA267087FAE085E6A6A155B
+    FileGetVersion 31.0.1.8. Applying the configured six patterns gives
+    F668C579D66C9135BFA73E109C7AC65CE8238961B89FEF91864F6998169E054F,
+    MD5 D3B7B17A3B3E92EE7EC1E7019D74B750, the same hash as the reporter's
+    already patched executable.
+
+  Contents\Windows\dvaappsupport.dll
+    decoded 3,600,376 bytes, SHA-256
+    4FFED1BA588D662307625861646D7EA88EB51CC8FF2ECE06E510723A5CEC1AA2
+    Left skipped; it is a Dynamic Link helper, not a UXP entitlement script.
+
+  Required\UXP\extensions\com.adobe.ccx.start\js\4.js
+    8,748,558 bytes, SHA-256
+    EAE29CB229B221171786CD5A6653D0F4A758684F4B607DCF3C687E491979FBBE
+    patched SHA-256
+    B5A7E7AE9DA37A8CE76890534A4EAB3B329222044246A3287A2650D2AFE072C3
+
+  Required\UXP\extensions\com.adobe.ccx.start\js\desktop.js
+    2,700,041 bytes, SHA-256
+    E12CB33CA74086EFA94D5F5C870DD7AF2F51209FAD85E4600EE1E8A200DBE503
+    patched SHA-256
+    3026F93152DBAD571300E3CE36EAAD440B65919F55178ABA88EECEAF506EEA99
+    (same original and patched bytes as the already verified AE 27.0.1.10
+    desktop.js fixture)
+
+  Required\UXP\extensions\com.adobe.unifiedpanel\js\524.js
+    11,295,034 bytes, SHA-256
+    A9202B15474E4149F5C230D43BFBF89862513C80B4D26D245956D284C1E0A303
+    patched SHA-256
+    FA51A6CA2B4A84AE1A0732C9E37165307AA37CF8A3BE60AEF6F1CC812A24A756
+
+Root cause
+----------
+The executable was already patched to the expected v4.2.2.18 output, but
+the UXP home/panel scripts were blocked by the Illustrator support-file gate
+("unverified newer build"). That gate only treats 31.0.0.84 support files
+as known. The scripts therefore never reached the generic UXP fixes that
+patch trial/entitlement handling and workflow.licenses.adobe.com. In
+desktop.js that transform replaces both workflow.licenses.adobe.com and
+workflow-stage.licenses.adobe.com with 0.0.0.0, matching the reporter's
+observation that blocking Illustrator.exe network traffic suppresses the
+General Terms popup.
+
+Fix
+---
+- `_ExactBuildVersionToken` now reads the sibling Illustrator.exe version
+  for Illustrator UXP files under `Support Files\Required\UXP\...`.
+- Added [ExactBuilds] and `@uxp` [CustomPatterns] entries for
+  `4.js|31.0.1.8`, `desktop.js|31.0.1.8`, `524.js|31.0.1.8` with the
+  original/patched hashes above.
+- The shared `_ApplyAdobeUxpGenericFixes` path handles those three files;
+  `524.js` also gets its `this.appLicenseMode="PAID"` replacement.
+- The legacy Illustrator 31.0.0.84 executable branch and the
+  unverified-build gate for other builds are unchanged.
+  Counts are CustomPatterns 113, ExactBuilds 38, Patches 248.
+
+Verification
+------------
+New analysis/test_illustrator_31018_profile.py was registered in
+run_fast_checks.ps1 and failed nine checks before the profiles existed.
+It validates all four exact profiles, applies the six configured
+Illustrator.exe patterns, and reproduces the three UXP hashes with AutoIt's
+case-insensitive StringReplace behavior. Final result PASS, FAILURES 0.
+Counterprobe with config copies, source count and patch-profiles restored
+to HEAD failed nine checks; restoring the fix passed. Log:
+work/issue-audit-20261224/counterprobe20/counterprobe.out.
+
+Real AutoIt harness on fresh copies of the official decoded files:
+  all four exact profiles recognized, startup blocks empty, Unpatched
+  Illustrator.exe -> F668C579...169E054F, status Patched, .bak equal to the
+    official original F5041E87...
+  4.js -> B5A7E7AE...AFE072C3, status Patched
+  desktop.js -> 3026F931...F506EEA99, status Patched
+  524.js -> FA51A6CA...812A24A756, status Patched
+  dvaappsupport.dll stays Skipped / unchanged
+  second run: no-pattern, all hashes unchanged and status remains Patched.
+Logs: work/issue-audit-20261224/ilst_uxp_check.out,
+ilst_uxp_patch.out and ilst_uxp_patch_second.out.
+
+Not verified
+------------
+No installed Illustrator 31.0.1.8 launch was run. The executable output
+matches the reporter's diagnostic MD5 and the three UXP files reproduce
+official fixture hashes, but reporter confirmation is still needed to prove
+the Adobe General Terms popup is gone. Evidence level is fixture.
