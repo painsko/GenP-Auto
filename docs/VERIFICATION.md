@@ -5485,3 +5485,46 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Not verified: installed Illustrator 31.0.1.8 launch and reporter
   confirmation that the General Terms popup is gone. Evidence stays
   `fixture`. No push, comment or release.
+
+## 76. Open issue audit and final verification (2026-12-24, PASS)
+
+- Operator asked to go through all open issues and see which can be fixed.
+  GitHub open list at the start and end of the session: #1, #12, #16, #17,
+  #18, #19, #20. New since the 00:02 CET audit: #19 Acrobat and #20
+  Illustrator; #17 and #18 had new reporter feedback with diagnostics.
+- Fixed locally on stacked branches (main remains 088fd18, nothing pushed):
+  531b8da `fix: match GenP 4.2.1 Photoshop 27.2 patch (#17)`;
+  033fd3d `fix: harden Photoshop 28.1 UXP trial patches (#18)`;
+  d657ff0 `fix: patch Illustrator 31.0.1.8 UXP support files (#20)`;
+  891890c `fix: scope generic UXP fixes to exact profiles (#18, #20)`
+  (keeps the previous single-change path for non-exact 6.js/524.js files).
+  Details and evidence are sections 73-75 and the matching
+  `docs/evidence/issue17-photoshop-272-followup-2026-12-24.txt`,
+  `issue18-photoshop-281-uxp-followup-2026-12-24.txt` and
+  `issue20-illustrator-31018-uxp-2026-12-24.txt`.
+- Final counts: CustomPatterns 113, ExactBuilds 38, Patches 248; TargetFiles
+  85, RuntimeInstallers 2, FirewallTrust 36, DefaultPatterns 1.
+- Not fixed, no blind code change: #19 has no Acrobat version, log,
+  diagnostic or attachment. Commenter DooSHeK2 calls the "Fetching
+  Subscription" step normal and suggests waiting/pressing Esc and launching
+  a few times; current evidence cannot confirm whether it is the Acrobat
+  first-run entitlement splash or a version-specific patch problem. #16
+  already has the v4.2.2.18 Acrobat exact profiles and waits for reporter
+  feedback. #12 has no answer to the December 21 questions and its download
+  stall fix a61d890 already shipped in v4.2.2.16. #1 is a Discord suggestion
+  with an owner answer and no code change.
+- Final strict fast checks with rebuilt test and source EXEs on 891890c:
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe -AutoItDir C:\ProgramData\GenP-AutoIt-Test`
+  -> **37 passed, 0 failed, 0 skipped** in 130.2 s. Au3Check exit 0, no
+  warnings/errors; doc links 46 files clean; all new and existing profile,
+  status, CLI, migration, download and UI Node tests PASS. Log:
+  `work/issue-audit-20261224/fastchecks_issue_audit_final.log`.
+  Rebuilt test EXE `work/GenP-clitest/GenP-clitest.exe`: 72,275,536 bytes,
+  SHA-256 `42FCBCA590FFC76038551EA0183E0889D4D2C6A0A9451E827786DE7381C2E8BA`.
+  Rebuilt source EXE `work/GenP-v4.2.2-UI/GenP-Auto.exe`: 72,275,536 bytes,
+  SHA-256 `CB661860D65E5E5EDBCD0FB1DC2A3849D7246B708F42C4E875B0BC8750B6B6A0`,
+  PE x64, requireAdministrator, self-hash OK, version 4.2.2.18.
+- Not run: opt-in interactive `test_ui_clickthrough.py`, full release build,
+  installer/ZIP packaging, fresh install, push, release, issue comments. No
+  live Photoshop 27.2.0.15, Photoshop 28.1.0.12 or Illustrator 31.0.1.8
+  launch was done; those fixes remain fixture-level pending reporter tests.
