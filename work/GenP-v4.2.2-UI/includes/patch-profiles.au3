@@ -116,12 +116,18 @@ Func _ExactBuildVersionToken($sFilePath)
 	Local $sVersion = FileGetVersion($sFilePath)
 	If @error Then $sVersion = ""
 	If StringRegExp($sVersion, "^\d+\.\d+\.\d+\.\d+$") And $sVersion <> "0.0.0.0" Then Return $sVersion
-	; UXP scripts have no version resource. Use the surrounding app's library
-	; version so exact-build keys can identify the app build (5.js/desktop.js).
+	; UXP scripts have no version resource. Use the surrounding app's version
+	; so exact-build keys can identify the app build (AE 5.js/desktop.js,
+	; Photoshop 6.js/desktop.js/524.js).
 	Local $aRoot = StringRegExp($sFilePath, "(?i)^(.*\\Adobe After Effects [^\\]+\\Support Files\\)", 1)
 	If IsArray($aRoot) Then
 		Local $sLibVersion = FileGetVersion($aRoot[0] & "AfterFXLib.dll")
 		If Not @error And StringRegExp($sLibVersion, "^\d+\.\d+\.\d+\.\d+$") And $sLibVersion <> "0.0.0.0" Then Return $sLibVersion
+	EndIf
+	Local $aPsRoot = StringRegExp($sFilePath, "(?i)^(.*\\Adobe Photoshop [^\\]+\\)", 1)
+	If IsArray($aPsRoot) Then
+		Local $sPsVersion = FileGetVersion($aPsRoot[0] & "Photoshop.exe")
+		If Not @error And StringRegExp($sPsVersion, "^\d+\.\d+\.\d+\.\d+$") And $sPsVersion <> "0.0.0.0" Then Return $sPsVersion
 	EndIf
 	Return ""
 EndFunc
@@ -665,16 +671,6 @@ Func _Photoshop2800BlockReason($sFilePath)
         EndIf
         Return ""
     EndIf
-    If _IsPhotoshop281Home($sFilePath) Then
-        Local $iState = _Photoshop281HomeState($sFilePath)
-        If $iState = -2 Then Return "Photoshop 28.1.0.12: active Home Screen differs from the verified build."
-        If FileExists($sFilePath & ".bak") Then
-            If _VerifiedPatchFileHash($sFilePath & ".bak") <> "9A2AABEBC486F9C783894D599E506CE216539A1F9A2B43958C4AB4259EF1E22E" Then Return "Photoshop 28.1.0.12: Home Screen original backup differs from the verified build."
-        ElseIf $iState = 1 Then
-            Return "Photoshop 28.1.0.12: Home Screen original backup is missing."
-        EndIf
-        Return ""
-    EndIf
     Local $aRoot = StringRegExp($sFilePath, "(?i)^(.*\\Adobe Photoshop [^\\]+\\)", 1)
     If IsArray($aRoot) Then
         If FileGetVersion($aRoot[0] & "Photoshop.exe") = "28.0.0.20" Then _
@@ -766,23 +762,6 @@ Func _Photoshop2800HomeState($sFilePath)
         Case "FD1BC42CD5BB5A341E707B0BB1938651B69225A1CD0A04A8AE25B272664FD27B"
             Return 0
         Case "BD0FDA11CD4E12C38BB302DAC66F918607212E64116163AF32237A62F84921B4"
-            Return 1
-    EndSwitch
-    Return -2
-EndFunc
-
-Func _IsPhotoshop281Home($sFilePath)
-    Local $aRoot = StringRegExp($sFilePath, "(?i)^(.*\\Adobe Photoshop [^\\]+\\)Required\\UXP\\com\.adobe\.ccx\.start\\js\\6\.js$", 1)
-    If Not IsArray($aRoot) Then Return False
-    Return FileGetVersion($aRoot[0] & "Photoshop.exe") = "28.1.0.12"
-EndFunc
-
-Func _Photoshop281HomeState($sFilePath)
-    If Not _IsPhotoshop281Home($sFilePath) Then Return -1
-    Switch _VerifiedPatchFileHash($sFilePath)
-        Case "9A2AABEBC486F9C783894D599E506CE216539A1F9A2B43958C4AB4259EF1E22E"
-            Return 0
-        Case "D64FDEEE654F029F9050BA62E4D49FA278BFBFBCC81C640431AAC953CAD9425F"
             Return 1
     EndSwitch
     Return -2

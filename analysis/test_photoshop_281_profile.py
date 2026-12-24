@@ -5,8 +5,8 @@ The static checks always run. When the decoded official 28.1.0.12 executable
 is present (work/issue15/ps281-original or --binary), the script also proves
 that every configured pattern matches exactly once, that the replacements
 produce the recorded patched SHA-256, and that the unchanged 143.js fixture
-still has its verified original hash. When the official 6.js fixture is
-present, it also proves the Home Screen AppLicenseMode patch hash.
+still has its verified original hash. The official UXP fixtures also prove
+the verified 6.js, desktop.js and 524.js outputs.
 """
 from __future__ import annotations
 
@@ -43,6 +43,18 @@ DEFAULT_HOME_FIXTURE = (
     / "js"
     / "6.js"
 )
+DEFAULT_DESKTOP_FIXTURE = DEFAULT_HOME_FIXTURE.with_name("desktop.js")
+DEFAULT_PANEL_FIXTURE = (
+    ROOT
+    / "work"
+    / "issue17"
+    / "ps281-files"
+    / "Required"
+    / "UXP"
+    / "com.adobe.unifiedpanel"
+    / "js"
+    / "524.js"
+)
 
 PROFILE_KEY = "photoshop.exe|28.1.0.12"
 ORIGINAL_SHA256 = "8EC2BABCA572114BCABC8BF80F9D86E8D7B122CD88D213313B2210FEB77F914E"
@@ -50,8 +62,20 @@ PATCHED_SHA256 = "B3F4DD1D210CC9D7FA4C885BF3F0F36A3F4F3A28D2D23F3EE4B8DA8B829404
 JS_ORIGINAL_SHA256 = "4CD882A288E4D5FF3961879F2485450CDD8324B3ABFBF1942272FEFB87864439"
 JS_PATCHED_SHA256 = "42315B649A91602FCBEA1D5A513657F24B3732552F1B45E4F4C0517E2A407399"
 HOME_ORIGINAL_SHA256 = "9A2AABEBC486F9C783894D599E506CE216539A1F9A2B43958C4AB4259EF1E22E"
-HOME_PATCHED_SHA256 = "D64FDEEE654F029F9050BA62E4D49FA278BFBFBCC81C640431AAC953CAD9425F"
+HOME_PATCHED_SHA256 = "59FF878E2D1027D9BD42B74B8210EE2BCC590AF5B6EA66A93FC8527BDF681831"
+OLD_HOME_PATCHED_SHA256 = "D64FDEEE654F029F9050BA62E4D49FA278BFBFBCC81C640431AAC953CAD9425F"
+DESKTOP_ORIGINAL_SHA256 = "2C954DA57D9876E224698B7DDBDC137C5CE543494F00F89573D89908CF5A0520"
+DESKTOP_PATCHED_SHA256 = "081FEFBBF08CE67B6338ABB881EC3349C91A8787D698E5397BC821C21942CDF5"
+PANEL_ORIGINAL_SHA256 = "9D6362A75D4D9902D56404C3C707617DB2181F1DDB26A12FC36637B0E4C1D93A"
+PANEL_PATCHED_SHA256 = "216105062486C48EF7A4B367AEBA5E1E6E4D415AE4EF7798980F5160DEDB0921"
 HOME_NEEDLE = b'e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""'
+PANEL_NEEDLE = 'this.appLicenseMode=t.AppLicenseMode||""'
+
+UXP_EXACT_PROFILES = [
+    ("6.js|28.1.0.12", HOME_ORIGINAL_SHA256, HOME_PATCHED_SHA256),
+    ("desktop.js|28.1.0.12", DESKTOP_ORIGINAL_SHA256, DESKTOP_PATCHED_SHA256),
+    ("524.js|28.1.0.12", PANEL_ORIGINAL_SHA256, PANEL_PATCHED_SHA256),
+]
 
 PATTERN_PAIRS = [
     (
@@ -131,6 +155,52 @@ def apply_configured_patterns(data: bytes, pairs: list[tuple[str, str, str]]) ->
     return bytes(out)
 
 
+def apply_generic_uxp(text: str) -> str:
+    def ireplace(value: str, old: str, new: str) -> str:
+        # AutoIt StringReplace is case-insensitive unless casesense=1 is passed.
+        return re.sub(re.escape(old), lambda _match: new, value, flags=re.IGNORECASE)
+
+    text = text.replace(
+        'e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""',
+        'e.AppLicenseMode="PAID"',
+        1,
+    )
+    text = ireplace(text, "RelationshipProfile", "XelationshipProfile")
+    text = re.sub(r"get chicletData\(\)\{(?!return null;)", "get chicletData(){return null;", text)
+    text = re.sub(
+        r"get teamTrialChicletData\(\)\{(?!return null;)",
+        "get teamTrialChicletData(){return null;",
+        text,
+    )
+    text = re.sub(r"invokeUpgradePlan\(\)\s*\{(?!\s*return;)", "invokeUpgradePlan(){return;", text)
+    text = re.sub(
+        r"https://workflow(-stage)?\.licenses\.adobe\.com",
+        "https://0.0.0.0",
+        text,
+    )
+    text = ireplace(
+        text,
+        'ENTITLEMENT_STATUS:{TRIAL:"TRIAL",SUBSCRIPTION:"SUBSCRIPTION"',
+        'ENTITLEMENT_STATUS:{TRIAL:"SUBSCRIPTION",SUBSCRIPTION:"SUBSCRIPTION"',
+    )
+    text = ireplace(
+        text,
+        'setEntitlementStatus(t){e.entitlementStatus=t,',
+        'setEntitlementStatus(t){e.entitlementStatus="SUBSCRIPTION",',
+    )
+    text = re.sub(
+        r"(appEntitlementStatus:[^']*?)'DENIED'",
+        r"\1'SUBSCRIPTION'",
+        text,
+    )
+    text = ireplace(
+        text,
+        "return profile ? profile.appEntitlementStatus : ''",
+        "return profile ? 'SUBSCRIPTION' : ''",
+    )
+    return text
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -172,9 +242,21 @@ def main() -> int:
         check(len(search) == len(replace), f"{name} keeps equal search and replacement length")
 
     main_text = MAIN.read_text(encoding="utf-8-sig")
-    check('["CustomPatterns", 107]' in main_text, "CustomPatterns expected count is 107")
-    check('["ExactBuilds", 32]' in main_text, "ExactBuilds expected count is 32")
+    check('["CustomPatterns", 110]' in main_text, "CustomPatterns expected count is 110")
+    check('["ExactBuilds", 35]' in main_text, "ExactBuilds expected count is 35")
     check('["Patches", 248]' in main_text, "Patches expected count is 248")
+
+    for key, original, patched in UXP_EXACT_PROFILES:
+        exact_uxp = cp.get("ExactBuilds", key, fallback="").strip()
+        check(
+            exact_uxp.upper() == f"{original}|{patched}",
+            f"ExactBuilds has the verified {key} original and patched SHA-256",
+            exact_uxp,
+        )
+        check(
+            custom.get(key, "").strip().strip('"') == "@uxp",
+            f"CustomPatterns registers {key} as a verified UXP exact profile",
+        )
 
     source_text = PROFILE_SOURCE.read_text(encoding="utf-8-sig")
     check(
@@ -182,20 +264,23 @@ def main() -> int:
         "_IsPhotoshop2800Neural covers the 28.1.0.12 Photoshop 2027 143.js",
     )
     check(
-        'Func _IsPhotoshop281Home($sFilePath)' in source_text
-        and 'Return FileGetVersion($aRoot[0] & "Photoshop.exe") = "28.1.0.12"' in source_text,
-        "_IsPhotoshop281Home is gated to Photoshop 28.1.0.12",
+        'Local $aPsRoot = StringRegExp($sFilePath, "(?i)^(.*\\\\Adobe Photoshop [^\\\\]+\\\\)", 1)' in source_text
+        and 'Local $sPsVersion = FileGetVersion($aPsRoot[0] & "Photoshop.exe")' in source_text,
+        "_ExactBuildVersionToken derives the Photoshop version for UXP exact profiles",
     )
     check(
-        HOME_ORIGINAL_SHA256 in source_text and HOME_PATCHED_SHA256 in source_text,
-        "_Photoshop281HomeState carries both verified 6.js SHA-256 values",
+        "_IsPhotoshop281Home" not in source_text and "_Photoshop281HomeState" not in source_text,
+        "the obsolete special-case 28.1 Home functions are removed",
     )
     engine_text = ENGINE_SOURCE.read_text(encoding="utf-8-sig")
     check(
-        "Or _IsPhotoshop281Home($sFilePath)" in engine_text
-        and HOME_ORIGINAL_SHA256 in engine_text
-        and HOME_PATCHED_SHA256 in engine_text,
-        "_PatchAdobeUXPComponent accepts the verified 28.1 Home profile",
+        "Func _ApplyAdobeUxpGenericFixes(ByRef $sData" in engine_text
+        and "_ApplyAdobeUxpGenericFixes($sData, $iApplied, $iAlready, $iTotal)" in engine_text,
+        "_PatchAdobeUXPComponent applies the shared generic UXP fixes and verifies the exact output",
+    )
+    check(
+        "_IsPhotoshop281Home" not in engine_text,
+        "_PatchAdobeUXPComponent no longer special-cases the 28.1 Home file",
     )
 
     support_doc = (ROOT / "docs" / "ADOBE_APP_BUILD_SUPPORT.md").read_text(encoding="utf-8")
@@ -249,13 +334,54 @@ def main() -> int:
             "6.js fixture still has the verified plaintext original",
         )
         check(home_data.count(HOME_NEEDLE) == 1, "6.js has one AppLicenseMode reset")
-        home_patched = home_data.replace(HOME_NEEDLE, b'e.AppLicenseMode="PAID"', 1)
+        old_home = home_data.replace(HOME_NEEDLE, b'e.AppLicenseMode="PAID"', 1)
         check(
-            hashlib.sha256(home_patched).hexdigest().upper() == HOME_PATCHED_SHA256,
-            "6.js fixture reproduces the verified PAID patched SHA-256",
+            hashlib.sha256(old_home).hexdigest().upper() == OLD_HOME_PATCHED_SHA256,
+            "6.js reproduces the old single-change v4.2.2.18 output hash",
+        )
+        home_text = apply_generic_uxp(home_data.decode("utf-8"))
+        check(
+            hashlib.sha256(home_text.encode("utf-8")).hexdigest().upper() == HOME_PATCHED_SHA256,
+            "6.js generic UXP fixes reproduce the verified patched SHA-256",
         )
     else:
         print("6.js fixture: SKIP (plaintext fixture is not present)")
+
+    desktop_fixture = DEFAULT_DESKTOP_FIXTURE
+    if desktop_fixture.is_file():
+        desktop_data = desktop_fixture.read_bytes()
+        check(
+            hashlib.sha256(desktop_data).hexdigest().upper() == DESKTOP_ORIGINAL_SHA256,
+            "desktop.js fixture still has the verified plaintext original",
+        )
+        desktop_text = apply_generic_uxp(desktop_data.decode("utf-8"))
+        check(
+            hashlib.sha256(desktop_text.encode("utf-8")).hexdigest().upper() == DESKTOP_PATCHED_SHA256,
+            "desktop.js generic UXP fixes reproduce the verified patched SHA-256",
+        )
+    else:
+        print("desktop.js fixture: SKIP (plaintext fixture is not present)")
+
+    panel_fixture = DEFAULT_PANEL_FIXTURE
+    if panel_fixture.is_file():
+        panel_data = panel_fixture.read_bytes()
+        check(
+            hashlib.sha256(panel_data).hexdigest().upper() == PANEL_ORIGINAL_SHA256,
+            "524.js fixture still has the verified plaintext original",
+        )
+        panel_text = panel_data.decode("utf-8")
+        check(
+            panel_text.count(PANEL_NEEDLE) == 1,
+            "524.js has one appLicenseMode reset",
+        )
+        panel_text = panel_text.replace(PANEL_NEEDLE, 'this.appLicenseMode="PAID"', 1)
+        panel_text = apply_generic_uxp(panel_text)
+        check(
+            hashlib.sha256(panel_text.encode("utf-8")).hexdigest().upper() == PANEL_PATCHED_SHA256,
+            "524.js panel and generic UXP fixes reproduce the verified patched SHA-256",
+        )
+    else:
+        print("524.js fixture: SKIP (plaintext fixture is not present)")
 
     print(f"FAILURES: {failures}")
     print("RESULT: PASS" if failures == 0 else "RESULT: FAIL")

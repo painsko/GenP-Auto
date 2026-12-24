@@ -147,8 +147,8 @@ def main() -> int:
     check(work == staged, "work and staged config.ini are byte-identical")
     check(not work.startswith(b"\xef\xbb\xbf"), "config.ini has no UTF-8 BOM")
     cp = parse_config(CONFIG)
-    check(len(cp["CustomPatterns"]) == 107, "CustomPatterns count is 107", str(len(cp["CustomPatterns"])))
-    check(len(cp["ExactBuilds"]) == 32, "ExactBuilds count is 32", str(len(cp["ExactBuilds"])))
+    check(len(cp["CustomPatterns"]) == 110, "CustomPatterns count is 110", str(len(cp["CustomPatterns"])))
+    check(len(cp["ExactBuilds"]) == 35, "ExactBuilds count is 35", str(len(cp["ExactBuilds"])))
 
     for name, (version, original, patched, _hits) in PROFILES.items():
         key = f"{name}|{version}"
@@ -165,8 +165,8 @@ def main() -> int:
         )
 
     main_text = MAIN.read_text(encoding="utf-8-sig")
-    check('["CustomPatterns", 107]' in main_text, "engine expects 107 CustomPatterns")
-    check('["ExactBuilds", 32]' in main_text, "engine expects 32 ExactBuilds")
+    check('["CustomPatterns", 110]' in main_text, "engine expects 110 CustomPatterns")
+    check('["ExactBuilds", 35]' in main_text, "engine expects 35 ExactBuilds")
 
     support = SUPPORT_DOC.read_text(encoding="utf-8")
     check(

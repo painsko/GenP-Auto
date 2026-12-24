@@ -1,0 +1,118 @@
+Issue #18 follow-up: Photoshop 28.1.0.12 UXP exact profiles (2026-12-24)
+
+Reporter feedback
+-----------------
+DooSHeK2 commented on issue #18 at 2026-12-24T07:30:25Z: the v4.2.2.18 fix
+is not working, the trial popup still appears, and after closing it an
+"Accept Terms" window pops up. Blocking Photoshop.exe in the firewall helps.
+The reporter also asks whether the large number of unverified files is
+expected. New diagnostics are saved as
+work/issue-audit-20261224/issue18-diagnostics-20261224.txt.
+
+The diagnostic is GenP-Auto 4.2.2.18 (engine SHA-256 AE19C6DD...50216,
+config SHA-256 BE8D7EDC...080CFAD). Its Activity Log shows:
+  Photoshop.exe  MD5 E55D80F6FE24F9E7B321AE1BDEAEB231
+  6.js           MD5 921A7EAB8D2F4BBEF8D615B9D04B57B2
+  143.js         MD5 E250F3360053E360DE8FE5D2ED34BB3C
+Those equal our v4.2.2.18 expected outputs: Photoshop.exe SHA-256 B3F4DD1D...,
+6.js SHA-256 D64FDEEE... and 143.js SHA-256 42315B64.... The fix was
+certainly applied, yet the popup remained. Six Photoshop 2027 files were
+Skipped as "support files belong to an unverified newer build":
+  dvaappsupport.dll (root and Required\DynamicLinkMediaServer),
+  RuntimeInstaller.dll, SweetPeaSupport.dll,
+  com.adobe.ccx.start\js\desktop.js,
+  com.adobe.unifiedpanel\js\524.js.
+
+Official Photoshop 28.1.0.12 inputs
+-----------------------------------
+The official package was already decoded in work/issue17/ps281-files:
+  Required\UXP\com.adobe.ccx.start\js\6.js
+    9,560,793 bytes, SHA-256
+    9A2AABEBC486F9C783894D599E506CE216539A1F9A2B43958C4AB4259EF1E22E
+  Required\UXP\com.adobe.ccx.start\js\desktop.js
+    3,578,997 bytes, SHA-256
+    2C954DA57D9876E224698B7DDBDC137C5CE543494F00F89573D89908CF5A0520
+  Required\UXP\com.adobe.unifiedpanel\js\524.js
+    11,379,720 bytes, SHA-256
+    9D6362A75D4D9902D56404C3C707617DB2181F1DDB26A12FC36637B0E4C1D93A
+  Required\UXP\com.adobe.nfp.gallery\js\143.js
+    2,165,644 bytes, SHA-256
+    4CD882A288E4D5FF3961879F2485450CDD8324B3ABFBF1942272FEFB87864439
+    143.js is unchanged by this follow-up; its existing verified patch removes
+    one `&version=${await bl.getVMVersion()}` and outputs 42315B64....
+
+Root cause
+----------
+v4.2.2.18 only replaced one `e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""`
+assignment in 6.js with `e.AppLicenseMode="PAID"`. The diagnostics prove that
+single change ran but the app still showed the trial prompt.
+
+Official GenP 4.2.1 (work/issue17/upstream-421-hotfix/GenP-v4.2.1.au3,
+config SHA-256 F12A7975...78B21003E) applies a broader set of UXP fixes to
+JavaScript. Its generic transformations also rename RelationshipProfile,
+short-circuit the trial chiclet/upgrade handlers, block workflow.licenses
+hosts, and force subscription entitlement values. GenP-Auto already had those
+transformations, but the Photoshop Home special case bypassed them, and the
+unverified-support gate never let desktop.js or 524.js reach them.
+
+For desktop.js, the generic transform changes both
+`https://workflow.licenses.adobe.com` and
+`https://workflow-stage.licenses.adobe.com` to `https://0.0.0.0`. That is
+consistent with the reporter's observation that blocking Photoshop.exe in
+the firewall suppresses the popup. The remaining skipped DLLs are Dynamic
+Link / HEVC helper targets, not UXP entitlement scripts, and stay skipped.
+
+Fix
+---
+- `_ApplyAdobeUxpGenericFixes` holds the previously inline generic UXP
+  transformations and is used for exact-profile JavaScript. `524.js` first
+  sets `this.appLicenseMode="PAID"`, then receives the shared fixes.
+- `_ExactBuildVersionToken` also derives the version from the sibling
+  Photoshop.exe for Photoshop UXP files.
+- Added [ExactBuilds] and `@uxp` [CustomPatterns] profiles for
+  `6.js|28.1.0.12`, `desktop.js|28.1.0.12`, `524.js|28.1.0.12`:
+    6.js       original 9A2AABEB...9EF1E22E
+               patched  59FF878E2D1027D9BD42B74B8210EE2BCC590AF5B6EA66A93FC8527BDF681831
+     desktop.js original 2C954DA5...CF5A0520
+               patched  081FEFBBF08CE67B6338ABB881EC3349C91A8787D698E5397BC821C21942CDF5
+    524.js     original 9D6362A7...0E4C1D93A
+               patched  216105062486C48EF7A4B367AEBA5E1E6E4D415AE4EF7798980F5160DEDB0921
+- Removed the obsolete `_IsPhotoshop281Home`/`_Photoshop281HomeState`
+  special case. Counts are now CustomPatterns 110, ExactBuilds 35, Patches 248.
+- The v4.2.2.18 6.js output D64FDEEE... is no longer accepted. A diagnostic
+  fixture with that output was blocked with "Exact build: input does not
+  match its original or complete output: 6.js|28.1.0.12. Both files were
+  preserved." Affected users must restore 6.js from its original `.bak`
+  before patching again.
+
+Verification
+------------
+analysis/test_photoshop_281_profile.py was updated first and failed eight
+checks before the profiles were added. It now verifies all three exact
+profiles and fixtures, reproduces the new outputs (with AutoIt's
+case-insensitive StringReplace rules), and keeps the old D64FDEEE... output
+as a counterexample. Result PASS, FAILURES 0.
+
+Real AutoIt harness on the official 28.1.0.12 executable and three original
+UXP scripts, in work/issue-audit-20261224/repro-root:
+  all four profiles recognized, startup blocks empty, status Unpatched
+  Photoshop.exe: 7 writes -> B3F4DD1D...82940403, status Patched
+  6.js:       -> 59FF878E...7BDF681831, status Patched
+  desktop.js: -> 081FEFBB...1942CDF5, status Patched
+  524.js:     -> 21610506...5DEDB0921, status Patched
+  second run: exe 0 replacements, all three scripts no-pattern, hashes
+  unchanged, all remain Patched.
+Logs: work/issue-audit-20261224/ps281_uxp_check.out,
+ps281_uxp_patch_after_fix.out and ps281_uxp_patch_second.out.
+
+Counterprobe: with config copies and engine/profile source restored to HEAD,
+analysis/test_photoshop_281_profile.py failed 12 checks and exited 1.
+Restoring the fix returned PASS. Log:
+work/issue-audit-20261224/counterprobe18/counterprobe.out.
+
+Not verified
+------------
+No installed Photoshop 28.1.0.12 launch was run here. The fix reproduces the
+known GenP UXP transformation set and exact outputs on official fixtures,
+but reporter confirmation is still required to prove the trial and General
+Terms popups are gone. Evidence level remains fixture.

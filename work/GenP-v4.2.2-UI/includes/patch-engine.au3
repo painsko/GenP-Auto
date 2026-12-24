@@ -187,8 +187,6 @@ Func _UXPPatchedState($sFilePath)
     If $iPS28Neural <> -1 Then Return $iPS28Neural
     Local $iPS28Home = _Photoshop2800HomeState($sFilePath)
     If $iPS28Home <> -1 Then Return $iPS28Home
-    Local $iPS281Home = _Photoshop281HomeState($sFilePath)
-    If $iPS281Home <> -1 Then Return $iPS281Home
 	Local $iPhotoshopHome = _Photoshop2711HomeState($sFilePath)
 	If $iPhotoshopHome <> -1 Then Return $iPhotoshopHome
 	Local $sFileName = StringLower(StringRegExpReplace($sFilePath, "^.*\\", ""))
@@ -1343,10 +1341,93 @@ Func _UxpDecodeBytes($bData, ByRef $iEncoding)
 	Return $sData
 EndFunc
 
+Func _ApplyAdobeUxpGenericFixes(ByRef $sData, ByRef $iApplied, ByRef $iAlready, ByRef $iTotal)
+	Local $sBefore
+	$iTotal += 1
+	$sBefore = $sData
+	$sData = StringReplace($sData, 'e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""', 'e.AppLicenseMode="PAID"', 0, 1)
+	If $sData <> $sBefore Then
+		$iApplied += 1
+	ElseIf StringInStr($sData, 'e.AppLicenseMode="PAID"') Then
+		$iAlready += 1
+	EndIf
+	$iTotal += 1
+	$sBefore = $sData
+	$sData = StringReplace($sData, "RelationshipProfile", "XelationshipProfile")
+	If $sData <> $sBefore Then
+		$iApplied += 1
+	ElseIf StringInStr($sData, "XelationshipProfile") Then
+		$iAlready += 1
+	EndIf
+	$iTotal += 1
+	$sBefore = $sData
+	$sData = StringRegExpReplace($sData, "get chicletData\(\)\{(?!return null;)", "get chicletData(){return null;")
+	If $sData <> $sBefore Then
+		$iApplied += 1
+	ElseIf StringInStr($sData, "get chicletData(){return null;") Then
+		$iAlready += 1
+	EndIf
+	$iTotal += 1
+	$sBefore = $sData
+	$sData = StringRegExpReplace($sData, "get teamTrialChicletData\(\)\{(?!return null;)", "get teamTrialChicletData(){return null;")
+	If $sData <> $sBefore Then
+		$iApplied += 1
+	ElseIf StringInStr($sData, "get teamTrialChicletData(){return null;") Then
+		$iAlready += 1
+	EndIf
+	$iTotal += 1
+	$sBefore = $sData
+	$sData = StringRegExpReplace($sData, "invokeUpgradePlan\(\)\s*\{(?!\s*return;)", "invokeUpgradePlan(){return;")
+	If $sData <> $sBefore Then
+		$iApplied += 1
+	ElseIf StringInStr($sData, "invokeUpgradePlan(){return;") Then
+		$iAlready += 1
+	EndIf
+	$iTotal += 1
+	$sBefore = $sData
+	$sData = StringRegExpReplace($sData, "https://workflow(-stage)?\.licenses\.adobe\.com", "https://0.0.0.0")
+	If $sData <> $sBefore Then
+		$iApplied += 1
+	ElseIf StringInStr($sData, "https://0.0.0.0") Then
+		$iAlready += 1
+	EndIf
+	$iTotal += 1
+	$sBefore = $sData
+	$sData = StringReplace($sData, "ENTITLEMENT_STATUS:{TRIAL:""TRIAL"",SUBSCRIPTION:""SUBSCRIPTION""", "ENTITLEMENT_STATUS:{TRIAL:""SUBSCRIPTION"",SUBSCRIPTION:""SUBSCRIPTION""")
+	If $sData <> $sBefore Then
+		$iApplied += 1
+	ElseIf StringInStr($sData, "ENTITLEMENT_STATUS:{TRIAL:""SUBSCRIPTION""") Then
+		$iAlready += 1
+	EndIf
+	$iTotal += 1
+	$sBefore = $sData
+	$sData = StringReplace($sData, "setEntitlementStatus(t){e.entitlementStatus=t,", "setEntitlementStatus(t){e.entitlementStatus=""SUBSCRIPTION"",")
+	If $sData <> $sBefore Then
+		$iApplied += 1
+	ElseIf StringInStr($sData, "setEntitlementStatus(t){e.entitlementStatus=""SUBSCRIPTION"",") Then
+		$iAlready += 1
+	EndIf
+	$iTotal += 1
+	$sBefore = $sData
+	$sData = StringRegExpReplace($sData, "(appEntitlementStatus:[^']*?)'DENIED'", "$1'SUBSCRIPTION'")
+	If $sData <> $sBefore Then
+		$iApplied += 1
+	ElseIf StringRegExp($sData, "appEntitlementStatus:[^']*?'SUBSCRIPTION'") Then
+		$iAlready += 1
+	EndIf
+	$iTotal += 1
+	$sBefore = $sData
+	$sData = StringReplace($sData, "return profile ? profile.appEntitlementStatus : ''", "return profile ? 'SUBSCRIPTION' : ''")
+	If $sData <> $sBefore Then
+		$iApplied += 1
+	ElseIf StringInStr($sData, "return profile ? 'SUBSCRIPTION' : ''") Then
+		$iAlready += 1
+	EndIf
+EndFunc
+
 Func _PatchAdobeUXPComponent($sFilePath)
 	Local $bPhotoshopNeural = _IsPhotoshop2800Neural($sFilePath)
 	Local $bCcxSharedHome = StringRegExp($sFilePath, "(?i)\\Common Files\\Adobe\\UXP\\extensions\\com\.adobe\.ccx\.start-10\.16\.4\\js\\6\.js$")
-	Local $bCcxSixJs = StringRegExp($sFilePath, "(?i)\\com\.adobe\.ccx\.start\\js\\6\.js$")
 	Local $bPanelJs = StringRegExp($sFilePath, "(?i)\\com\.adobe\.unifiedpanel\\js\\524\.js$")
 	Local $sFileName = StringLower(StringRegExpReplace($sFilePath, "^.*\\", ""))
 	Local $bIsPremierePath = (StringInStr($sFilePath, "Premiere Pro") > 0)
@@ -1385,7 +1466,7 @@ Func _PatchAdobeUXPComponent($sFilePath)
 	Local $bIsJson = StringRegExp($sFileName, "(?i)\.json$")
 	Local $iTextEncoding = $SB_UTF8
 	Local $sData = _UxpDecodeBytes($bData, $iTextEncoding)
-	Local $bPhotoshopHome = _IsPhotoshop2711Home($sFilePath) Or _IsPhotoshop2800Home($sFilePath) Or _IsPhotoshop281Home($sFilePath)
+	Local $bPhotoshopHome = _IsPhotoshop2711Home($sFilePath) Or _IsPhotoshop2800Home($sFilePath)
 	Local $bVerifiedPhotoshopUXP = $bPhotoshopHome Or $bPhotoshopNeural Or $bCcxSharedHome
     Local $sVerifiedOriginal = "ACFF2276F1983451471B6FFE137C34625F09948873E0D22B50B215E66FCB0878"
     Local $sVerifiedPatched = "3F5C7FFAE61EB66207FD8740F13C455B8A0EE52908B78F91C6F5E65D1BA7AA75"
@@ -1398,9 +1479,6 @@ Func _PatchAdobeUXPComponent($sFilePath)
     ElseIf _IsPhotoshop2800Home($sFilePath) Then
         $sVerifiedOriginal = "FD1BC42CD5BB5A341E707B0BB1938651B69225A1CD0A04A8AE25B272664FD27B"
         $sVerifiedPatched = "BD0FDA11CD4E12C38BB302DAC66F918607212E64116163AF32237A62F84921B4"
-    ElseIf _IsPhotoshop281Home($sFilePath) Then
-        $sVerifiedOriginal = "9A2AABEBC486F9C783894D599E506CE216539A1F9A2B43958C4AB4259EF1E22E"
-        $sVerifiedPatched = "D64FDEEE654F029F9050BA62E4D49FA278BFBFBCC81C640431AAC953CAD9425F"
 	EndIf
 	Local $iApplied = 0
 	Local $iAlready = 0
@@ -1446,107 +1524,17 @@ Func _PatchAdobeUXPComponent($sFilePath)
 		EndIf
 	EndIf
 	If $bIsJs And Not $bVerifiedPhotoshopUXP Then
-		Local $sBefore
-		If $bCcxSixJs Then
+		If $bPanelJs Then
+			Local $sBefore = $sData
 			$iTotal += 1
-			$sBefore = $sData
-			$sData = StringReplace($sData, 'e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""', 'e.AppLicenseMode="PAID"', 0, 1)
-			If $sData <> $sBefore Then
-				$iApplied += 1
-			ElseIf StringInStr($sData, 'e.AppLicenseMode="PAID"') Then
-				$iAlready += 1
-			EndIf
-		ElseIf $bPanelJs Then
-			$iTotal += 1
-			$sBefore = $sData
 			$sData = StringReplace($sData, 'this.appLicenseMode=t.AppLicenseMode||""', 'this.appLicenseMode="PAID"', 0, 1)
 			If $sData <> $sBefore Then
 				$iApplied += 1
 			ElseIf StringInStr($sData, 'this.appLicenseMode="PAID"') Then
 				$iAlready += 1
 			EndIf
-		Else
-		$iTotal += 1
-		$sBefore = $sData
-		$sData = StringReplace($sData, 'e.AppLicenseMode=(null==t?void 0:t.AppLicenseMode)||""', 'e.AppLicenseMode="PAID"', 0, 1)
-		If $sData <> $sBefore Then
-			$iApplied += 1
-		ElseIf StringInStr($sData, 'e.AppLicenseMode="PAID"') Then
-			$iAlready += 1
 		EndIf
-		$iTotal += 1
-		$sBefore = $sData
-		$sData = StringReplace($sData, "RelationshipProfile", "XelationshipProfile")
-		If $sData <> $sBefore Then
-			$iApplied += 1
-		ElseIf StringInStr($sData, "XelationshipProfile") Then
-			$iAlready += 1
-		EndIf
-		$iTotal += 1
-		$sBefore = $sData
-		$sData = StringRegExpReplace($sData, "get chicletData\(\)\{(?!return null;)", "get chicletData(){return null;")
-		If $sData <> $sBefore Then
-			$iApplied += 1
-		ElseIf StringInStr($sData, "get chicletData(){return null;") Then
-			$iAlready += 1
-		EndIf
-		$iTotal += 1
-		$sBefore = $sData
-		$sData = StringRegExpReplace($sData, "get teamTrialChicletData\(\)\{(?!return null;)", "get teamTrialChicletData(){return null;")
-		If $sData <> $sBefore Then
-			$iApplied += 1
-		ElseIf StringInStr($sData, "get teamTrialChicletData(){return null;") Then
-			$iAlready += 1
-		EndIf
-		$iTotal += 1
-		$sBefore = $sData
-		$sData = StringRegExpReplace($sData, "invokeUpgradePlan\(\)\s*\{(?!\s*return;)", "invokeUpgradePlan(){return;")
-		If $sData <> $sBefore Then
-			$iApplied += 1
-		ElseIf StringInStr($sData, "invokeUpgradePlan(){return;") Then
-			$iAlready += 1
-		EndIf
-		$iTotal += 1
-		$sBefore = $sData
-		$sData = StringRegExpReplace($sData, "https://workflow(-stage)?\.licenses\.adobe\.com", "https://0.0.0.0")
-		If $sData <> $sBefore Then
-			$iApplied += 1
-		ElseIf StringInStr($sData, "https://0.0.0.0") Then
-			$iAlready += 1
-		EndIf
-		$iTotal += 1
-		$sBefore = $sData
-		$sData = StringReplace($sData, "ENTITLEMENT_STATUS:{TRIAL:""TRIAL"",SUBSCRIPTION:""SUBSCRIPTION""", "ENTITLEMENT_STATUS:{TRIAL:""SUBSCRIPTION"",SUBSCRIPTION:""SUBSCRIPTION""")
-		If $sData <> $sBefore Then
-			$iApplied += 1
-		ElseIf StringInStr($sData, "ENTITLEMENT_STATUS:{TRIAL:""SUBSCRIPTION""") Then
-			$iAlready += 1
-		EndIf
-		$iTotal += 1
-		$sBefore = $sData
-		$sData = StringReplace($sData, "setEntitlementStatus(t){e.entitlementStatus=t,", "setEntitlementStatus(t){e.entitlementStatus=""SUBSCRIPTION"",")
-		If $sData <> $sBefore Then
-			$iApplied += 1
-		ElseIf StringInStr($sData, "setEntitlementStatus(t){e.entitlementStatus=""SUBSCRIPTION"",") Then
-			$iAlready += 1
-		EndIf
-		$iTotal += 1
-		$sBefore = $sData
-		$sData = StringRegExpReplace($sData, "(appEntitlementStatus:[^']*?)'DENIED'", "$1'SUBSCRIPTION'")
-		If $sData <> $sBefore Then
-			$iApplied += 1
-		ElseIf StringRegExp($sData, "appEntitlementStatus:[^']*?'SUBSCRIPTION'") Then
-			$iAlready += 1
-		EndIf
-		$iTotal += 1
-		$sBefore = $sData
-		$sData = StringReplace($sData, "return profile ? profile.appEntitlementStatus : ''", "return profile ? 'SUBSCRIPTION' : ''")
-		If $sData <> $sBefore Then
-			$iApplied += 1
-		ElseIf StringInStr($sData, "return profile ? 'SUBSCRIPTION' : ''") Then
-			$iAlready += 1
-		EndIf
-		EndIf
+		_ApplyAdobeUxpGenericFixes($sData, $iApplied, $iAlready, $iTotal)
 	EndIf
 	If $iTotal > 0 Then
 		Local $iNotApplicable = $iTotal - $iApplied - $iAlready

@@ -5385,3 +5385,53 @@ reported the license as unlicensed and Maxon App showed the login screen.
   `docs/evidence/issue17-photoshop-272-followup-2026-12-24.txt`.
 - Not verified: no installed Photoshop 27.2.0.15 launch after this fix;
   evidence stays `fixture`. No push, comment or release.
+
+## 74. Issue #18 follow-up: Photoshop 28.1.0.12 UXP exact profiles (2026-12-24, fixture PASS)
+
+- Reporter DooSHeK2 commented at 2026-12-24T07:30:25Z that v4.2.2.18 still
+  shows the trial popup, followed by an "Accept Terms" popup, and that a
+  Photoshop.exe firewall block suppresses it. The new diagnostics show
+  Photoshop.exe MD5 E55D80F6...BDEAEB231, 6.js MD5 921A7EAB...D04B57B2 and
+  143.js MD5 E250F336...ED34BB3C. These equal our v4.2.2.18 outputs, so
+  the single 6.js AppLicenseMode replacement ran but did not stop the
+  popups. Six Photoshop 2027 support files were Skipped, including
+  desktop.js and 524.js.
+- Root cause: v4.2.2.18 changed only one AppLicenseMode assignment in
+  6.js. The official GenP 4.2.1 UXP patcher applies broader transformations
+  (RelationshipProfile, trial chiclet/upgrade handlers, workflow license
+  hosts, entitlement values). GenP-Auto had these in its generic UXP path
+  but the Photoshop Home special case bypassed them, and the unverified
+  support gate prevented desktop.js and 524.js from reaching them.
+- Fix: extracted `_ApplyAdobeUxpGenericFixes` and used it for exact-profile
+  UXP JavaScript; 524.js first receives its `this.appLicenseMode="PAID"`
+  replacement. `_ExactBuildVersionToken` now derives the Photoshop version
+  for UXP files. Added [ExactBuilds] and `@uxp` [CustomPatterns] entries
+  for `6.js|28.1.0.12` (`9A2AABEB...` -> `59FF878E...`),
+  `desktop.js|28.1.0.12` (`2C954DA5...` -> `081FEFBB...`) and
+  `524.js|28.1.0.12` (`9D6362A7...` -> `21610506...`). The obsolete
+  `_IsPhotoshop281Home`/`_Photoshop281HomeState` special case was removed.
+  Counts are CustomPatterns 110, ExactBuilds 35, Patches 248.
+- desktop.js maps both workflow.licenses.adobe.com URLs to 0.0.0.0.
+  6.js and 524.js receive the shared trial/entitlement fixes. The skipped
+  Dynamic Link/HEVC DLL helpers were intentionally left unchanged.
+- Regression: `analysis/test_photoshop_281_profile.py` was updated first
+  and failed eight checks before the exact profiles existed. It now checks
+  all three profiles and reproduces their hashes from the official fixtures
+  while modeling AutoIt's case-insensitive StringReplace. Result PASS,
+  FAILURES 0. Counterprobe with config and engine/profile source restored
+  to HEAD failed 12 checks; restore passed. Log:
+  `work/issue-audit-20261224/counterprobe18/counterprobe.out`.
+- Real AutoIt harness on the official 28.1.0.12 exe and original UXP files:
+  all profiles recognized, no startup block, Unpatched -> Patched;
+  Photoshop.exe 7 writes -> `B3F4DD1D...`; 6.js -> `59FF878E...`;
+  desktop.js -> `081FEFBB...`; 524.js -> `21610506...`. Second run made
+  no changes and all four stayed Patched. Logs:
+  `work/issue-audit-20261224/ps281_uxp_check.out`,
+  `ps281_uxp_patch_after_fix.out`, `ps281_uxp_patch_second.out`.
+- The old v4.2.2.18 6.js output `D64FDEEE...` is blocked by the new exact
+  profile ("input does not match its original or complete output"), so
+  affected users must restore 6.js from its original `.bak` before patching
+  again. Evidence: `docs/evidence/issue18-photoshop-281-uxp-followup-2026-12-24.txt`.
+- Not verified: installed Photoshop 28.1.0.12 launch and reporter
+  confirmation of the popup behavior. Evidence stays `fixture`. No push,
+  comment or release.
