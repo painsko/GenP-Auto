@@ -5528,3 +5528,76 @@ reported the license as unlicensed and Maxon App showed the login screen.
   installer/ZIP packaging, fresh install, push, release, issue comments. No
   live Photoshop 27.2.0.15, Photoshop 28.1.0.12 or Illustrator 31.0.1.8
   launch was done; those fixes remain fixture-level pending reporter tests.
+
+## 77. Issue #21: WinTrust / Camera Raw 19.1 guard (2026-12-25, loader repro PASS)
+
+- Reporter DooSHeK2 reports Camera Raw 19.1 failing in Photoshop 27.2 and
+  28.1 when `Photoshop.exe.local\wintrust.dll` exists. The Camera Raw
+  `adobe_c2pa.dll` load resolves to Photoshop's C2PA 0.92.2, which lacks
+  `c2pa_load_settings`; removing the local wintrust.dll restores Camera Raw.
+- The WinTrust module creates the `.local` directory and copies the patched
+  wintrust.dll there. Microsoft documents DotLocal as process-wide
+  redirection including full-path `LoadLibrary` calls. A real Windows loader
+  repro (`work/issue21-loader-repro/`) loaded a plugin's full-path
+  `adobe_c2pa.dll` normally without `.local`; adding an empty
+  `app.exe.local`, adding GenP's wintrust.dll, and removing only the DLL all
+  loaded the app-folder copy instead. Removing the entire `.local` directory
+  restored the plugin copy. This also shows that deleting only wintrust.dll
+  leaves the redirection active.
+- Fix f46f2b3: `_WinTrustSkipReason` returns a reason only for Photoshop.exe
+  when the shared Camera Raw.8bi reports 19.1 or newer; `TrustEXEs` logs and
+  skips creating the directory for that app. The selected WinTrust CLI action
+  reports skipped apps and the reason. Existing trusted Photoshop folders
+  are left for the user to Untrust, which removes the full `.local`
+  directory. No Adobe DLL is changed.
+- New `analysis/test_wintrust_camera_raw.py` plus `.au3` (registered in
+  run_fast_checks.ps1) runs 14 AutoIt helper checks and static wiring checks.
+  Pre-fix, the four helper/wiring static checks failed; after the fix the
+  test reports `FAILURES: 0`, including 19.10 > 19.1 numeric ordering,
+  19.0.1 and unknown versions allowed, other apps allowed, case-insensitive
+  Photoshop paths, host Camera Raw detection (19.0.1.2795) and exact reason
+  text.
+- Strict fast checks with rebuilt test and source EXEs: **38 passed, 0
+  failed, 0 skipped** in 131 s; Au3Check exit 0. Log:
+  `work/issue-audit-20261225/fastchecks_v42219_first.log`.
+- Not verified: a live Photoshop 27.2.0.15 or 28.1.0.12 install with Camera
+  Raw 19.1. The host has Camera Raw 19.0.1, not 19.1. Evidence:
+  `docs/evidence/issue21-wintrust-camera-raw-2026-12-25.txt`.
+
+## 78. Issue #22: installer-data diagnostics (2026-12-25, partial, no root-cause repro)
+
+- First-time reporter 6melfri9 supplied only screenshots. The Download step
+  was green; the failure was in the following installer-data preparation.
+  The visible Install log contains only phase changes, so it cannot show
+  whether Application.json fetch/write, package completion or installer-set
+  download/extract/staging failed. The app/version, language and detailed
+  logs are still missing. A reply with the exact questions was posted:
+  https://github.com/painsko/GenP-Auto/issues/22#issuecomment-8076272220
+- Live snapshot checks on 2026-12-25: the engine's manifest URL with its
+  headers returned HTTP 200, 11.1 MB and 761 product/version nodes; MSXML
+  loaded all nodes. Python resolution for all 27 supported SAP codes and
+  their application.json dependencies succeeded; the Photoshop 28.1
+  application.json (37 packages) and a core package URL were reachable.
+  These facts do not reproduce the reporter's environment or failure.
+- Fix df01537 (diagnostics, not a claimed root-cause fix):
+  `_DlTaskAppendLog` persists detailed output to
+  `install-status.json.detail.log`; `_UiStartLog` clears it on a new run;
+  Rust `read_ui_logs` shows it as "Install detail log"; the Rust test checks
+  3/3 pass with `GENP_UI_NO_ADMIN=1 cargo test`. `g_sDlLastInstallError` and
+  `_DlInstallPrepErrorText` carry the specific reason into the status and
+  final message. Missing driver/fields, Application.json failure, package
+  set failure, installer-set download/extract failure and staging failure
+  are distinguished. Silent installer-set branches now log reasons. The
+  old misleading "Re-run the download" text was replaced.
+- Review caught a draft filename mismatch (`.log.detail` vs `.detail.log`);
+  writer, clearer, reader and tests now all use
+  `install-status.json.detail.log`.
+- Tests: test_patch_status.py PASS with new detail-log, missing-driver/fields
+  and specific-error checks; test_package_completion.py PASS;
+  test_download_stall.py PASS after using the session's danger-full-access
+  policy (taskkill was Access denied in the restricted sandbox);
+  cargo test 3 passed. Strict fast checks with rebuilt test and source EXEs:
+  38 passed, 0 failed, 0 skipped in 131 s.
+- Not done: reproduction of the reporter's failure or confirmation that the
+  underlying issue is fixed. Issue #22 stays open for the requested details.
+  Evidence: `docs/evidence/issue22-installer-diagnostics-2026-12-25.txt`.

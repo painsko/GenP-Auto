@@ -21,7 +21,7 @@ SUPPORT_DOC = ROOT / "docs" / "ADOBE_APP_BUILD_SUPPORT.md"
 
 def test_canonical_inputs() -> None:
     config = probe.load_config(probe.DEFAULT_CONFIG)
-    assert config.version == "4.2.2.18"
+    assert config.version == "4.2.2.19"
     assert len(config.exact_builds) == 38
     assert len(config.custom_patterns) == 113
     assert config.patch_count == 248

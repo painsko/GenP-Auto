@@ -1,0 +1,96 @@
+Issue #22: installer-data failure diagnostics (2026-12-25)
+
+Issue
+-----
+https://github.com/painsko/GenP-Auto/issues/22
+Reporter 6melfri9, created 2026-12-25T17:34:16Z, OPEN, no labels. First-time
+user. Two screenshots show the Install page and phase log:
+
+  Download is green. Installer data is red ("Not finished").
+  Message: GenP-Auto could not prepare Adobe's application data or installer
+  set (Application.json, packages, Set-up.exe, resources). Re-run the
+  download; completed packages are reused. Check the log above for details.
+  Install log:
+    [01:22:09] === install ===
+    [01:22:09] PREPARE: Preparing installation...
+    [01:22:09] PREPARE: Preparing Adobe downloader...
+    [01:30:15] INSTALLER DATA: Preparing Adobe downloader...
+    [01:30:20] INSTALLER DATA: Adobe installer data could not be prepared.
+    [01:30:20] STOPPED: <same generic message>
+  No app name, version, language, Git hash, workspace listing or log
+  attachment was supplied.
+
+Root-cause status
+-----------------
+Not reproduced. Reaching _DlTaskSetStage("INSTALLER DATA") proves only that
+the OVD exited 0, printed DOWNLOAD COMPLETE and a workspace with
+products\driver.xml was found. After that, _DlEnsureApplicationData can fail
+in Application.json manifest fetching/writing or package completion, and
+_DlEnsureInstallerSet can fail in installer-set download, extraction or
+staging. The screenshot cannot distinguish those branches.
+
+Snapshot checks on 2026-12-25:
+- The live Adobe manifest from the same endpoint and headers used by the
+  engine returned HTTP 200, 11.1 MB, 761 product/version pairs; MSXML loaded
+  it and found all 761 product nodes. The manifest path still works.
+- Resolving the first languageSet and dependencies in Python for all 27
+  supported app SAP codes succeeded; application.json requests for all of
+  them and their dependencies returned 200. This was a read-only snapshot,
+  not the reporter's attempt.
+- Photoshop 28.1 application.json has 37 packages; the core CDN URL was
+  reachable by HEAD with the package script's User-Agent. Neither is evidence
+  of the reporter's environment.
+
+A reply was posted on 2026-12-25T20:58:00Z:
+https://github.com/painsko/GenP-Auto/issues/22#issuecomment-8076272220
+It asks for app/version/language, exact GenP-Auto version/build, a copy of
+%TEMP%\GenP_OVD_Auto (complete_packages.log, installer_download.log,
+installer_extract.log, ovd.log) before retrying, install-status.json.log,
+and VPN/proxy/security-tool details. No reply had arrived at the time of the
+release build.
+
+What was implemented (commit df01537)
+-------------------------------------
+The code changes make the next occurrence actionable; they do not claim to
+fix the reporter's unknown trigger.
+
+- includes/download-install.au3: _DlTaskAppendLog now also appends detailed
+  output to the headless install detail log. _DlDetailLogPath uses
+  install-status.json.detail.log next to install-status.json.log. The log is
+  cleared at the start of a new run by _UiStartLog.
+- ui/src-tauri/src/state.rs: read_ui_logs includes "Install detail log" in
+  the full log. New Rust test verifies the order and content.
+- g_sDlLastInstallError and _DlInstallPrepErrorText now carry the specific
+  cause to the visible status and final installer-data error. Covered
+  branches: missing driver.xml, missing SAP/version, Application.json fetch
+  or write failure, incomplete package set, installer-set download/extract
+  failure, and copy/staging failure. The old generic "Re-run the download"
+  text is replaced; the retry keeps completed packages.
+- Silent branches in installer-set download/extract and package completion
+  script creation now append reasons to the detail log.
+- The first draft wrote `.log.detail` while Rust read `.detail.log`. Review
+  caught this before commit; writer, clearer, reader and both tests now use
+  install-status.json.detail.log.
+
+Verification
+------------
+- test_patch_status.py after the changes: FAILURES 0. New checks verify the
+  detail file is persisted, task text is kept, a new install run clears stale
+  detail, missing driver/fields produce specific errors, failure text uses
+  the specific error, and the fallback text is present.
+- test_package_completion.py: FAILURES 0.
+- test_download_stall.py initially failed only because taskkill is denied in
+  the restricted file sandbox (Access denied). With the session's
+  danger-full-access policy it passed 10/10 checks, FAILURES 0.
+- GENP_UI_NO_ADMIN=1 cargo test --manifest-path ui\src-tauri\Cargo.toml:
+  3 passed, including ui_logs_include_install_detail_after_install_log.
+- Strict fast checks with rebuilt test and source EXEs: 38 passed, 0 failed,
+  0 skipped in 131 s; test_wintrust_camera_raw.py is included. Log:
+  work/issue-audit-20261225/fastchecks_v42219_first.log.
+
+Not done
+--------
+No reproduction of the reporter's failure, no app/version from the reporter
+yet, and no claim that the underlying cause is fixed. Issue #22 stays open
+awaiting those details. No Adobe download or live installer was run for
+this follow-up.

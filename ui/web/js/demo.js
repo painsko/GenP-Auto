@@ -414,7 +414,7 @@ export async function demoInvoke(cmd, args = {}) {
       cached_scan: null,
       scan_mtime: null,
       system_language: "de_DE",
-      config_version: "4.2.2.18",
+      config_version: "4.2.2.19",
       check_for_updates: true,
       install_dir: demoOptions.InstallDir,
     };
@@ -422,8 +422,8 @@ export async function demoInvoke(cmd, args = {}) {
   if (cmd === "check_update") {
     await sleep(700);
     return {
-      tag: "v4.2.2.18",
-      url: "https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.18",
+      tag: "v4.2.2.19",
+      url: "https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.19",
     };
   }
   if (cmd === "run_scan") {

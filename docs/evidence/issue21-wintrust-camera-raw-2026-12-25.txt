@@ -1,0 +1,82 @@
+Issue #21: WinTrust / Camera Raw 19.1 DLL redirection conflict (2026-12-25)
+
+Issue
+-----
+https://github.com/painsko/GenP-Auto/issues/21
+Reporter DooSHeK2 (artdooh), created 2026-12-24T16:15:43Z, no comments.
+Camera Raw 19.1 fails to initialize in Photoshop 27.2 and 28.1 when
+Photoshop.exe.local contains wintrust.dll. Process Monitor shows the
+Camera Raw adobe_c2pa.dll load resolving to Photoshop's copy. Photoshop's
+C2PA 0.92.2 lacks c2pa_load_settings, which Camera Raw 19.1 needs. Removing
+wintrust.dll from Photoshop.exe.local restores Camera Raw.
+
+Code facts
+----------
+The bundled wintrust.dll is a deliberately modified copy used by the
+separate WinTrust popup tool. TrustEXEs in includes/popup-wintrust.au3 creates
+<App>.exe.local next to each selected executable and copies the DLL there.
+UntrustEXEs removes the whole .local directory recursively. WinTrust is not
+required by any patch success path. After Effects 25.4+ was already blocked;
+Photoshop had no compatibility guard.
+
+Microsoft's DotLocal documentation says the redirection applies process-wide,
+including full-path LoadLibrary calls:
+https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-redirection
+
+Synthetic loader reproduction
+-----------------------------
+work/issue21-loader-repro/ contains a small C# app that calls
+LoadLibraryW(<full path to plugin\adobe_c2pa.dll>) and reports the actual
+loaded module path. app\adobe_c2pa.dll and plugin\adobe_c2pa.dll are two
+separate marker libraries. run-repro.ps1 and repro-output.txt hold the exact
+run. Results:
+
+  no app.exe.local:
+    LOADED  ...\plugin\adobe_c2pa.dll
+  empty app.exe.local:
+    LOADED  ...\app\adobe_c2pa.dll
+  app.exe.local with GenP's wintrust.dll:
+    LOADED  ...\app\adobe_c2pa.dll
+  wintrust.dll deleted, empty app.exe.local remains:
+    LOADED  ...\app\adobe_c2pa.dll
+  app.exe.local directory removed:
+    LOADED  ...\plugin\adobe_c2pa.dll
+
+This confirms the mechanism and shows that removing only wintrust.dll is not
+enough. The empty redirection directory still redirects the load. Camera Raw
+19.1 itself was not installed or launched; the host only has Camera Raw
+19.0.1.2795, which the helper correctly treats as not blocked.
+
+Fix (commit f46f2b3)
+--------------------
+- includes/popup-wintrust.au3:
+  _WinTrustCameraRawVersion reads FileGetVersion of the shared
+  Common Files\Adobe\Plug-Ins\CC\File Formats\Camera Raw.8bi.
+  _WinTrustSkipReason returns a reason only for Photoshop.exe when Camera
+  Raw is 19.1 or newer. TrustEXEs skips the copy and logs the reason, so it
+  no longer creates Photoshop.exe.local for that combination.
+  Existing Photoshop.exe.local directories remain for a user to Untrust.
+- includes/ui-cli.au3: a selected WinTrust action reports how many apps were
+  skipped and includes the reason in its message; the remaining selected
+  apps still work.
+- analysis/test_wintrust_camera_raw.py and .au3 are registered in
+  run_fast_checks.ps1. They check numeric version comparison (19.10 > 19.1),
+  case-insensitive Photoshop paths, Camera Raw 19.0.1 and unknown versions
+  allowed, other Adobe apps allowed, the exact reason text, host Camera Raw
+  detection, helper presence and TrustEXEs/CLI wiring.
+
+Verification
+-------------
+- Before the fix the new test reported four missing helper/wiring failures.
+- After the fix test_wintrust_camera_raw.py: FAILURES 0. It ran 14 AutoIt
+  helper checks plus the static wiring checks.
+- Strict fast checks with rebuilt test and source EXEs on 2026-12-25:
+  38 passed, 0 failed, 0 skipped in 131 s. The check includes the new
+  WinTrust test and Au3Check exit 0. Log:
+  work/issue-audit-20261225/fastchecks_v42219_first.log.
+- Release v4.2.2.19 was built and its checksum manifest verified. See
+  docs/evidence/release-v4.2.2.19-2026-12-25.txt.
+- Not verified: a live Photoshop 27.2.0.15 or 28.1.0.12 install with Camera
+  Raw 19.1. Reporter confirmation is requested. No live registry or file
+  trust was changed during tests; the synthetic repro used only a temp
+  directory. Camera Raw 19.1 is not installed on this host.
