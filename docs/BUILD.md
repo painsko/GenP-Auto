@@ -433,6 +433,41 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
 
+Published hotfix release (v4.2.2.19, installer + portable ZIP, published
+2026-12-25 under `painsko/GenP-Auto`; adds the GenP 4.2.1-compatible
+Photoshop 27.2.0.15 profile, Photoshop 28.1.0.12 and Illustrator 31.0.1.8
+UXP profiles, the WinTrust / Camera Raw 19.1 guard and persistent installer
+diagnostics; includes v4.2.2.18 and earlier content):
+- Published 2026-12-25T21:33:53Z, release id 497745276, immutable latest;
+  annotated tag `v4.2.2.19` (tag object
+  `b3b904a78bc54e6ec27c6da628456094944b6d76`) targets commit
+  `e4ffcd5295b19c53a44e93fcd793bb4ff9a753f3` on `main`. CI main push run
+  51851163947 and tag run 51851166371 succeeded. Record:
+  `docs/evidence/release-v4.2.2.19-2026-12-25.txt`.
+- `GenP-Auto-Setup-v4.2.2.19.exe`: 75,724,611 bytes, SHA-256
+  `D1787713BD758AD174820B71755C2C17169B053DDBE532209D54F1BB1327DA60`;
+  FileVersion/ProductVersion 4.2.2.19.
+- `GenP-Auto-v4.2.2.19.zip`: 74,661,418 bytes, SHA-256
+  `2C7427C3E0CC3322F01D81A1C947136B5F043A3AEE1759BD45DCC8362FB657B5`;
+  15 entries including the Plugins assets and `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,599,488 bytes, SHA-256
+  `5BF8EB34F9B8A049A46D9AD1500C53DC0242DA707DA5D78D86140BE5CF62793C`;
+  FileVersion/ProductVersion `4.2.2+19`, PE x64.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,278,096 bytes, SHA-256
+  `FDE8F66FD806E522B9AEB3A9CD9F47E78F9AB7CCAFB5DEFCE5917E15BFFD400C`;
+  FileVersion/ProductVersion 4.2.2.19, valid self-hash, admin manifest.
+- Strict fast checks with rebuilt test and source EXEs: 38 passed / 0 failed /
+  0 skipped in 131 s; documentation links checked 47 files. Release UI build
+  24.86 s, Inno Setup 7.1.1 compile 10.328 s, ZIP `testzip` passed;
+  `release_checksums.py --check` passed; GitHub asset digests match local
+  files and all three asset URLs returned HTTP 200. The direct build engine
+  step hit the known Aut2Exe no-output flake twice; rebuilt via
+  run_fast_checks `-BuildSourceExe`, copied it and used `-SkipEngine`.
+- Not verified: live Photoshop 27.2.0.15 / 28.1.0.12 / Illustrator 31.0.1.8
+  launches, live Camera Raw 19.1 load, the underlying #22 failure, a fresh
+  install of the final packages, an interactive Tauri click-through or a
+  fresh multi-GB Adobe install.
+
 Published hotfix release (v4.2.2.18, installer + portable ZIP, published
 2026-12-24 under `painsko/GenP-Auto`; adds Photoshop 2026 27.2.0.15 exact
 profile and guard (#17), Photoshop 2027 28.1.0.12 Home Screen 6.js (#18) and

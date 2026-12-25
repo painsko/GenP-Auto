@@ -5601,3 +5601,40 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Not done: reproduction of the reporter's failure or confirmation that the
   underlying issue is fixed. Issue #22 stays open for the requested details.
   Evidence: `docs/evidence/issue22-installer-diagnostics-2026-12-25.txt`.
+
+## 79. GenP-Auto v4.2.2.19 release (2026-12-25, published)
+
+- Includes the previous locally prepared #17/#18/#20 follow-up profiles plus
+  the #21 WinTrust / Camera Raw guard and #22 installer diagnostics.
+  Final strict fast checks with rebuilt test and source EXEs: **38 passed, 0
+  failed, 0 skipped** in 131 s; Au3Check exit 0; doc links 47 files clean.
+  Log: `work/issue-audit-20261225/fastchecks_v42219_first.log`.
+- `build_release.ps1` hit the known Aut2Exe exit-0 no-output flake twice.
+  Rebuilt the source EXE via `run_fast_checks.ps1 -Strict -BuildSourceExe`,
+  copied it to `GenP-Auto/GenP-Auto-engine.exe` and ran
+  `build_release.ps1 -SkipEngine`: exit 0. UI build 24.86 s, Inno Setup 7.1.1
+  compile 10.328 s, portable ZIP 15 entries and `testzip` passed;
+  `release_checksums.py --check` passed. GENP_UI_NO_ADMIN=1 `cargo test`
+  passed 3/3.
+- Published release id 497745276 at 2026-12-25T21:33:53Z, immutable latest.
+  Annotated tag `v4.2.2.19` (tag object
+  `b3b904a78bc54e6ec27c6da628456094944b6d76`) targets `main` commit
+  `e4ffcd5295b19c53a44e93fcd793bb4ff9a753f3`. CI main push run 51851163947
+  and tag run 51851166371 both succeeded. GitHub asset digests and sizes match
+  the local files; all three asset URLs returned HTTP 200.
+- Artifacts: Setup 75,724,611 bytes SHA-256 `D1787713...27DA60`; ZIP
+  74,661,418 bytes SHA-256 `2C7427C3...2FB657B5`; SHA256SUMS.txt 186 bytes
+  SHA-256 `E5946EE8...D20FEA00`; UI 9,599,488 bytes SHA-256
+  `5BF8EB34...F62793C` (4.2.2+19); engine 72,278,096 bytes SHA-256
+  `FDE8F66F...BFFD400C` (4.2.2.19).
+- Replies were posted to all eight open issues plus closed #15:
+  #1, #12, #15, #16, #17, #18, #19, #20, #21, #22. #21 was closed as
+  completed at 2026-12-25T21:35:56Z. #22 remains OPEN because its failure was
+  not reproduced; the reply asks for app/version/logs from the new persistent
+  install detail log. The oldest open issues remain open pending reporter
+  confirmation. Comment links and release details:
+  `docs/evidence/release-v4.2.2.19-2026-12-25.txt`.
+- Not verified: live Photoshop 27.2.0.15, Photoshop 28.1.0.12, Illustrator
+  31.0.1.8 or Camera Raw 19.1; the underlying #22 cause; a fresh install of
+  the v4.2.2.19 packages, a fresh multi-GB Adobe download or an interactive
+  Tauri click-through.

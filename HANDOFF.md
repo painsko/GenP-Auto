@@ -1,6 +1,58 @@
 # HANDOFF
 
-Last updated: 2026-12-25 21:50 by DSH agent (deepseek-flash) | Branch: fix/issue-20-illustrator-uxp (stacked on #17/#18) | Version: 4.2.2.18 released | Local commits 531b8da, 033fd3d, d657ff0, 891890c, c52c421; not pushed. Earlier work remains below.
+Last updated: 2026-12-25 22:45 by DSH agent (deepseek-flash) | Branch: main | Version: 4.2.2.19 released | Release commit e4ffcd5 pushed; this record follows. Earlier work remains below.
+
+## GenP-Auto v4.2.2.19 release and new issue fixes (2026-12-25 22:45, verified, pushed, published)
+
+- Operator: "Okay, antworte auf alle offenen Issues halt ... fixe die neuen
+  Issues und antworte und dann mach sie jetzt geschlossen und dann machen
+  neuen Release, wenn alles verifiziert reproduziert und verifiziert gefixt
+  ist und gepusht." Work stayed on the existing stacked branch as
+  fix/issue-21-wintrust-camera-raw (f46f2b3) and
+  fix/issue-22-installer-diagnostics (df01537), then Prepare release 4.2.2.19
+  (e4ffcd5) on main. Earlier #17/#18/#20 local commits, the new issue triage
+  record and both fixes were included in the v4.2.2.19 release.
+- #21 fixed by f46f2b3 and released: WinTrust skips creating
+  Photoshop.exe.local for Photoshop while Camera Raw 19.1 or newer is
+  detected. This avoids Camera Raw's adobe_c2pa.dll load resolving to
+  Photoshop's 0.92.2 copy. A synthetic Windows loader repro proved that an
+  empty app.exe.local directory also redirects a full-path load, so an
+  existing user must use WinTrust > Untrust selected for Photoshop and remove
+  the whole folder, not only wintrust.dll. test_wintrust_camera_raw.py passes
+  14 AutoIt helper checks plus static wiring checks; initial pre-fix static
+  checks failed. Not live-verified on Photoshop + Camera Raw 19.1.
+- #22: diagnostic fix df01537, not a root-cause fix. The reporter still has
+  not supplied app/version or logs, so the failure was not reproduced. The
+  persisted detail log is install-status.json.detail.log, shown as "Install
+  detail log" in the full log. Specific preparation errors now reach the
+  status/message; silent installer-set branches log reasons. Tests passed:
+  test_patch_status.py, test_package_completion.py, test_download_stall.py,
+  cargo test 3/3. #22 stays OPEN awaiting the requested details. See
+  docs/evidence/issue22-installer-diagnostics-2026-12-25.txt.
+- Verification: strict fast checks with rebuilt test and source EXEs 38
+  passed, 0 failed, 0 skipped in 131 s; Au3Check exit 0; doc links 47 files
+  clean. `build_release.ps1` hit the known Aut2Exe exit-0 no-output flake
+  twice; rebuilt source EXE via run_fast_checks -BuildSourceExe, copied to
+  GenP-Auto/GenP-Auto-engine.exe and ran build_release.ps1 -SkipEngine: exit
+  0. UI 24.86 s, Inno Setup 7.1.1 10.328 s, portable ZIP 15 entries/testzip
+  passed, release_checksums.py --check passed. Record:
+  `docs/evidence/release-v4.2.2.19-2026-12-25.txt`.
+- Published v4.2.2.19: release id 497745276, 2026-12-25T21:33:53Z, immutable
+  latest. Annotated tag v4.2.2.19 targets e4ffcd5; main and tag pushed.
+  CI main run 51851163947 and tag run 51851166371 succeeded. GitHub asset
+  digests match local files; all three asset URLs returned HTTP 200.
+  Setup 75,724,611 bytes D1787713...27DA60; ZIP 74,661,418 bytes
+  2C7427C3...2FB657B5; UI 5BF8EB34...F62793C (4.2.2+19); engine 72,278,096
+  bytes FDE8F66F...BFFD400C (4.2.2.19).
+- Replies posted to all eight open issues and closed #15 (#1, #12, #15, #16,
+  #17, #18, #19, #20, #21, #22; links in the release evidence). #21 closed as
+  completed at 2026-12-25T21:35:56Z. #22 remains open. #17/#18/#20/#16/#12/
+  #19 remain open pending reporter feedback or missing information. Not
+  verified: live Photoshop/Illustrator/Camera Raw launches, the #22 root
+  cause, fresh install/multi-GB download, interactive Tauri click-through.
+- Next up: read #22's requested app/version/logs if they arrive; keep #17,
+  #18, #20, #16 waiting for reporter retests on v4.2.2.19; request Acrobat
+  details on #19. No new code task from #1.
 
 ## New issue triage (2026-12-25 21:50, read-only, no code change)
 

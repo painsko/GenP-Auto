@@ -1,0 +1,114 @@
+GenP-Auto v4.2.2.19 release (2026-12-25)
+
+Fixes included
+--------------
+- #17 follow-up: Photoshop 27.2.0.15 profile matches the full GenP 4.2.1
+  large-file result including profile-scoped Good1 (1F3152FA...02E4A954).
+- #18 follow-up: Photoshop 28.1.0.12 exact profiles for 6.js, desktop.js and
+  524.js, with the shared UXP transformations. v4.2.2.18's 6.js output is
+  blocked and users restore 6.js from its backup.
+- #20: Illustrator 31.0.1.8 exact profiles for 4.js, desktop.js and 524.js.
+- #21: WinTrust skips creating Photoshop.exe.local for Photoshop while Camera
+  Raw 19.1 or newer is installed. Existing users must Untrust Photoshop so
+  the whole .local directory is removed.
+- #22: persistent install detail log and specific installer-data error
+  propagation. Underlying failure remains un-reproduced and unresolved.
+- Includes all v4.2.2.18 content (including #16 Acrobat profiles).
+
+Source and commits
+------------------
+main was fast-forwarded from 088fd18 to e4ffcd5 (Prepare release 4.2.2.19)
+after these local branches were integrated:
+  fix/issue-20-illustrator-uxp through c52c421 (previous #17/#18/#20 fixes)
+  57b3389 docs: record new issue triage
+  f46f2b3 fix: avoid WinTrust Camera Raw 19.1 conflict for Photoshop (#21)
+  df01537 fix: preserve detailed installer failure diagnostics (#22)
+  e4ffcd5 Prepare release 4.2.2.19
+Annotated tag v4.2.2.19: tag object b3b904a78bc54e6ec27c6da628456094944b6d76
+targets e4ffcd5295b19c53a44e93fcd793bb4ff9a753f3.
+
+Validation before the tag
+-------------------------
+- Strict fast checks with rebuilt test and source EXEs:
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File analysis\run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe -AutoItDir C:\ProgramData\GenP-AutoIt-Test`
+  -> 38 passed, 0 failed, 0 skipped in 131 s. Au3Check exit 0; source
+  4.2.2.19 / config "4.2.2.19"; doc links 47 files clean.
+  Log: work/issue-audit-20261225/fastchecks_v42219_first.log.
+- A second strict run with -BuildSourceExe (existing rebuilt test EXE) gave
+  37 passed, 0 failed, 0 skipped in 96.9 s and created the source EXE that
+  was copied to the release folder. Log:
+  work/issue-audit-20261225/fastchecks_v42219_rebuild_source.log.
+  Source EXE: work/GenP-v4.2.2-UI/GenP-Auto.exe, 72,278,096 bytes, SHA-256
+  FDE8F66FD806E522B9AEB3A9CD9F47E78F9AB7CCAFB5DEFCE5917E15BFFD400C.
+- Full default build_release.ps1 hit the known Aut2Exe exit-0 no-output flake
+  twice (compiler exit=0, output exists=False; logs build_release_v42219_first
+  .log and _second.log). Rebuilt the source EXE through run_fast_checks,
+  copied it to GenP-Auto/GenP-Auto-engine.exe and ran
+  `analysis\build_release.ps1 -SkipEngine`: exit 0.
+  UI build 24.86 s; Inno Setup 7.1.1 compile 10.328 s; ZIP 15 entries,
+  testzip passed. Log: work/issue-audit-20261225/build_release_v42219_
+  skipeengine.log.
+- GENP_UI_NO_ADMIN=1 cargo test --manifest-path ui\src-tauri\Cargo.toml:
+  3 passed (install-dir tests plus the new ui log detail order/content test).
+- release_checksums.py --check passed.
+
+Release artifacts
+-----------------
+- GenP-Auto-Setup-v4.2.2.19.exe: 75,724,611 bytes, SHA-256
+  D1787713BD758AD174820B71755C2C17169B053DDBE532209D54F1BB1327DA60
+  GitHub asset id 942875118.
+- GenP-Auto-v4.2.2.19.zip: 74,661,418 bytes, SHA-256
+  2C7427C3E0CC3322F01D81A1C947136B5F043A3AEE1759BD45DCC8362FB657B5
+  GitHub asset id 942875121.
+- SHA256SUMS.txt: 186 bytes, SHA-256
+  E5946EE8E9CB67550E7E445288C623593BE2BC49E75C1E1A6B658AB9D20FEA00
+  GitHub asset id 942875119.
+- GenP-Auto/GenP-Auto.exe (Tauri UI): 9,599,488 bytes, SHA-256
+  5BF8EB34F9B8A049A46D9AD1500C53DC0242DA707DA5D78D86140BE5CF62793C,
+  FileVersion/ProductVersion 4.2.2+19.
+- GenP-Auto/GenP-Auto-engine.exe (AutoIt): 72,278,096 bytes, SHA-256
+  FDE8F66FD806E522B9AEB3A9CD9F47E78F9AB7CCAFB5DEFCE5917E15BFFD400C,
+  FileVersion/ProductVersion 4.2.2.19, self-hash OK, requireAdministrator.
+
+Publication and remote verification
+-----------------------------------
+- gh release create v4.2.2.19 --verify-tag --latest=true with the two
+  packages and SHA256SUMS.txt exited 0.
+- GitHub release id 497745276, published 2026-12-25T21:33:53Z, immutable
+  true, draft false, prerelease false, latest release URL:
+  https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.19
+- Asset sizes and GitHub digests match the local files above. All three
+  release asset URLs returned HTTP 200 with matching content-length.
+- CI: main push run 51851163947 and tag v4.2.2.19 run 51851166371 both
+  completed with conclusion success at e4ffcd5. See
+  https://github.com/painsko/GenP-Auto/actions/runs/51851163947 and
+  https://github.com/painsko/GenP-Auto/actions/runs/51851166371.
+
+Issue replies and closing
+-------------------------
+Posted as painsko on 2026-12-25:
+  #1  https://github.com/painsko/GenP-Auto/issues/1#issuecomment-8076976886
+  #12 https://github.com/painsko/GenP-Auto/issues/12#issuecomment-8076977147
+  #15 (closed) https://github.com/painsko/GenP-Auto/issues/15#issuecomment-8076977373
+  #16 https://github.com/painsko/GenP-Auto/issues/16#issuecomment-8076977657
+  #17 https://github.com/painsko/GenP-Auto/issues/17#issuecomment-8076977922
+  #18 https://github.com/painsko/GenP-Auto/issues/18#issuecomment-8076978183
+  #19 https://github.com/painsko/GenP-Auto/issues/19#issuecomment-8076978423
+  #20 https://github.com/painsko/GenP-Auto/issues/20#issuecomment-8076978680
+  #21 https://github.com/painsko/GenP-Auto/issues/21#issuecomment-8076978923
+  #22 https://github.com/painsko/GenP-Auto/issues/22#issuecomment-8076979206
+- #21 was closed as completed at 2026-12-25T21:35:56Z.
+- #22 stays OPEN: the failure was not reproduced; the reply asks for the
+  app/version and detailed logs from the new persistent Install detail log.
+- #15 was already closed; its reply points to the #18 follow-up and the
+  restore-6.js-first step. The other old open issues remain open pending
+  reporter confirmation.
+
+Not verified
+------------
+- No live Photoshop 27.2.0.15, Photoshop 28.1.0.12, Illustrator 31.0.1.8 or
+  Camera Raw 19.1 launch. #17/#18/#20 profile fixes remain fixture-verified;
+  #21 is synthetic-loader and helper-test verified.
+- #22 root cause unknown and unfixed.
+- No fresh multi-GB Adobe download/install, interactive Tauri click-through
+  or fresh installer install/uninstall run for the v4.2.2.19 packages.
