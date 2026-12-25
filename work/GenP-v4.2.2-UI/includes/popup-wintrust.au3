@@ -414,6 +414,42 @@ Func FindUntrustedEXEs()
 	Return $foundEXEs
 EndFunc
 
+; Camera Raw 19.1 resolves its own adobe_c2pa.dll through the process-wide
+; Photoshop.exe.local redirection and then receives Photoshop's newer copy,
+; which lacks c2pa_load_settings. Do not create that redirection for Photoshop
+; while the conflicting Camera Raw is installed. Existing trust needs Untrust.
+Func _WinTrustCameraRawVersion()
+	Local $sPath = @ProgramFilesDir & "\Common Files\Adobe\Plug-Ins\CC\File Formats\Camera Raw.8bi"
+	If Not FileExists($sPath) Then Return ""
+	Local $sVersion = FileGetVersion($sPath)
+	If @error Or Not StringRegExp($sVersion, "^\d+(\.\d+)+") Then Return ""
+	Return $sVersion
+EndFunc
+
+Func _WinTrustVersionCompare($sLeft, $sRight)
+	If $sLeft = "" Then $sLeft = "0"
+	If $sRight = "" Then $sRight = "0"
+	Local $aLeft = StringSplit($sLeft, "."), $aRight = StringSplit($sRight, ".")
+	Local $iCount = $aLeft[0]
+	If $aRight[0] > $iCount Then $iCount = $aRight[0]
+	For $i = 1 To $iCount
+		Local $iLeft = 0, $iRight = 0
+		If $i <= $aLeft[0] Then $iLeft = Number($aLeft[$i])
+		If $i <= $aRight[0] Then $iRight = Number($aRight[$i])
+		If $iLeft < $iRight Then Return -1
+		If $iLeft > $iRight Then Return 1
+	Next
+	Return 0
+EndFunc
+
+Func _WinTrustSkipReason($sApp, $sCameraRawVersion = "")
+	If Not StringRegExp($sApp, "(?i)\\Photoshop\.exe$") Then Return ""
+	If $sCameraRawVersion = "" Then $sCameraRawVersion = _WinTrustCameraRawVersion()
+	If $sCameraRawVersion = "" Then Return ""
+	If _WinTrustVersionCompare($sCameraRawVersion, "19.1") < 0 Then Return ""
+	Return "Camera Raw " & $sCameraRawVersion & " conflicts with Photoshop.exe.local\wintrust.dll. Untrust Photoshop to restore Camera Raw."
+EndFunc
+
 Func TrustEXEs()
 	MemoWrite("Scanning for applications to trust...")
 	Local $foundApps = FindUntrustedEXEs()
@@ -474,6 +510,13 @@ Func TrustEXEs()
 				LogWrite(1, "Skipping AE-blocked path: " & $app & " (v" & $aAEVer[0] & "." & $aAEVer[1] & ")")
 				ContinueLoop
 			EndIf
+		EndIf
+
+		Local $sWinTrustSkip = _WinTrustSkipReason($app)
+		If $sWinTrustSkip <> "" Then
+			MemoWrite("Skipping " & $app & " - " & $sWinTrustSkip)
+			LogWrite(1, "WinTrust: skipped " & $app & " - " & $sWinTrustSkip)
+			ContinueLoop
 		EndIf
 
 		Local $appDir = StringLeft($app, StringInStr($app, "\", 0, -1) - 1)

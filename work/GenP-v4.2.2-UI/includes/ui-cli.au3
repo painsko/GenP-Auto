@@ -851,14 +851,23 @@ Func _UiPopupCliRun($sAction, $sOutFile, $sArgsFile = "")
 			$sMessage = $bOk ? "WinTrust registry keys restored. A restart may be required." : "WinTrust registry keys could not be restored."
 		Case "wintrust-trust-selected"
 			TrustEXEs()
-			Local $iTrustOk = 0
+			Local $iTrustOk = 0, $iTrustSkipped = 0, $sTrustSkipReason = ""
 			For $sTrustApp In $aArgs
 				Local $sTrustDir = StringLeft($sTrustApp, StringInStr($sTrustApp, "\", 0, -1) - 1)
 				Local $sTrustName = StringMid($sTrustApp, StringInStr($sTrustApp, "\", 0, -1) + 1)
-				If $sTrustDir <> "" And FileExists($sTrustDir & "\" & $sTrustName & ".local\wintrust.dll") Then $iTrustOk += 1
+				If $sTrustDir <> "" And FileExists($sTrustDir & "\" & $sTrustName & ".local\wintrust.dll") Then
+					$iTrustOk += 1
+				Else
+					Local $sTrustReason = _WinTrustSkipReason($sTrustApp)
+					If $sTrustReason <> "" Then
+						$iTrustSkipped += 1
+						If $sTrustSkipReason = "" Then $sTrustSkipReason = $sTrustReason
+					EndIf
+				EndIf
 			Next
 			$bOk = ($iTrustOk = UBound($aArgs))
 			$sMessage = "Trusted " & $iTrustOk & " of " & UBound($aArgs) & " selected app(s)."
+			If $iTrustSkipped > 0 Then $sMessage &= " Skipped " & $iTrustSkipped & ": " & $sTrustSkipReason
 		Case "wintrust-untrust-selected"
 			UntrustEXEs()
 			Local $iUntrustOk = 0
