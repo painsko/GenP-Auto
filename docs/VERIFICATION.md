@@ -5627,7 +5627,7 @@ reported the license as unlicensed and Maxon App showed the login screen.
   SHA-256 `E5946EE8...D20FEA00`; UI 9,599,488 bytes SHA-256
   `5BF8EB34...F62793C` (4.2.2+19); engine 72,278,096 bytes SHA-256
   `FDE8F66F...BFFD400C` (4.2.2.19).
-- Replies were posted to all eight open issues plus closed #15:
+- Replies were posted to all nine open issues plus closed #15:
   #1, #12, #15, #16, #17, #18, #19, #20, #21, #22. #21 was closed as
   completed at 2026-12-25T21:35:56Z. #22 remains OPEN because its failure was
   not reproduced; the reply asks for app/version/logs from the new persistent

@@ -44,7 +44,7 @@ Last updated: 2026-12-25 22:45 by DSH agent (deepseek-flash) | Branch: main | Ve
   Setup 75,724,611 bytes D1787713...27DA60; ZIP 74,661,418 bytes
   2C7427C3...2FB657B5; UI 5BF8EB34...F62793C (4.2.2+19); engine 72,278,096
   bytes FDE8F66F...BFFD400C (4.2.2.19).
-- Replies posted to all eight open issues and closed #15 (#1, #12, #15, #16,
+- Replies posted to all nine open issues and closed #15 (#1, #12, #15, #16,
   #17, #18, #19, #20, #21, #22; links in the release evidence). #21 closed as
   completed at 2026-12-25T21:35:56Z. #22 remains open. #17/#18/#20/#16/#12/
   #19 remain open pending reporter feedback or missing information. Not
