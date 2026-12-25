@@ -5578,7 +5578,10 @@ reported the license as unlicensed and Maxon App showed the login screen.
   loaded all nodes. Python resolution for all 27 supported SAP codes and
   their application.json dependencies succeeded; the Photoshop 28.1
   application.json (37 packages) and a core package URL were reachable.
-  These facts do not reproduce the reporter's environment or failure.
+  A post-release AutoIt probe called the real
+  `_DlWriteApplicationJsonFiles` for PHSP 28.1 and returned ok=True with an
+  empty error, cdn https://ccmdls.adobe.com, and 13 written application.json
+  files. These facts do not reproduce the reporter's environment or failure.
 - Fix df01537 (diagnostics, not a claimed root-cause fix):
   `_DlTaskAppendLog` persists detailed output to
   `install-status.json.detail.log`; `_UiStartLog` clears it on a new run;

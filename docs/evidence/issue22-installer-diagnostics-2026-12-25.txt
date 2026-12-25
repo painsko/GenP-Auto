@@ -40,6 +40,13 @@ Snapshot checks on 2026-12-25:
 - Photoshop 28.1 application.json has 37 packages; the core CDN URL was
   reachable by HEAD with the package script's User-Agent. Neither is evidence
   of the reporter's environment.
+- After the v4.2.2.19 release, the real AutoIt helper
+  `_DlWriteApplicationJsonFiles` was called from the AutoIt interpreter for
+  PHSP 28.1 in a new workspace. It returned ok=True with an empty error and
+  cdn https://ccmdls.adobe.com and wrote 13 application.json files
+  (work/issue-audit-20261225/autoit-appdata-probe-result.txt). This confirms
+  the manifest/Application.json stage works in the current AutoIt engine
+  environment; it does not reproduce the reporter's failure.
 
 A reply was posted on 2026-12-25T20:58:00Z:
 https://github.com/painsko/GenP-Auto/issues/22#issuecomment-8076272220
