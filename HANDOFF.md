@@ -1,6 +1,51 @@
 # HANDOFF
 
-Last updated: 2026-12-24 13:05 by DSH agent (deepseek-flash) | Branch: fix/issue-20-illustrator-uxp (stacked on #17/#18) | Version: 4.2.2.18 released | Local commits 531b8da, 033fd3d, d657ff0, 891890c; not pushed. Earlier work remains below.
+Last updated: 2026-12-25 21:50 by DSH agent (deepseek-flash) | Branch: fix/issue-20-illustrator-uxp (stacked on #17/#18) | Version: 4.2.2.18 released | Local commits 531b8da, 033fd3d, d657ff0, 891890c, c52c421; not pushed. Earlier work remains below.
+
+## New issue triage (2026-12-25 21:50, read-only, no code change)
+
+- Operator: "Okay, such erstmal alle neuen Issues raus, zeig's mir und sag, wie
+  du jedes davon angehen würdest. Du darfst Subagents verwenden." GitHub
+  snapshot: nine open issues (#1, #12, #16, #17, #18, #19, #20, #21, #22).
+  New since the 2026-12-24 13:05 CET audit: #21 Camera Raw / wintrust.dll and
+  #22 installer-data preparation error. Also new: a reporter comment on
+  closed #15 and one community comment on open #19. Snapshot, screenshots
+  and logs: `work/issue-audit-20261225/`. Full record:
+  `docs/evidence/issue-audit-20261225.txt`. No code, branch, commit, comment,
+  label, push, tag or release was changed.
+- #21 (DooSHeK2, 2026-12-24T16:15:43Z, no comments): Camera Raw 19.1 fails to
+  initialize in Photoshop 27.2 and 28.1 when Photoshop.exe.local contains
+  wintrust.dll; Camera Raw's C2PA 0.90.23 load resolves to Photoshop's 0.92.2
+  and misses c2pa_load_settings. Removing wintrust.dll restores Camera Raw.
+  TrustEXEs creates <Exe>.local\wintrust.dll; Microsoft documents DotLocal as
+  process-wide redirection (full-path LoadLibrary included), so the
+  GenP-created directory is the leading hypothesis, not yet reproduced.
+  Plan: get the .local listing, exact builds and loaded-module/ProcMon data;
+  confirm on real Photoshop 27.2.0.15 and 28.1.0.12 with Camera Raw 19.1;
+  verify untrusting only Photoshop fixes Camera Raw and what happens to
+  trust prompts. If confirmed, add a Photoshop/Camera Raw compatibility guard
+  with safe cleanup and a clear warning instead of touching adobe_c2pa.dll.
+  WinTrust is optional and is not checked by any patch success path.
+- #22 (6melfri9, 2026-12-25T17:34:16Z, no comments): first-time user sees the
+  installer-data error after the Download step passed. Reaching INSTALLER
+  DATA means the OVD exit was 0, DOWNLOAD COMPLETE was present and a
+  workspace was found. The phase log only records "phase: message" and
+  _DlTaskAppendLog is never persisted headless, so the screenshot cannot
+  show whether Application.json fetch, package completion or installer-set
+  download/extract/staging failed. Plan: reassure the user not to delete
+  Adobe files, request exact app/version/language, workspace listing and a
+  copy of %TEMP%\GenP_OVD_Auto plus install-status.json.log before another
+  retry wipes them; reproduce only the post-download stage with a copied or
+  synthetic workspace; fix the failing branch with a regression. Improve
+  persisted error detail and the misleading "Re-run the download" text.
+- #15 (closed) reporter says v4.2.2.18 still shows the Photoshop activation
+  window. The new log shows 6.js patched with the old 4.2.2.18 output MD5
+  921A7EAB8D2F4BBEF8D615B9D04B57B2 and desktop.js/524.js still Skipped; this
+  is the known #18 follow-up fixed only on the local branch (033fd3d,
+  891890c), not released. Restore 6.js from .bak before retrying a fixed
+  build. #19's new comment suggests signing in before patching; still no
+  Acrobat version/log for #19. Next: operator decides priority; #21 needs a
+  real loader repro and #22 needs reporter data before code changes.
 
 ## Open issue audit and #17 / #18 / #20 local fixes (2026-12-24 13:05, verified, not pushed)
 

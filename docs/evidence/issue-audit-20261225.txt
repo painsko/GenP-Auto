@@ -1,0 +1,179 @@
+Issue audit: new GitHub issues #21 and #22 (2026-12-25 21:50 CET)
+
+Source snapshot
+---------------
+gh issue list --state open returned nine open issues: #1, #12, #16, #17,
+#18, #19, #20, #21 and #22. A search for issues created since the previous
+audit cutoff (2026-12-24T12:05:00Z) returned exactly two new issues: #21
+and #22. A comment scan of all open issues found one comment newer than
+that cutoff (#19, 2026-12-24T15:18:30Z). A search for every issue updated
+since the cutoff also returned closed #15 (reporter comment at
+2026-12-24T19:09:25Z). No pull request was updated in that window.
+
+The repository still has the nine open issues from before plus the two new
+ones. Local branch fix/issue-20-illustrator-uxp remains at c52c421, five
+commits ahead of main and not pushed. Its #17/#18/#20 follow-up fixes are
+still unreleased. No code, branch, commit, comment, label, push, tag or
+release was changed by this audit.
+
+Raw snapshot and attachments: work/issue-audit-20261225/ (ignored), including
+issue-*.json, issue-*.md, issue22-image1.png, issue22-image2.png,
+issue15-log-v4.2.2.18.txt, issue15-shot1.png and issue15-shot2.png.
+
+#21 Camera Raw 19.1 fails to initialize due to adobe_c2pa.dll loading conflict
+with Photoshop.exe.local
+---------------------------------------------------------------------------
+Opened 2026-12-24T16:15:43Z by DooSHeK2 (artdooh), OPEN, no labels, no
+comments. URL: https://github.com/painsko/GenP-Auto/issues/21
+
+Reported facts:
+- Camera Raw 19.1 fails to initialize in Photoshop 27.2 and 28.1 when
+  Photoshop.exe.local contains a local wintrust.dll.
+- Process Monitor shows Camera Raw locating its own adobe_c2pa.dll and then
+  resolving the library in Photoshop.exe.local / Photoshop's installation
+  directory instead.
+- Photoshop 28.1 bundles C2PA 0.92.2, which lacks c2pa_load_settings;
+  Camera Raw 19.1 ships C2PA 0.90.23 and needs that function.
+- Camera Raw log: "adobe_c2pa: Address not found: c2pa_load_settings",
+  "adobe_c2pa library version: unknown c2pa-c-ffi/0.92.2 c2pa-rs/0.92.2",
+  then "Unable to load adobe_c2pa library" and "Required C2PA Library
+  could not be loaded."
+- Removing wintrust.dll from Photoshop.exe.local restores Camera Raw in
+  both Photoshop versions without changing any adobe_c2pa.dll file.
+
+Code facts:
+- WinTrust is a separate opt-in popup tool, not part of scan or patch.
+  includes/popup-wintrust.au3 TrustEXEs (lines 479-525) creates
+  <App>.exe.local next to the selected executable and copies the bundled
+  wintrust.dll there. UntrustEXEs (lines 543-594) removes the entire
+  <App>.exe.local directory recursively. The bundled DLL is intentionally
+  modified, not a stock Windows file.
+- TrustEXEs also enables four machine-wide registry values (lines 97-150).
+  WinTrust is not checked by any patch success path, and After Effects
+  25.4+ is already blocked from it; Photoshop has no such guard.
+- Microsoft documents that DotLocal redirection applies process-wide,
+  including full-path LoadLibrary calls:
+  https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-redirection
+  That makes the GenP-created Photoshop.exe.local directory the leading
+  hypothesis, but the reporter has not yet separated the directory from
+  the particular wintrust.dll. No live reproduction was made here.
+
+Proposed approach:
+1. Ask for the full Photoshop.exe.local listing before and after removal,
+   whether the directory or only wintrust.dll was deleted, exact Photoshop
+   and Camera Raw builds, GenP-Auto version and the WinTrust UI/log state.
+   Ask for the loaded-module list or ProcMon trace and the two C2PA file
+   versions/paths.
+2. Confirm on a real Photoshop 27.2.0.15 and 28.1.0.12 install with Camera
+   Raw 19.1: baseline; registry keys plus empty .local; .local plus GenP's
+   wintrust.dll; .local plus a stock signed wintrust.dll; then delete only
+   the DLL. A fixture-only AutoIt test cannot exercise this loader path.
+3. Immediate mitigation to verify with the reporter: use WinTrust to untrust
+   Photoshop only, restart Photoshop and check Camera Raw. WinTrust is
+   optional; its loss may bring back Adobe trust prompts, so confirm both
+   effects. Do not touch adobe_c2pa.dll files or tell the user to delete
+   Adobe data.
+4. If confirmed, the smallest credible code change is a Photoshop or
+   Camera Raw compatibility guard that does not create WinTrust redirection
+   for affected Photoshop builds, with a clear UI warning and safe cleanup
+   of only a verified GenP-created copy. Scoping .local redirection to a
+   single DLL is not a supported Windows mechanism. Add a regression test
+   for trust/untrust and for preserving unrelated files; real-loader
+   validation is still required.
+
+#22 GenP-Auto could not prepare Adobe's application data or installer set
+-----------------------------------------------------------------------
+Opened 2026-12-25T17:34:16Z by 6melfri9, OPEN, no labels, no comments. URL:
+https://github.com/painsko/GenP-Auto/issues/22
+
+Reported facts:
+- First-time user, tried updating apps through Creative Cloud, still sees
+  the error; asks whether every Adobe-related file must be deleted.
+- Screenshot 1: Install/update page is at "Not finished"; Choose app is
+  green, Download is green, Installer data failed. The message starts
+  "GenP-Auto could not prepare Adobe's application data or installer set
+  (Application.json, packages, Set-up.exe, resources). Re-run the download;
+  completed packages are reused. Check the log above for details."
+- Screenshot 2: Install log at 01:22:09 starts the install and download.
+  At 01:30:15 the phase switches to INSTALLER DATA with the stale message
+  "Preparing Adobe downloader...". At 01:30:20 it says "Adobe installer data
+  could not be prepared." and STOPPED with the same generic message.
+- No app name, version, language, diagnostics, log attachment or workspace
+  listing was provided.
+
+Code facts:
+- The flow reaches _DlTaskSetStage("INSTALLER DATA") in
+  includes/download-install.au3 (lines 1686-1697) only after the OVD exit
+  code was 0, "DOWNLOAD COMPLETE" was present and a workspace was found
+  (lines 1664-1676). The app package download therefore completed; the
+  failure is in later preparation, not the initial download.
+- _DlEnsureApplicationData (lines 1520-1554) can fail while fetching
+  Application.json (network, parse, no matching Windows build or
+  dependency, write failure) or running the package completion helper
+  (missing-package download, size check, PowerShell failure).
+  _DlEnsureInstallerSet (lines 1299-1314) can then fail while downloading,
+  hash-checking, extracting or staging Set-up.exe, packages and resources.
+  Several of those branches return false without a clear message.
+- The visible install log is not the detailed task log. _UiWriteStatus
+  (includes/ui-cli.au3 lines 24-40) at most records "phase: message" and
+  dedupes on that pair; _DlTaskAppendLog (download-install.au3 lines
+  414-421) only updates the task dialog edit box (not shown headless) and
+  is never persisted. So lines such as "Could not fetch Application.json:
+  <error>" or the PowerShell output never reach install-status.json.log or
+  the diagnostic report. The screenshot cannot identify the failing branch.
+- Detailed logs do exist under %TEMP%\GenP_OVD_Auto\ (complete_packages
+  .log/.exit, installer_download.log/.exit, installer_extract.log/.exit,
+  ovd.log/.exit, install.log) while a run is intact. The helper directory
+  is wiped at the next engine start, and _UiStartLog deletes/rewrites the
+  phase log. Retrying can destroy the evidence. The workspace is under
+  <engine dir>\Adobe Downloads\Install_<SAP>_<version>_<lang> and contains
+  products\<SAP>\application.json, .genp-appdata-ok, Set-up.exe, packages,
+  resources\Config.xml (or lacks them).
+
+Proposed approach:
+1. Reply first: do not delete Adobe files or reinstall Creative Cloud; the
+   app download already succeeded. Before retrying, copy the logs from
+   %TEMP%\GenP_OVD_Auto and the Tauri cache's install-status.json.log.
+2. Ask for exact app, version, language, install folder, GenP-Auto version,
+   Windows build and proxy/VPN/security tools; ask for a zip of the log
+   directory and the workspace listing above. Ask whether earlier retries
+   already wiped the temp directory.
+3. Use the app/version to reproduce only the post-download stage with a
+   synthetic/copied workspace or existing download helper fixtures, rather
+   than downloading the multi-GB product again. Test manifest fetch and
+   package completion separately, then installer-set download/extract.
+4. Only after identifying the branch, make the smallest fix and add a
+   regression. Independently worth fixing: persist detailed installer-task
+   errors, surface the specific error in the status/diagnostic report,
+   stop wiping useful logs, and replace the misleading "Re-run the
+   download" text when the download itself succeeded.
+
+Other new activity
+------------------
+#15 (CLOSED) got a new reporter comment at 2026-12-24T19:09:25Z after
+v4.2.2.18: Patch all completed, but the Photoshop activation window still
+appears; closing it lets Photoshop continue. The attached activity log
+shows 6.js "patched by GenP 4.2.2.18 + config 4.2.2.18" with MD5
+921A7EAB8D2F4BBEF8D615B9D04B57B2, while desktop.js and 524.js are still
+Skipped as "unverified newer build". This matches the known #18 UXP
+follow-up already fixed locally by 033fd3d, d657ff0 and 891890c, but not
+released. Treat it as another data point for #18; a fixed build must have
+the old 6.js restored from .bak before patching. No new code change was
+made or chosen here.
+
+#19 (OPEN) got one new community comment at 2026-12-24T15:18:30Z: first
+open Acrobat and finish signing in, then patch. This is an anecdote like
+the earlier wait/Esc/three launches suggestion, not a confirmed fix. #19
+still has no Acrobat version, full log or diagnostic; ask for those before
+changing any pattern.
+
+Validation and limits
+---------------------
+This was a read-only triage plus this evidence and HANDOFF update. No
+product source or config changed. No fast check, build or live Adobe
+Photoshop / Camera Raw / installer test was run. No issue comment, label,
+state change, push, tag or release was made.
+
+Validation of this docs-only change: python analysis\check_doc_links.py
+reported "checked files: 46" and "missing links: []" (exit 0); git diff
+--check was clean.
