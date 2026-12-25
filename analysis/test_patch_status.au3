@@ -82,6 +82,8 @@ Global $MyDefPath = ""
 Global $sSpecialFiles = "|"
 Global $bEnableGood1 = 0
 Global $bEnableMD5 = 1
+Global $g_idDlTaskLog = 0
+Global $g_sDlTaskLogText = ""
 
 Local $sReport = ""
 If $CmdLine[0] >= 1 Then $sReport = $CmdLine[1]
@@ -584,6 +586,38 @@ For $iMig = 0 To UBound($aCollected) - 1
     If StringLower($aCollected[$iMig][0]) = StringLower($sCustomMig) Then $bCustomMigrationFound = True
 Next
 Check("migration collects installs from the custom base", $bCustomMigrationFound)
+
+; Issue #22: keep detailed install task logs and the specific preparation error.
+Local $sInstallLogBase = $sTestRoot & "\install-status.json"
+$g_bUiHeadless = True
+$g_sDlTaskLogText = ""
+_UiStartLog($sInstallLogBase, "install")
+_DlTaskAppendLog("Could not fetch Application.json: fixture detail" & @CRLF)
+Local $sInstallDetailLog = $sInstallLogBase & ".detail.log"
+Check("headless install detail log is persisted", FileExists($sInstallDetailLog))
+Check("headless install detail log keeps task detail", _
+		FileExists($sInstallDetailLog) And StringInStr(FileRead($sInstallDetailLog), "Could not fetch Application.json: fixture detail") > 0)
+_UiStartLog($sInstallLogBase, "install")
+Check("starting a new install log clears stale detail", Not FileExists($sInstallDetailLog))
+
+Local $sMissingDriverWs = $sTestRoot & "\install-data-missing-driver"
+DirCreate($sMissingDriverWs & "\products")
+Local $bMissingDriverCancelled = False
+Local $bMissingDriverOk = _DlEnsureApplicationData($sMissingDriverWs, $bMissingDriverCancelled)
+Check("missing driver.xml fails application-data preparation", Not $bMissingDriverOk)
+Check("missing driver.xml has a specific preparation error", StringInStr($g_sDlLastInstallError, "driver.xml") > 0, $g_sDlLastInstallError)
+Local $sMissingFieldsWs = $sTestRoot & "\install-data-missing-fields"
+DirCreate($sMissingFieldsWs & "\products")
+FileWrite($sMissingFieldsWs & "\products\driver.xml", "<DriverInfo><ProductInfo></ProductInfo></DriverInfo>")
+Local $bMissingFieldsCancelled = False
+Local $bMissingFieldsOk = _DlEnsureApplicationData($sMissingFieldsWs, $bMissingFieldsCancelled)
+Check("driver.xml without product and version fails preparation", Not $bMissingFieldsOk)
+Check("missing driver.xml fields have a specific error", StringInStr($g_sDlLastInstallError, "product code or version") > 0, $g_sDlLastInstallError)
+$g_sDlLastInstallError = "Fixture-specific preparation failure."
+Check("install failure text uses the specific error", _DlInstallPrepErrorText() = "Fixture-specific preparation failure.", _DlInstallPrepErrorText())
+$g_sDlLastInstallError = ""
+Check("install failure text has a fallback", StringInStr(_DlInstallPrepErrorText(), "The Adobe application data or installer set could not be prepared.") > 0, _DlInstallPrepErrorText())
+$g_sUiLogFile = ""
 
 If $sReport <> "" Then FileWriteLine($sReport, "FAILURES: " & $iFail)
 DirRemove($sTestRoot, 1)

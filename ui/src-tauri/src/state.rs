@@ -70,6 +70,7 @@ pub(crate) fn read_ui_logs(cache_dir: &Path) -> String {
         ("Scan / patch log", "scan.json.log"),
         ("Selected patch log", "patch-selected.json.log"),
         ("Install log", "install-status.json.log"),
+        ("Install detail log", "install-status.json.detail.log"),
         ("Topaz log", "topaz-action.json.log"),
         ("Plugins log", "plugins-action.json.log"),
     ] {
@@ -81,4 +82,31 @@ pub(crate) fn read_ui_logs(cache_dir: &Path) -> String {
         }
     }
     parts.join("\n\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::read_ui_logs;
+    use std::fs;
+
+    #[test]
+    fn ui_logs_include_install_detail_after_install_log() {
+        let dir = std::env::temp_dir().join(format!("genp-auto-state-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("create temp cache dir");
+        fs::write(dir.join("install-status.json.log"), "INSTALLER DATA: failed\n").expect("write install log");
+        fs::write(
+            dir.join("install-status.json.detail.log"),
+            "Could not fetch Application.json: fixture detail\n",
+        )
+        .expect("write install detail log");
+
+        let text = read_ui_logs(&dir);
+        let install = text.find("===== Install log =====").expect("install log header");
+        let detail = text.find("===== Install detail log =====").expect("install detail header");
+        assert!(install < detail, "install detail should follow the phase log");
+        assert!(text.contains("Could not fetch Application.json: fixture detail"));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

@@ -2,6 +2,14 @@
 ; GenP-Auto engine module: manifest, OVD download, installer-set completion, silent install and cleanup.
 ; Moved 1:1 from the former monolith; behavior unchanged.
 
+Global $g_sDlLastInstallError = ""
+
+Func _DlInstallPrepErrorText()
+	Local $sError = $g_sDlLastInstallError
+	If $sError = "" Then $sError = "The Adobe application data or installer set could not be prepared."
+	Return $sError
+EndFunc
+
 Func _DlComError()
 	$g_bComError = True
 EndFunc
@@ -414,10 +422,24 @@ EndFunc
 Func _DlTaskAppendLog($sText)
 	$g_sDlTaskLogText &= $sText
 	If StringLen($g_sDlTaskLogText) > 24000 Then $g_sDlTaskLogText = StringRight($g_sDlTaskLogText, 18000)
+	Local $sDetail = _DlDetailLogPath()
+	If $g_bUiHeadless And $sDetail <> "" And $sText <> "" Then
+		Local $hDetail = FileOpen($sDetail, BitOR($FO_APPEND, $FO_UTF8_NOBOM))
+		If $hDetail <> -1 Then
+			FileWrite($hDetail, $sText)
+			FileClose($hDetail)
+		EndIf
+	EndIf
 	If $g_idDlTaskLog > 0 Then
 		GUICtrlSetData($g_idDlTaskLog, StringReplace($g_sDlTaskLogText, @CR, @LF))
 		_GUICtrlEdit_Scroll($g_idDlTaskLog, 4)
 	EndIf
+EndFunc
+
+Func _DlDetailLogPath()
+	If $g_sUiLogFile = "" Then Return ""
+	If StringRight($g_sUiLogFile, 4) = ".log" Then Return StringLeft($g_sUiLogFile, StringLen($g_sUiLogFile) - 4) & ".detail.log"
+	Return $g_sUiLogFile & ".detail.log"
 EndFunc
 
 Func _DlTaskOpen($sTitle, $sStep)
@@ -1240,7 +1262,10 @@ Func _DlDownloadInstallerSet(ByRef $bCancelled)
 			$sUrl = $aUrls[$i]
 			FileDelete($sPart)
 			$sScript = _DlWriteInstallerDownloadScript($sUrl, $sPart)
-			If $sScript = "" Then ContinueLoop
+			If $sScript = "" Then
+				_DlTaskAppendLog("Could not create the installer download script." & @CRLF)
+				ContinueLoop
+			EndIf
 			_DlTaskSetStep("Downloading the Adobe installer set (" & ($i + 1) & "/" & UBound($aUrls) & ")...")
 			_DlTaskAppendLog(@CRLF & "Downloading the Adobe installer set from: " & $sUrl & @CRLF)
 			$iExit = _DlRunHiddenCapture($sPS, '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' & $sScript & '"', $g_sOVD_AUTO_DIR, $sLog, $sExit, 1, True, $bCancelled, "Downloading the Adobe installer set...")
@@ -1253,7 +1278,10 @@ Func _DlDownloadInstallerSet(ByRef $bCancelled)
 				FileDelete($sPart)
 				ContinueLoop
 			EndIf
-			If Not FileExists($sPart) Then ContinueLoop
+			If Not FileExists($sPart) Then
+				_DlTaskAppendLog("The installer set download did not create a file." & @CRLF)
+				ContinueLoop
+			EndIf
 			If StringLower(_DiagnosticSHA256($sPart)) <> $g_sDlInstallerHash Then
 				_DlTaskAppendLog("The downloaded installer set failed its SHA-256 verification." & @CRLF)
 				FileDelete($sPart)
@@ -1264,21 +1292,31 @@ Func _DlDownloadInstallerSet(ByRef $bCancelled)
 				$bOk = True
 				ExitLoop
 			EndIf
+			_DlTaskAppendLog("Could not move the downloaded installer set into place." & @CRLF)
 			FileDelete($sPart)
 		Next
-		If Not $bOk Then Return False
+		If Not $bOk Then
+			_DlTaskAppendLog("Could not download the Adobe installer set from any URL." & @CRLF)
+			Return False
+		EndIf
 	EndIf
 	_DlTaskSetStep("Extracting the Adobe installer set...")
 	_DlTaskAppendLog("Extracting Set-up.exe, packages and resources..." & @CRLF)
 	$sScript = _DlWriteInstallerExtractScript($sZip)
-	If $sScript = "" Then Return False
+	If $sScript = "" Then
+		_DlTaskAppendLog("Could not create the installer extract script." & @CRLF)
+		Return False
+	EndIf
 	$iExit = _DlRunHiddenCapture($sPS, '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' & $sScript & '"', $g_sOVD_AUTO_DIR, $sExLog, $sExExit, 1, True, $bCancelled, "Extracting the Adobe installer set...")
 	If $bCancelled Then Return False
 	If $iExit <> 0 Then
 		_DlTaskAppendLog(@CRLF & _DlLogTail($sExLog, 10))
 		Return False
 	EndIf
-	If Not _DlInstallerSetReady($g_sDlInstallerCacheDir) Then Return False
+	If Not _DlInstallerSetReady($g_sDlInstallerCacheDir) Then
+		_DlTaskAppendLog("The extracted Adobe installer set is incomplete or failed validation." & @CRLF)
+		Return False
+	EndIf
 	FileDelete($sZip)
 	Return True
 EndFunc
@@ -1297,15 +1335,20 @@ Func _DlCopyInstallerSet($sWorkspace)
 EndFunc
 
 Func _DlEnsureInstallerSet($sWorkspace, ByRef $bCancelled)
+	$g_sDlLastInstallError = ""
 	If _DlInstallerSetReady($sWorkspace) Then Return True
 	_DlTaskSetStep("Preparing the Adobe installer set...")
 	If Not _DlInstallerSetReady($g_sDlInstallerCacheDir) Then
 		_DlTaskAppendLog(@CRLF & "The Adobe installer set (Set-up.exe + packages + resources) is missing; downloading it..." & @CRLF)
-		If Not _DlDownloadInstallerSet($bCancelled) Then Return False
+		If Not _DlDownloadInstallerSet($bCancelled) Then
+			If Not $bCancelled Then $g_sDlLastInstallError = "The Adobe installer set (Set-up.exe, packages and resources) could not be downloaded or extracted."
+			Return False
+		EndIf
 	EndIf
 	_DlTaskSetStep("Staging the Adobe installer set...")
 	_DlTaskAppendLog("Staging Set-up.exe, packages and resources into the installer folder..." & @CRLF)
 	If Not _DlCopyInstallerSet($sWorkspace) Then
+		$g_sDlLastInstallError = "The Adobe installer set could not be copied into the installer folder."
 		_DlTaskAppendLog("The Adobe installer set could not be staged into the installer folder." & @CRLF)
 		Return False
 	EndIf
@@ -1503,7 +1546,10 @@ EndFunc
 
 Func _DlCompletePackages($sWorkspace, $sLang, $sCdn, ByRef $bCancelled)
 	Local $sScript = _DlWritePackageCompleteScript($sWorkspace, $sLang, $sCdn)
-	If $sScript = "" Then Return False
+	If $sScript = "" Then
+		_DlTaskAppendLog("Could not create the Adobe package completion script." & @CRLF)
+		Return False
+	EndIf
 	Local $sPS = @SystemDir & "\WindowsPowerShell\v1.0\powershell.exe"
 	Local $sLog = $g_sOVD_AUTO_DIR & "\complete_packages.log"
 	Local $sExit = $g_sOVD_AUTO_DIR & "\complete_packages.exit"
@@ -1518,9 +1564,11 @@ Func _DlCompletePackages($sWorkspace, $sLang, $sCdn, ByRef $bCancelled)
 EndFunc
 
 Func _DlEnsureApplicationData($sWorkspace, ByRef $bCancelled)
+	$g_sDlLastInstallError = ""
 	If _DlApplicationDataReady($sWorkspace) Then Return True
 	Local $sDriver = $sWorkspace & "\products\driver.xml"
 	If Not FileExists($sDriver) Then
+		$g_sDlLastInstallError = "The downloaded installer set has no products\driver.xml."
 		_DlTaskAppendLog(@CRLF & "products\driver.xml is missing; the Adobe application data cannot be prepared." & @CRLF)
 		Return False
 	EndIf
@@ -1529,6 +1577,7 @@ Func _DlEnsureApplicationData($sWorkspace, ByRef $bCancelled)
 	Local $aVer = StringRegExp($sText, "<CodexVersion>\s*([^<\s]+)\s*</CodexVersion>", 1)
 	Local $aLang = StringRegExp($sText, "<InstallLanguage>\s*([^<\s]+)\s*</InstallLanguage>", 1)
 	If Not IsArray($aSap) Or Not IsArray($aVer) Then
+		$g_sDlLastInstallError = "products\driver.xml is missing the product code or version."
 		_DlTaskAppendLog(@CRLF & "products\driver.xml is missing the product code or version." & @CRLF)
 		Return False
 	EndIf
@@ -1540,10 +1589,14 @@ Func _DlEnsureApplicationData($sWorkspace, ByRef $bCancelled)
 	_DlTaskSetStep("Fetching Adobe application data...")
 	_DlTaskAppendLog(@CRLF & "Fetching Application.json for " & $sSap & " " & $sVersion & " and its dependencies..." & @CRLF)
 	If Not _DlWriteApplicationJsonFiles($sWorkspace, $sSap, $sVersion, $sCdn, $sErr) Then
+		$g_sDlLastInstallError = "Could not fetch or write Adobe's Application.json data: " & $sErr
 		_DlTaskAppendLog("Could not fetch Application.json: " & $sErr & @CRLF)
 		Return False
 	EndIf
-	If Not _DlCompletePackages($sWorkspace, $sLang, $sCdn, $bCancelled) Then Return False
+	If Not _DlCompletePackages($sWorkspace, $sLang, $sCdn, $bCancelled) Then
+		If Not $bCancelled Then $g_sDlLastInstallError = "The Adobe package set could not be completed. See the detailed install log for the failing package."
+		Return False
+	EndIf
 	Local $h = FileOpen($sWorkspace & "\.genp-appdata-ok", BitOR($FO_OVERWRITE, $FO_UTF8_NOBOM))
 	If $h <> -1 Then
 		FileWrite($h, "ok")
@@ -1691,8 +1744,9 @@ Func _DlStartFlow($bInstall)
 			_DlSetStatus("Installer data download cancelled.")
 			_DlTaskFinish("Cancelled", "The Adobe installer data download was cancelled. The downloaded app packages remain in " & $sWorkspace & ".")
 		Else
-			_DlSetStatus("Adobe installer data could not be prepared.")
-			_DlTaskFinish("Installer data error", "GenP-Auto could not prepare Adobe's application data or installer set (Application.json, packages, Set-up.exe, resources). Re-run the download; completed packages are reused. Check the log above for details.")
+			Local $sPrepError = _DlInstallPrepErrorText()
+			_DlSetStatus("Adobe installer data could not be prepared. " & $sPrepError)
+			_DlTaskFinish("Installer data error", "GenP-Auto could not prepare Adobe's application data or installer set. " & $sPrepError & @CRLF & @CRLF & "Open the full log for the detailed install log. Completed packages are kept, so a retry does not download them again.")
 		EndIf
 		Return
 	EndIf
@@ -1851,9 +1905,10 @@ Func _DlRunManualInstaller()
 			If $bPrepCancelled Then
 				_DlTaskFinish("Cancelled", "Preparing the Adobe installer data was cancelled.")
 			Else
-				_DlTaskFinish("Installer data error", "GenP-Auto could not prepare Adobe's application data or installer set. Check your Internet connection and try again. See the log above for details.")
+				Local $sManualPrepError = _DlInstallPrepErrorText()
+				_DlTaskFinish("Installer data error", "GenP-Auto could not prepare Adobe's application data or installer set. " & $sManualPrepError & " See the detailed install log for details.")
 			EndIf
-			_DlSetStatus("Adobe installer data could not be prepared.")
+			If Not $bPrepCancelled Then _DlSetStatus("Adobe installer data could not be prepared. " & $g_sDlLastInstallError)
 			Return False
 		EndIf
 	EndIf

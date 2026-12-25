@@ -355,6 +355,7 @@ Func _UiStartLog($sOutFile, $sKind)
 	$g_sUiLogFile = $sOutFile & ".log"
 	$g_sUiLogLast = ""
 	FileDelete($g_sUiLogFile)
+	FileDelete(_DlDetailLogPath())
 	_UiAppendLog("=== " & $sKind & " ===")
 EndFunc
 

@@ -10,6 +10,7 @@
 #include "..\work\GenP-v4.2.2-UI\includes\download-install.au3"
 
 Global $g_bUiHeadless = True
+Global $g_sUiLogFile = ""
 Global $g_idDlTaskStep = 0
 Global $g_idDlTaskLog = 0
 Global $g_idDlTaskBar = 0
