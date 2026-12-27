@@ -84,6 +84,10 @@ Check("filtered package downloads are counted", _
 		FileExists($sOvdDir & "\complete_packages.log") _
 		And StringInStr(FileRead($sOvdDir & "\complete_packages.log"), "Missing package downloads completed: 8") > 0, _
 		FileExists($sOvdDir & "\complete_packages.log") ? FileRead($sOvdDir & "\complete_packages.log") : "log missing")
+Local $sGeneratedScript = $sOvdDir & "\complete_packages.ps1"
+Check("completion script reads Adobe JSON explicitly as UTF-8", _
+		FileExists($sGeneratedScript) _
+		And StringInStr(FileRead($sGeneratedScript), "-Raw -Encoding UTF8 | ConvertFrom-Json") > 0)
 
 If $sReport <> "" Then FileWriteLine($sReport, "FAILURES: " & $iFail)
 Exit ($iFail = 0 ? 0 : 1)

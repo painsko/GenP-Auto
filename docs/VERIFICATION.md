@@ -5641,3 +5641,27 @@ reported the license as unlicensed and Maxon App showed the login screen.
   31.0.1.8 or Camera Raw 19.1; the underlying #22 cause; a fresh install of
   the v4.2.2.19 packages, a fresh multi-GB Adobe download or an interactive
   Tauri click-through.
+
+## 80. Issue #22 follow-up: UTF-8 Application.json reading (2026-12-27, encoding repro PASS)
+
+- Reporter 6melfri9 supplied the missing settings, install-status detail log
+  and both data archives on 2026-12-26. The attempt selected Premiere Pro
+  27.0.1 en_US, reused all packages, and failed in the generated
+  complete_packages.ps1 at line 11 with
+  `ConvertFrom-Json : Invalid JSON primitive: .`.
+- Root cause: `Get-Content -LiteralPath $json -Raw` in Windows PowerShell 5.1
+  reads UTF-8-without-BOM files with the active ANSI code page. The real
+  AutoIt `_DlWriteApplicationJsonFiles` probe for PPRO 27.0.1 returned ok=True
+  and wrote the official UTF-8 JSON. Decoding that PPRO file as CP932 and
+  passing it to Windows PowerShell 5.1 reproduced the exact
+  `Ungültiger JSON-Primitiv: .` error (English: Invalid JSON primitive: .).
+- Fix: the generated script adds `-Encoding UTF8` to the Get-Content call.
+  `analysis/test_package_completion.au3` checks the generated reading line.
+  Before the fix the counterprobe failed 1 check and exited 1; after restoring
+  it, `python analysis/test_package_completion.py` passed 15 checks with
+  FAILURES: 0. Counterprobe log:
+  `work/issue-audit-20261227/test_package_completion_issue22_counterprobe.log`.
+  Evidence: `docs/evidence/issue22-application-json-utf8-2026-12-27.txt`.
+- Not verified: an interactive rerun on Japanese Windows or a full Premiere
+  Pro install. The HTTP ResponseText mojibake remains (valid JSON, package
+  paths ASCII) and is recorded as a secondary observation only.

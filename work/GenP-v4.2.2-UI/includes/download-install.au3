@@ -1494,7 +1494,7 @@ Func _DlWritePackageCompleteScript($sWorkspace, $sLang, $sCdn)
 			"foreach ($dir in @(Get-ChildItem -LiteralPath $root -Directory)) {" & @CRLF & _
 			"  $json = Join-Path $dir.FullName 'application.json'" & @CRLF & _
 			"  if (-not (Test-Path -LiteralPath $json)) { continue }" & @CRLF & _
-			"  $app = Get-Content -LiteralPath $json -Raw | ConvertFrom-Json" & @CRLF & _
+			"  $app = Get-Content -LiteralPath $json -Raw -Encoding UTF8 | ConvertFrom-Json" & @CRLF & _
 			"  if (-not $app.Packages -or -not $app.Packages.Package) { continue }" & @CRLF & _
 			"  foreach ($pkg in @($app.Packages.Package)) {" & @CRLF & _
 			"    $path = [string]$pkg.Path" & @CRLF & _
