@@ -1,0 +1,88 @@
+Issue #18/#15/#24 follow-up: Photoshop 28.1.0.12 executable pattern correction
+
+Reporter evidence (2026-12-26)
+------------------------------
+- #15 boicodjonn-hash restored 6.js from 6.js.bak, ran GenP-Auto v4.2.2.19,
+  and still saw the activation window at every launch. The new activity log
+  shows Photoshop.exe MD5 E55D80F6FE24F9E7B321AE1BDEAEB231, 6.js
+  204809DE24D6AFBE259ECA02A13759E0, desktop.js
+  93288AACCC729D115F8CEB8AA62B56DE, 143.js already patched and 524.js
+  AFFA4831A800F46EC5F6C3F43E563627.
+- #18 DooSHeK2 supplied GenP-diagnostics-20261226.txt and a screenshot. All
+  five Photoshop 2027 files were Patched with the same MD5 values, yet the
+  trial window and then the General Terms window still appeared. Blocking
+  photoshop.exe in Windows Firewall suppresses the popup. The same reporter
+  attached the same diagnostic in #20 for Illustrator.
+- #24 Cy9oz supplied a full v4.2.2.19 activity log for Japanese Photoshop
+  2027 28.1.0.12 (FileVersion 20261211.r.12). Photoshop.exe, 6.js, desktop.js,
+  143.js and 524.js were all Patched with those same v4.2.2.19 outputs, but
+  the free-trial dialog still blocked the welcome screen. A community reply
+  showed enabled outbound firewall rules as a workaround, not a code fix.
+
+Root cause
+----------
+The v4.2.2.17 to v4.2.2.19 exact Photoshop 28.1.0.12 executable profile was
+not equivalent to GenP 4.2.1's large-file patch result. It applied seven
+synthetic status/Profile1 writes and produced
+B3F4DD1D210CC9D7FA4C885BF3F0F36A3F4F3A28D2D23F3EE4B8DA8B82940403.
+Running the GenP 4.2.1 large-file pattern set against the same official
+original instead makes seven different writes:
+
+  Banner2        0xACFFFF0   relation -> xelation banner
+  CmpEax63       0x5A2C6D8
+  Good1          0x436865C   completes the GenP 4.2.1 large-file fix
+  Profile2       0x5A56393
+  ProfileExpired8A 0x5D84FC0
+  ProfileExpired9  0x5D85656
+  ValidateLicense2 0x5A54DD0
+
+That produces SHA-256
+0D2FFAC31E955EC2E53FB102C04350DD7FF9B681149E825BE345523971C1125C
+(MD5 85CBF8AC384EEE2BE40B8AB96847C868) from the same original
+8EC2BABCA572114BCABC8BF80F9D86E8D7B122CD88D213313B2210FEB77F914E.
+The v4.2.2.19 profile omitted Good1, Profile2, ProfileExpired8A and
+ProfileExpired9. This is the same class of mismatch corrected for Photoshop
+27.2.0.15 in issue #17.
+
+The engine still ignores a pattern literally named Good1 while EnableGood1 is
+0. A first harness run with plain Good1 therefore ended in
+exePatchResult=-1 and restored the original. The correction uses the
+profile-scoped Patches entry photoshop-28.1.0.12-Good1, the same mechanism as
+issue #17's photoshop-27.2.0.15-Good1. The old Profile1 definition was
+replaced by this entry so the config counts remain CustomPatterns 113,
+ExactBuilds 38, Patches 248.
+
+Correction
+----------
+[CustomPatterns] photoshop.exe|28.1.0.12 now selects:
+  Banner2, CmpEax63, photoshop-28.1.0.12-Good1, Profile2,
+  ProfileExpired8A, ProfileExpired9, ValidateLicense2
+[ExactBuilds] output is now 0D2FFAC3...71125C.
+The 6.js, desktop.js and 524.js UXP profiles and the 143.js handler are
+unchanged.
+
+Verification
+------------
+- python analysis\test_photoshop_281_profile.py: PASS, FAILURES: 0.
+  Reverting both config files to the v4.2.2.19 profile fails 4 checks
+  (ExactBuilds output, pattern list, scoped Good1 definition and fields).
+  Counterprobe output:
+  work/issue-audit-20261227/test_photoshop_281_profile_counterprobe.log
+- Real AutoIt harness on the official decoded original:
+  work/issue-audit-20261227/ps281_uxp_harness.au3 fresh
+  work/issue-audit-20261227/ps281_harness_patch.txt
+  exePatchResult=7; exeHashAfter=0D2FFAC31E955EC2E53FB102C04350DD7FF9B681149E825BE345523971C1125C;
+  exeBakHash=8EC2BABCA572114BCABC8BF80F9D86E8D7B122CD88D213313B2210FEB77F914E;
+  exeStatusAfter=Patched. 6.js, desktop.js and 524.js still patch to
+  59FF878E..., 081FEFBB... and 21610506... with status Patched.
+- Second run: exePatchResult=0, every hash and Patched status unchanged.
+  Output: work/issue-audit-20261227/ps281_harness_patch_second.txt
+
+Not verified
+------------
+No live Photoshop 28.1.0.12 launch or licensing smoke was run. The reporter
+reports and the mismatch against GenP 4.2.1's pattern result are reproduced;
+the popup disappearing is expected but not confirmed. Affected reporters must
+restore Photoshop.exe from Photoshop.exe.bak before applying the corrected
+profile, because v4.2.2.19's patched output is now intentionally not accepted
+as input. Users who already ran the newer profile have a matching backup.

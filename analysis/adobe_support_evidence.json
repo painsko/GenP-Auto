@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-19",
+  "updated": "2026-12-27",
   "entries": {
     "Photoshop|28.1.0.12": {
       "level": "fixture",
@@ -9,9 +9,10 @@
         "docs/ADOBE_APP_BUILD_SUPPORT.md",
         "docs/evidence/issue15-photoshop-281-profile-2026-12-22.txt",
         "docs/evidence/issue18-photoshop-281-home-2026-12-23.txt",
-        "docs/evidence/issue18-photoshop-281-uxp-followup-2026-12-24.txt"
+        "docs/evidence/issue18-photoshop-281-uxp-followup-2026-12-24.txt",
+        "docs/evidence/issue18-photoshop-281-genp-patterns-2026-12-27.txt"
       ],
-      "note": "Exact executable profile derived from the official Adobe Photoshop 28.1.0.12 package (original 8EC2BABC...77F914E -> patched B3F4DD1D...82940403), plus the verified 143.js fixture patch. The v4.2.2.18 single-change 6.js output D64FDEEE... was still reported to show the trial prompt; the follow-up adds exact profiles for 6.js (-> 59FF878E...), desktop.js (-> 081FEFBB...) and 524.js (-> 21610506...) with the shared generic UXP fixes. No live Photoshop launch or workflow smoke recorded."
+      "note": "Exact executable profile now reproduces GenP 4.2.1's large-file patch result for the official 28.1.0.12 package (original 8EC2BABC...77F914E -> patched 0D2FFAC3...71125C), including the profile-scoped Good1 and the Profile2/ProfileExpired8A/ProfileExpired9 writes. The v4.2.2.19 output B3F4DD1D... was still reported to show trial or Terms prompts. Exact UXP profiles remain for 6.js (59FF878E...), desktop.js (081FEFBB...), 524.js (21610506...) and 143.js. Reporters must restore Photoshop.exe from .bak first. No live Photoshop launch or workflow smoke recorded."
     },
     "Photoshop|27.2.0.15": {
       "level": "fixture",

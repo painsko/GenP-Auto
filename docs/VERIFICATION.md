@@ -5665,3 +5665,33 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Not verified: an interactive rerun on Japanese Windows or a full Premiere
   Pro install. The HTTP ResponseText mojibake remains (valid JSON, package
   paths ASCII) and is recorded as a secondary observation only.
+
+## 81. Issue #18/#15/#24 follow-up: Photoshop 28.1.0.12 pattern correction (2026-12-27, fixture PASS)
+
+- Reporters on #15, #18 and #24 still saw the Photoshop trial or Terms window
+  after v4.2.2.19 even though their diagnostics showed Photoshop.exe, 6.js,
+  desktop.js, 143.js and 524.js all Patched. Their MD5s match the old exact
+  profile outputs. A firewall block on photoshop.exe suppresses the popup.
+- Root cause: the v4.2.2.17 to v4.2.2.19 Photoshop 28.1.0.12 exact profile did
+  not reproduce GenP 4.2.1's large-file patch result. It produced B3F4DD1D...
+  via Profile1/status writes while omitting Good1, Profile2, ProfileExpired8A
+  and ProfileExpired9. Simulating GenP 4.2.1's seven matching patterns on the
+  official original gives the different output 0D2FFAC3...71125C. This
+  repeats the mismatch already corrected for Photoshop 27.2.0.15 in #17.
+- Fix: `photoshop.exe|28.1.0.12` now selects Banner2, CmpEax63,
+  `photoshop-28.1.0.12-Good1`, Profile2, ProfileExpired8A, ProfileExpired9
+  and ValidateLicense2. Replacing the obsolete Profile1 Patches definition
+  with the profile-scoped Good1 keeps Patches at 248 without changing
+  CustomPatterns 113 or ExactBuilds 38. The engine skips a pattern literally
+  named Good1 when EnableGood1 is 0; the scoped name is required and was
+  proven by a first harness run that restored the original.
+- Verification: `analysis/test_photoshop_281_profile.py` passed with 0
+  failures; restoring the v4.2.2.19 config failed 4 checks. Real AutoIt
+  harness on the official original made 7 writes, matched 0D2FFAC3...,
+  preserved the original in .bak and reported Patched. 6.js, desktop.js and
+  524.js still match 59FF878E..., 081FEFBB... and 21610506.... A second run
+  made 0 writes and kept every Patched status. Evidence:
+  `docs/evidence/issue18-photoshop-281-genp-patterns-2026-12-27.txt`.
+- Not verified: live Photoshop launch or whether the popup disappears.
+  Reporters must restore Photoshop.exe from its .bak before retrying because
+  the v4.2.2.19 patched output is intentionally no longer accepted.
