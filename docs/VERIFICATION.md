@@ -5695,3 +5695,31 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Not verified: live Photoshop launch or whether the popup disappears.
   Reporters must restore Photoshop.exe from its .bak before retrying because
   the v4.2.2.19 patched output is intentionally no longer accepted.
+
+## 82. Issue #20 follow-up: Illustrator 31.0.1.8 pattern correction (2026-12-27, fixture PASS)
+
+- Reporter DooSHeK2 supplied GenP-diagnostics-20261226.txt after v4.2.2.19
+  and reported that the General Terms popup still appears; blocking the
+  connection in Windows Firewall is the only workaround. The log shows
+  Illustrator.exe, 4.js, desktop.js and 524.js all Patched with the old exact
+  profile MD5s; the executable SHA-256 was F668C579...169E054F.
+- Root cause: the old profile produced F668C579... via three synthetic status
+  writes. It did not reproduce GenP 4.2.1's large-file result for original
+  F5041E87...A6A155B: Good1, ProfileExpired8A, ProfileExpired9 (3 hits),
+  CmpEax63, ValidateLicense2 and Profile2 make 8 writes and produce
+  A6E57A43...B49B453B. The old profile omitted those ProfileExpired and Good1
+  writes, the same class of mismatch as Photoshop 28.1 in section 81.
+- Fix: `illustrator.exe|31.0.1.8` now selects CmpEax63,
+  `illustrator-31.0.1.8-Good1`, Profile2, ProfileExpired8A,
+  ProfileExpired9 and ValidateLicense2. Replacing the obsolete status-402
+  Patches definition keeps the config counts unchanged. The UXP profiles
+  remain unchanged.
+- Verification: `analysis/test_illustrator_31018_profile.py` passed with 0
+  failures; reverting to the old config failed 3 checks. Real AutoIt harness
+  loaded the official original and wrote A6E57A43... with the original in
+  .bak and Patched; a second run left all hashes and statuses unchanged.
+  The 4.js, desktop.js and 524.js outputs remain B5A7E7AE..., 3026F931... and
+  FA51A6CA.... Evidence:
+  `docs/evidence/issue20-illustrator-31018-patterns-2026-12-27.txt`.
+- Not verified: a live Illustrator launch or whether the Terms popup
+  disappears. Reporters must restore Illustrator.exe from its .bak first.

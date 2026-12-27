@@ -1,0 +1,73 @@
+Issue #20 follow-up: Illustrator 31.0.1.8 executable pattern correction
+
+Reporter evidence (2026-12-26)
+------------------------------
+DooSHeK2 commented on #20 that the General Terms popup still appears after
+v4.2.2.19 and that WinTrust does not help. The workaround is blocking the
+connection in Windows Firewall. The attached GenP-diagnostics-20261226.txt is
+byte-identical to the file attached to #18:
+work/issue-audit-20261227/attachments/issue-20/GenP-diagnostics-20261226.txt
+
+The activity log shows these Illustrator files all Patched:
+  Illustrator.exe  MD5 D3B7B17A3B3E92EE7EC1E7019D74B750
+  4.js             MD5 3B8AE4C262CA297BFD39F8DEEEF5CCAA
+  desktop.js       MD5 5C13FA924732DD10F9F4EA220145081B
+  524.js           MD5 22786B3341F308BA2334AFB13E8A9749
+dvaappsupport.dll is Skipped. The executable hash is the old exact profile's
+output F668C579D66C9135BFA73E109C7AC65CE8238961B89FEF91864F6998169E054F.
+
+Root cause
+----------
+The old Illustrator 31.0.1.8 exact profile emitted CmpEax63, Profile2,
+ValidateLicense2 and three synthetic status writes. It did not reproduce the
+GenP 4.2.1 large-file pattern result for the same official original
+F5041E871F8C629606E9733494408E2448E04DDFBCA267087FAE085E6A6A155B.
+
+GenP 4.2.1's Illustrator pattern list matches the original at:
+  Good1           0x178B812   1 hit
+  ProfileExpired8A 0x1A036EA  1 hit
+  ProfileExpired9  0x1A03886, 0x1A0394A, 0x1A03C89  3 hits
+  CmpEax63        0x1A81FF7   1 hit
+  ValidateLicense2 0x1AA1372  1 hit
+  Profile2        0x1AA2608   1 hit
+Eight writes produce
+A6E57A430D675FFFA1500BBC1F6D7242670AA453EF447EDD5B9F6B4FB49B453B
+(MD5 4980F4AEE22F4C77536932F350667288).
+As with Photoshop 28.1, the old profile omitted Good1, ProfileExpired8A and
+ProfileExpired9. This is the same pattern-result mismatch corrected for
+Photoshop 27.2.0.15 in #17.
+
+Correction
+----------
+[CustomPatterns] illustrator.exe|31.0.1.8 now selects:
+  CmpEax63, illustrator-31.0.1.8-Good1, Profile2, ProfileExpired8A,
+  ProfileExpired9, ValidateLicense2
+The obsolete status-402 Patches definition was replaced by the
+profile-scoped illustrator-31.0.1.8-Good1, so config counts stay
+CustomPatterns 113, ExactBuilds 38, Patches 248. The 4.js, desktop.js and
+524.js UXP exact profiles are unchanged.
+[ExactBuilds] output is now A6E57A43...B453B.
+
+Verification
+------------
+- python analysis\test_illustrator_31018_profile.py: PASS, FAILURES: 0.
+  Restoring the old config fails 3 checks: executable exact pair, pattern
+  list, and missing illustrator-31.0.1.8-Good1. Counterprobe output:
+  work/issue-audit-20261227/test_illustrator_31018_profile_counterprobe.log
+- Real AutoIt harness on the official decoded original:
+  work/issue-audit-20261224/ilst_uxp_harness.au3 fresh, then patch.
+  exeHashAfter=A6E57A430D675FFFA1500BBC1F6D7242670AA453EF447EDD5B9F6B4FB49B453B;
+  exeBakHash=F5041E871F8C629606E9733494408E2448E04DDFBCA267087FAE085E6A6A155B;
+  exeStatusAfter=Patched. 4.js, desktop.js and 524.js still patch to
+  B5A7E7AE..., 3026F931... and FA51A6CA..., all Patched. Output:
+  work/issue-audit-20261227/ilst_harness_patch.txt
+- Second run: hashes and Patched statuses unchanged. Output:
+  work/issue-audit-20261227/ilst_harness_patch_second.txt
+
+Not verified
+------------
+No live Illustrator 31.0.1.8 launch or Terms prompt smoke was run. The
+reporter's old-output hashes are reproduced and the mismatch against GenP
+4.2.1's pattern result is proven, but the popup disappearing is not yet
+confirmed. Affected users must restore Illustrator.exe from its .bak before
+applying the corrected profile. The UXP helper outputs do not change.

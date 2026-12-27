@@ -94,9 +94,10 @@
       "references": [
         "docs/ADOBE_APP_BUILD_SUPPORT.md",
         "docs/VERIFICATION.md",
-        "docs/evidence/issue20-illustrator-31018-uxp-2026-12-24.txt"
+        "docs/evidence/issue20-illustrator-31018-uxp-2026-12-24.txt",
+        "docs/evidence/issue20-illustrator-31018-patterns-2026-12-27.txt"
       ],
-      "note": "Exact Illustrator.exe profile plus official fixture patches for 4.js, desktop.js and 524.js added for issue #20. No live Illustrator launch or General Terms smoke recorded."
+      "note": "Exact Illustrator.exe profile now reproduces GenP 4.2.1's large-file result (original F5041E87...A6A155B -> patched A6E57A43...B49B453B) with the profile-scoped Good1, ProfileExpired8A and ProfileExpired9 writes. The v4.2.2.19 output F668C579... was still reported to show the General Terms popup. Exact profiles for 4.js, desktop.js and 524.js remain. Users must restore Illustrator.exe from .bak first. No live Illustrator launch or General Terms smoke recorded."
     },
     "InDesign|22.0.1.10": {
       "level": "profile-only",
