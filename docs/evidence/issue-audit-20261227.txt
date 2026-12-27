@@ -1,0 +1,104 @@
+Issue audit and fixes, 2026-12-27
+
+Snapshot and scope
+------------------
+GitHub snapshot: work/issues-snapshot-20261227.json plus per-issue API JSON,
+comments, screenshots, videos and logs under work/issue-audit-20261227/.
+At the 14:00 CET audit, 12 issues were open: #1, #12, #16, #17, #18, #19,
+#20, #22, #24, #25, #26, #27. New since the 2026-12-25 release were #24,
+#25, #26 and #27. New comments had arrived on #15 (closed), #17, #18, #20
+and #22. There was no new feedback on #1, #12, #16 or #19.
+
+Issue outcomes
+--------------
+- #17: DooSHeK2 confirmed the Photoshop 27.2.0.15 crash is fixed in
+  v4.2.2.19. Asked why a separate UXP file 524.js shows Unknown. Replied that
+  the verified 27.2 profile covers Photoshop.exe and 524.js has no exact
+  profile, so Unknown is a classification limit, not a failed crash fix.
+  Comment 8121270476; closed as completed at 2026-12-27T13:19:35Z.
+- #22: 6melfri9 supplied PPRO 27.0.1 settings and both log archives. The
+  detail log pinpoints complete_packages.ps1 line 11 ConvertFrom-Json. Root
+  cause is that Windows PowerShell 5.1 read UTF-8 application.json without
+  -Encoding and used the ANSI code page; reproduced with CP932 on PPRO files
+  written by the real AutoIt helper. Fixed generated script to use
+  -Encoding UTF8; test_package_completion 15 checks pass. Comment
+  8121272034. Kept open for the reporter to confirm on the next build.
+- #18, #15, #24: all three Photoshop 28.1.0.12 reports survived v4.2.2.19
+  even with the five intended files Patched with the expected hashes.
+  Compared to GenP 4.2.1's large-file patch, the local executable profile
+  was different and missed Good1/Profile2/ProfileExpired8A/ProfileExpired9.
+  Corrected profile yields 0D2FFAC3...71125C from original 8EC2BABC...77F914E;
+  fixture harness passes and is idempotent. Comments 8121270844 (#15),
+  8121271285 (#18), 8121272416 (#24). All remain open for a live test.
+- #20: DooSHeK2's v4.2.2.19 log shows Illustrator.exe and all three UXP
+  profiles Patched, but the Terms popup persists. Executable profile was
+  again different from GenP 4.2.1 and missed Good1/ProfileExpired8A/
+  ProfileExpired9. Corrected output is A6E57A43...B49B453B from
+  F5041E87...A6A155B; fixture harness passes and is idempotent. Comment
+  8121271674. Kept open for the reporter to confirm.
+- #25: video shows v4.2.2.19 freshly installing Lightroom Classic 16.0.1.1,
+  Lightroom.exe Patched, four helpers Not required, then the splash closes.
+  Official 16.0.1 package fetched by HTTP Range; the old synthetic output
+  43355F06... did not reproduce GenP 4.2.1. The corrected profile makes the
+  GenP 4.2.1 match set (78 raw hits, 70 merged writes) and output
+  F7220E93...604CB8. New test and AutoIt harness pass, second run changes
+  nothing. Comment 8121272773. Kept open; no Windows crash log yet.
+- #26: empty issue template from wdder. Comment 8121273152 asks for GenP-Auto
+  version/build, exact Adobe app/version, reproduction and logs. Kept open.
+- #27: Sillyworm12345 reports one unpatched Lightroom.exe and shows
+  Lightroom Classic subscription error 12013. Comment 8121273537 asks for
+  exact version, full log/diagnostic and whether firewall/hosts/proxy blocks
+  are active. Kept open.
+
+Local commits (not pushed, main remains 873d7d4)
+-----------------------------------------------
+- 2312ed0 fix: read Adobe application JSON as UTF-8 (#22)
+- b881853 fix: match GenP Photoshop 28.1 patch result (#18)
+- c43b085 fix: match GenP Illustrator 31.0.1.8 patch result (#20)
+- e534f91 fix: match GenP Lightroom Classic 16.0.1.1 result (#25)
+- ae8c5af test: update evidence ledger date expectation
+Stack: fix/issue-22-application-json-utf8 -> fix/issue-18-photoshop-281-patterns
+-> fix/issue-20-illustrator-31018-patterns -> fix/issue-25-lightroom-classic-1601.
+No version bump, tag, push, PR, release or release-input binary was changed.
+
+Verification
+------------
+- Strict fast checks with rebuilt test and source EXEs:
+  `run_fast_checks.ps1 -Strict -RebuildTestExe -BuildSourceExe -AutoItDir
+  C:\ProgramData\GenP-AutoIt-Test` -> **39 passed, 0 failed, 0 skipped** in
+  123.3 s. Log: work/issue-audit-20261227/fastchecks_20261227_rebuild_final.log.
+  Test EXE 72,277,584 bytes SHA-256
+  0E2BB8870E51543E094BC31F74F90A377888D1E7F1FB0FF2C00FAEA6306CDBCE.
+  Source EXE 72,278,096 bytes SHA-256
+  CC1A6121E6E5258FF7CF8B7E28625C87117367623F2C6F08D710779B92F26369.
+- The first rebuilt run had 38 passed, 1 failed only because
+  test_adobe_build_probe.py still expected the evidence ledger's old
+  2026-12-19 date. ae8c5af updated that expectation; the final rebuilt run is
+  green. The intermediate non-rebuild run was also green (37 passed).
+- Focused fixtures: test_package_completion 15 PASS; Photoshop 28.1 test 0
+  failures; Illustrator 31.0.1.8 test 0 failures; new Lightroom Classic
+  16.0.1.1 test 0 failures. Counterprobes against the old v4.2.2.19 inputs
+  failed 1, 4, 3 and 5 checks respectively.
+- Real AutoIt harnesses on official decoded originals: Photoshop 28.1 patch
+  result 7 -> 0D2FFAC3... (second run 0 writes); Illustrator 31.0.1.8 ->
+  A6E57A43... (UXP hashes unchanged); Lightroom Classic 16.0.1.1 -> 70
+  replacements F7220E93... (second run 0 writes). All .bak files equal the
+  official originals and all statuses are Patched.
+- `python analysis/check_doc_links.py` after the documentation update.
+
+Release recommendation
+----------------------
+Yes, a new release is worthwhile: it contains a reproduced #22 installer
+fix plus executable-profile corrections that address four active live
+reports (#15/#18/#24 Photoshop, #20 Illustrator, #25 Lightroom Classic).
+No release has been started; version bump, tag, push and publication wait
+for the operator's explicit go+.
+
+Not verified live
+-----------------
+No real Photoshop 28.1.0.12, Illustrator 31.0.1.8 or Lightroom Classic
+16.0.1.1 launch or popup test was run here. Those corrections are fixture
+and binary-level only. Reporters were told to restore the executable from
+.bak before retrying the next build. The #26 and #27 reports still lack the
+details needed to reproduce; #16, #19, #12 and #1 still wait on prior
+questions or decisions.
