@@ -133,12 +133,13 @@
       "note": "Older version-specific handler; this build is not the current Lightroom Classic target."
     },
     "Lightroom Classic|16.0.1.1": {
-      "level": "profile-only",
+      "level": "fixture",
       "references": [
         "docs/ADOBE_APP_BUILD_SUPPORT.md",
-        "docs/VERIFICATION.md"
+        "docs/VERIFICATION.md",
+        "docs/evidence/issue25-lightroom-classic-1601-patterns-2026-12-27.txt"
       ],
-      "note": "Older version-specific handler; this build is not the current Lightroom Classic target."
+      "note": "Older version-specific handler corrected to reproduce GenP 4.2.1's large-file result (original BF633604...E905FB -> patched F7220E93...604CB8, 78 raw hits merging into 70 replacements). Issue #25 reported Lightroom Classic 16.0.1.1 closing on startup after v4.2.2.19 patched the old synthetic output 43355F06.... Users must restore Lightroom.exe from .bak first. No live Lightroom Classic launch or crash-log verification recorded."
     },
     "Photoshop Elements|27.0.0.0": {
       "level": "live",

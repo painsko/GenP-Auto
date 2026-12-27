@@ -5723,3 +5723,36 @@ reported the license as unlicensed and Maxon App showed the login screen.
   `docs/evidence/issue20-illustrator-31018-patterns-2026-12-27.txt`.
 - Not verified: a live Illustrator launch or whether the Terms popup
   disappears. Reporters must restore Illustrator.exe from its .bak first.
+
+## 83. Issue #25: Lightroom Classic 16.0.1.1 pattern correction (2026-12-27, fixture PASS)
+
+- projectsideasharness attached a 108-second video for #25. It shows
+  GenP-Auto v4.2.2.19 freshly install Lightroom Classic 16.0.1.1, report
+  Lightroom.exe Patched and four dynamic-link helpers Not required, then the
+  Lightroom splash closes. No text diagnostics or Windows crash event was
+  attached. Frames inspected: work/issue-audit-20261227/attachments/issue-25/.
+- Official input: LTRM 16.0.1 buildGuid 2d1c977e-b62c-47d3-8d95-12fd9d2c2536,
+  package AdobeLightroom-mul.zip. Entry 1/Adobe Lightroom Classic/
+  Lightroom.exe decoded to 37,188,072 bytes SHA-256 BF633604...E905FB,
+  FileVersion 16.0.1.1. Fixture:
+  work/issue-audit-20261227/ltrm1601-files/Lightroom.exe.
+- Root cause: the old synthetic profile produced 43355F06... via
+  LR160LicenseMode and LR161Status* writes. It did not reproduce GenP
+  4.2.1's Lightroom Classic result. GenP's matching patterns have 78 raw
+  hits (Banner 27, Banner2 8, CmpEax63 1, Good1 1, ProfileExpired9_LR 2,
+  ValidateLicense4 36, GenCmpEax1 3). Eight Banner/Banner2 hits overlap
+  compatibly, leaving 70 merged replacements and output F7220E93...604CB8.
+- Fix: select those seven contributing patterns under
+  lightroom_classic.exe|16.0.1.1, with the profile-scoped
+  lightroom-classic-16.0.1.1-Good1 entry replacing obsolete LR161Status402
+  so counts stay unchanged. Update the three patched-hash checks in
+  patch-profiles.au3. New analysis/test_lightroom_classic_1601_profile.py is
+  registered in run_fast_checks.ps1 and passes with the official fixture
+  (FAILURES: 0, 70 merged replacements).
+- Real AutoIt harness on the original: fresh status Unpatched, block empty;
+  patch result 70 with hash F7220E93...604CB8 and original .bak; status
+  Patched. Second run result 0 with hash/status unchanged. Evidence:
+  `docs/evidence/issue25-lightroom-classic-1601-patterns-2026-12-27.txt`.
+- Not verified: live Lightroom Classic launch, the cause of the exit in the
+  video, or whether this profile prevents it. #25 stays open for reporter
+  confirmation; users must restore Lightroom.exe from .bak first.

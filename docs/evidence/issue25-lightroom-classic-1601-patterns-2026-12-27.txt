@@ -1,0 +1,90 @@
+Issue #25: Lightroom Classic 16.0.1.1 closes after startup
+
+Reporter evidence
+-----------------
+projectsideasharness opened #25 on 2026-12-26T14:18:59Z with a 108-second
+screen recording and no text log. Local copy:
+work/issue-audit-20261227/attachments/issue-25/startup-video.mp4
+Extracted full-resolution frames and a contact sheet are alongside it.
+
+At about 22 seconds the GenP-Auto v4.2.2.19 result says:
+  Installed Adobe Lightroom Classic 16.0.1.1 into C:\Program Files\Adobe\Adobe Lightroom Classic.
+  Patched 1 file(s); 4 file(s) have no verified patch for this build.
+The scan log at about 49 seconds lists:
+  [Patched] C:\Program Files\Adobe\Adobe Lightroom Classic\Lightroom.exe
+  [Not required] dvaappsupport.dll (root and Helpers\DynamicLinkMediaServer)
+  [Not required] RuntimeInstaller.dll and SweetPeaSupport.dll
+At about 92 seconds the Lightroom Classic splash appears, then the process
+disappears. No text diagnostics archive was attached. The log does not show
+whether a later crash generated a Windows event entry.
+
+Official fixture
+----------------
+Adobe manifest LTRM 16.0.1 win64 buildGuid
+2d1c977e-b62c-47d3-8d95-12fd9d2c2536; Application.json ProductVersion
+16.0.1.202611171809. Package:
+https://ccmdls.adobe.com/AdobeProducts/LTRM/16.0.1.202611171809/win64/dbc9baab-8a95-4200-a592-bc658ada20cc/AdobeLightroom-mul.zip
+Entry 1/Adobe Lightroom Classic/Lightroom.exe is an Adobe LZMA2 container;
+decoded size 37,188,072 bytes, SHA-256
+BF633604E036D259670511971F12F681D81A9DF6186D2C594005E88A05E905FB,
+AutoIt FileGetVersion 16.0.1.1. Work/issue-audit-20261227/ltrm1601-files/
+Lightroom.exe is the decoded fixture.
+
+Root cause
+----------
+The v4.2.2.19 Lightroom Classic 16.0.1.1 profile applied Banner, Banner2,
+CmpEax63, LR160LicenseMode, LR161Status402, LR161Status403 and
+LR161Status404 and produced
+43355F06CCA8B2D9AC69B0C1D99BF9A804777A3C89E49FC5CC1B9D2F3FFBFFB0.
+That was a synthetic exact profile, not GenP 4.2.1's large-file result.
+
+GenP 4.2.1's lightroom_classic.exe pattern list against the same original
+finds 78 raw matches that merge into 70 non-overlapping replacements:
+  Banner              27 hits
+  Banner2              8 hits (overlaps Banner at 8 shared bytes, compatible)
+  CmpEax63             1 hit
+  Good1                1 hit
+  ProfileExpired9_LR   2 hits
+  ValidateLicense4    36 hits
+  GenCmpEax1           3 hits
+The seven patterns above are the contributors; all other entries in the
+GenP 4.2.1 list have zero hits on this build. The result is SHA-256
+F7220E93E5C150C5F1E795B1C177C2A668CA6505FA901CD55E669CCF07604CB8
+(MD5 1F8B026DCCA783CAFADAEA72D9B35868). The old profile omitted Good1,
+ProfileExpired9_LR, ValidateLicense4 and GenCmpEax1 and did not reproduce the
+GenP result. This matches the profile mismatch corrected for Photoshop 27.2,
+Photoshop 28.1 and Illustrator 31.0.1.8.
+
+Correction
+----------
+[CustomPatterns] lightroom_classic.exe|16.0.1.1 now selects Banner, Banner2,
+CmpEax63, lightroom-classic-16.0.1.1-Good1, ProfileExpired9_LR,
+ValidateLicense4 and GenCmpEax1. The obsolete LR161Status402 Patches entry
+was replaced by the profile-scoped Good1 entry, so config counts remain
+CustomPatterns 113, ExactBuilds 38, Patches 248.
+The patched hash in _LightroomClassic160BlockReason,
+_LightroomClassic160Status and _LightroomClassic160VerifyOutput is now
+F7220E93...604CB8. Other Lightroom Classic versions are unchanged.
+
+Verification
+------------
+- New analysis/test_lightroom_classic_1601_profile.py is registered in
+  run_fast_checks.ps1. PASS, FAILURES: 0. With the official fixture it
+  checks the 78 raw matches, compatible overlaps, 70 merged replacements and
+  the resulting SHA-256. Without the fixture only the fixture checks skip.
+- Real AutoIt harness on the decoded official original:
+  work/issue-audit-20261227/ltrm1601_harness.au3 fresh, then patch.
+  Fresh: exeVersion=16.0.1.1, exeStatus=Unpatched, exeBlock empty.
+  Patch: exePatchResult=70, exeHashAfter=F7220E93...604CB8,
+  exeBakHash=BF6336...E905FB, exeStatusAfter=Patched.
+  Output: work/issue-audit-20261227/ltrm1601_harness_patch.txt
+- Second run: exePatchResult=0, hash unchanged, exeStatusAfter=Patched.
+  Output: work/issue-audit-20261227/ltrm1601_harness_patch_second.txt
+
+Not verified
+------------
+No live Lightroom Classic 16.0.1.1 launch was run, and the reporter attached
+no Windows crash log. The process exit is reproduced only by the video; the
+popup/exit disappearing after this correction is expected but unconfirmed.
+Affected users must restore Lightroom.exe from Lightroom.exe.bak before
+applying the corrected profile. Issue #25 stays open for that reporter test.

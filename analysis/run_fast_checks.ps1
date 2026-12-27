@@ -15,6 +15,7 @@
       * analysis/test_photoshop_272_profile.py (Photoshop 27.2.0.15 exact profile, GenP 4.2.1 large-file pattern set and hash; optional real binary)
       * analysis/test_acrobat_26322075_profile.py (Acrobat 26.3.22075.0 / NGL 1.17.0.4 exact profiles; optional real files)
       * analysis/test_illustrator_31018_profile.py (Illustrator 31.0.1.8 executable and three UXP exact profiles; optional official files)
+      * analysis/test_lightroom_classic_1601_profile.py (Lightroom Classic 16.0.1.1 GenP-equivalent pattern set; optional official binary)
       * analysis/test_wintrust_camera_raw.py (WinTrust / Camera Raw 19.1 compatibility guard; uses the AutoIt interpreter)
       * analysis/test_topaz_patch.py       (Topaz catalogue/models, local-HTTP download flow, pack matching, apply/verify/restore; uses the AutoIt interpreter)
       * analysis/test_package_completion.py (Adobe package-completion language and architecture conditions; uses AutoIt and PowerShell)
@@ -1004,6 +1005,23 @@ function Invoke-Illustrator31018ProfileTest {
     }
 }
 
+function Invoke-LightroomClassic1601ProfileTest {
+    if (-not $script:PythonExe) {
+        Add-CheckResult -Name 'test_lightroom_classic_1601_profile.py' -Status 'SKIP' -Detail 'Python not available'
+        return
+    }
+    $r = Invoke-PythonFile -ScriptPath (Join-Path $Root 'analysis\test_lightroom_classic_1601_profile.py') -DisplayPath 'analysis/test_lightroom_classic_1601_profile.py'
+    $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
+    $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
+    if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name 'test_lightroom_classic_1601_profile.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'Static profile checks plus hash-checked pattern application when the official Lightroom Classic 16.0.1.1 binary is present.'
+    } else {
+        $detail = "exit $($r.ExitCode)"
+        if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
+        Add-CheckResult -Name 'test_lightroom_classic_1601_profile.py' -Status 'FAIL' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
+    }
+}
+
 function Invoke-WinTrustCameraRawTest {
     if (-not $script:PythonExe) {
         Add-CheckResult -Name 'test_wintrust_camera_raw.py' -Status 'SKIP' -Detail 'Python not available'
@@ -1621,6 +1639,7 @@ Invoke-Photoshop281ProfileTest
 Invoke-Photoshop272ProfileTest
 Invoke-Acrobat26322075ProfileTest
 Invoke-Illustrator31018ProfileTest
+Invoke-LightroomClassic1601ProfileTest
 Invoke-WinTrustCameraRawTest
 Invoke-TopazPatchTest
 Invoke-PackageCompletionTest
