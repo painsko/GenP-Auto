@@ -1,6 +1,68 @@
 # HANDOFF
 
-Last updated: 2026-12-29 00:16 by DSH agent (deepseek-flash) | Branch: fix/issue-25-lightroom-classic-1601 | Version: 4.2.2.19 released | Fix 7610ab3 pushed to main and branch; this audit doc commit follows. Earlier work remains below.
+Last updated: 2026-12-29 00:38 by DSH agent (deepseek-flash) | Branch: fix/issue-29-acrobat-direct-download | Version: 4.2.2.19 released | Fix c2a70d2 pushed to main and branch; this docs commit follows. Earlier work remains below.
+
+## Issues #29/#30 fixes and issue closures, 2026-12-29 (verified, pushed)
+
+- Operator: "ja mach das, beide vorschläge, schjließe dann auch gefixte commits"
+  then corrected "issues*". Implemented both proposals from the follow-up
+  answer and closed the fixed issues. Full record:
+  `docs/evidence/issue29-30-direct-downloader-2026-12-29.txt`.
+- #29 commit c2a70d2: Acrobat now bypasses the embedded OVD.
+  `_DlStartFlow` routes `APRO` to `_DlStartDirectManifestFlow`, which resolves
+  the win64 `manifestURL` from Adobe's product manifest, fetches the
+  per-product manifest from `ccmdls.adobe.com`, selects the primary EXE
+  (`Acrobat_DC_Web_x64_WWMUI.exe`, 1,621,129,760 bytes), downloads it with a
+  streaming PowerShell helper (Range resume, expected size check, progress
+  and the existing stall watchdog), and writes `.genp-direct-installer`.
+  Workspace lookup, setup lookup and the manual installer button recognize
+  direct workspaces. Download and install uses `/sAll /rs /msi ALLUSERS=1
+  EULA_ACCEPT=YES SUPPRESS_APP_LAUNCH=YES INSTALLDIR="<base>\Acrobat DC"`;
+  exit codes 0/3010/1641 count as success and other exits offer the manual
+  installer. The post-install tail is shared through `_DlFinishInstalledApp`.
+  Acrobat was added to the classic Downloads tab list (28 apps).
+- #29 live verification: manifest resolved, per-product manifest 6,704 bytes,
+  and a live Download only run completed the full 1,621,129,760-byte download
+  with the expected size, marker and workspace. Downloaded installer has a
+  valid Authenticode signature from Adobe Inc. (Acrobat DC), SHA-256
+  460E080F4D3FB856CCF8F5B73FA2FFA417ACEA01C8C3E57FF7BB409CF24ACEB1. Live
+  Range probe returned HTTP 206. The downloaded 1.6 GB file was deleted after
+  recording the result. Not verified: the silent install itself on a clean
+  machine/host, the real post-install patch result, or an interactive UI run.
+- #30 commit c2a70d2: `_ManifestWriteTsvFromDoc` omits KCCC and other
+  manifestURL-only products without a buildGuid; APRO is the sole direct
+  exception. A direct KCCC `-ui-install` returns a clear STOPPED message
+  pointing to Adobe's official installer. The Tauri Install screen has an
+  English and Simplified Chinese note that Creative Cloud is installed from
+  Adobe's website. The legacy KCCC manifest still serves the old
+  ACCCx4_9_0_515.zip, not 6.11.1. #30's Photoshop 600 second stall is network
+  dependent and was not reproduced.
+- Verification: new `analysis/test_acrobat_direct_download.py` plus `.au3`
+  harness passed 26 checks with 0 failures (manifest filter, APRO listing,
+  KCCC omission, asset selection, silent arguments, fresh and resumed
+  download, marker/workspace lookup, end-to-end local Download only flow and
+  KCCC guard). `test_manifest_parse.py` and `test_ui_i18n.mjs` were extended
+  and pass. Strict fast checks with rebuilt test and source EXEs passed
+  **41 passed, 0 failed, 0 skipped** in 134.1 s, log
+  `work/issue-audit-20261228/fastchecks_20261229_issue29_30.log`.
+  Test EXE 72,288,336 bytes SHA-256
+  FA8DFBD05F25CFFE3356AD17145D3DEB899002CF3E5A3587402DCDB0D540E690;
+  source EXE 72,288,848 bytes SHA-256
+  B998457795E4778A1EB375CC47FB05FD935A311D657CF10DE9FE03F753BBF046.
+- Issues closed as completed after comments as painsko:
+  #29 comment 8167979133 at 2026-12-28T23:37:33Z, closed 23:37:35Z;
+  #30 comment 8167979471 at 23:37:34Z, closed 23:37:37Z;
+  #31 comment 8167979819 at 23:37:35Z, closed 23:37:38Z.
+  #18/#20/#22/#25 remain open awaiting reporter confirmation and were not
+  closed here. #17/#21/#28 remain closed.
+- Push: origin/main moved 159fec4..c2a70d2 and branch
+  fix/issue-29-acrobat-direct-download was pushed. Release recommendation is
+  unchanged: yes, prepare v4.2.2.20. No version bump, tag, release build or
+  publication was done; wait for explicit go+.
+- Next up: on go+ follow docs/BUILD.md for the release bump from main, rebuild
+  artifacts, publish and point reporters to the next release. Otherwise wait
+  for reporter feedback on #18/#20/#22/#25 and any follow-up on the closed
+  #29/#30/#31 threads.
 
 ## New issues audit and #31 fix, 2026-12-28/29 (verified, pushed, release recommended)
 

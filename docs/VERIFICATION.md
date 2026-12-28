@@ -5789,5 +5789,49 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Not verified: the reporter's "No skips PS, PR and LR" needs their Activity
   Log and exact builds. Existing Adobe background processes and services
   still count in the prompt by design. Live Adobe launches and an interactive
-  Full Window click-through were not run. #31 remains open pending reporter
-  feedback.
+  Full Window click-through were not run. #31 was closed as completed after
+  the fix was pushed, with a follow-up comment asking for diagnostics if the
+  prompt remains.
+
+## 85. Issues #29 and #30: direct Acrobat installer and Creative Cloud downloader guard (2026-12-29, PASS)
+
+- #29: Acrobat has no build GUID in Adobe's v6 product manifest and its
+  embedded OVD flow fails before downloading. _DlStartFlow now routes APRO to
+  _DlStartDirectManifestFlow, which resolves the Acrobat manifestURL, fetches
+  the per-product manifest from ccmdls.adobe.com, selects the primary EXE and
+  downloads it with a streaming PowerShell helper supporting Range resume,
+  size check and the existing progress/stall handling. Direct workspaces use
+  the .genp-direct-installer marker and are recognized by workspace lookup,
+  setup lookup and the manual installer button. Silent install uses the
+  documented /sAll /rs /msi switches and INSTALLDIR, with manual fallback.
+  The Acrobat app entry was added to the classic Downloads tab (28 apps).
+- #30: _ManifestWriteTsvFromDoc now omits KCCC and other manifestURL-only
+  products without a buildGuid; APRO is the sole direct-manifest exception.
+  A direct KCCC -ui-install request returns a clear STOPPED message pointing
+  to Adobe's official installer. The Tauri Install screen has an English and
+  Simplified Chinese note explaining that Creative Cloud is installed from
+  Adobe's website.
+- Live Adobe verification: the v6 manifest resolved the win64 APRO product
+  manifest; the 6,704-byte product manifest selected
+  Acrobat_DC_Web_x64_WWMUI.exe at 1,621,129,760 bytes. A live Download only
+  run completed the full 1,621,129,760-byte download through the new flow,
+  wrote the marker and returned the workspace. The downloaded file had a
+  valid Authenticode signature from Adobe Inc. (Acrobat DC) with SHA-256
+  460E080F4D3FB856CCF8F5B73FA2FFA417ACEA01C8C3E57FF7BB409CF24ACEB1.
+  A live Range probe returned HTTP 206.
+- Verification: new analysis/test_acrobat_direct_download.py passed 26 checks
+  with 0 failures against a local HTTP manifest/asset fixture, covering the
+  end-to-end Download only flow, fresh and resumed downloads, marker and
+  workspace lookup, KCCC omission and the KCCC guard. test_manifest_parse.py
+  and test_ui_i18n.mjs were extended and pass. Strict fast checks with rebuilt
+  test and source EXEs passed **41 passed, 0 failed, 0 skipped** in 134.1 s
+  (log work/issue-audit-20261228/fastchecks_20261229_issue29_30.log).
+  Test EXE 72,288,336 bytes SHA-256
+  FA8DFBD05F25CFFE3356AD17145D3DEB899002CF3E5A3587402DCDB0D540E690;
+  source EXE 72,288,848 bytes SHA-256
+  B998457795E4778A1EB375CC47FB05FD935A311D657CF10DE9FE03F753BBF046.
+- Not verified: the silent Acrobat installation on a clean machine or the
+  host, the post-install migration/patch result for a real Acrobat install,
+  an interactive Tauri/classic click-through and the reporter's Photoshop
+  600 second stall (network dependent). The manual installer fallback opens
+  the downloaded Acrobat EXE if the silent switches are rejected.
