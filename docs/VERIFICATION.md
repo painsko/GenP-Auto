@@ -5756,3 +5756,38 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Not verified: live Lightroom Classic launch, the cause of the exit in the
   video, or whether this profile prevents it. #25 stays open for reporter
   confirmation; users must restore Lightroom.exe from .bak first.
+
+## 84. Issue #31: never stop GenP-Auto during Adobe process cleanup (2026-12-29, PASS)
+
+- nggezi reported v4.2.2.19 on a custom Creative Cloud path G:\Adobe: Full
+  Window detected the apps but reported Adobe processes running when none
+  were active, Yes crashed immediately, and No then skipped Photoshop,
+  Premiere Pro and Lightroom. No Activity Log or diagnostics were attached.
+- Root cause reproduced locally: when GenP-Auto or its engine runs from a
+  folder whose path contains \Adobe\, _IsAdobeProcess matched its own
+  executable path. The prompt counted GenP-Auto itself, and Yes caused
+  _StopAllAdobeProcesses to terminate its own PID. An AutoIt interpreter
+  copied to an adobe-named fixture returned SELF_IS_ADOBE=True before the
+  fix.
+- Fix 7610ab3: _IsAdobeProcess returns False for the current PID, the current
+  @AutoItExe path and any process name containing GenP. Real applications
+  under an Adobe-named folder are still detected. The new harness is
+  analysis/test_adobe_process_safety.au3 with driver
+  analysis/test_adobe_process_safety.py and registration in
+  analysis/run_fast_checks.ps1.
+- Verification: the old-code counterprobe failed 3 checks; the fixed code
+  passed 6 checks with FAILURES: 0. Strict fast checks with rebuilt test and
+  source EXEs passed **40 passed, 0 failed, 0 skipped** in 132.6 s (log
+  work/issue-audit-20261228/fastchecks_20261229_rebuild_fullaccess.log).
+  Test EXE 72,277,584 bytes SHA-256
+  C48C261322793E58BC7119DE52F033541029F9F17B0B87BDA512F2529700DC8A;
+  source EXE 72,278,096 bytes SHA-256
+  90997667E53D9242646FB120B035FDC7726AA84DEE73CA9263B7691E9B808ECD.
+  The first confined attempt failed only on sandbox access to Python 0o700
+  temp folders and a hardlinked mitmdump.exe, plus the known Aut2Exe exit-0
+  no-output flake; the full-access rerun was clean.
+- Not verified: the reporter's "No skips PS, PR and LR" needs their Activity
+  Log and exact builds. Existing Adobe background processes and services
+  still count in the prompt by design. Live Adobe launches and an interactive
+  Full Window click-through were not run. #31 remains open pending reporter
+  feedback.

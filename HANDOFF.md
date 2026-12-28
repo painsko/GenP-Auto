@@ -1,6 +1,68 @@
 # HANDOFF
 
-Last updated: 2026-12-27 14:22 by DSH agent (deepseek-flash) | Branch: fix/issue-25-lightroom-classic-1601 | Version: 4.2.2.19 released | Unreleased fixes through ae8c5af on stacked branch; main remains 873d7d4. Earlier work remains below.
+Last updated: 2026-12-29 00:16 by DSH agent (deepseek-flash) | Branch: fix/issue-25-lightroom-classic-1601 | Version: 4.2.2.19 released | Fix 7610ab3 pushed to main and branch; this audit doc commit follows. Earlier work remains below.
+
+## New issues audit and #31 fix, 2026-12-28/29 (verified, pushed, release recommended)
+
+- Operator: "Guck dir alle neuen Issues auf GitHub an. Guck, welche du davon
+  fixen kannst und welche nicht. Schreib Kommentare und guck, ob die alten
+  Kommentare von dir beantwortet wurden. Und dann fix die, fix und verifiziere
+  die neuen Issues und sag, ob wir einen neuen Release machen sollten und push
+  alles." Issue snapshot and full record:
+  `docs/evidence/issue-audit-20261228.txt`.
+- Open at audit: #1, #12, #16, #18, #19, #20, #22, #24, #25, #26, #27, #29,
+  #30, #31. New: #29 Acrobat install failure, #30 downloader/KCCC failure and
+  #31 Adobe process prompt crash. #28 (missing engine) was opened and closed
+  by its reporter after antivirus removal; no action needed. No old thread
+  had a new reporter reply after the 2026-12-27 comments. Only #31 had a new
+  comment: PhialsBasement's ClickFix warning about a deleted malware comment
+  from DemolisherCock; that account is now 404.
+- #31 root cause and fix 7610ab3: if GenP-Auto or its engine runs from a path
+  containing `\Adobe\`, `_IsAdobeProcess` matched its own executable path,
+  counted itself in the prompt and Yes called `_StopAllAdobeProcesses`, which
+  terminated its own PID. `_IsAdobeProcess` now excludes the current PID,
+  `@AutoItExe` and any process name containing GenP; real Adobe-path apps are
+  still detected. New `analysis/test_adobe_process_safety.py` plus `.au3`
+  harness is registered in fast checks. Old code failed 3 checks, fixed code
+  passed 6; strict fast checks with rebuilt test and source EXEs passed
+  **40 passed, 0 failed, 0 skipped** in 132.6 s (log
+  `work/issue-audit-20261228/fastchecks_20261229_rebuild_fullaccess.log`).
+  The first confined run failed only on sandbox access to Python 0o700 temp
+  dirs and a hardlinked mitmdump.exe, plus the known Aut2Exe exit-0 flake.
+  Not verified: the reporter's "No skips PS, PR and LR" needs their Activity
+  Log, exact app builds and GenP-Auto install path. Background Adobe
+  processes/services still count by design; live Adobe launches and UI
+  click-through were not run.
+- #29 not fixed: the OVD keys Acrobat by build appVersion 26.003.22210.7 but
+  GenP-Auto passes manifest product version 26.1, causing the interactive
+  "Enter version" EOFError. Even with the right version, the embedded OVD
+  sends Acrobat's manifestURL as buildGuid to Adobe's applications endpoint,
+  which returns 404 for the live build. Full fix needs a different Acrobat
+  download path in the embedded downloader. Reply asks the reporter to
+  install Acrobat via Creative Cloud/official installer and then scan/patch.
+- #30 not fixed: every KCCC manifest entry has no buildGuid, so the embedded
+  OVD calls Adobe's applications endpoint with a null GUID and fails with
+  JSONDecodeError. Creative Cloud cannot be downloaded by the OVD. The WinHTTP
+  "Could not connect" plan line is only the optional size estimate; OVD did
+  fetch the manifest. The 600 second Photoshop message is the no-progress
+  watchdog and needs a fresh detail log and network details. Reply tells the
+  reporter to install Creative Cloud/official apps and use GenP-Auto for
+  patching, avoid selecting KCCC in the downloader, and check VPN/proxy/
+  firewall/DNS for Photoshop.
+- Comments posted as painsko and verified:
+  #31 https://github.com/painsko/GenP-Auto/issues/31#issuecomment-8167445095 ,
+  #29 https://github.com/painsko/GenP-Auto/issues/29#issuecomment-8167445502 ,
+  #30 https://github.com/painsko/GenP-Auto/issues/30#issuecomment-8167445874 .
+  All new issues remain open; #28 and #17 stay closed.
+- Push: origin/main moved 873d7d4..7610ab3 and the stacked branch
+  fix/issue-25-lightroom-classic-1601 was pushed. main now includes #22,
+  #18, #20, #25 corrections and #31. Release recommendation: yes, prepare
+  v4.2.2.20 because v4.2.2.19 lacks these verified fixes. No version bump,
+  tag, build, release or publication was done here; wait for explicit go+.
+- Next up: on go+ follow docs/BUILD.md for the release bump from main, rebuild
+  artifacts, publish and tell reporters to retry after updating. Otherwise
+  wait for #18/#20/#22/#24/#25/#27/#29/#30/#31 reporter feedback; #16, #19,
+  #12 and #1 remain awaiting prior answers.
 
 ## New issues and fixes, 2026-12-27 (verified locally, not pushed or released)
 
