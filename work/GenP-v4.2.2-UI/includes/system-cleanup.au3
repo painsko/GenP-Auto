@@ -834,6 +834,12 @@ Func _ProcessCloseEx($sName)
 EndFunc
 
 Func _IsAdobeProcess($sNameLC, $iPID = 0)
+	; Never classify GenP-Auto itself as an Adobe process. When GenP-Auto is
+	; started from a folder whose path contains "\Adobe\" (for example a
+	; custom Adobe install root), the path check would otherwise include its
+	; own PID, and "Yes" at the process prompt would stop GenP-Auto itself.
+	If $iPID > 0 And $iPID = @AutoItPID Then Return False
+	If StringInStr($sNameLC, "genp") > 0 Then Return False
 	If StringInStr($sNameLC, "adobe") _
 			Or StringInStr($sNameLC, "creative cloud") _
 			Or StringInStr($sNameLC, "ccxprocess") _
@@ -851,9 +857,11 @@ Func _IsAdobeProcess($sNameLC, $iPID = 0)
 
 	If $iPID > 0 Then
 		Local $sPath = StringLower(_WinAPI_GetProcessFileName($iPID))
-		If $sPath <> "" _
-				And (StringInStr($sPath, "\adobe\") Or StringInStr($sPath, "\common files\adobe")) Then
-			Return True
+		If $sPath <> "" Then
+			If $sPath = StringLower(@AutoItExe) Then Return False
+			If StringInStr($sPath, "\adobe\") Or StringInStr($sPath, "\common files\adobe") Then
+				Return True
+			EndIf
 		EndIf
 	EndIf
 	Return False

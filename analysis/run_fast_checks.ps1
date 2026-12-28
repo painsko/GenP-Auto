@@ -20,6 +20,7 @@
       * analysis/test_topaz_patch.py       (Topaz catalogue/models, local-HTTP download flow, pack matching, apply/verify/restore; uses the AutoIt interpreter)
       * analysis/test_package_completion.py (Adobe package-completion language and architecture conditions; uses AutoIt and PowerShell)
       * analysis/test_download_stall.py  (hidden download stall watchdog and stdin isolation; uses AutoIt and PowerShell)
+      * analysis/test_adobe_process_safety.py (Adobe process detection never includes GenP-Auto itself; uses the AutoIt interpreter)
       * analysis/test_plugins_patch.py     (Maxon / Red Giant Plugins module on synthetic fixtures: hash gates, backups, idempotence, hosts, restore; uses the AutoIt interpreter)
       * analysis/test_ui_status_model.mjs  (Home status counts and patch selection helpers; uses Node)
       * analysis/test_ui_install_location.mjs (Install location field, picker and host/demo wiring; uses Node)
@@ -903,6 +904,23 @@ function Invoke-DownloadStallTest {
     }
 }
 
+function Invoke-AdobeProcessSafetyTest {
+    if (-not $script:PythonExe) {
+        Add-CheckResult -Name 'test_adobe_process_safety.py' -Status 'SKIP' -Detail 'Python not available'
+        return
+    }
+    $r = Invoke-PythonFile -ScriptPath (Join-Path $Root 'analysis\test_adobe_process_safety.py') -DisplayPath 'analysis/test_adobe_process_safety.py'
+    $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
+    $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
+    if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name 'test_adobe_process_safety.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'AutoIt regression checks that GenP-Auto never classifies or stops itself as an Adobe process, including when it runs from an Adobe-named folder.'
+    } else {
+        $detail = "exit $($r.ExitCode)"
+        if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
+        Add-CheckResult -Name 'test_adobe_process_safety.py' -Status 'FAIL' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
+    }
+}
+
 function Invoke-HostsRequiredDomainsTest {
     if (-not $script:PythonExe) {
         Add-CheckResult -Name 'test_hosts_required_domains.py' -Status 'SKIP' -Detail 'Python not available'
@@ -1644,6 +1662,7 @@ Invoke-WinTrustCameraRawTest
 Invoke-TopazPatchTest
 Invoke-PackageCompletionTest
 Invoke-DownloadStallTest
+Invoke-AdobeProcessSafetyTest
 Invoke-PluginsPatchTest
 Invoke-UiStatusModel
 Invoke-UiInstallLocation
