@@ -176,6 +176,7 @@ export default {
   "install.locationRequired": "Choose an installation folder first.",
   "install.startButton": "Install & patch",
   "install.note": "Close open Adobe apps first. This can take a while; you can keep the window open.",
+  "install.creativeCloudNote": "Creative Cloud itself is installed from Adobe's website. This list only contains apps GenP-Auto can download and patch.",
   "install.retryList": "Retry app list",
   "install.setup": "Setup",
   "install.progressTitle": "Installing",

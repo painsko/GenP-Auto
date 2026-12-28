@@ -173,6 +173,7 @@ export default {
   "install.locationRequired": "请先选择安装位置。",
   "install.startButton": "安装并修补",
   "install.note": "请先关闭正在运行的 Adobe 应用。这可能需要一些时间；你可以保持窗口打开。",
+  "install.creativeCloudNote": "Creative Cloud 本身请从 Adobe 官网安装。此列表只包含 GenP-Auto 可以下载和修补的应用。",
   "install.retryList": "重试应用列表",
   "install.setup": "安装",
   "install.progressTitle": "正在安装",

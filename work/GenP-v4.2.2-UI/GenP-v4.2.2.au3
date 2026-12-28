@@ -375,12 +375,12 @@ Next
 ; Adobe download/install/migration globals (moved from GenP-adobeApps.au3)
 
 
-Global Const $g_aDlAppSaps[27] = [ _
-		"AEFT", "PHSP", "PPRO", "AME", "ILST", "IDSN", "AUDT", "CHAR", "DRWV", "FLPR", _
+Global Const $g_aDlAppSaps[28] = [ _
+		"AEFT", "PHSP", "PPRO", "AME", "ILST", "IDSN", "APRO", "AUDT", "CHAR", "DRWV", "FLPR", _
 		"LTRM", "LRCC", "KBRG", "FRSC", "SBSTP", "SBSTD", "SBSTA", "STGR", "SHPR", _
 		"AEFTBETA", "PHSPBETA", "PPROBETA", "AMEBETA", "ILSTBETA", "IDSNBETA", "AUDTBETA", "CHARBETA"]
-Global Const $g_aDlAppNames[27] = [ _
-		"After Effects", "Photoshop", "Premiere Pro", "Media Encoder", "Illustrator", "InDesign", "Audition", _
+Global Const $g_aDlAppNames[28] = [ _
+		"After Effects", "Photoshop", "Premiere Pro", "Media Encoder", "Illustrator", "InDesign", "Acrobat", "Audition", _
 		"Character Animator", "Dreamweaver", "Animate", "Lightroom Classic", "Lightroom", "Bridge", "Fresco", _
 		"Substance 3D Painter", "Substance 3D Designer", "Substance 3D Sampler", "Substance 3D Stager", _
 		"Substance 3D Modeler", "After Effects (Beta)", "Photoshop (Beta)", "Premiere Pro (Beta)", _

@@ -3,6 +3,8 @@
 ; Moved 1:1 from the former monolith; behavior unchanged.
 
 Global $g_sDlLastInstallError = ""
+Global $g_sDlDirectManifestBase = "https://ccmdls.adobe.com"
+Global $g_sDlDirectProductUrl = "https://prod-rel-ffc-ccm.oobesaas.adobe.com/adobe-ffc-external/core/v6/products/all?_type=xml&channel=ccm&channel=sti&platform=win64,win32&productType=Desktop"
 
 Func _DlInstallPrepErrorText()
 	Local $sError = $g_sDlLastInstallError
@@ -108,10 +110,15 @@ Func _ManifestWriteTsvFromDoc($oXml, $sOutTsv)
 			If $oLsNodes.length = 0 Then ContinueLoop
 			Local $oLs = $oLsNodes.item(0)
 			Local $sGuid = $oLs.getAttribute("buildGuid")
+			If IsKeyword($sGuid) Then $sGuid = ""
 			Local $sManUrl = ""
 			Local $oUrlNodes = $oLs.selectNodes("urls/manifestURL")
 			If $oUrlNodes.length > 0 Then $sManUrl = $oUrlNodes.item(0).text
-			If $sGuid <> "" Or $sManUrl <> "" Then
+			; The embedded OVD only downloads products that expose a build GUID.
+			; Creative Cloud (KCCC) has no build GUID and is installed through
+			; Adobe's own installer. Acrobat (APRO) is handled by GenP-Auto's
+			; direct manifest downloader.
+			If $sGuid <> "" Or (StringUpper($sSap) = "APRO" And $sManUrl <> "") Then
 				$bOk = True
 				ExitLoop
 			EndIf
@@ -510,7 +517,7 @@ Func _DlTaskFinish($sStep, $sSummary, $sManualSetup = "", $sManualDir = "", $bAu
 		If IsArray($aClient) And UBound($aClient) >= 2 Then $iBtnY = $aClient[1] - 46
 		$idManual = GUICtrlCreateButton("Run installer manually", 20, $iBtnY, 210, 32)
 		GUICtrlSetFont($idManual, 9, 600, 0, "Segoe UI")
-		GUICtrlSetTip($idManual, "Close all Adobe apps first. This starts Adobe's Set-up.exe in its normal installer window.")
+		GUICtrlSetTip($idManual, "Close all Adobe apps first. This starts Adobe's installer in its normal window.")
 	EndIf
 	Local $bRunManual = False
 	Local $tAutoClose = 0
@@ -882,6 +889,8 @@ Func _DlInstallPrefix($sSAP)
 			Return "Adobe Media Encoder "
 		Case "ILST"
 			Return "Adobe Illustrator "
+		Case "APRO"
+			Return "Acrobat"
 		Case "IDSN"
 			Return "Adobe InDesign "
 		Case "AUDT"
@@ -1133,8 +1142,13 @@ Func _DlFindWorkspace($sSap, $sVersion, $sDest)
 		Local $sDir = $sDest & "\" & $aDirs[$i]
 		; The OVD v4.2.1 layout stages setup.exe plus products\; the newer
 		; installer set layout additionally has packages\ and resources\.
-		If (FileExists($sDir & "\setup.exe") Or FileExists($sDir & "\Set-up.exe")) _
-				And FileExists($sDir & "\products\driver.xml") Then
+		Local $bReady = (FileExists($sDir & "\.genp-direct-installer") _
+				And FileExists(_DlFindDirectInstaller($sDir)))
+		If Not $bReady Then
+			$bReady = (FileExists($sDir & "\setup.exe") Or FileExists($sDir & "\Set-up.exe")) _
+					And FileExists($sDir & "\products\driver.xml")
+		EndIf
+		If $bReady Then
 			Local $sTime = FileGetTime($sDir, 0, 1)
 			If $sTime > $sBestTime Then
 				$sBestTime = $sTime
@@ -1151,8 +1165,10 @@ Func _DlFindNewestWorkspace($sDest)
 	Local $sBest = "", $sBestTime = ""
 	For $i = 1 To $aDirs[0]
 		Local $sDir = $sDest & "\" & $aDirs[$i]
-		If (FileExists($sDir & "\setup.exe") Or FileExists($sDir & "\Set-up.exe")) _
-				And FileExists($sDir & "\products\driver.xml") Then
+		Local $bDirect = FileExists($sDir & "\.genp-direct-installer") _
+				And FileExists(_DlFindDirectInstaller($sDir))
+		If $bDirect Or ((FileExists($sDir & "\setup.exe") Or FileExists($sDir & "\Set-up.exe")) _
+				And FileExists($sDir & "\products\driver.xml")) Then
 			Local $sTime = FileGetTime($sDir, 0, 1)
 			If $sTime > $sBestTime Then
 				$sBestTime = $sTime
@@ -1167,7 +1183,385 @@ Func _DlFindSetupExe($sWorkspace)
 	If $sWorkspace = "" Then Return ""
 	If FileExists($sWorkspace & "\Set-up.exe") Then Return $sWorkspace & "\Set-up.exe"
 	If FileExists($sWorkspace & "\setup.exe") Then Return $sWorkspace & "\setup.exe"
+	Local $sDirect = _DlFindDirectInstaller($sWorkspace)
+	If $sDirect <> "" Then Return $sDirect
 	Return ""
+EndFunc
+
+Func _DlIsDirectWorkspace($sWorkspace)
+	If $sWorkspace = "" Then Return False
+	Return FileExists($sWorkspace & "\.genp-direct-installer")
+EndFunc
+
+Func _DlFindDirectInstaller($sWorkspace)
+	If $sWorkspace = "" Then Return ""
+	Local $sMarker = $sWorkspace & "\.genp-direct-installer"
+	If Not FileExists($sMarker) Then Return ""
+	Local $sText = FileRead($sMarker)
+	If @error Then Return ""
+	Local $aLines = StringSplit(StringReplace($sText, @CR, ""), @LF, 2)
+	If UBound($aLines) < 1 Then Return ""
+	Local $sName = StringStripWS($aLines[0], 3)
+	If $sName = "" Or $sName = "." Or $sName = ".." Then Return ""
+	If StringInStr($sName, "\") Or StringInStr($sName, "/") Or StringInStr($sName, ":") _
+			Or StringInStr($sName, "*") Or StringInStr($sName, "?") Or StringInStr($sName, Chr(34)) _
+			Or StringInStr($sName, "<") Or StringInStr($sName, ">") Or StringInStr($sName, "|") Then
+		Return ""
+	EndIf
+	Local $sPath = $sWorkspace & "\" & $sName
+	If Not FileExists($sPath) Then Return ""
+	Return $sPath
+EndFunc
+
+Func _DlWriteDirectMarker($sWorkspace, $sFileName, $iSize)
+	Local $h = FileOpen($sWorkspace & "\.genp-direct-installer", BitOR($FO_OVERWRITE, $FO_UTF8_NOBOM))
+	If $h = -1 Then Return False
+	FileWrite($h, $sFileName & @CRLF & String($iSize) & @CRLF)
+	FileClose($h)
+	Return True
+EndFunc
+
+Func _DlXmlChildText($oNode, $sName)
+	If Not IsObj($oNode) Then Return ""
+	Local $oChild = $oNode.selectSingleNode($sName)
+	If Not IsObj($oChild) Then Return ""
+	Return $oChild.text
+EndFunc
+
+Func _DlFindManifestUrlFromDoc($oXml, $sSap, $sVersion)
+	Local $oProducts = $oXml.selectNodes("/response/channels/channel/products/product")
+	If Not IsObj($oProducts) Then $oProducts = $oXml.selectNodes("//channels/channel/products/product")
+	If Not IsObj($oProducts) Then Return ""
+	Local $sSapU = StringUpper(StringStripWS($sSap, 3))
+	Local $sVer = StringStripWS($sVersion, 3)
+	Local $sFallback = ""
+	For $i = 0 To $oProducts.length - 1
+		Local $oProd = $oProducts.item($i)
+		If StringUpper($oProd.getAttribute("id")) <> $sSapU Then ContinueLoop
+		If StringStripWS($oProd.getAttribute("version"), 3) <> $sVer Then ContinueLoop
+		Local $oPlats = $oProd.selectNodes("platforms/platform")
+		For $j = 0 To $oPlats.length - 1
+			Local $oPlat = $oPlats.item($j)
+			Local $oUrlNodes = $oPlat.selectNodes("languageSet/urls/manifestURL")
+			If $oUrlNodes.length = 0 Then ContinueLoop
+			Local $sUrl = StringStripWS($oUrlNodes.item(0).text, 3)
+			If $sUrl = "" Then ContinueLoop
+			If $oPlat.getAttribute("id") = "win64" Then Return $sUrl
+			If $sFallback = "" Then $sFallback = $sUrl
+		Next
+	Next
+	Return $sFallback
+EndFunc
+
+Func _DlFetchManifestUrl($sSap, $sVersion, ByRef $sErr)
+	$sErr = ""
+	Local $sXml = _DlHttpGetText($g_sDlDirectProductUrl, "", $sErr)
+	If $sErr <> "" Then Return ""
+	Local $oXml = ObjCreate("MSXML2.DOMDocument.6.0")
+	If Not IsObj($oXml) Then $oXml = ObjCreate("MSXML2.DOMDocument")
+	If Not IsObj($oXml) Then
+		$sErr = "MSXML is not available."
+		Return ""
+	EndIf
+	$g_bComError = False
+	Local $oErr = ObjEvent("AutoIt.Error", "_DlComError")
+	$oXml.async = False
+	$oXml.resolveExternals = False
+	$oXml.validateOnParse = False
+	If $g_bComError Or Not $oXml.loadXML($sXml) Then
+		$sErr = "The Adobe manifest could not be parsed."
+		Return ""
+	EndIf
+	Local $sUrl = _DlFindManifestUrlFromDoc($oXml, $sSap, $sVersion)
+	If $sUrl = "" Then
+		$sErr = "No direct installer manifest URL was found for " & $sSap & " " & $sVersion & "."
+		Return ""
+	EndIf
+	Return $sUrl
+EndFunc
+
+Func _DlParseDirectAsset($sXml, ByRef $sUrl, ByRef $iSize, ByRef $sName, ByRef $sErr)
+	$sErr = ""
+	$sUrl = ""
+	$iSize = 0
+	$sName = ""
+	If StringStripWS($sXml, 3) = "" Then
+		$sErr = "The product installer manifest is empty."
+		Return False
+	EndIf
+	Local $oXml = ObjCreate("MSXML2.DOMDocument.6.0")
+	If Not IsObj($oXml) Then $oXml = ObjCreate("MSXML2.DOMDocument")
+	If Not IsObj($oXml) Then
+		$sErr = "MSXML is not available."
+		Return False
+	EndIf
+	$g_bComError = False
+	Local $oErr = ObjEvent("AutoIt.Error", "_DlComError")
+	$oXml.async = False
+	$oXml.resolveExternals = False
+	$oXml.validateOnParse = False
+	If $g_bComError Or Not $oXml.loadXML($sXml) Then
+		$sErr = "The product installer manifest could not be parsed."
+		Return False
+	EndIf
+	Local $oAssets = $oXml.selectNodes("/manifest/asset_list/asset")
+	If Not IsObj($oAssets) Or $oAssets.length = 0 Then
+		$sErr = "The product installer manifest contains no assets."
+		Return False
+	EndIf
+	Local $oPrimary = 0, $oFallback = 0
+	For $i = 0 To $oAssets.length - 1
+		Local $oAsset = $oAssets.item($i)
+		Local $sType = StringUpper(StringStripWS(_DlXmlChildText($oAsset, "asset_type"), 3))
+		If $sType <> "EXE" Then ContinueLoop
+		Local $sPrimaryFlag = StringLower(StringStripWS(_DlXmlChildText($oAsset, "is_primary"), 3))
+		If $sPrimaryFlag = "true" Then
+			If Not IsObj($oPrimary) Then $oPrimary = $oAsset
+		ElseIf Not IsObj($oFallback) Then
+			$oFallback = $oAsset
+		EndIf
+	Next
+	Local $oPick = $oPrimary
+	If Not IsObj($oPick) Then $oPick = $oFallback
+	If Not IsObj($oPick) Then
+		$sErr = "The product installer manifest contains no executable installer asset."
+		Return False
+	EndIf
+	$sUrl = StringStripWS(_DlXmlChildText($oPick, "asset_path"), 3)
+	Local $sSize = StringStripWS(_DlXmlChildText($oPick, "asset_size"), 3)
+	If $sSize = "" Or Not StringRegExp($sSize, "^\d+$") Then
+		$sErr = "The installer asset size is missing or invalid."
+		Return False
+	EndIf
+	$iSize = Number($sSize)
+	If $iSize <= 0 Then
+		$sErr = "The installer asset size is missing or invalid."
+		Return False
+	EndIf
+	Local $sUrlLC = StringLower($sUrl)
+	If StringLeft($sUrlLC, 8) <> "https://" And Not StringRegExp($sUrlLC, "^http://(127\.0\.0\.1|localhost)(:\d+)?/") Then
+		$sErr = "The installer asset URL is not HTTPS."
+		Return False
+	EndIf
+	Local $sClean = StringReplace($sUrl, "#", "?")
+	Local $iQ = StringInStr($sClean, "?")
+	If $iQ > 0 Then $sClean = StringLeft($sClean, $iQ - 1)
+	Local $iSlash = StringInStr($sClean, "/", 0, -1)
+	If $iSlash <= 0 Then
+		$sErr = "The installer asset has no file name."
+		Return False
+	EndIf
+	$sName = StringMid($sClean, $iSlash + 1)
+	If $sName = "" Or StringInStr($sName, "\") Or StringInStr($sName, "/") Or StringInStr($sName, ":") _
+			Or StringInStr($sName, "*") Or StringInStr($sName, "?") Or StringInStr($sName, Chr(34)) _
+			Or StringInStr($sName, "<") Or StringInStr($sName, ">") Or StringInStr($sName, "|") Then
+		$sErr = "The installer asset file name is invalid."
+		Return False
+	EndIf
+	Return True
+EndFunc
+
+Func _DlWriteDirectDownloadScript($sUrl, $sOutFile, $iExpectedSize)
+	Local $sScript = $g_sOVD_AUTO_DIR & "\direct_download.ps1"
+	Local $sPS = "$ErrorActionPreference = 'Stop'" & @CRLF & _
+			"$ProgressPreference = 'SilentlyContinue'" & @CRLF & _
+			"try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }" & @CRLF & _
+			"$uri = '" & StringReplace($sUrl, "'", "''") & "'" & @CRLF & _
+			"$out = '" & StringReplace($sOutFile, "'", "''") & "'" & @CRLF & _
+			"$part = $out + '.part'" & @CRLF & _
+			"$expected = [int64]" & String($iExpectedSize) & @CRLF & _
+			"$existing = 0" & @CRLF & _
+			"if (Test-Path -LiteralPath $part) { $existing = (Get-Item -LiteralPath $part).Length }" & @CRLF & _
+			"if ($expected -gt 0 -and $existing -eq $expected) {" & @CRLF & _
+			"  if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force }" & @CRLF & _
+			"  Move-Item -LiteralPath $part -Destination $out -Force" & @CRLF & _
+			"  exit 0" & @CRLF & _
+			"}" & @CRLF & _
+			"$req = [Net.HttpWebRequest]::Create($uri)" & @CRLF & _
+			"$req.UserAgent = 'Creative Cloud'" & @CRLF & _
+			"$req.Timeout = 60000" & @CRLF & _
+			"$req.ReadWriteTimeout = 120000" & @CRLF & _
+			"$req.Headers.Add('Accept-Encoding', 'identity')" & @CRLF & _
+			"if ($existing -gt 0 -and $existing -lt $expected) { $req.AddRange($existing) }" & @CRLF & _
+			"$resp = $req.GetResponse()" & @CRLF & _
+			"try {" & @CRLF & _
+			"  $append = ($existing -gt 0 -and [int]$resp.StatusCode -eq 206)" & @CRLF & _
+			"  if ($append) { $start = $existing } else { $start = 0 }" & @CRLF & _
+			"  $mode = [IO.FileMode]::Create" & @CRLF & _
+			"  if ($append) { $mode = [IO.FileMode]::Append }" & @CRLF & _
+			"  $fs = [IO.File]::Open($part, $mode, [IO.FileAccess]::Write, [IO.FileShare]::None)" & @CRLF & _
+			"  $in = $resp.GetResponseStream()" & @CRLF & _
+			"  $buf = New-Object byte[] 1048576" & @CRLF & _
+			"  $done = $start" & @CRLF & _
+			"  $next = $start" & @CRLF & _
+			"  while (($read = $in.Read($buf, 0, $buf.Length)) -gt 0) {" & @CRLF & _
+			"    $fs.Write($buf, 0, $read)" & @CRLF & _
+			"    $done += $read" & @CRLF & _
+			"    if ($expected -le 0 -or $done -ge $next) {" & @CRLF & _
+			"      Write-Output ('Downloaded ' + $done + ' of ' + $expected + ' bytes')" & @CRLF & _
+			"      if ($expected -gt 0) { $next = $done + [int64]($expected / 20) } else { $next = $done + 1048576 }" & @CRLF & _
+			"    }" & @CRLF & _
+			"  }" & @CRLF & _
+			"  $fs.Close()" & @CRLF & _
+			"  $in.Close()" & @CRLF & _
+			"} finally {" & @CRLF & _
+			"  $resp.Close()" & @CRLF & _
+			"}" & @CRLF & _
+			"if ($expected -gt 0) {" & @CRLF & _
+			"  $actual = (Get-Item -LiteralPath $part).Length" & @CRLF & _
+			"  if ($actual -ne $expected) { throw ('Size mismatch: got ' + $actual + ', expected ' + $expected) }" & @CRLF & _
+			"}" & @CRLF & _
+			"if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force }" & @CRLF & _
+			"Move-Item -LiteralPath $part -Destination $out -Force" & @CRLF & _
+			"if ((Get-Item -LiteralPath $out).Length -le 0) { throw 'The downloaded installer is empty.' }" & @CRLF
+	Local $h = FileOpen($sScript, BitOR($FO_OVERWRITE, $FO_UTF8))
+	If $h = -1 Then Return ""
+	FileWrite($h, $sPS)
+	FileClose($h)
+	Return $sScript
+EndFunc
+
+Func _DlDownloadDirectAsset($sUrl, $sOutFile, $iExpectedSize, ByRef $bCancelled, $sProgressRoot = "", $sProgressPattern = "")
+	$bCancelled = False
+	DirCreate($g_sOVD_AUTO_DIR)
+	If FileExists($sOutFile) And $iExpectedSize > 0 Then
+		If FileGetSize($sOutFile) = $iExpectedSize Then
+			_DlTaskAppendLog("Using already downloaded installer: " & $sOutFile & @CRLF)
+			Return 0
+		EndIf
+		FileDelete($sOutFile)
+	EndIf
+	Local $sPart = $sOutFile & ".part"
+	If FileExists($sPart) And $iExpectedSize > 0 Then
+		If FileGetSize($sPart) = $iExpectedSize Then
+			FileDelete($sOutFile)
+			If FileMove($sPart, $sOutFile, 1) Then Return 0
+		EndIf
+	EndIf
+	Local $sScript = _DlWriteDirectDownloadScript($sUrl, $sOutFile, $iExpectedSize)
+	If $sScript = "" Then Return -1
+	Local $sPS = @SystemDir & "\WindowsPowerShell\v1.0\powershell.exe"
+	Local $sLog = $g_sOVD_AUTO_DIR & "\direct_download.log"
+	Local $sExit = $g_sOVD_AUTO_DIR & "\direct_download.exit"
+	Local $iExit = _DlRunHiddenCapture($sPS, '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' & $sScript & '"', $g_sOVD_AUTO_DIR, $sLog, $sExit, 1, True, $bCancelled, "Downloading Adobe's installer...", $iExpectedSize, $sProgressRoot, $sProgressPattern)
+	If $bCancelled Then Return -1
+	If $iExit <> 0 Then _DlTaskAppendLog(@CRLF & _DlLogTail($sLog, 12))
+	Return $iExit
+EndFunc
+
+Func _DlAcrobatSilentArgs($sInstallDir)
+	Local $sArgs = '/sAll /rs /msi ALLUSERS=1 EULA_ACCEPT=YES SUPPRESS_APP_LAUNCH=YES'
+	If $sInstallDir <> "" Then $sArgs &= ' INSTALLDIR="' & $sInstallDir & '"'
+	Return $sArgs
+EndFunc
+
+Func _DlStartDirectManifestFlow($sSap, $sAppName, $sVersion, $sLangCode, $sLangLabel, $sInstallBase, $mBeforeAdobe, $sStage, $bInstall)
+	Local $sErr = ""
+	_DlTaskAppendLog("Using Adobe's direct installer manifest for " & $sSap & " " & $sVersion & "." & @CRLF)
+	_DlTaskSetStep("Resolving Adobe's installer manifest...")
+	Local $sManifestPath = _DlFetchManifestUrl($sSap, $sVersion, $sErr)
+	If $sManifestPath = "" Then
+		_DlSetStatus("Adobe manifest lookup failed.")
+		_DlTaskFinish("Error", "Could not resolve Adobe's installer manifest for " & $sSap & " " & $sVersion & ": " & $sErr)
+		Return
+	EndIf
+	Local $sManifestUrl = $g_sDlDirectManifestBase & $sManifestPath
+	_DlTaskAppendLog("Fetching product manifest: " & $sManifestUrl & @CRLF)
+	Local $sProductXml = _DlHttpGetText($sManifestUrl, "", $sErr)
+	If $sErr <> "" Then
+		_DlSetStatus("Adobe installer manifest could not be downloaded.")
+		_DlTaskFinish("Error", "Could not download Adobe's installer manifest: " & $sErr)
+		Return
+	EndIf
+	Local $sAssetUrl = "", $iAssetSize = 0, $sAssetName = ""
+	If Not _DlParseDirectAsset($sProductXml, $sAssetUrl, $iAssetSize, $sAssetName, $sErr) Then
+		_DlSetStatus("Adobe's installer manifest is invalid.")
+		_DlTaskFinish("Error", "Could not read Adobe's installer manifest: " & $sErr)
+		Return
+	EndIf
+	_DlTaskAppendLog("Installer asset: " & $sAssetName & " (" & _DlFormatBytes($iAssetSize) & ")" & @CRLF)
+	_DlTaskAppendLog("Installer URL: " & $sAssetUrl & @CRLF)
+	Local $sWorkspace = $sStage & "\Install_" & $sSap & "_" & $sVersion & "_" & $sLangCode
+	If Not DirCreate($sWorkspace) Then
+		_DlSetStatus("Could not create the download folder.")
+		_DlTaskFinish("Error", "Could not create the download folder: " & $sWorkspace)
+		Return
+	EndIf
+	Local $iFreeBytes = Number(DriveSpaceFree($sStage)) * 1048576
+	Local $iNeedBytes = $iAssetSize + 314572800
+	If $iFreeBytes < $iNeedBytes Then
+		_DlTaskAppendLog("Free disk space check failed: " & _DlFormatBytes($iFreeBytes) & " available, about " & _DlFormatBytes($iNeedBytes) & " needed." & @CRLF)
+		_DlSetStatus("Not enough free disk space.")
+		_DlTaskFinish("Not enough disk space", "The download needs about " & _DlFormatBytes($iNeedBytes) & " free space on " & $sStage & ", but only " & _DlFormatBytes($iFreeBytes) & " is available." & @CRLF & @CRLF & "Free up disk space or clean up old installer sources, then try again.")
+		Return
+	EndIf
+	_DlTaskAppendLog("Free disk space: " & _DlFormatBytes($iFreeBytes) & " available, about " & _DlFormatBytes($iNeedBytes) & " needed." & @CRLF)
+	Local $sTarget = $sWorkspace & "\" & $sAssetName
+	Local $bCancelled = False
+	Local $sPattern = "Install_" & $sSap & "_" & $sVersion & "_*"
+	Local $iExit = _DlDownloadDirectAsset($sAssetUrl, $sTarget, $iAssetSize, $bCancelled, $sStage, $sPattern)
+	If $bCancelled Then
+		_DlSetStatus("Download cancelled.")
+		_DlTaskFinish("Cancelled", "Download cancelled. The partial download is kept for the next attempt.")
+		Return
+	EndIf
+	If $iExit = -4 Then
+		_DlSetStatus("Download stalled. Run the install again to resume.")
+		_DlTaskFinish("Download stalled", "The Adobe downloader made no progress for " & $g_iDlStallSeconds & _
+				" seconds and was stopped. The partial download is kept. Check your Internet connection, VPN, proxy or firewall, then run the install again to resume.")
+		Return
+	EndIf
+	If $iExit <> 0 Then
+		_DlSetStatus("Download failed (exit " & $iExit & ").")
+		_DlTaskFinish("Download failed (exit " & $iExit & ")", "The Adobe installer could not be downloaded. Check your Internet connection, VPN, proxy or firewall, then try again.")
+		Return
+	EndIf
+	If $iAssetSize > 0 And FileGetSize($sTarget) <> $iAssetSize Then
+		_DlSetStatus("Download was not verified.")
+		_DlTaskFinish("Download not verified", "The downloaded installer size does not match Adobe's manifest. Delete it and try again.")
+		Return
+	EndIf
+	If Not _DlWriteDirectMarker($sWorkspace, $sAssetName, $iAssetSize) Then
+		_DlSetStatus("Could not save the installer information.")
+		_DlTaskFinish("Error", "Could not save the installer information in " & $sWorkspace & ".")
+		Return
+	EndIf
+	_DlTaskAppendLog("Installer ready: " & $sTarget & @CRLF)
+	If Not $bInstall Then
+		_DlSetStatus("Download complete: " & $sAppName & " " & $sVersion)
+		_DlTaskFinish("Download complete", "Download complete: " & $sWorkspace & @CRLF & "Run the downloaded installer as administrator, or use 'Run installer manually' on the Downloads tab. After installation, GenP-Auto can scan and patch Acrobat.", $sTarget, $sWorkspace, False, $sSap, $sVersion)
+		Return
+	EndIf
+	Local $sTargetRoot = $sInstallBase
+	If $sTargetRoot = "" Then $sTargetRoot = @ProgramFilesDir & "\Adobe"
+	Local $sAcrobatDir = $sTargetRoot & "\Acrobat DC"
+	If StringLower(StringRight($sTargetRoot, 11)) = "\acrobat dc" Then $sAcrobatDir = $sTargetRoot
+	Local $sArgs = _DlAcrobatSilentArgs($sAcrobatDir)
+	Local $sInstLog = $g_sOVD_AUTO_DIR & "\install.log"
+	Local $sInstExit = $g_sOVD_AUTO_DIR & "\install.exit"
+	_DlTaskSetStage("INSTALL")
+	_DlTaskSetStep("Installing " & $sAppName & " " & $sVersion & " (silent, please wait)...")
+	_DlTaskAppendLog(@CRLF & "Running installer: " & $sAssetName & " " & $sArgs & @CRLF)
+	Local $iInstExit = _DlRunHiddenCapture($sTarget, $sArgs, $sWorkspace, $sInstLog, $sInstExit, 2, True, $bCancelled, "Installing with Adobe's Acrobat installer...")
+	If $bCancelled Then
+		_DlSetStatus("Installation cancelled.")
+		_DlTaskFinish("Cancelled", "Installation cancelled. Acrobat may be partially installed and may need to be reinstalled.")
+		Return
+	EndIf
+	If $iInstExit <> 0 And $iInstExit <> 3010 And $iInstExit <> 1641 Then
+		_DlTaskAppendLog(@CRLF & _DlLogTail($sInstLog, 12))
+		Local $aRunningApps = _DlRunningAdobeApps()
+		Local $sFail = "Adobe's Acrobat installer returned an error (exit " & $iInstExit & ")." & @CRLF & @CRLF
+		If UBound($aRunningApps) > 0 Then $sFail &= "Adobe programs still running: " & _ArrayToString($aRunningApps, ", ") & @CRLF & @CRLF
+		$sFail &= "The installer is already downloaded. You can run it yourself:" & @CRLF & $sTarget & @CRLF & @CRLF & _
+				"Close all Adobe apps, run the installer as administrator, and then use Search and Patch on the Main tab." & @CRLF & @CRLF & _
+				"Or click 'Run installer manually' below."
+		_DlSetStatus("Installation failed (exit " & $iInstExit & "). You can run the downloaded installer manually.")
+		_DlTaskFinish("Installation failed (exit " & $iInstExit & ")", $sFail, $sTarget, $sWorkspace, False, $sSap, $sVersion)
+		Return
+	EndIf
+	Local $sNewRoot = _DlFindInstalledRoot($sSap, $mBeforeAdobe, $sInstallBase)
+	_DlFinishInstalledApp($sSap, $sAppName, $sVersion, $sWorkspace, $sNewRoot, $sInstallBase)
 EndFunc
 
 Func _DlRunningAdobeApps()
@@ -1632,6 +2026,12 @@ Func _DlStartFlow($bInstall)
 	Local $sInstallErr = ""
 	Local $sInstallBase = _DlResolveInstallDir($sInstallErr)
 	_DlTaskOpen("Adobe " & $sAppName & " " & $sVersion, "Preparing Adobe downloader...")
+	If StringUpper($sSap) = "KCCC" Then
+		_DlSetStatus("Creative Cloud cannot be downloaded by GenP-Auto.")
+		_DlTaskAppendLog("Creative Cloud (KCCC) is installed with Adobe's official installer, not through the embedded downloader." & @CRLF)
+		_DlTaskFinish("Not supported", "Creative Cloud cannot be downloaded by GenP-Auto. Install Creative Cloud from Adobe's official website, then use GenP-Auto to scan and patch your Adobe apps.")
+		Return
+	EndIf
 	If $sInstallErr <> "" Then
 		_DlSetStatus("Invalid installation folder.")
 		_DlTaskFinish("Invalid install folder", $sInstallErr)
@@ -1655,6 +2055,10 @@ Func _DlStartFlow($bInstall)
 	_DlTaskAppendLog("App: " & $sAppName & " (" & $sSap & ")" & @CRLF & "Version: " & $sVersion & @CRLF & _
 			"Language: " & $sLangLabel & @CRLF & "Download folder: " & $sStage & @CRLF)
 	If $sInstallBase <> "" Then _DlTaskAppendLog("Install folder: " & $sInstallBase & @CRLF)
+	If StringUpper($sSap) = "APRO" Then
+		_DlStartDirectManifestFlow($sSap, $sAppName, $sVersion, $sLangCode, $sLangLabel, $sInstallBase, $mBeforeAdobe, $sStage, $bInstall)
+		Return
+	EndIf
 	Local $sOvdExe = _DlEnsureOvdExe()
 	If $sOvdExe = "" Then
 		_DlTaskFinish("Error", "Could not extract the Adobe downloader (main.exe).")
@@ -1801,6 +2205,10 @@ Func _DlStartFlow($bInstall)
 		Return
 	EndIf
 	Local $sNewRoot = _DlFindInstalledRoot($sSap, $mBeforeAdobe, $sInstallBase)
+	_DlFinishInstalledApp($sSap, $sAppName, $sVersion, $sWorkspace, $sNewRoot, $sInstallBase)
+EndFunc
+
+Func _DlFinishInstalledApp($sSap, $sAppName, $sVersion, $sWorkspace, $sNewRoot, $sInstallBase)
 	_DlTaskSetStage("MIGRATE")
 	Local $sMigMsg = _DlAutoMigrate($sSap, $sNewRoot, $sVersion, $sInstallBase)
 	Local $bPatchQueued = False
@@ -1874,6 +2282,7 @@ Func _DlRunManualInstaller()
 		_DlSetStatus("No complete installer set found. Download it first.")
 		Return False
 	EndIf
+	Local $bDirect = _DlIsDirectWorkspace($sWorkspace)
 	Local $sSap = "", $sVer = ""
 	If $iApp >= 0 Then $sSap = $g_aDlAppSaps[$iApp]
 	If StringRegExp($sSelVer, "^[0-9A-Za-z._-]+$") Then $sVer = $sSelVer
@@ -1890,32 +2299,39 @@ Func _DlRunManualInstaller()
 	Else
 		$sMsg &= "Close all Adobe programs before installing." & @CRLF & @CRLF
 	EndIf
-	$sMsg &= "If needed, GenP-Auto downloads missing Adobe application data and the installer set (about 178 MiB) first." & @CRLF & _
-			"The installer opens in its normal window. After it finishes, GenP-Auto migrates plugins and presets and patches the app automatically." & @CRLF & @CRLF & "Start now?"
+	If $bDirect Then
+		$sMsg &= "The downloaded Adobe installer opens in its normal window." & @CRLF & _
+				"After it finishes, GenP-Auto migrates plugins and presets and patches the app automatically." & @CRLF & @CRLF & "Start now?"
+	Else
+		$sMsg &= "If needed, GenP-Auto downloads missing Adobe application data and the installer set (about 178 MiB) first." & @CRLF & _
+				"The installer opens in its normal window. After it finishes, GenP-Auto migrates plugins and presets and patches the app automatically." & @CRLF & @CRLF & "Start now?"
+	EndIf
 	If MsgBox(BitOR($MB_YESNO, $MB_ICONQUESTION), "Run installer manually", $sMsg) <> $IDYES Then Return False
-	If Not _DlApplicationDataReady($sWorkspace) Or Not _DlInstallerSetReady($sWorkspace) Then
-		If $g_iDlTaskDlg > 0 Then Return False
-		_DlTaskOpen("Installing manually", "Preparing the Adobe installer data...")
-		Local $bPrepCancelled = False
-		Local $bPrepared = _DlEnsureApplicationData($sWorkspace, $bPrepCancelled)
-		If $bPrepared Then $bPrepared = _DlEnsureInstallerSet($sWorkspace, $bPrepCancelled)
-		If $bPrepared Then
-			_DlTaskClose()
-		Else
-			If $bPrepCancelled Then
-				_DlTaskFinish("Cancelled", "Preparing the Adobe installer data was cancelled.")
+	If Not $bDirect Then
+		If Not _DlApplicationDataReady($sWorkspace) Or Not _DlInstallerSetReady($sWorkspace) Then
+			If $g_iDlTaskDlg > 0 Then Return False
+			_DlTaskOpen("Installing manually", "Preparing the Adobe installer data...")
+			Local $bPrepCancelled = False
+			Local $bPrepared = _DlEnsureApplicationData($sWorkspace, $bPrepCancelled)
+			If $bPrepared Then $bPrepared = _DlEnsureInstallerSet($sWorkspace, $bPrepCancelled)
+			If $bPrepared Then
+				_DlTaskClose()
 			Else
-				Local $sManualPrepError = _DlInstallPrepErrorText()
-				_DlTaskFinish("Installer data error", "GenP-Auto could not prepare Adobe's application data or installer set. " & $sManualPrepError & " See the detailed install log for details.")
+				If $bPrepCancelled Then
+					_DlTaskFinish("Cancelled", "Preparing the Adobe installer data was cancelled.")
+				Else
+					Local $sManualPrepError = _DlInstallPrepErrorText()
+					_DlTaskFinish("Installer data error", "GenP-Auto could not prepare Adobe's application data or installer set. " & $sManualPrepError & " See the detailed install log for details.")
+				EndIf
+				If Not $bPrepCancelled Then _DlSetStatus("Adobe installer data could not be prepared. " & $g_sDlLastInstallError)
+				Return False
 			EndIf
-			If Not $bPrepCancelled Then _DlSetStatus("Adobe installer data could not be prepared. " & $g_sDlLastInstallError)
-			Return False
 		EndIf
 	EndIf
 	Local $sSetup = _DlFindSetupExe($sWorkspace)
 	If $sSetup = "" Then
 		MsgBox(BitOR($MB_OK, $MB_ICONERROR), "Run installer manually", _
-				"The Adobe installer (Set-up.exe) was not found in:" & @CRLF & $sWorkspace)
+				"The Adobe installer was not found in:" & @CRLF & $sWorkspace)
 		Return False
 	EndIf
 	Local $sInstallErr = ""
@@ -1931,11 +2347,13 @@ Func _DlRunManualInstaller()
 			Return False
 		EndIf
 	EndIf
-	If $sInstallBase <> "" Then
-		If Not _DlSetDriverInstallDir($sWorkspace, $sInstallBase, $sInstallErr) Then
-			MsgBox(BitOR($MB_OK, $MB_ICONERROR), "Run installer manually", _
-					"The installation folder could not be set in Adobe's products\driver.xml:" & @CRLF & $sInstallErr)
-			Return False
+	If Not $bDirect Then
+		If $sInstallBase <> "" Then
+			If Not _DlSetDriverInstallDir($sWorkspace, $sInstallBase, $sInstallErr) Then
+				MsgBox(BitOR($MB_OK, $MB_ICONERROR), "Run installer manually", _
+						"The installation folder could not be set in Adobe's products\driver.xml:" & @CRLF & $sInstallErr)
+				Return False
+			EndIf
 		EndIf
 	EndIf
 	Return _DlStartManualSetup($sSetup, $sWorkspace, $sSap, $sVer)
@@ -1953,6 +2371,8 @@ Func _DlWorkspaceAppInfo($sWorkspace)
 EndFunc
 
 Func _DlFriendlyAppName($sSap)
+	If StringUpper($sSap) = "APRO" Then Return "Acrobat"
+	If StringUpper($sSap) = "KCCC" Then Return "Creative Cloud"
 	Local $i = _DlFindIndex($g_aDlAppSaps, StringUpper($sSap))
 	If $i >= 0 Then Return $g_aDlAppNames[$i]
 	Return ""

@@ -45,6 +45,8 @@ check("27.0.1" in apps.get("AEFT", ("", []))[1], "AEFT includes 27.0.1")
 check("27.0.1" in apps.get("PPRO", ("", []))[1], "PPRO includes 27.0.1")
 check("27.0.1" in apps.get("AME", ("", []))[1], "AME includes 27.0.1")
 check("31.0.1" in apps.get("ILST", ("", []))[1], "ILST includes 31.0.1")
+check("APRO" in apps and "26.1" in apps["APRO"][1], "APRO includes 26.1 for the direct installer")
+check("KCCC" not in apps, "KCCC is not offered by the downloader")
 
 
 def version_key(v):

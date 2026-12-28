@@ -81,8 +81,8 @@ Source: `work/GenP-v4.2.2-UI/includes/download-install.au3` (included by
 
 The tab now has:
 
-- **App** combo: 27 human-readable apps (After Effects, Photoshop, Premiere Pro,
-  Media Encoder, Illustrator, InDesign, Audition, Character Animator,
+- **App** combo: 28 human-readable apps (After Effects, Photoshop, Premiere Pro,
+  Media Encoder, Illustrator, InDesign, Acrobat, Audition, Character Animator,
   Dreamweaver, Animate, Lightroom Classic, Lightroom, Bridge, Fresco, Substance
   3D apps and their Beta variants). The SAP code is only an internal mapping.
 - **Version** combo: initially `Latest available`; replaced by the real version
@@ -114,8 +114,11 @@ with the same Adobe headers as the OVD (`X-Adobe-App-Id`, `User-Agent`,
 `X-Api-Key`, random `fg=` cookie, `Accept-Encoding: identity`) using
 `WinHTTP.WinHttpRequest.5.1`, then parses it with `MSXML2.DOMDocument` and
 writes a TSV of `SAP<TAB>displayName<TAB>versions`. Only `win64`/`win32`
-platforms with a `languageSet` (with `buildGuid` or manifest URL) are included,
-and versions are sorted newest first. The tab shows the TSV result; the temporary
+platforms with a `languageSet` that has a `buildGuid` are included, plus
+Acrobat (`APRO`) which has a `manifestURL` and is fetched by the direct
+installer path below. Creative Cloud (`KCCC`) is omitted because it has no
+build GUID and is installed with Adobe's official Creative Cloud installer.
+Versions are sorted newest first. The tab shows the TSV result; the temporary
 files are deleted afterwards.
 
 Helper modes are dispatched before GUI creation. `_Singleton` is skipped for
@@ -191,6 +194,40 @@ The completed workspace therefore contains `Set-up.exe`, `packages\`,
 `resources\`, `products\driver.xml`, and product folders with both their
 packages and `application.json`. The download-only flow leaves this complete
 workspace for a later manual install.
+
+### Direct Acrobat installer
+
+The embedded OVD cannot download Acrobat. Its v6 product node has no build
+GUID, and Adobe publishes Acrobat through a per-product manifest with a
+primary EXE asset instead of an application JSON package list.
+
+`_DlStartDirectManifestFlow()` handles `APRO` before the OVD starts:
+
+1. Resolve the Acrobat `manifestURL` from Adobe's live product manifest and
+   fetch the product manifest from `https://ccmdls.adobe.com` using the same
+   Adobe headers.
+2. Select the primary `EXE` asset. For Acrobat 26.1 this is
+   `Acrobat_DC_Web_x64_WWMUI.exe` (1,621,129,760 bytes).
+3. Download it with a streaming PowerShell helper into
+   `Adobe Downloads\Install_APRO_<version>_<language>\`. The helper supports
+   HTTP Range resume from a `.part` file, verifies the manifest size and keeps
+   the file for retries. The hidden task dialog shows bytes from the growing
+   file and the existing 600 second stall watchdog applies.
+4. Write `.genp-direct-installer` into the workspace. Workspace lookup,
+   newest-workspace lookup, `_DlFindSetupExe` and the manual installer button
+   all recognize this marker.
+5. Download only stops with the installer ready. Download and install runs the
+   downloaded installer silently with `/sAll /rs /msi ALLUSERS=1 EULA_ACCEPT=YES
+   SUPPRESS_APP_LAUNCH=YES` and an `INSTALLDIR` property under the chosen
+   install base (default `C:\Program Files\Adobe\Acrobat DC`). Exit codes 0,
+   3010 and 1641 are accepted as success. On failure the downloaded installer
+   is offered through the existing manual installer path.
+6. After installation the normal migrate, scan and patch pipeline runs. The
+   Acrobat install folder prefix is `Acrobat` (`Acrobat DC`).
+
+Creative Cloud (`KCCC`) is intentionally not offered. A direct `-ui-install`
+request for it returns a clear unsupported message that points to Adobe's
+official installer instead of failing inside the OVD with `JSONDecodeError`.
 
 ### Install
 
@@ -325,7 +362,9 @@ Known limitations:
   directly, copies its bundled HDBox `setup.exe`, writes `products\driver.xml`
   and prints `DOWNLOAD COMPLETE`. It does not write `Application.json`, the
   full CCXP package set or the installer framework; GenP-Auto now completes
-  those, and the v4.2.2.2 clean-sandbox E2E verified the result.
+  those, and the v4.2.2.2 clean-sandbox E2E verified the result. It also cannot
+  fetch Acrobat or Creative Cloud; Acrobat uses the direct installer path and
+  Creative Cloud is not listed in the downloader.
 - The installer's `--silent=1` switch was verified with the embedded installer
   6.5.0.348 and with the staged `Set-up.exe`; the complete After Effects 27.0.1
   silent install and automatic patch were verified in the v4.2.2.2 E2E.

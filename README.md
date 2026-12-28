@@ -143,7 +143,8 @@ skipped. Topaz Video 1.8.0 and Topaz Photo 1.8.2 are covered separately on the
    with the folder picker or by typing the parent folder, then choose
    **Install & patch**. The wizard runs Download, Installer data, Install,
    Migrate, Patch, and Done. On failure, use **Try again** or
-   **Open full window**.
+   **Open full window**. Acrobat uses Adobe's official unified installer;
+   Creative Cloud itself is installed from Adobe's website.
 3. **Check the result:** Read the **Last patch run** card. If files remain,
    choose **Open full log** and read the per-file reason. A `.bak` backup is
    created before a file is changed.
