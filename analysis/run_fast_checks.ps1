@@ -15,7 +15,7 @@
       * analysis/test_photoshop_272_profile.py (Photoshop 27.2.0.15 exact profile, GenP 4.2.1 large-file pattern set and hash; optional real binary)
       * analysis/test_acrobat_26322075_profile.py (Acrobat 26.3.22075.0 / NGL 1.17.0.4 exact profiles; optional real files)
       * analysis/test_illustrator_31018_profile.py (Illustrator 31.0.1.8 executable and three UXP exact profiles; optional official files)
-      * analysis/test_lightroom_classic_1601_profile.py (Lightroom Classic 16.0.1.1 GenP-equivalent pattern set; optional official binary)
+      * analysis/test_lightroom_classic_1601_profile.py (Lightroom Classic 16.0.1.1 safe exact profile; optional official binary)
       * analysis/test_wintrust_camera_raw.py (WinTrust / Camera Raw 19.1 compatibility guard; uses the AutoIt interpreter)
       * analysis/test_topaz_patch.py       (Topaz catalogue/models, local-HTTP download flow, pack matching, apply/verify/restore; uses the AutoIt interpreter)
       * analysis/test_package_completion.py (Adobe package-completion language and architecture conditions; uses AutoIt and PowerShell)

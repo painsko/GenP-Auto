@@ -5668,6 +5668,9 @@ reported the license as unlicensed and Maxon App showed the login screen.
 
 ## 81. Issue #18/#15/#24 follow-up: Photoshop 28.1.0.12 pattern correction (2026-12-27, fixture PASS)
 
+- Superseded on 2026-12-29: v4.2.2.20 shipped this pattern set and reporters
+  then saw Photoshop close immediately on launch. Section 87 reverts the
+  executable profile to the v4.2.2.19 version.
 - Reporters on #15, #18 and #24 still saw the Photoshop trial or Terms window
   after v4.2.2.19 even though their diagnostics showed Photoshop.exe, 6.js,
   desktop.js, 143.js and 524.js all Patched. Their MD5s match the old exact
@@ -5698,6 +5701,9 @@ reported the license as unlicensed and Maxon App showed the login screen.
 
 ## 82. Issue #20 follow-up: Illustrator 31.0.1.8 pattern correction (2026-12-27, fixture PASS)
 
+- Superseded on 2026-12-29: v4.2.2.20 shipped this pattern set and the
+  reporter then saw Illustrator close immediately on launch. Section 87
+  reverts the executable profile to the v4.2.2.19 version.
 - Reporter DooSHeK2 supplied GenP-diagnostics-20261226.txt after v4.2.2.19
   and reported that the General Terms popup still appears; blocking the
   connection in Windows Firewall is the only workaround. The log shows
@@ -5726,6 +5732,9 @@ reported the license as unlicensed and Maxon App showed the login screen.
 
 ## 83. Issue #25: Lightroom Classic 16.0.1.1 pattern correction (2026-12-27, fixture PASS)
 
+- Superseded on 2026-12-29: v4.2.2.20 shipped this pattern set and the new
+  profile is reverted to the v4.2.2.19 version in section 87 pending a live
+  verified fix.
 - projectsideasharness attached a 108-second video for #25. It shows
   GenP-Auto v4.2.2.19 freshly install Lightroom Classic 16.0.1.1, report
   Lightroom.exe Patched and four dynamic-link helpers Not required, then the
@@ -5888,3 +5897,56 @@ reported the license as unlicensed and Maxon App showed the login screen.
   download/install. Reporter confirmations for #18/#20/#22/#24/#25 remain
   pending. Evidence:
   docs/evidence/release-v4.2.2.20-2026-12-29.txt.
+
+## 87. v4.2.2.20 crash regression: restore safe Photoshop 28.1 / Illustrator 31.0.1.8 / Lightroom Classic 16.0.1.1 profiles (2026-12-29, PASS)
+
+- New issues #32 "install illustrator beta 31.1 error" and #33 "Lightroom
+  classic issues" have empty bodies, so no reproduction is possible yet.
+  Unanswered comments: #18 and #20 DooSHeK2 report Photoshop and Illustrator
+  closing immediately on launch with v4.2.2.20; #15 boicodjonn-hash reports
+  the same for Photoshop even after reinstalling it. #22's reporter confirmed
+  the fix works and was answered. #31's follow-up is informational.
+- Reporter diagnostics show v4.2.2.20 patched Photoshop.exe to MD5
+  85CBF8AC384EEE2BE40B8AB96847C868 and Illustrator.exe to MD5
+  4980F4AEE22F4C77536932F350667288 after restoring the executables from
+  .bak. v4.2.2.19 outputs E55D80F6... (Photoshop) and D3B7B17A...
+  (Illustrator) still launched the apps to their trial/Terms popups. #25's
+  v4.2.2.19 output was Lightroom.exe MD5 1F8B026DCCA783CAFADAEA72D9B35868.
+- Root cause: commits b881853, c43b085 and e534f91 replaced the v4.2.2.19
+  exact profiles with copies of GenP 4.2.1's generic pattern sets. For
+  Illustrator.exe (55,907,320 bytes) and Lightroom.exe (37,188,072 bytes),
+  stock GenP 4.2.1 uses ExecuteSearchPatterns, which skips Good1 while
+  EnableGood1=0; the simulation applied Good1 anyway. Photoshop.exe is
+  266,651,632 bytes so it uses the large-file path, but its generic result
+  also crashes live. Matching the simulated GenP pattern result was therefore
+  not a safe exact profile.
+- Fix: restored the v4.2.2.19 config profile rows, Patches definitions and
+  ExactBuilds outputs for Photoshop 28.1.0.12 (B3F4DD1D...82940403) and
+  Illustrator 31.0.1.8 (F668C579...169E054F), and the Lightroom Classic
+  16.0.1.1 handler hashes in patch-profiles.au3 (43355F06...FFBFFB0).
+  Config counts remain CustomPatterns 113, ExactBuilds 38, Patches 248.
+  The Photoshop and Illustrator tests were restored to the safe profile
+  expectations. The Lightroom test was rewritten for the restored profile
+  (40 raw matches merge into 32 replacements) and now rejects Good1,
+  ProfileExpired*, ValidateLicense4 and GenCmpEax1.
+- Verification: before the config revert the three profile tests failed 4,
+  at least 3 and 6 checks (RESULT: FAIL). After the revert all three passed
+  with FAILURES: 0 on the official fixtures. `test_adobe_build_probe.py`
+  passed with FAILURES: 0 and the evidence ledger updated date 2026-12-29.
+  Strict fast checks with rebuilt test and source EXEs passed
+  **41 passed, 0 failed, 0 skipped** in 136.4 s, log
+  `work/issue-audit-20261229/fastchecks_revert.log`. Test EXE 72,288,336
+  bytes SHA-256
+  9102FF55BDB6D7F4F1726A2F7B81913C69CEB543B324EB59D473FAFDD95D5302;
+  source EXE 72,288,848 bytes SHA-256
+  BE5E5DA03FFE8FF4093D55E6113F2C1E139B7F9A6DC1CDDEE12AEBC097CBD5ED.
+  Doc links checked 48 files with no missing links.
+- Evidence:
+  `docs/evidence/issue18-revert-crashing-profiles-2026-12-29.txt` and
+  `work/issue-audit-20261229/` (issue snapshot, diagnostics, logs, drafts).
+- Not verified: live Photoshop 28.1.0.12, Illustrator 31.0.1.8 or Lightroom
+  Classic 16.0.1.1 launches after the revert. Reporter evidence shows the
+  v4.2.2.19 profiles launched; the popup removal remains unresolved and
+  needs a separate live-verified fix. #32 and #33 need their missing details;
+  #25 still has no Windows crash log. No version bump, tag, release, push,
+  PR comment or issue comment was done.

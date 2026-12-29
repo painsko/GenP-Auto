@@ -1,0 +1,141 @@
+Issue #15/#18/#20/#25 follow-up: v4.2.2.20 crash regression and profile revert
+
+Date: 2026-12-29
+Scope: Photoshop 28.1.0.12, Illustrator 31.0.1.8 and Lightroom Classic 16.0.1.1
+
+Newest issue and comment snapshot
+---------------------------------
+- New open issues: #32 "install illustrator beta 31.1 error" (LeLeShine,
+  2026-12-29T01:50:48Z) and #33 "Lightroom classic issues"
+  (heyitsmrmeme-hub, 2026-12-29T09:41:36Z). Both bodies are empty, so neither
+  can be reproduced or triaged beyond requesting the missing details.
+- Unanswered reporter comments:
+  #18 DooSHeK2 2026-12-29T07:59:39Z: after restoring the executables from
+  .bak and running GenP-Auto v4.2.2.20, Photoshop closes immediately upon
+  launch without an error or crash window. Attached GenP-diagnostics-20261229
+  and UXPLogs_2026-12-29_08-44-25_856519.log.
+  #20 DooSHeK2 2026-12-29T08:02:06Z: same immediate close for Illustrator,
+  with GenP-diagnostics-20261229 attached and no Event Viewer entry.
+  #15 boicodjonn-hash 2026-12-29T08:52:08Z: restored Photoshop.exe.bak, ran
+  v4.2.2.20, Photoshop closes immediately even after reinstalling Photoshop.
+  Attached log v4.2.2.20 and reinstalling log.
+- #22 reporter 6melfri9 confirmed the fix works (2026-12-29T02:14:12Z) and
+  was answered by painsko (02:24:09Z). #31 nggezi's 2026-12-29T03:48:59Z
+  follow-up reports the portable-folder crash is resolved after moving
+  GenP-Auto and that downgrading apps restored patching; it is informational
+  and needs no code change. No other reporter comment is unanswered.
+
+Reporter evidence
+-----------------
+- #18/#20 diagnostics are byte-identical:
+  work/issue-audit-20261229/attachments/issue18-GenP-diagnostics-20261229.txt
+  GenP-Auto 4.2.2.20, executable SHA-256
+  b3d43e51099094014721fb8ea7c616cba92466d38f3b7257e24062a8862c25d5,
+  config 4.2.2.20. Both EXEs were patched by v4.2.2.20 after restoring them
+  from .bak. Logged outputs:
+    Illustrator.exe MD5 4980F4AEE22F4C77536932F350667288
+    Photoshop.exe   MD5 85CBF8AC384EEE2BE40B8AB96847C868
+  The UXP files were already Patched with the v4.2.2.19-era hashes:
+    6.js 204809DE24D6AFBE259ECA02A13759E0
+    desktop.js 93288AACCC729D115F8CEB8AA62B56DE
+    143.js E250F3360053E360DE8FE5D2ED34BB3C
+    524.js AFFA4831A800F46EC5F6C43E563627
+    4.js 3B8AE4C262CA297BFD39F8DEEEF5CCAA
+    Illustrator desktop.js 5C13FA924732DD10F9F4EA220145081B
+    Illustrator 524.js 22786B3341F308BA2334AFB13E8A9749
+- #15 v4.2.2.20 logs show the same Photoshop.exe MD5
+  85CBF8AC384EEE2BE40B8AB96847C868 after restoring and after reinstalling.
+  Earlier v4.2.2.19 reports used Photoshop.exe MD5
+  E55D80F6FE24F9E7B321AE1BDEAEB231 (SHA-256 B3F4DD1D...82940403) and the
+  app launched with trial/Terms popups. #20's v4.2.2.19 report used
+  Illustrator.exe MD5 D3B7B17A3B3E92EE7EC1E7019D74B750 (SHA-256 F668C579...
+  169E054F) and the app launched with the General Terms popup.
+- #25's video showed Lightroom Classic 16.0.1.1 with v4.2.2.19 and
+  Lightroom.exe MD5 1F8B026DCCA783CAFADAEA72D9B35868 (SHA-256 43355F06...
+  FFBFFB0) closing at the splash. The v4.2.2.20 output F7220E93...604CB8 was
+  never live-launched successfully.
+
+Root cause analysis
+-------------------
+- v4.2.2.20 included commits b881853, c43b085 and e534f91, which replaced the
+  v4.2.2.19 exact profiles with copies of GenP 4.2.1's generic pattern sets:
+  PS 28.1.0.12 -> 0D2FFAC31E955EC2E53FB102C04350DD7FF9B681149E825BE345523971C1125C,
+  AI 31.0.1.8 -> A6E57A430D675FFFA1500BBC1F6D7242670AA453EF447EDD5B9F6B4FB49B453B,
+  LR 16.0.1.1 -> F7220E93E5C150C5F1E795B1C177C2A668CA6505FA901CD55E669CCF07604CB8.
+- All three live reporters now report immediate application exit with those
+  outputs; the earlier v4.2.2.19 outputs still launched the apps to a popup.
+- The "GenP 4.2.1 equivalent" simulation for Illustrator and Lightroom did
+  not match real GenP 4.2.1 behavior with its default EnableGood1=0. In
+  work/issue17/upstream-421/GenP-v4.2.1.au3, _PatchLargeFileWithPatterns is
+  only used for files larger than 200 MB and applies Good1 unconditionally.
+  Smaller files go through ExecuteSearchPatterns, which skips the pattern
+  named Good1 when EnableGood1=0 (lines 3817-3821). Illustrator.exe is
+  55,907,320 bytes and Lightroom.exe is 37,188,072 bytes, so both take the
+  smaller-file path and would not receive Good1 from stock GenP 4.2.1. The
+  simulation scripts applied Good1 anyway.
+- Photoshop.exe 28.1.0.12 is 266,651,632 bytes and does take the large-file
+  path, so matching the generic result still does not prove the output is
+  safe on this newer build. Reporters confirm it now exits immediately.
+  The exact crashing write could not be isolated here because no live Adobe
+  app launch is performed in development.
+
+Fix
+---
+- Restored the last reporter-tested launching profiles from v4.2.2.19 in both
+  work/GenP-v4.2.2-UI/config.ini and GenP-Auto/config.ini:
+  Photoshop 28.1.0.12: Banner2, CmpEax63, photoshop-28.1.0.12-Profile1,
+  ValidateLicense2, status-402, status-403, status-404.
+  Illustrator 31.0.1.8: CmpEax63, Profile2, ValidateLicense2, status-402,
+  status-403, status-404.
+  Lightroom Classic 16.0.1.1: Banner, Banner2, CmpEax63, LR160LicenseMode,
+  LR161Status402, LR161Status403, LR161Status404.
+- Restored ExactBuilds outputs:
+  photoshop.exe|28.1.0.12 -> B3F4DD1D210CC9D7FA4C885BF3F0F36A3F4F3A28D2D23F3EE4B8DA8B82940403
+  illustrator.exe|31.0.1.8 -> F668C579D66C9135BFA73E109C7AC65CE8238961B89FEF91864F6998169E054F
+- Restored the three Lightroom Classic 16.0.1.1 patched-output hashes in
+  work/GenP-v4.2.2-UI/includes/patch-profiles.au3 to 43355F06CCA8B2D9AC69B0C1D99BF9A804777A3C89E49FC5CC1B9D2F3FFBFFB0.
+- Removed the scoped Good1 entries added in v4.2.2.20 and restored the old
+  Patches definitions. Config counts remain CustomPatterns 113, ExactBuilds
+  38, Patches 248.
+- Tests now guard the safe profiles: analysis/test_photoshop_281_profile.py
+  and analysis/test_illustrator_31018_profile.py restored to their v4.2.2.19
+  expectations, analysis/test_lightroom_classic_1601_profile.py rewritten for
+  the restored profile (40 raw matches merge into 32 replacements) and an
+  explicit check that Good1, ProfileExpired*, ValidateLicense4 and GenCmpEax1
+  are not selected for Lightroom.
+
+Verification
+------------
+- Red run before config revert:
+  test_photoshop_281_profile.py FAILURES: 4, RESULT: FAIL.
+  test_illustrator_31018_profile.py RESULT: FAIL (old exact pair, pattern
+  list and missing status-402 checks failed).
+  test_lightroom_classic_1601_profile.py FAILURES: 6, RESULT: FAIL.
+- Green after revert on the official fixtures:
+  test_photoshop_281_profile.py FAILURES: 0, RESULT: PASS.
+  test_illustrator_31018_profile.py FAILURES: 0, RESULT: PASS.
+  test_lightroom_classic_1601_profile.py FAILURES: 0, RESULT: PASS.
+  Photoshop.exe from 8EC2BABC...77F914E -> B3F4DD1D...82940403.
+  Illustrator.exe from F5041E87...A6A155B -> F668C579...169E054F.
+  Lightroom.exe from BF633604...E905FB -> 43355F06...FFBFFB0 with 40 raw
+  hits merging into 32 replacements.
+- test_adobe_build_probe.py passed after the evidence ledger update; the
+  support table and ledger reference the restored safe profiles.
+- Strict fast checks with rebuilt test and source EXEs passed
+  41 passed, 0 failed, 0 skipped in 136.4 s. Log:
+  work/issue-audit-20261229/fastchecks_revert.log. Test EXE 72,288,336
+  bytes SHA-256
+  9102FF55BDB6D7F4F1726A2F7B81913C69CEB543B324EB59D473FAFDD95D5302;
+  source EXE 72,288,848 bytes SHA-256
+  BE5E5DA03FFE8FF4093D55E6113F2C1E139B7F9A6DC1CDDEE12AEBC097CBD5ED.
+  Doc links checked 48 files with no missing links. Staged release inputs
+  under GenP-Auto/ were not modified.
+
+Not verified
+------------
+- Live Photoshop 28.1.0.12, Illustrator 31.0.1.8 and Lightroom Classic
+  16.0.1.1 launches after the revert were not run here. Reporter evidence
+  shows the v4.2.2.19 profiles launched; whether the popups are gone is still
+  unresolved and needs a new fix, not a guessed pattern set.
+- Issues #32 and #33 have no body, logs or screenshots and cannot be
+  reproduced. #25 remains open without a Windows crash log.
