@@ -433,6 +433,43 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
 
+Published release (v4.2.2.20, installer + portable ZIP, published
+2026-12-29 under `painsko/GenP-Auto`; adds the GenP 4.2.1-compatible
+Photoshop 28.1.0.12, Illustrator 31.0.1.8 and Lightroom Classic 16.0.1.1
+profiles, UTF-8 Application.json package reading, the Acrobat direct
+unified-installer download path, the Creative Cloud downloader guard and the
+Adobe process cleanup self-stop fix; includes v4.2.2.19 and earlier content):
+- Published 2026-12-29T00:18:55Z, release id 501656395, immutable latest;
+  annotated tag `v4.2.2.20` (tag object
+  `4b020309a0fa0a09cd1c3da58b7e9076d73a7c5f`) targets commit
+  `e36ebee6f361660907634e6f570f2bf7ef67d945` on `main`. CI main push run
+  52415726474, branch run 52415729673 and tag run 52415734692 succeeded.
+  Record: `docs/evidence/release-v4.2.2.20-2026-12-29.txt`.
+- `GenP-Auto-Setup-v4.2.2.20.exe`: 75,734,034 bytes, SHA-256
+  `B5DBB8A1F1B69E6DBB35FD07467BFD0729881304ED7317C3FCD66318E70896FC`;
+  FileVersion/ProductVersion 4.2.2.20.
+- `GenP-Auto-v4.2.2.20.zip`: 74,671,968 bytes, SHA-256
+  `5B96CDF0D533E2EEC3805B31CA6769D81149DED9AED40B3B335B8B5FC7494370`;
+  15 entries including the Plugins assets and `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,600,000 bytes, SHA-256
+  `1A7CFEF7EA0317DFEBE8BD1222DBE796818CC259E89AF64E83FD5E691C25DAF7`;
+  FileVersion/ProductVersion `4.2.2+20`, PE x64.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,288,848 bytes, SHA-256
+  `B3D43E51099094014721FB8EA7C616CBA92466D38F3B7257E24062A8862C25D5`;
+  FileVersion/ProductVersion 4.2.2.20, valid self-hash, admin manifest.
+- Strict fast checks with rebuilt test and source EXEs: 41 passed / 0 failed /
+  0 skipped in 151.5 s; documentation links checked 48 files; Tauri
+  JavaScript syntax check passed. Release UI build 34.44 s, Inno Setup 7.1.1
+  compile 9.047 s, ZIP `testzip` passed; `release_checksums.py --check`
+  passed; GitHub asset digests match local files and all three asset URLs
+  returned HTTP 200. The direct build engine step hit the known Aut2Exe
+  no-output flake; rebuilt via run_fast_checks `-BuildSourceExe`, copied it
+  and used `-SkipEngine`.
+- Not verified: live Photoshop 28.1.0.12 / Illustrator 31.0.1.8 / Lightroom
+  Classic 16.0.1.1 launches, the Acrobat silent install and post-install
+  patch result, a fresh install of the final packages, an interactive Tauri
+  click-through or a fresh multi-GB Adobe install.
+
 Published hotfix release (v4.2.2.19, installer + portable ZIP, published
 2026-12-25 under `painsko/GenP-Auto`; adds the GenP 4.2.1-compatible
 Photoshop 27.2.0.15 profile, Photoshop 28.1.0.12 and Illustrator 31.0.1.8

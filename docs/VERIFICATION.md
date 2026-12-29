@@ -5835,3 +5835,56 @@ reported the license as unlicensed and Maxon App showed the login screen.
   an interactive Tauri/classic click-through and the reporter's Photoshop
   600 second stall (network dependent). The manual installer fallback opens
   the downloaded Acrobat EXE if the silent switches are rejected.
+
+## 86. GenP-Auto v4.2.2.20 release (2026-12-29, published)
+
+- Operator approved the release with "okay mach den release". Release
+  preparation commit e36ebee6f361660907634e6f570f2bf7ef67d945 bumped source,
+  both configs, installer, Tauri (`4.2.2+20`), UI fallback/demo/support data,
+  READMEs, AGENTS, support docs and tests, and added
+  docs/RELEASE_NOTES_v4.2.2.20.md. The release includes the GenP 4.2.1
+  compatible Photoshop 28.1.0.12, Illustrator 31.0.1.8 and Lightroom Classic
+  16.0.1.1 profile corrections (#18, #20, #25), UTF-8 Application.json package
+  completion (#22), the Acrobat direct unified-installer path (#29), the
+  Creative Cloud downloader guard (#30) and the Adobe process cleanup
+  self-stop fix (#31).
+- Annotated tag v4.2.2.20 (tag object
+  4b020309a0fa0a09cd1c3da58b7e9076d73a7c5f) targets e36ebee on main. main,
+  the branch fix/issue-29-acrobat-direct-download and the tag were pushed.
+  CI main push run 52415726474, branch run 52415729673 and tag run
+  52415734692 succeeded.
+- Published 2026-12-29T00:18:55Z, release id 501656395, immutable latest:
+  https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.20
+- Assets: GenP-Auto-Setup-v4.2.2.20.exe 75,734,034 bytes SHA-256
+  B5DBB8A1F1B69E6DBB35FD07467BFD0729881304ED7317C3FCD66318E70896FC;
+  GenP-Auto-v4.2.2.20.zip 74,671,968 bytes SHA-256
+  5B96CDF0D533E2EEC3805B31CA6769D81149DED9AED40B3B335B8B5FC7494370;
+  SHA256SUMS.txt 186 bytes SHA-256
+  63B57CE94E382F3DEC86FB7A4DA6D447C13E8B7E1582F242956120C1EEC5B946.
+  GitHub asset digests match local files and all three asset URLs returned
+  HTTP 200.
+- UI: GenP-Auto/GenP-Auto.exe 9,600,000 bytes SHA-256
+  1A7CFEF7EA0317DFEBE8BD1222DBE796818CC259E89AF64E83FD5E691C25DAF7,
+  FileVersion/ProductVersion 4.2.2+20. Engine:
+  GenP-Auto/GenP-Auto-engine.exe 72,288,848 bytes SHA-256
+  B3D43E51099094014721FB8EA7C616CBA92466D38F3B7257E24062A8862C25D5,
+  FileVersion/ProductVersion 4.2.2.20, valid self-hash and admin manifest.
+- Verification on the release tree: strict fast checks with rebuilt test and
+  source EXEs passed **41 passed, 0 failed, 0 skipped** in 151.5 s; doc links
+  checked 48 files clean; Tauri JavaScript syntax check passed. The direct
+  release engine build hit the known Aut2Exe exit-0 no-output flake; rebuilt
+  with run_fast_checks -Strict -BuildSourceExe (40 passed, 0 failed, 0
+  skipped in 115.2 s), copied the source EXE and ran build_release.ps1
+  -SkipEngine: exit 0. Tauri release build 34.44 s; Inno Setup 7.1.1 compile
+  9.047 s; portable ZIP 15 entries and testzip clean;
+  release_checksums.py --check passed. Logs:
+  work/issue-audit-20261228/fastchecks_release_42220_pre.log,
+  work/issue-audit-20261228/fastchecks_release_42220_source.log,
+  work/issue-audit-20261228/build_release_42220_skipengine.log.
+- Not verified: live Photoshop 28.1.0.12, Illustrator 31.0.1.8 or Lightroom
+  Classic 16.0.1.1 launches and popup/startup checks, the Acrobat silent
+  install and post-install patch result, a fresh install of the v4.2.2.20
+  packages, an interactive Tauri click-through or a fresh multi-GB Adobe
+  download/install. Reporter confirmations for #18/#20/#22/#24/#25 remain
+  pending. Evidence:
+  docs/evidence/release-v4.2.2.20-2026-12-29.txt.

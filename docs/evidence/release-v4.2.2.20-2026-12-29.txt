@@ -1,0 +1,76 @@
+GenP-Auto v4.2.2.20 release (2026-12-29)
+========================================
+
+Operator: "okay mach den release" after the verified #29/#30 fixes and the
+release recommendation for v4.2.2.20.
+
+Release content:
+- GenP 4.2.1-compatible Photoshop 2027 28.1.0.12 profile correction (#18/#24).
+- GenP 4.2.1-compatible Illustrator 31.0.1.8 profile correction (#20).
+- GenP 4.2.1-compatible Lightroom Classic 16.0.1.1 profile correction (#25).
+- UTF-8 Application.json read in generated package completion (#22).
+- Acrobat direct official unified-installer download path with resume, size
+  check and manual fallback (#29).
+- Creative Cloud removed from the downloader list and clear unsupported guard
+  (#30).
+- Adobe process cleanup self-stop fix (#31).
+- Includes the complete v4.2.2.19 content.
+
+Commits and tag:
+- Release preparation commit e36ebee6f361660907634e6f570f2bf7ef67d945
+  ("Prepare release 4.2.2.20") updated g_Version, ConfigVer, installer
+  AppVersion/AppFileVersion, Tauri version 4.2.2+20, UI update/demo/support
+  data, READMEs, AGENTS.md, support docs, tests and docs/README.md, and added
+  docs/RELEASE_NOTES_v4.2.2.20.md.
+- main was fast-forwarded to e36ebee; the branch
+  fix/issue-29-acrobat-direct-download was pushed at the same commit.
+- Annotated tag v4.2.2.20 (tag object
+  4b020309a0fa0a09cd1c3da58b7e9076d73a7c5f) targets
+  e36ebee6f361660907634e6f570f2bf7ef67d945.
+- Published 2026-12-29T00:18:55Z, release id 501656395 (database id), immutable
+  latest, not draft or prerelease:
+  https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.20
+
+Verification:
+- Strict fast checks with rebuilt test and source EXEs before the release:
+  **41 passed, 0 failed, 0 skipped** in 151.5 s; log
+  work/issue-audit-20261228/fastchecks_release_42220_pre.log.
+  Au3Check passed, doc links checked 48 files with no missing links, Tauri
+  JavaScript syntax check passed.
+- build_release.ps1 hit the known Aut2Exe exit-0 no-output flake at the engine
+  step. Recovered with run_fast_checks.ps1 -Strict -BuildSourceExe: 40 passed,
+  0 failed, 0 skipped in 115.2 s; source EXE 72,288,848 bytes SHA-256
+  B3D43E51099094014721FB8EA7C616CBA92466D38F3B7257E24062A8862C25D5,
+  version 4.2.2.20, PE x64, requireAdministrator, self-hash OK.
+- Copied that source EXE to GenP-Auto/GenP-Auto-engine.exe and ran
+  build_release.ps1 -SkipEngine: exit 0. Tauri release build finished in
+  34.44 s; Inno Setup 7.1.1 compiled in 9.047 s; portable ZIP has 15 entries,
+  testzip clean; release_checksums.py --check passed.
+- Local packages and GitHub asset digests match:
+  GenP-Auto-Setup-v4.2.2.20.exe 75,734,034 bytes SHA-256
+  B5DBB8A1F1B69E6DBB35FD07467BFD0729881304ED7317C3FCD66318E70896FC;
+  GenP-Auto-v4.2.2.20.zip 74,671,968 bytes SHA-256
+  5B96CDF0D533E2EEC3805B31CA6769D81149DED9AED40B3B335B8B5FC7494370;
+  SHA256SUMS.txt 186 bytes SHA-256
+  63B57CE94E382F3DEC86FB7A4DA6D447C13E8B7E1582F242956120C1EEC5B946.
+- All three GitHub asset URLs returned HTTP 200 with matching sizes.
+- UI: GenP-Auto/GenP-Auto.exe 9,600,000 bytes SHA-256
+  1A7CFEF7EA0317DFEBE8BD1222DBE796818CC259E89AF64E83FD5E691C25DAF7;
+  FileVersion/ProductVersion 4.2.2+20.
+- Engine: GenP-Auto/GenP-Auto-engine.exe 72,288,848 bytes SHA-256
+  B3D43E51099094014721FB8EA7C616CBA92466D38F3B7257E24062A8862C25D5;
+  FileVersion/ProductVersion 4.2.2.20.
+- CI: main push run 52415726474 succeeded, branch run 52415729673 succeeded,
+  tag v4.2.2.20 run 52415734692 succeeded.
+
+Not verified:
+- Live Photoshop 28.1.0.12, Illustrator 31.0.1.8 and Lightroom Classic
+  16.0.1.1 launches and prompt/startup checks; reporter confirmation pending.
+- Acrobat silent installation and post-install patch result on a clean install
+  (live manifest, full 1.6 GB download, file signature, resume, marker and
+  workspace were verified in the #29 work).
+- #31's remaining "No skips PS, PR and LR" behavior lacking reporter logs.
+- Fresh install/uninstall of the v4.2.2.20 packages, an interactive Tauri
+  click-through, or a fresh multi-GB Adobe download-to-patch run.
+
+Published v4.2.2.19 and all earlier releases remain unchanged.
