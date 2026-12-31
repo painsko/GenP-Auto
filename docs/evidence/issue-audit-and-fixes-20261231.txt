@@ -182,3 +182,27 @@ All bodies were checked against the drafts after posting:
 #31 https://github.com/painsko/GenP-Auto/issues/31#issuecomment-8239689996
 The style guide ISSUE_COMMENT_STYLE.md is intentionally untracked and was
 not committed.
+
+Later new activity, same day
+----------------------------
+- #41 blakecapperr "Illustrator and Creative Cloud Not Patching": log shows
+  Illustrator 2026 with Illustrator.exe Modified and patch aborted because
+  the live file differs from the preserved .bak; 4.js and desktop.js
+  Patched; HDPIM 6.11.0.478 Unsupported. Current verified Illustrator exact
+  profile is 31.0.1.8; asked for the exact Help > About version, a clean
+  reinstall/repair and a retry.
+- #42 djxuewei empty [App support] template: asked for the standard details.
+- #36 andrewleymi10-ui asked where Photoshop.exe.bak is after reinstall and
+  v4.2.2.20 still closed Photoshop; answered the path next to the exe,
+  restore/rename steps, temporary 28.0.1.8 workaround and wait for the fixed
+  build.
+- #40 andrewleymi10-ui attached a UAC screenshot for Microsoft Management
+  Console (mmc.exe). GenP-Auto only opens MMC from the Windows Firewall
+  button; answered that something else likely starts MMC at login and asked
+  for Task Scheduler details, "Show more details", GenP-Auto logs and the
+  Hosts auto-update/Gude cleanup state.
+- Posted replies and verified bodies:
+  #41 https://github.com/painsko/GenP-Auto/issues/41#issuecomment-8241386100
+  #42 https://github.com/painsko/GenP-Auto/issues/42#issuecomment-8241386402
+  #36 https://github.com/painsko/GenP-Auto/issues/36#issuecomment-8241386730
+  #40 https://github.com/painsko/GenP-Auto/issues/40#issuecomment-8241387021

@@ -43,6 +43,19 @@ Last updated: 2026-12-31 02:05 by DSH agent (deepseek-flash) | Branch: fix/issue
   #31 https://github.com/painsko/GenP-Auto/issues/31#issuecomment-8239689996 .
   The style guide is `ISSUE_COMMENT_STYLE.md`, intentionally untracked and
   not committed per operator instruction.
+- Later on 2026-12-31 new activity arrived: #41 blakecapperr
+  "Illustrator and Creative Cloud Not Patching" (Illustrator 2026 with a
+  mismatched .bak, current exact profile is 31.0.1.8; HDPIM 6.11.0.478
+  unsupported), #42 djxuewei empty [App support] template, #36
+  andrewleymi10-ui follow-up asking where Photoshop.exe.bak is, and #40
+  andrewleymi10-ui follow-up with a UAC screenshot for Microsoft Management
+  Console (mmc.exe), not Creative Cloud. Replied as painsko and verified:
+  #41 https://github.com/painsko/GenP-Auto/issues/41#issuecomment-8241386100 ,
+  #42 https://github.com/painsko/GenP-Auto/issues/42#issuecomment-8241386402 ,
+  #36 https://github.com/painsko/GenP-Auto/issues/36#issuecomment-8241386730 ,
+  #40 https://github.com/painsko/GenP-Auto/issues/40#issuecomment-8241387021 .
+  Drafts are in `work/issue-audit-20261231/comment-drafts-2.md`. No new code
+  change came from these four replies.
 - #32 root cause and fix: the main script includes the modules after the
   top-level UI/CLI dispatch. The three globals at the top of
   `download-install.au3` ($g_sDlLastInstallError, $g_sDlDirectManifestBase,
