@@ -6022,5 +6022,7 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Evidence: docs/evidence/issue-audit-and-fixes-20261231.txt and
   work/issue-audit-20261231/. Not verified: live Photoshop, Illustrator,
   Lightroom or Acrobat launches, the #35 network path, the #16 file hashes,
-  or the #40 UAC source. No issue comment, push, version bump, tag or
-  release was done.
+  or the #40 UAC source. Issue comments were posted as painsko on
+  2026-12-31 after operator approval of the tone; the posted bodies match
+  the drafts. No push, version bump, tag or release was done. The style
+  guide ISSUE_COMMENT_STYLE.md is intentionally untracked.

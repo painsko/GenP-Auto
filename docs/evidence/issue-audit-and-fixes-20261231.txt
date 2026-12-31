@@ -7,8 +7,9 @@ Read every issue and comment from the repository snapshot
 work/issue-audit-20261231/issues.json (37 issues, 40 open/closed state
 records as of 2026-12-31 00:34 CET), including the new issues #32 to #40 and
 all comments added after the 2026-12-29 audit. Downloaded the attachments to
-work/issue-audit-20261231/attachments/. No issue comment, push, version bump,
-tag or release was done.
+work/issue-audit-20261231/attachments/. No push, version bump, tag or release
+was done. Comments were later posted as painsko on 2026-12-31 after the
+operator approved the tone (see the posted-comments section below).
 
 New issues and new comments
 ---------------------------
@@ -161,3 +162,23 @@ Verification
 - Not verified: live Adobe launches, the reporters' network path for #35,
   a working Lightroom Classic 16.0.1.1 profile, the #16 file hashes, or the
   #40 UAC source.
+
+Posted comments
+---------------
+All bodies were checked against the drafts after posting:
+#32 https://github.com/painsko/GenP-Auto/issues/32#issuecomment-8239684999
+#15 https://github.com/painsko/GenP-Auto/issues/15#issuecomment-8239685425
+#18 https://github.com/painsko/GenP-Auto/issues/18#issuecomment-8239685785
+#20 https://github.com/painsko/GenP-Auto/issues/20#issuecomment-8239686190
+#24 https://github.com/painsko/GenP-Auto/issues/24#issuecomment-8239686575
+#16 https://github.com/painsko/GenP-Auto/issues/16#issuecomment-8239686951
+#33 https://github.com/painsko/GenP-Auto/issues/33#issuecomment-8239687354
+#34 https://github.com/painsko/GenP-Auto/issues/34#issuecomment-8239687743
+#35 https://github.com/painsko/GenP-Auto/issues/35#issuecomment-8239688086
+#36 https://github.com/painsko/GenP-Auto/issues/36#issuecomment-8239688451
+#37 https://github.com/painsko/GenP-Auto/issues/37#issuecomment-8239688819
+#38 https://github.com/painsko/GenP-Auto/issues/38#issuecomment-8239689234
+#40 https://github.com/painsko/GenP-Auto/issues/40#issuecomment-8239689619
+#31 https://github.com/painsko/GenP-Auto/issues/31#issuecomment-8239689996
+The style guide ISSUE_COMMENT_STYLE.md is intentionally untracked and was
+not committed.

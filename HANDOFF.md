@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated: 2026-12-31 01:45 by DSH agent (deepseek-flash) | Branch: fix/issue-18-revert-crashing-profiles | Version: 4.2.2.20 released | Newest issue audit done; #32 fixed, #35 error detail fixed, Photoshop 28.1 / Illustrator 31.0.1.8 revert kept, Lightroom 16.0.1.1 stays on the v4.2.2.20 profile; strict fast checks 40/40 pass with placeholder test EXE, real build blocked by Defender; not pushed, commented or released. Earlier work remains below.
+Last updated: 2026-12-31 02:05 by DSH agent (deepseek-flash) | Branch: fix/issue-18-revert-crashing-profiles | Version: 4.2.2.20 released | Newest issue audit done; #32 fixed, #35 error detail fixed, Photoshop 28.1 / Illustrator 31.0.1.8 revert kept, Lightroom 16.0.1.1 stays on the v4.2.2.20 profile; strict fast checks 40/40 pass with placeholder test EXE, real build blocked by Defender; comments posted, not pushed or released. Earlier work remains below.
 
 ## Newest issue audit, #32 and #35 fixes, Lightroom correction (2026-12-31, verified locally, not pushed)
 
@@ -23,8 +23,26 @@ Last updated: 2026-12-31 01:45 by DSH agent (deepseek-flash) | Branch: fix/issue
   jsdpr15, #18 DooSHeK2 and jugaaadd, #20 DooSHeK2, #31 nggezi
   (informational), #33 projectsideasharness, #34 projectsideasharness, and
   all new issues. #22 was confirmed fixed and answered; #19/#25/#26 were
-  closed by painsko or the reporter. Draft replies for all open threads are
-  in `work/issue-audit-20261231/comment-drafts.md`; they were not posted.
+  closed by painsko or the reporter. Draft replies for all active threads
+  are in `work/issue-audit-20261231/comment-drafts.md`; the operator approved
+  the tone and the comments were posted as painsko on 2026-12-31 and
+  verified against the drafts:
+  #32 https://github.com/painsko/GenP-Auto/issues/32#issuecomment-8239684999 ,
+  #15 https://github.com/painsko/GenP-Auto/issues/15#issuecomment-8239685425 ,
+  #18 https://github.com/painsko/GenP-Auto/issues/18#issuecomment-8239685785 ,
+  #20 https://github.com/painsko/GenP-Auto/issues/20#issuecomment-8239686190 ,
+  #24 https://github.com/painsko/GenP-Auto/issues/24#issuecomment-8239686575 ,
+  #16 https://github.com/painsko/GenP-Auto/issues/16#issuecomment-8239686951 ,
+  #33 https://github.com/painsko/GenP-Auto/issues/33#issuecomment-8239687354 ,
+  #34 https://github.com/painsko/GenP-Auto/issues/34#issuecomment-8239687743 ,
+  #35 https://github.com/painsko/GenP-Auto/issues/35#issuecomment-8239688086 ,
+  #36 https://github.com/painsko/GenP-Auto/issues/36#issuecomment-8239688451 ,
+  #37 https://github.com/painsko/GenP-Auto/issues/37#issuecomment-8239688819 ,
+  #38 https://github.com/painsko/GenP-Auto/issues/38#issuecomment-8239689234 ,
+  #40 https://github.com/painsko/GenP-Auto/issues/40#issuecomment-8239689619 ,
+  #31 https://github.com/painsko/GenP-Auto/issues/31#issuecomment-8239689996 .
+  The style guide is `ISSUE_COMMENT_STYLE.md`, intentionally untracked and
+  not committed per operator instruction.
 - #32 root cause and fix: the main script includes the modules after the
   top-level UI/CLI dispatch. The three globals at the top of
   `download-install.au3` ($g_sDlLastInstallError, $g_sDlDirectManifestBase,
