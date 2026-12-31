@@ -4,7 +4,7 @@ use tauri::State;
 
 use crate::engine::{parse_manifest, run_cli, run_scan_like};
 use crate::state::AppState;
-use crate::util::short_text;
+use crate::util::{read_sidecar_error, short_text};
 
 #[tauri::command]
 pub(crate) async fn run_scan(state: State<'_, AppState>) -> Result<Value, String> {
@@ -62,6 +62,9 @@ pub(crate) async fn fetch_manifest(state: State<'_, AppState>) -> Result<Value, 
             .map_err(|error| format!("Cannot create cache folder: {error}"))?;
         let path = cache_dir.join("apps.tsv");
         let _ = fs::remove_file(&path);
+        let mut error_path = path.as_os_str().to_os_string();
+        error_path.push(".error");
+        let _ = fs::remove_file(&error_path);
         let output = run_cli(
             &engine,
             &[
@@ -70,10 +73,21 @@ pub(crate) async fn fetch_manifest(state: State<'_, AppState>) -> Result<Value, 
             ],
         )?;
         let text = fs::read_to_string(&path).map_err(|_| {
-            format!(
-                "The Adobe app list could not be loaded (exit code {:?}). {}",
-                output.status.code(),
+            let sidecar = read_sidecar_error(&path);
+            let detail = if sidecar.is_empty() {
                 short_text(&output)
+            } else {
+                sidecar
+            };
+            let detail = if detail.is_empty() {
+                String::new()
+            } else {
+                format!(" {detail}")
+            };
+            format!(
+                "The Adobe app list could not be loaded (exit code {:?}).{}",
+                output.status.code(),
+                detail
             )
         })?;
         let apps = parse_manifest(&text);

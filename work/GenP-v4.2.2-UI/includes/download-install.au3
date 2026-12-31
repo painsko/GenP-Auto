@@ -2,9 +2,9 @@
 ; GenP-Auto engine module: manifest, OVD download, installer-set completion, silent install and cleanup.
 ; Moved 1:1 from the former monolith; behavior unchanged.
 
-Global $g_sDlLastInstallError = ""
-Global $g_sDlDirectManifestBase = "https://ccmdls.adobe.com"
-Global $g_sDlDirectProductUrl = "https://prod-rel-ffc-ccm.oobesaas.adobe.com/adobe-ffc-external/core/v6/products/all?_type=xml&channel=ccm&channel=sti&platform=win64,win32&productType=Desktop"
+; These globals are initialized in the main script before the UI/CLI dispatch.
+; Module-level declarations here would run after the dispatch because the
+; modules are included at the end of the main script.
 
 Func _DlInstallPrepErrorText()
 	Local $sError = $g_sDlLastInstallError

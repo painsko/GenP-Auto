@@ -19,6 +19,9 @@ Global $g_sUiPhase = ""
 Global $g_sUiMessage = ""
 Global $g_sUiDetail = ""
 Global $g_iDlStallSeconds = 600 ; Engine default; the completion fixture finishes in well under this limit.
+Global $g_sDlLastInstallError = ""
+Global $g_sDlDirectManifestBase = ""
+Global $g_sDlDirectProductUrl = ""
 
 Func _UiWriteStatus()
 EndFunc

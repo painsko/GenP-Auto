@@ -15,13 +15,14 @@
       * analysis/test_photoshop_272_profile.py (Photoshop 27.2.0.15 exact profile, GenP 4.2.1 large-file pattern set and hash; optional real binary)
       * analysis/test_acrobat_26322075_profile.py (Acrobat 26.3.22075.0 / NGL 1.17.0.4 exact profiles; optional real files)
       * analysis/test_illustrator_31018_profile.py (Illustrator 31.0.1.8 executable and three UXP exact profiles; optional official files)
-      * analysis/test_lightroom_classic_1601_profile.py (Lightroom Classic 16.0.1.1 safe exact profile; optional official binary)
+      * analysis/test_lightroom_classic_1601_profile.py (Lightroom Classic 16.0.1.1 GenP-equivalent pattern set; optional official binary)
       * analysis/test_wintrust_camera_raw.py (WinTrust / Camera Raw 19.1 compatibility guard; uses the AutoIt interpreter)
       * analysis/test_topaz_patch.py       (Topaz catalogue/models, local-HTTP download flow, pack matching, apply/verify/restore; uses the AutoIt interpreter)
       * analysis/test_package_completion.py (Adobe package-completion language and architecture conditions; uses AutoIt and PowerShell)
       * analysis/test_download_stall.py  (hidden download stall watchdog and stdin isolation; uses AutoIt and PowerShell)
       * analysis/test_acrobat_direct_download.py (Acrobat direct installer manifest/download and Creative Cloud downloader guard; uses AutoIt and PowerShell)
       * analysis/test_adobe_process_safety.py (Adobe process detection never includes GenP-Auto itself; uses the AutoIt interpreter)
+      * analysis/test_install_prep_error.py (Install-data failure keeps its specific error instead of an AutoIt declaration error; uses the AutoIt interpreter)
       * analysis/test_plugins_patch.py     (Maxon / Red Giant Plugins module on synthetic fixtures: hash gates, backups, idempotence, hosts, restore; uses the AutoIt interpreter)
       * analysis/test_ui_status_model.mjs  (Home status counts and patch selection helpers; uses Node)
       * analysis/test_ui_install_location.mjs (Install location field, picker and host/demo wiring; uses Node)
@@ -939,6 +940,23 @@ function Invoke-AdobeProcessSafetyTest {
     }
 }
 
+function Invoke-InstallPrepErrorTest {
+    if (-not $script:PythonExe) {
+        Add-CheckResult -Name 'test_install_prep_error.py' -Status 'SKIP' -Detail 'Python not available'
+        return
+    }
+    $r = Invoke-PythonFile -ScriptPath (Join-Path $Root 'analysis\test_install_prep_error.py') -DisplayPath 'analysis/test_install_prep_error.py'
+    $failures = Find-OutputLine -Output $r.Output -Pattern '^FAILURES:'
+    $result = Find-OutputLine -Output $r.Output -Pattern '^RESULT:'
+    if ($r.ExitCode -eq 0 -and $failures -match 'FAILURES:\s*0\b' -and $result -match 'RESULT:\s*PASS') {
+        Add-CheckResult -Name 'test_install_prep_error.py' -Status 'PASS' -Detail 'FAILURES: 0' -Seconds $r.Seconds -Output $r.Output -Command $r.Command -Note 'AutoIt regression checks that install-data preparation errors keep their specific message and download globals are initialized before the CLI/UI dispatch.'
+    } else {
+        $detail = "exit $($r.ExitCode)"
+        if ($failures) { $detail += '; ' + $failures } elseif ($r.Output.Count -gt 0) { $detail += '; last line: ' + $r.Output[$r.Output.Count - 1] }
+        Add-CheckResult -Name 'test_install_prep_error.py' -Status 'FAIL' -Detail $detail -Seconds $r.Seconds -Output $r.Output -Command $r.Command
+    }
+}
+
 function Invoke-HostsRequiredDomainsTest {
     if (-not $script:PythonExe) {
         Add-CheckResult -Name 'test_hosts_required_domains.py' -Status 'SKIP' -Detail 'Python not available'
@@ -1682,6 +1700,7 @@ Invoke-PackageCompletionTest
 Invoke-DownloadStallTest
 Invoke-AcrobatDirectDownloadTest
 Invoke-AdobeProcessSafetyTest
+Invoke-InstallPrepErrorTest
 Invoke-PluginsPatchTest
 Invoke-UiStatusModel
 Invoke-UiInstallLocation

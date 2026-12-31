@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Regression checks for the Lightroom Classic 16.0.1.1 safe profile.
+"""Regression checks for the Lightroom Classic 16.0.1.1 profile correction.
 
 The static checks always run. When the decoded official Lightroom.exe from
 AdobeLightroom-mul.zip (16.0.1.202611171809) is present, the script also
 proves that all configured matches on the original produce the recorded
-patched SHA-256. The v4.2.2.20 GenP 4.2.1 pattern copy made the live app close
-immediately, so the v4.2.2.19 profile is restored and guarded here.
+GenP 4.2.1-equivalent patched SHA-256.
 """
 from __future__ import annotations
 
@@ -28,7 +27,7 @@ DEFAULT_BINARY = (
 
 PROFILE_KEY = "lightroom_classic.exe|16.0.1.1"
 ORIGINAL_SHA256 = "BF633604E036D259670511971F12F681D81A9DF6186D2C594005E88A05E905FB"
-PATCHED_SHA256 = "43355F06CCA8B2D9AC69B0C1D99BF9A804777A3C89E49FC5CC1B9D2F3FFBFFB0"
+PATCHED_SHA256 = "F7220E93E5C150C5F1E795B1C177C2A668CA6505FA901CD55E669CCF07604CB8"
 
 PATTERN_PAIRS = [
     (
@@ -50,28 +49,28 @@ PATTERN_PAIRS = [
         1,
     ),
     (
-        "LR160LicenseMode",
-        "8987C000000048C787C4000000050000004533FF0FB685480100008887CC000000488B45704889",
-        "8987C000000048C787C4000000040000004533FF0FB685480100008887CC000000488B45704889",
+        "lightroom-classic-16.0.1.1-Good1",
+        "C7????????????1045????45????33??48????????????FF15",
+        "C7??????01????0045????45????33??48????????????FF15",
         1,
     ),
     (
-        "LR161Status402",
-        "FC856800488D0D5D0D25010F57C00F1100488908488D4810C70192010000E968040000660F6F05FDF52501488D55D8488D4DB8C745C8CC802E00F30F7F45B8E8",
-        "FC856800488D0D5D0D25010F57C00F1100488908488D4810C70100000000E968040000660F6F05FDF52501488D55D8488D4DB8C745C8CC802E00F30F7F45B8E8",
-        1,
+        "ProfileExpired9_LR",
+        "E8????????0FB644243185C074",
+        "E8????????0FB644243185C0EB",
+        2,
     ),
     (
-        "LR161Status403",
-        "488D0D????????0F57C00F1100488908488D4810C70193010000E9CD030000",
-        "488D0D????????0F57C00F1100488908488D4810C70100000000E9CD030000",
-        1,
+        "ValidateLicense4",
+        "83F8030F84????0000",
+        "83F80390E9????0000",
+        36,
     ),
     (
-        "LR161Status404",
-        "BA846800488D0D1B0C25010F57C00F1100488908488D4810C70194010000E926030000660F6F050BF12501488D55D8488D4DB8C745C8D88D3FD9F30F7F45B866",
-        "BA846800488D0D1B0C25010F57C00F1100488908488D4810C70100000000E926030000660F6F050BF12501488D55D8488D4DB8C745C8D88D3FD9F30F7F45B866",
-        1,
+        "GenCmpEax1",
+        "3C21444F43545950452068746D6C3E3C68746D6C3E3C686561643E",
+        "3C212D2D424C4F434B424C4F434B424C4F434B424C4F434B424C3E",
+        3,
     ),
 ]
 
@@ -131,15 +130,6 @@ def main() -> int:
         "Lightroom Classic 16.0.1.1 selects the seven reviewed patterns",
         repr(configured_names),
     )
-    check(
-        not any(
-            token in name.lower()
-            for name in configured_names
-            for token in ("good1", "profileexpired", "validatelicense4", "gencmpeax1")
-        ),
-        "Lightroom Classic 16.0.1.1 does not select the crash-prone GenP legacy writes",
-        repr(configured_names),
-    )
 
     patches = dict(cp.items("Patches"))
     for name, search, replace, expected_hits in PATTERN_PAIRS:
@@ -155,12 +145,12 @@ def main() -> int:
     source_text = PROFILE_SOURCE.read_text(encoding="utf-8-sig")
     check(
         source_text.count(PATCHED_SHA256) == 3,
-        "block, status and verify-output handlers use the restored patched SHA-256",
+        "block, status and verify-output handlers use the corrected patched SHA-256",
         f"count={source_text.count(PATCHED_SHA256)}",
     )
     check(
-        "F7220E93E5C150C5F1E795B1C177C2A668CA6505FA901CD55E669CCF07604CB8" not in source_text,
-        "the crashing v4.2.2.20 Lightroom Classic output is not accepted",
+        "43355F06CCA8B2D9AC69B0C1D99BF9A804777A3C89E49FC5CC1B9D2F3FFBFFB0" not in source_text,
+        "the superseded v4.2.2.19 Lightroom Classic output is no longer accepted",
     )
 
     main_text = MAIN.read_text(encoding="utf-8-sig")
@@ -212,18 +202,18 @@ def main() -> int:
                         continue
                 merged.append((position, replacement))
             check(compatible, "overlapping configured matches agree on their shared bytes")
-            check(len(merged) == 32, "40 raw matches merge into 32 file-order replacements", f"merged={len(merged)}")
+            check(len(merged) == 70, "78 raw matches merge into 70 file-order replacements", f"merged={len(merged)}")
             candidate = bytearray(data)
             for position, replacement in merged:
                 candidate[position : position + len(replacement)] = replacement
             actual = hashlib.sha256(candidate).hexdigest().upper()
             check(
                 actual == PATCHED_SHA256,
-                "configured Lightroom.exe matches reproduce the restored patched SHA-256",
+                "configured Lightroom.exe matches reproduce the GenP-equivalent patched SHA-256",
                 actual,
             )
         elif digest == PATCHED_SHA256:
-            print("Lightroom.exe fixture: already carries the restored patched SHA-256")
+            print("Lightroom.exe fixture: already carries the corrected patched SHA-256")
         else:
             print(f"Lightroom.exe fixture: SKIP (hash {digest} is not the verified original or output)")
 

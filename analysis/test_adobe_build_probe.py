@@ -29,7 +29,7 @@ def test_canonical_inputs() -> None:
     assert config.default_patterns == ("ProfileExpired2",)
 
     ledger = probe.load_evidence(probe.DEFAULT_EVIDENCE)
-    assert ledger.updated == "2026-12-29"
+    assert ledger.updated == "2026-12-31"
     live = [key for key, value in ledger.entries.items() if value["level"] == "live"]
     assert live == [
         "After Effects|27.0.1.10",

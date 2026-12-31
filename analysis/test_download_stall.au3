@@ -18,6 +18,9 @@ Global $g_sDlTaskLogText = ""
 Global $g_sUiPhase = ""
 Global $g_sUiMessage = ""
 Global $g_sUiDetail = ""
+Global $g_sDlLastInstallError = ""
+Global $g_sDlDirectManifestBase = ""
+Global $g_sDlDirectProductUrl = ""
 
 Func _UiWriteStatus()
 EndFunc

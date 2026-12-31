@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-29",
+  "updated": "2026-12-31",
   "entries": {
     "Photoshop|28.1.0.12": {
       "level": "fixture",
@@ -11,9 +11,10 @@
         "docs/evidence/issue18-photoshop-281-home-2026-12-23.txt",
         "docs/evidence/issue18-photoshop-281-uxp-followup-2026-12-24.txt",
         "docs/evidence/issue18-photoshop-281-genp-patterns-2026-12-27.txt",
-        "docs/evidence/issue18-revert-crashing-profiles-2026-12-29.txt"
+        "docs/evidence/issue18-revert-crashing-profiles-2026-12-29.txt",
+        "docs/evidence/issue-audit-and-fixes-20261231.txt"
       ],
-      "note": "Exact executable profile restored to the v4.2.2.19 safe output (original 8EC2BABC...77F914E -> patched B3F4DD1D...82940403), plus the verified 143.js fixture patch and exact UXP profiles for 6.js (59FF878E...), desktop.js (081FEFBB...), 524.js (21610506...). Reporters on v4.2.2.19 still saw trial/Terms popups. The v4.2.2.20 GenP 4.2.1 pattern result 0D2FFAC3...71125C made Photoshop close immediately on launch for #15 and #18 and is reverted. No live Photoshop launch or workflow smoke recorded."
+      "note": "Exact executable profile restored to the v4.2.2.19 safe output (original 8EC2BABC...77F914E -> patched B3F4DD1D...82940403), plus the verified 143.js fixture patch and exact UXP profiles for 6.js (59FF878E...), desktop.js (081FEFBB...), 524.js (21610506...). Reporters on v4.2.2.19 still saw trial/Terms popups. The v4.2.2.20 GenP 4.2.1 pattern result 0D2FFAC3...71125C made Photoshop close immediately on launch for #15, #18 and #36 and is reverted. No live Photoshop launch or workflow smoke recorded."
     },
     "Photoshop|27.2.0.15": {
       "level": "fixture",
@@ -97,7 +98,8 @@
         "docs/VERIFICATION.md",
         "docs/evidence/issue20-illustrator-31018-uxp-2026-12-24.txt",
         "docs/evidence/issue20-illustrator-31018-patterns-2026-12-27.txt",
-        "docs/evidence/issue18-revert-crashing-profiles-2026-12-29.txt"
+        "docs/evidence/issue18-revert-crashing-profiles-2026-12-29.txt",
+        "docs/evidence/issue-audit-and-fixes-20261231.txt"
       ],
       "note": "Exact Illustrator.exe profile restored to the v4.2.2.19 safe output (original F5041E87...A6A155B -> patched F668C579...169E054F) plus official fixture patches for 4.js, desktop.js and 524.js. Reporter #20 saw the General Terms popup with v4.2.2.19 and the app closing immediately on launch with the v4.2.2.20 GenP 4.2.1 pattern result A6E57A43...B49B453B; the safe profile is restored. No live Illustrator launch or General Terms smoke recorded."
     },
@@ -135,13 +137,14 @@
       "note": "Older version-specific handler; this build is not the current Lightroom Classic target."
     },
     "Lightroom Classic|16.0.1.1": {
-      "level": "profile-only",
+      "level": "fixture",
       "references": [
         "docs/ADOBE_APP_BUILD_SUPPORT.md",
         "docs/VERIFICATION.md",
-        "docs/evidence/issue18-revert-crashing-profiles-2026-12-29.txt"
+        "docs/evidence/issue25-lightroom-classic-1601-patterns-2026-12-27.txt",
+        "docs/evidence/issue-audit-and-fixes-20261231.txt"
       ],
-      "note": "Version-specific handler restored to the v4.2.2.19 safe output (original BF633604...E905FB -> patched 43355F06...FFBFFB0). The v4.2.2.20 GenP 4.2.1 pattern copy (F7220E93...604CB8) made Lightroom Classic close immediately on launch for #25 and is reverted. No live Lightroom Classic launch or crash-log verification recorded; issue #25 remains open."
+      "note": "Version-specific handler keeps the v4.2.2.20 GenP 4.2.1-equivalent result (original BF633604...E905FB -> patched F7220E93...604CB8). The #25 video shows GenP-Auto v4.2.2.19 producing the older output 43355F06...FFBFFB0 (MD5 780A5827...) and the app closing on startup, so that output is not restored. Reporters #33/#37/#38 report the v4.2.2.20 output starts Lightroom Classic 16.0.1.1 but leaves Develop and Book inactive (unauthorized). No working live profile is verified; keep open pending a live fix."
     },
     "Photoshop Elements|27.0.0.0": {
       "level": "live",

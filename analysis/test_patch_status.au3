@@ -84,6 +84,9 @@ Global $bEnableGood1 = 0
 Global $bEnableMD5 = 1
 Global $g_idDlTaskLog = 0
 Global $g_sDlTaskLogText = ""
+Global $g_sDlLastInstallError = ""
+Global $g_sDlDirectManifestBase = ""
+Global $g_sDlDirectProductUrl = ""
 
 Local $sReport = ""
 If $CmdLine[0] >= 1 Then $sReport = $CmdLine[1]

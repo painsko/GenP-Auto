@@ -1,0 +1,163 @@
+Issue audit and fixes, 2026-12-31
+=================================
+
+Scope
+-----
+Read every issue and comment from the repository snapshot
+work/issue-audit-20261231/issues.json (37 issues, 40 open/closed state
+records as of 2026-12-31 00:34 CET), including the new issues #32 to #40 and
+all comments added after the 2026-12-29 audit. Downloaded the attachments to
+work/issue-audit-20261231/attachments/. No issue comment, push, version bump,
+tag or release was done.
+
+New issues and new comments
+---------------------------
+- #32 "install illustrator beta 31.1 error" (LeLeShine): install screen fails
+  at "installer data" and the engine shows the AutoIt error "Variable used
+  without being declared" at line 44913. Screenshots: 32-bc6cfc7d...png,
+  32-2bfe9e3c...png.
+- #33 "Lightroom classic issues" (heyitsmrmeme-hub): Lightroom Classic 16.0.1
+  installs and opens, but photo selection/Develop controls are greyed out.
+  projectsideasharness confirmed the same state.
+- #34 "Installed Adobe Lightroom Classic 16.0.1 No older version found for
+  migration -error" (projectsideasharness): v4.2.2.20 install log shows the
+  install completed but the automatic patch left Photoshop 28.1.0.12
+  unpatched (Exact build input mismatch). The reporter resolved it by
+  retrying from "Open full window".
+- #35 "Can't load any apps from servers" (barury11, then sxcbing): Modern UI
+  reports "The Adobe app list could not be loaded (exit code Some(1))." and
+  the Classic UI reports "Could not connect to Adobe's servers." Local
+  fetch of Adobe's product manifest with Python and with the engine helper
+  -manifestfetch succeeded (HTTP 200, 11,597,798 bytes, 761 products, TSV
+  5,012 bytes), so the endpoint is reachable from this workstation.
+- #36 "Photoshop closes inmediatly." (andrewleymi10-ui, jugaaadd): v4.2.2.20
+  patches Photoshop 2027 and it closes immediately; jugaaadd reports
+  downgrading Photoshop 2027 to 28.0.1.8 and patching that works.
+- #37 "Installed Adobe Lightroom Classic 16.0.1 - devlop module is inactive"
+  and #38 "GenP-Auto v4.2.2.20 Installed Adobe Lightroom Classic 16.0.1 app
+  is tuck after clicking BOOK option" (projectsideasharness): v4.2.2.20
+  Lightroom starts but the Develop and Book modules stay inactive.
+- #40 "User Account Control popping out when patching Creative cloud
+  everytime booting up laptop" (andrewleymi10-ui): UAC prompt appears a few
+  minutes after boot and allowing it does not open Creative Cloud. No log,
+  prompt path, publisher or scheduled task was supplied.
+- #16 jsdpr15 supplied GenP-diagnostics-20261230.txt: GenP-Auto 4.2.2.20,
+  Acrobat v26.3.22075.0, six files found, 1 Patched and 5 Modified. Acrobat.dll
+  aborts with "Patch ABORTED - live file differs from preserved backup; both
+  left unchanged."; the other five report "No patterns were found or file
+  already patched." The diagnostics have no [File details] and no file
+  versions or hashes, so the exact build or prior patch state cannot be
+  confirmed.
+- #15 boicodjonn-hash (2026-12-29 08:52Z), #18 DooSHeK2 (07:59Z) and
+  jugaaadd (22:44Z), #20 DooSHeK2 (08:02Z), #24, #25, #27, #31, #32, #33,
+  #34, #35, #36, #37, #38, #40 and #16 are the threads with reporter replies
+  after the last maintainer reply or with no maintainer reply. #22's reporter
+  confirmed the fix and painsko answered; #17, #21, #28, #29, #30, #31 were
+  closed after fixes; #19, #25 and #26 were closed by painsko or the reporter.
+  The existing drafts for #15/#18/#20/#32/#33 in
+  work/issue-audit-20261229/comment-drafts.md were not posted.
+
+v4.2.2.20 profile regression
+----------------------------
+- #15 log v4.2.2.20 and #18/#20 diagnostics 2026-12-29 confirm Photoshop.exe
+  MD5 85CBF8AC384EEE2BE40B8AB96847C868 and Illustrator.exe MD5
+  4980F4AEE22F4C77536932F350667288 from the v4.2.2.20 profile, followed by
+  the apps closing immediately. #36 is the same Photoshop symptom.
+- #25's video (downloaded to work/issue-audit-20261231/issue25-video.mp4)
+  shows GenP-Auto v4.2.2.19, config 4.2.2.19, patching Lightroom.exe with MD5
+  780A582760485595CCD87CE7511E1017. That equals the SHA-256
+  43355F06CCA8B2D9AC69B0C1D99BF9A804777A3C89E49FC5CC1B9D2F3FFBFFB0 from the
+  v4.2.2.19 profile, and the splash closes. The v4.2.2.20 profile produces
+  MD5 1F8B026DCCA783CAFADAEA72D9B35868 (SHA-256
+  F7220E93E5C150C5F1E795B1C177C2A668CA6505FA901CD55E669CCF07604CB8).
+  #34's v4.2.2.20 log shows that 1F8B output and #33/#37/#38 report that it
+  starts Lightroom but leaves Develop and Book inactive.
+- Decision: keep the v4.2.2.19 Photoshop 28.1.0.12 and Illustrator 31.0.1.8
+  profiles, because v4.2.2.20 makes those apps close immediately while
+  v4.2.2.19 lets them run to the existing trial/Terms popups. Do not restore
+  the v4.2.2.19 Lightroom Classic 16.0.1.1 output: the #25 video shows it
+  closing on startup. Keep the v4.2.2.20 Lightroom profile in place while the
+  live license failure is investigated. Neither Lightroom profile is
+  claimed as a working fix.
+
+Issue #32 root cause and fix
+----------------------------
+- The main script includes the engine modules after the top-level UI/CLI
+  dispatch. Global declarations at the top of download-install.au3
+  ($g_sDlLastInstallError, $g_sDlDirectManifestBase,
+  $g_sDlDirectProductUrl) were therefore never initialized before the
+  -ui-install helper ran. On an install-data preparation failure,
+  _DlInstallPrepErrorText() read $g_sDlLastInstallError and AutoIt raised
+  "Variable used without being declared" at download-install.au3 line 10.
+- The compiled AutoIt line number was mapped by counting logical lines after
+  include expansion (comments and blank lines removed, underscore
+  continuations merged). A probe compiled from a full copied tree reported
+  line 44947 for an injected error at source download-install.au3 line 50,
+  matching the logical count minus the constant offset 5. The reported
+  44913 maps to download-install.au3 line 10 in the unmodified source.
+- Fix: declare and initialize the three globals in the main script before
+  the UI/CLI dispatch (next to the other download globals) and remove the
+  late module declarations. Declarations were added to the four tracked
+  AutoIt harnesses that include download-install.au3 directly.
+- Regression: analysis/test_install_prep_error.py builds a fixture copy of
+  the real main script with a test hook before the CLI dispatch and runs the
+  AutoIt interpreter with a workspace missing products/driver.xml. Before
+  the fix the counterprobe failed with "Variable used without being
+  declared" at download-install.au3 line 11 (fixture line) and the hook
+  could not write its result. With the fix all 14 checks pass, the specific
+  error "The downloaded installer set has no products\driver.xml." is
+  written, and both Acrobat direct-download globals are initialized.
+
+Issue #35 fix
+-------------
+- The engine writes its manifest fetch error to apps.tsv.error, but the
+  Tauri fetch_manifest command ignored that sidecar and only included empty
+  stdout/stderr, producing "The Adobe app list could not be loaded (exit
+  code Some(1))." The Rust host now removes any stale sidecar before the
+  helper runs and reads apps.tsv.error into the error message. A unit test
+  in ui/src-tauri/src/util.rs covers trimming and missing-sidecar behavior.
+- This does not prove the reporters' network path. It makes the next
+  attempt show whether Adobe's server is unreachable, returns a non-200
+  status, or returns invalid XML, so the actual cause can be chased.
+
+Verification
+------------
+- python analysis/test_install_prep_error.py: 14 PASS, FAILURES: 0,
+  RESULT: PASS. Counterprobe with the old late-global layout: FAIL, with
+  "Variable used without being declared" in the AutoIt output.
+- python analysis/test_photoshop_281_profile.py: FAILURES: 0, RESULT: PASS.
+- python analysis/test_illustrator_31018_profile.py: FAILURES: 0,
+  RESULT: PASS.
+- python analysis/test_lightroom_classic_1601_profile.py: FAILURES: 0,
+  RESULT: PASS (official Lightroom fixture reproduces F7220E93...604CB8).
+- python analysis/test_acrobat_direct_download.py: FAILURES: 0,
+  RESULT: PASS.
+- python analysis/test_adobe_build_probe.py, analysis/test_patch_status.py,
+  analysis/test_package_completion.py, analysis/test_download_stall.py and
+  analysis/verify_source_config.py: PASS.
+- cargo test --manifest-path ui/src-tauri/Cargo.toml with GENP_UI_NO_ADMIN=1
+  and TEMP/TMP redirected into work/ci-automation/tmp/rust-temp: 4 passed,
+  0 failed (includes the new read_sidecar_error test). Without the non-admin
+  test manifest the test binary cannot launch because it requests elevation
+  (os error 740); without the workspace temp redirect the two temp-based
+  tests hit Access Denied.
+- Strict fast checks:
+  work/issue-audit-20261231/fastchecks_20261231_nobuild2.log reports
+  RESULT: PASS (40 passed, 0 failed, 0 skipped, 106.1 s).
+  The documented -BuildTestExe -BuildSourceExe run logged in
+  work/issue-audit-20261231/fastchecks_20261231.log failed only at both
+  Aut2Exe steps because Windows Defender blocked embedding
+  resources\mitmproxy\mitmdump.exe ("Error adding file"). For the passing
+  strict run the test EXE was rebuilt from the current source with a
+  placeholder mitmdump.exe, so all 40 checks could execute; this test EXE is
+  not a release artifact and the real resource embedding remains blocked on
+  this workstation. The full source tree (minus the #RequireAdmin test
+  strip) compiled successfully in a scratch copy with the same placeholder
+  resource, proving the source itself compiles.
+- The source EXE build with the real mitmdump.exe was not completed. No
+  release build, installer, ZIP or checksum verification was run.
+- Live Adobe launches were not run. The #33/#37/#38 Lightroom failure, #16
+  file details, #35 network path and #40 UAC source remain unverified.
+- Not verified: live Adobe launches, the reporters' network path for #35,
+  a working Lightroom Classic 16.0.1.1 profile, the #16 file hashes, or the
+  #40 UAC source.

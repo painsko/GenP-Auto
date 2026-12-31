@@ -5900,6 +5900,12 @@ reported the license as unlicensed and Maxon App showed the login screen.
 
 ## 87. v4.2.2.20 crash regression: restore safe Photoshop 28.1 / Illustrator 31.0.1.8 / Lightroom Classic 16.0.1.1 profiles (2026-12-29, PASS)
 
+- Superseded in part by section 88 (2026-12-31): the Photoshop
+  28.1.0.12 and Illustrator 31.0.1.8 restore remains in effect, but the
+  Lightroom Classic 16.0.1.1 output 43355F06...FFBFFB0 was confirmed by the
+  #25 video to close on startup and is not restored. The v4.2.2.20 Lightroom
+  output F7220E93...604CB8 stays in place pending a live-verified fix.
+
 - New issues #32 "install illustrator beta 31.1 error" and #33 "Lightroom
   classic issues" have empty bodies, so no reproduction is possible yet.
   Unanswered comments: #18 and #20 DooSHeK2 report Photoshop and Illustrator
@@ -5950,3 +5956,71 @@ reported the license as unlicensed and Maxon App showed the login screen.
   needs a separate live-verified fix. #32 and #33 need their missing details;
   #25 still has no Windows crash log. No version bump, tag, release, push,
   PR comment or issue comment was done.
+
+## 88. New issue audit and fixes (#32, #35), profile correction (2026-12-31, PASS)
+
+- Read the 2026-12-31 issue snapshot and all new comments. New issues since
+  the 2026-12-29 audit: #32 Illustrator Beta 31.1 install error (AutoIt
+  "Variable used without being declared", line 44913), #33, #34, #35, #36,
+  #37, #38 and #40. #36, #33, #37 and #38 are follow-ups to the released
+  profile behavior. #35 is an app-list fetch failure. #40 is a UAC prompt at
+  boot. The existing local commit df54b01 already reverted the crashing
+  Photoshop 28.1.0.12 and Illustrator 31.0.1.8 profiles.
+- #32 root cause: the engine modules are included at the end of the main
+  script, after the top-level UI/CLI dispatch. The three globals at the top
+  of download-install.au3 ($g_sDlLastInstallError, $g_sDlDirectManifestBase,
+  $g_sDlDirectProductUrl) therefore were not initialized when the
+  -ui-install helper ran. On an install-data failure, _DlInstallPrepErrorText
+  read $g_sDlLastInstallError and AutoIt raised "Variable used without being
+  declared" at download-install.au3 line 10 instead of showing the specific
+  preparation error. The compiled line 44913 mapping was checked by a
+  compiled probe of a full copied tree. Fix: initialize the three globals in
+  the main script before the CLI/UI dispatch and remove the late module
+  declarations. The four tracked download-install harnesses declare the
+  globals directly. New analysis/test_install_prep_error.py covers the
+  static ordering and runs the real main script with a pre-dispatch hook and
+  a workspace missing products/driver.xml. It passes 14 checks; the
+  counterprobe with the old layout fails with the AutoIt declaration error.
+- #35 fix: the Tauri fetch_manifest command now reads the engine's
+  apps.tsv.error sidecar and removes a stale sidecar before each run, so the
+  Modern UI no longer hides the actual fetch reason behind "(exit code
+  Some(1))." Local manifest fetch through both Python and the engine helper
+  succeeded (HTTP 200, 11,597,798 bytes, 761 products, TSV 5,012 bytes); the
+  reporters' network path is still to confirm with the new error detail.
+- Lightroom Classic 16.0.1.1: the #25 video shows GenP-Auto v4.2.2.19
+  output MD5 780A582760485595CCD87CE7511E1017 (= SHA-256
+  43355F06...FFBFFB0) with the splash closing. #34's v4.2.2.20 log shows MD5
+  1F8B026DCCA783CAFADAEA72D9B35868 (= SHA-256 F7220E93...604CB8), and
+  #33/#37/#38 report that output starts Lightroom but leaves Develop and
+  Book inactive. The branch keeps the v4.2.2.20 Lightroom profile, handler
+  hashes and test, and does not restore the v4.2.2.19 Lightroom profile.
+- Verification run before the full suite: test_install_prep_error.py 14
+  PASS, FAILURES 0; test_photoshop_281_profile.py, test_illustrator_31018_profile.py,
+  test_lightroom_classic_1601_profile.py and test_acrobat_direct_download.py
+  all FAILURES 0, RESULT PASS on the available official fixtures. Counterprobe
+  for #32 failed with "Variable used without being declared" and was then
+  restored to the fixed layout. Ledger updated to 2026-12-31 and
+  test_adobe_build_probe.py expectation updated.
+- Final verification: strict fast checks with the rebuilt test EXE passed
+  **40 passed, 0 failed, 0 skipped** in 106.1 s; log
+  work/issue-audit-20261231/fastchecks_20261231_nobuild2.log. The documented
+  -BuildTestExe -BuildSourceExe run failed at both Aut2Exe steps because
+  Windows Defender blocked embedding resources\mitmproxy\mitmdump.exe
+  ("Error adding file"); log
+  work/issue-audit-20261231/fastchecks_20261231.log. The test EXE used for
+  the passing run was compiled from the current source with a placeholder
+  mitmdump.exe; it is not a release artifact. A scratch copy of the full
+  source compiled successfully with the same placeholder. Cargo tests with
+  GENP_UI_NO_ADMIN=1 and TEMP redirected under work passed 4/4. Doc links
+  checked 48 files clean; verify_source_config.py PASS; Tauri JavaScript
+  syntax check not rerun because no JS changed.
+- Not verified: live Photoshop 28.1.0.12, Illustrator 31.0.1.8, Lightroom
+  Classic 16.0.1.1 or Acrobat 26.3.22075.0 launches; the reporters' network
+  path for #35; the #16 file details; the #40 UAC source; a release build
+  with the real mitmdump.exe; installer, portable ZIP, version bump, tag or
+  publication.
+- Evidence: docs/evidence/issue-audit-and-fixes-20261231.txt and
+  work/issue-audit-20261231/. Not verified: live Photoshop, Illustrator,
+  Lightroom or Acrobat launches, the #35 network path, the #16 file hashes,
+  or the #40 UAC source. No issue comment, push, version bump, tag or
+  release was done.

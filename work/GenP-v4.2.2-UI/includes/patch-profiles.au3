@@ -795,7 +795,7 @@ Func _LightroomClassic160BlockReason($sFilePath)
                 $sPatched = "139E1164EA65EA07F820BBCF091C05557320270AD6CA9E7794933CE72439F627"
             Case "16.0.1.1"
                 $sOriginal = "BF633604E036D259670511971F12F681D81A9DF6186D2C594005E88A05E905FB"
-                $sPatched = "43355F06CCA8B2D9AC69B0C1D99BF9A804777A3C89E49FC5CC1B9D2F3FFBFFB0"
+                $sPatched = "F7220E93E5C150C5F1E795B1C177C2A668CA6505FA901CD55E669CCF07604CB8"
             Case Else
                 Return "Lightroom Classic: this build requires a separate compatibility check; only 16.0.0.13 and 16.0.1.1 have verified profiles."
         EndSwitch
@@ -840,7 +840,7 @@ Func _LightroomClassic160Status($sFilePath)
             $sPatched = "139E1164EA65EA07F820BBCF091C05557320270AD6CA9E7794933CE72439F627"
         Else
             $sOriginal = "BF633604E036D259670511971F12F681D81A9DF6186D2C594005E88A05E905FB"
-            $sPatched = "43355F06CCA8B2D9AC69B0C1D99BF9A804777A3C89E49FC5CC1B9D2F3FFBFFB0"
+            $sPatched = "F7220E93E5C150C5F1E795B1C177C2A668CA6505FA901CD55E669CCF07604CB8"
         EndIf
         Local $sHash = _VerifiedPatchFileHash($sFilePath)
         If $sHash = $sOriginal Then Return "Unpatched"
@@ -870,7 +870,7 @@ Func _LightroomClassic160VerifyOutput($sFilePath)
             LogWrite(1, "Lightroom Classic output verification failed: preserved backup identity is invalid; both files preserved.")
             Return False
         EndIf
-        If _VerifiedPatchFileHash($sFilePath) = "43355F06CCA8B2D9AC69B0C1D99BF9A804777A3C89E49FC5CC1B9D2F3FFBFFB0" Then Return True
+        If _VerifiedPatchFileHash($sFilePath) = "F7220E93E5C150C5F1E795B1C177C2A668CA6505FA901CD55E669CCF07604CB8" Then Return True
         If FileCopy($sFilePath & ".bak", $sFilePath, $FC_OVERWRITE) And _VerifiedPatchFileHash($sFilePath) = "BF633604E036D259670511971F12F681D81A9DF6186D2C594005E88A05E905FB" Then
             LogWrite(1, "Lightroom Classic output verification failed; verified original restored.")
         Else
