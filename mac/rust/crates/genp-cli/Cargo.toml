@@ -1,0 +1,11 @@
+[package]
+name = "genp-cli"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "genp-engine"
+path = "src/main.rs"
+
+[dependencies]

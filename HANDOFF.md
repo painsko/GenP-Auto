@@ -1,6 +1,26 @@
 # HANDOFF
 
-Last updated: 2027-01-01 15:35 by DSH agent (deepseek-flash) | Branch: main | Version: 4.2.2.21 released | v4.2.2.21 built and published; engine built in a disposable background Windows Sandbox with real mitmdump because host Defender blocks the resource; UI/installer/ZIP built on host; strict checks 41/41 pass; release assets verified; earlier issue audit and closure notes remain below.
+Last updated: 2027-01-01 21:55 by DSH agent (deepseek-flash) | Branch: mac/rust-port | Version: 4.2.2.21 released | Mac and Rust port isolated on a new branch with a Rust engine scaffold; Windows engine and release inputs unchanged; plan in plans/mac-port-rust.md.
+
+## Mac branch and Rust engine scaffold (2027-01-01, branch mac/rust-port)
+
+- Operator asked to isolate the Rust port and Mac work on a new git branch and
+  its own folder so work can continue on a Mac Air. Created `mac/rust-port`
+  from main (9eccb0c) and pushed it to origin. Windows `main`, the AutoIt
+  engine, the Tauri host, configs and release inputs are unchanged.
+- Added `mac/README.md`, `mac/rust/` Cargo workspace and
+  `mac/scripts/bootstrap-macos.sh`. Workspace crates: `genp-core` (portable
+  INI reader matching host semantics), `genp-platform` (platform name, app
+  data and cache dirs) and `genp-cli` (binary `genp-engine`, help/version plus
+  a `-ui-*` stub that exits 3 and writes `done:false`). Plan lives in
+  `plans/mac-port-rust.md`; section 4 now names the actual workspace path.
+- Verification on Windows: `cargo test --workspace` passed 6 tests, 0 failed;
+  `cargo fmt --all -- --check` clean; CLI `--version` prints 0.1.0 and
+  `-ui-scan <out>` exits 3 with `{"done":false,"error":"..."}`. Not verified:
+  any macOS build, codesign, patch or launch.
+- Next up on the Mac: clone, `git switch mac/rust-port`, run
+  `mac/scripts/bootstrap-macos.sh`, then Phase 0 (patch one Mac Adobe app,
+  ad-hoc re-sign, launch). No downloader or profiles before that gate.
 
 ## GenP-Auto v4.2.2.21 release (2027-01-01, published)
 

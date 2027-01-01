@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/genp-core",
+    "crates/genp-platform",
+    "crates/genp-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
