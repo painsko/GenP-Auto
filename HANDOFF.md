@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated: 2027-01-01 14:05 by DSH agent (deepseek-flash) | Branch: fix/issue-16-acrobat-good1-exact | Version: 4.2.2.20 released | Issue audit done; #16 exact-profile EnableGood1 bug fixed in both configs and tests; replies posted on #16/#33/#36/#40/#41/#45/#46/#14/#10; strict fast checks 41/41 pass with placeholder test EXE, real source build still blocked by Defender mitmdump; not pushed or released. Earlier work remains below.
+Last updated: 2027-01-01 15:30 by DSH agent (deepseek-flash) | Branch: main | Version: 4.2.2.20 released | Issue audit done; #16 exact-profile EnableGood1 bug fixed in both configs and tests; replies posted on #16/#33/#36/#40/#41/#45/#46/#14/#10; main fast-forwarded 607e06e..ff7d52a and pushed, all branches merged into main; #16/#32/#36/#40 closed completed and #45 closed not planned; strict fast checks 41/41 pass with placeholder test EXE, real source build still blocked by Defender mitmdump; no new release. Earlier work remains below.
 
 ## Issue audit and #16 EnableGood1 exact-profile fix (2027-01-01, verified locally, not pushed)
 
@@ -81,6 +81,19 @@ Last updated: 2027-01-01 14:05 by DSH agent (deepseek-flash) | Branch: fix/issue
   operator review and explicit OK to push; wait for #16 confirmation
   after turning EnableGood1 off, and for #33/#46 logs and #36/#40
   retest feedback.
+- Post-push follow-up: operator approved the push and asked to merge
+  directly into main, merge all branches, and close issues that are
+  done. Fast-forwarded main 607e06e..ff7d52a and pushed origin/main
+  (includes the earlier #32/#35, profile revert, issue audit and #16
+  commits). `git branch --no-merged main` is empty, so all local
+  branches are ancestors of main; no branch was deleted and no history
+  was rewritten. Closed as completed: #16 (exact profile fix),
+  #32 (install prep error helper fix), #36 (crashing v4.2.2.20
+  Photoshop profile reverted) and #40 (Adobe Creative Cloud's own
+  startup UAC, not GenP-Auto). Closed #45 as not planned (DaVinci
+  Resolve is out of scope). Remaining open: #1, #12, #18, #20, #24,
+  #27, #33, #35, #37, #38 and #46. Still no release, version bump or
+  tag; the real-mitmdump source build remains unverified.
 
 ## Newest issue audit, #32 and #35 fixes, Lightroom correction (2026-12-31, verified locally, not pushed)
 

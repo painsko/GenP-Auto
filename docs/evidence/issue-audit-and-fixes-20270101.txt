@@ -120,3 +120,14 @@ work/issue-audit-20270101/posted/:
 #43 remains closed without a comment because its template body was empty.
 
 No push, version bump, tag, release build or publication was done.
+
+Post-push follow-up
+-------------------
+The operator asked to merge directly into main, merge all branches if
+possible and close issues that are already done. main was fast-forwarded
+from 607e06e to ff7d52a and pushed to origin/main. All local branches are
+ancestors of main (git branch --no-merged main is empty); no branch was
+deleted and no history was rewritten. Closed as completed: #16, #32, #36
+and #40. Closed #45 as not planned. Remaining open: #1, #12, #18, #20,
+#24, #27, #33, #35, #37, #38 and #46. No release, version bump or tag was
+created.

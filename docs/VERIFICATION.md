@@ -6104,6 +6104,11 @@ reported the license as unlicensed and Maxon App showed the login screen.
   or release publication. No push, version bump, tag or release was done.
 - Evidence: docs/evidence/issue-audit-and-fixes-20270101.txt and
   work/issue-audit-20270101/.
+- Post-push follow-up on 2027-01-01: main was fast-forwarded from
+  607e06e to ff7d52a and pushed. `git branch --no-merged main` is empty,
+  so all local branches are contained in main. Issues #16, #32, #36 and
+  #40 were closed as completed; #45 was closed as not planned. #43 had
+  already been closed. No release, version bump or tag was created.
 - Comments posted as painsko and verified equal to drafts: #16
   https://github.com/painsko/GenP-Auto/issues/16#issuecomment-8281394759 ,
   #33 https://github.com/painsko/GenP-Auto/issues/33#issuecomment-8281395044 ,
