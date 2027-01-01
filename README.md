@@ -43,27 +43,25 @@ affiliated with Adobe or Topaz Labs.
 Get the newest packages from the
 [GitHub Releases page](https://github.com/painsko/GenP-Auto/releases). The
 current release is
-[v4.2.2.20](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.20).
+[v4.2.2.21](https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.21).
 
 | Package | Use it for |
 |---|---|
-| `GenP-Auto-Setup-v4.2.2.20.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
-| `GenP-Auto-v4.2.2.20.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, `Plugins\`, and `README.md` together. |
+| `GenP-Auto-Setup-v4.2.2.21.exe` | Per-user installation in `%LOCALAPPDATA%\Programs\GenP-Auto`, with Start Menu shortcuts and an uninstaller. The wizard itself needs no administrator rights. |
+| `GenP-Auto-v4.2.2.21.zip` | Portable use. Extract it to a writable folder and keep `GenP-Auto.exe`, `GenP-Auto-engine.exe`, `config.ini`, `Topaz\`, `Plugins\`, and `README.md` together. |
 
-v4.2.2.20 follows up the reports from v4.2.2.19. Photoshop 2027 28.1.0.12,
-Illustrator 31.0.1.8 and Lightroom Classic 16.0.1.1 now use pattern lists that
-reproduce GenP 4.2.1's large-file patch results (issues #18, #20 and #25).
-Affected users must restore `Photoshop.exe`, `Illustrator.exe` or
-`Lightroom.exe` from its `.bak` before patching again. The package completion
-script now reads Adobe's `Application.json` as UTF-8, fixing the reproduced
-`Invalid JSON primitive` preparation failure (issue #22). GenP-Auto no longer
-stops its own process during Adobe process cleanup when it runs from an
-Adobe-named folder (issue #31). Acrobat now downloads through Adobe's official
-unified installer path with resume and manual fallback (issue #29). Creative
-Cloud itself is no longer offered in the downloader and is installed from
-Adobe's website (issue #30). It includes everything from v4.2.2.19 and earlier
-releases: the Photoshop profiles, WinTrust guard, **Plugins** page, Tiefblau
-theme and earlier download fixes. Issues and feedback are welcome in the
+v4.2.2.21 fixes the immediate-close regression from v4.2.2.20. Photoshop 2027
+28.1.0.12 and Illustrator 31.0.1.8 use their v4.2.2.19 executable profiles
+again (issues #18, #20 and #36). Lightroom Classic 16.0.1.1 keeps the
+v4.2.2.20 profile; it starts, but Develop and Book remain inactive (#33, #37
+and #38). Exact Acrobat and Photoshop Elements profiles no longer change when
+the Enable Good1 patch option is on (issue #16). Installer-data failures show
+the real error instead of a declaration crash (issue #32), and the Modern UI
+shows the actual app-list fetch error (issue #35). It includes everything from
+v4.2.2.20 and earlier releases: the Acrobat direct installer and Creative
+Cloud downloader guard (#29, #30), the Adobe process cleanup self-stop fix
+(#31), UTF-8 Application.json reading (#22), the WinTrust guard, **Plugins**
+page, Tiefblau theme and earlier download fixes. Issues and feedback are welcome in the
 [issue tracker](https://github.com/painsko/GenP-Auto/issues); please include
 the version and your steps or logs.
 
@@ -71,7 +69,7 @@ Start `GenP-Auto.exe` as administrator. It needs Windows 10/11 x64, Microsoft
 Edge WebView2 Runtime, internet access for downloads and update checks, and
 enough free disk space for downloaded Adobe packages. Release notes for this
 version are in
-[docs/RELEASE_NOTES_v4.2.2.20.md](docs/RELEASE_NOTES_v4.2.2.20.md). The
+[docs/RELEASE_NOTES_v4.2.2.21.md](docs/RELEASE_NOTES_v4.2.2.21.md). The
 [installed user guide](GenP-Auto/README.md) describes the shipped build and
 its files.
 
@@ -92,7 +90,7 @@ For an unattended full cleanup, run the generated uninstaller with
 ```
 
 Omit `/PURGEDATA` to keep downloads, logs, state files and cached data. The
-bundled uninstaller includes this prompt in v4.2.2.20.
+bundled uninstaller includes this prompt in v4.2.2.21.
 
 ## Supported Adobe app versions
 
@@ -248,13 +246,13 @@ The plan for fast validation of new builds is in
 Phase 1 of that plan is implemented as
 `python analysis\adobe_build_probe.py explain --scan <scan.json>`.
 
-- The v4.2.2.20 packages were not exercised in a fresh multi-GB Adobe
+- The v4.2.2.21 packages were not exercised in a fresh multi-GB Adobe
   download-to-patch run, a full live elevated UI click-through, or a silent
   installer install/uninstall run. See [docs/VERIFICATION.md](docs/VERIFICATION.md).
 - The code fix for [GitHub issue #6](https://github.com/painsko/GenP-Auto/issues/6)
   is included; reporter confirmation remains open.
 - After Effects 27.0.1.10's **Adobe Genuine Service Alert** is fixed at its
-  source: patch After Effects 2027 with v4.2.2.20 and restart it. The fix
+  source: patch After Effects 2027 with v4.2.2.21 and restart it. The fix
   disables the popup scheduler in `jpeg_wrapper.dll` for this exact build.
   Other builds still rely on the hosts update and per-session watchdog
   fallback. A literal five-day wall-clock test was not run; the alert page

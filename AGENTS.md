@@ -6,7 +6,7 @@ GenP-Auto is a Windows community build of GenP with a Tauri 2 interface. It
 downloads and installs Adobe apps, migrates existing plugins and presets, and
 patches the apps. A separate Topaz page handles Topaz Video 1.8.0 and its AI
 models, plus Topaz Photo 1.8.2. The project is active for Windows end users.
-The latest stable release is v4.2.2.20 on `main`. The v4.2.2.15 beta
+The latest stable release is v4.2.2.21 on `main`. The v4.2.2.15 beta
 pre-release remains published and immutable.
 
 ## Stack
@@ -94,7 +94,7 @@ Use the `github-issue-fix` workflow for GitHub issues:
 
 ## Release boundaries
 
-- Do not bump versions, tag, push, or publish without an approved release task. v4.2.2.20 is the latest stable release; all published artifacts are immutable.
+- Do not bump versions, tag, push, or publish without an approved release task. v4.2.2.21 is the latest stable release; all published artifacts are immutable.
 - Treat `GenP-Auto/*.exe`, `GenP-Auto/README.md`, root installer/ZIP artifacts, and `SHA256SUMS.txt` as release inputs or outputs. Touch them only during an approved release rebuild, following the checklist in [docs/BUILD.md](docs/BUILD.md).
 - Do not commit binaries, archives, installer-set downloads, generated test logs, caches, or local fixtures. `.gitignore` already excludes them.
 - Do not modify `.bak` or state files in a user's Adobe/Topaz installation during development or tests.
@@ -136,6 +136,8 @@ Use the `github-issue-fix` workflow for GitHub issues:
 - Never delete open tasks without moving them to Done or noting why.
 
 ## Last updated
+
+2027-01-01: Released v4.2.2.21, restoring the v4.2.2.19 executable profiles for Photoshop 28.1.0.12 and Illustrator 31.0.1.8 after the v4.2.2.20 immediate-close regression (issues #18, #20 and #36), keeping the v4.2.2.20 Lightroom Classic 16.0.1.1 profile, making exact Acrobat and Photoshop Elements profiles independent of EnableGood1 (#16), showing real installer-data errors (#32) and surfacing the app-list fetch error in the Modern UI (#35). Includes the v4.2.2.20 content.
 
 2026-12-29: Released v4.2.2.20, with GenP 4.2.1-compatible Photoshop 28.1.0.12, Illustrator 31.0.1.8 and Lightroom Classic 16.0.1.1 profiles (issues #18, #20 and #25), UTF-8 Application.json package reading (issue #22), the Acrobat direct unified-installer download path (issue #29), the Creative Cloud downloader guard (issue #30) and the Adobe process cleanup self-stop fix (issue #31). Includes the v4.2.2.19 content.
 

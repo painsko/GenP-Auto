@@ -1,11 +1,11 @@
-# GenP-Auto v4.2.2.20
+# GenP-Auto v4.2.2.21
 
 GenP-Auto is a community build of GenP for Windows. It patches Adobe Creative
 Cloud apps and adds one automated workflow: **download, install, migrate
 plugins and presets, then patch the new app**. A separate optional **Topaz**
 page handles Topaz Video 1.8.0, its AI model packages and Topaz Photo 1.8.2.
 
-> **v4.2.2.20:** GenP-Auto is installed with a Windows installer, and the
+> **v4.2.2.21:** GenP-Auto is installed with a Windows installer, and the
 > same release also ships as a portable ZIP. The default
 > window is the redesigned **Tauri 2 UI** (Home, Install, Topaz, Plugins, Options,
 > Pop-up fixes, Help, App support, Log). It uses the included AutoIt engine for all
@@ -13,16 +13,15 @@ page handles Topaz Video 1.8.0, its AI model packages and Topaz Photo 1.8.2.
 > tabbed window is still included as **Open full window** in
 > `GenP-Auto-engine.exe`.
 
-> **New in v4.2.2.20:** Photoshop 2027 28.1.0.12, Illustrator 31.0.1.8 and
-> Lightroom Classic 16.0.1.1 now use pattern lists that reproduce GenP 4.2.1's
-> large-file patch results (issues #18, #20 and #25). Restore the patched
-> executable from its .bak before patching again. The package completion
-> script reads Adobe's Application.json as UTF-8 (issue #22). Adobe process
-> cleanup no longer stops GenP-Auto itself when it runs from an Adobe-named
-> folder (issue #31). Acrobat downloads through Adobe's official unified
-> installer path with resume and manual fallback (issue #29). Creative Cloud
-> itself is installed from Adobe's website and is no longer listed in the
-> downloader (issue #30). Issues and feedback are welcome at
+> **New in v4.2.2.21:** Photoshop 2027 28.1.0.12 and Illustrator 31.0.1.8 go
+> back to the v4.2.2.19 executable profiles after the v4.2.2.20 profiles made
+> the apps close right away (issues #18, #20 and #36). Lightroom Classic
+> 16.0.1.1 keeps the v4.2.2.20 profile; it starts, but Develop and Book stay
+> inactive (#33, #37 and #38). Exact Acrobat and Photoshop Elements profiles
+> no longer change when Enable Good1 patch is on (issue #16). Installer-data
+> failures show the real error instead of a declaration crash (issue #32),
+> and the Modern UI shows the actual app-list fetch error (issue #35).
+> Issues and feedback are welcome at
 > https://github.com/painsko/GenP-Auto/issues.
 
 > **For educational and research purposes only.**
@@ -55,7 +54,7 @@ them).
 The window/tray icon is embedded in the EXEs; no separate icon file is
 needed.
 
-Copy `GenP-Auto-Setup-v4.2.2.20.exe` to a normal writeable folder such as
+Copy `GenP-Auto-Setup-v4.2.2.21.exe` to a normal writeable folder such as
 Downloads and start it. The installer needs no administrator rights. Accept
 the terms and conditions,
 review the credits and follow the installer. It creates the Start Menu
@@ -63,12 +62,12 @@ entries for GenP-Auto, README, AGB and Credits; a desktop shortcut is
 optional. No separate ZIP extraction is needed. Keep `GenP-Auto.exe`,
 `GenP-Auto-engine.exe` and `config.ini` together in the install folder.
 
-Prefer no installation? Download `GenP-Auto-v4.2.2.20.zip` from the same
+Prefer no installation? Download `GenP-Auto-v4.2.2.21.zip` from the same
 release page, extract it to a normal writeable folder and start
 `GenP-Auto.exe` as administrator. The ZIP contains `GenP-Auto.exe`,
 `GenP-Auto-engine.exe`, `config.ini`, the `Topaz\` and `Plugins\` assets and this README. It
 creates no Start Menu entries or uninstaller; keep those files together. The
-release version is 4.2.2.20, and the Windows file-version metadata uses the
+release version is 4.2.2.21, and the Windows file-version metadata uses the
 same four-part number.
 
 When you install a newer version over an existing copy, your settings stay:
@@ -179,7 +178,7 @@ covered separately on the Topaz page.
   and list URL; WinTrust per-app selection, trust path and registry keys;
   proxy targeting and log; and per-app firewall rules plus the Windows
   Firewall shortcut. Results and loading states update in place.
-- **After Effects 27 Genuine alert:** after updating to v4.2.2.20, run a
+- **After Effects 27 Genuine alert:** after updating to v4.2.2.21, run a
   normal scan and patch for After Effects 2027 (27.0.1.10). If the other After
   Effects files are already patched, only `jpeg_wrapper.dll` is shown as
   Unpatched. Close After Effects before patching, then start it again. The

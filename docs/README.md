@@ -27,6 +27,7 @@ in [handoff-log.md](handoff-log.md).
 | [VERIFICATION.md](VERIFICATION.md) | Commands, outputs, test evidence and known unverified areas. |
 | [SESSION_LOG.md](SESSION_LOG.md) | Chronological record of the work, discoveries and dead ends. |
 | [handoff-log.md](handoff-log.md) | Archive of the detailed handoff that preceded the short living `HANDOFF.md`. |
+| [RELEASE_NOTES_v4.2.2.21.md](RELEASE_NOTES_v4.2.2.21.md) | v4.2.2.21 release notes (Photoshop and Illustrator crash regression reverted, Acrobat and Photoshop Elements EnableGood1 fix, installer-data and app-list error details). |
 | [RELEASE_NOTES_v4.2.2.20.md](RELEASE_NOTES_v4.2.2.20.md) | v4.2.2.20 release notes (GenP 4.2.1-compatible Photoshop, Illustrator and Lightroom profiles, UTF-8 package data, Acrobat direct installer, Creative Cloud guard, process self-stop fix). |
 | [RELEASE_NOTES_v4.2.2.19.md](RELEASE_NOTES_v4.2.2.19.md) | v4.2.2.19 release notes (Photoshop and Illustrator follow-up profiles, WinTrust / Camera Raw guard, installer diagnostics). |
 | [RELEASE_NOTES_v4.2.2.18.md](RELEASE_NOTES_v4.2.2.18.md) | v4.2.2.18 release notes (Photoshop 27.2.0.15 and 28.1.0.12 hotfixes, Acrobat 26.3.22075.0 support). |
@@ -48,24 +49,25 @@ in [handoff-log.md](handoff-log.md).
 | [RELEASE_NOTES_v4.2.2.3.md](RELEASE_NOTES_v4.2.2.3.md) | Previous v4.2.2.3 release notes (published). |
 | [evidence/](evidence/) | Generated check outputs (pattern matrix, source/config check, binary hashes, self-hash check, OVD help). |
 
-Current state (2026-12-29): `main` is the integration branch. The latest
-release is **GenP-Auto v4.2.2.20**
-(`GenP-Auto-Setup-v4.2.2.20.exe` and `GenP-Auto-v4.2.2.20.zip`). This release
-adds the GenP 4.2.1-compatible Photoshop 28.1.0.12, Illustrator 31.0.1.8 and
-Lightroom Classic 16.0.1.1 profiles (issues #18, #20 and #25), UTF-8
-Application.json reading in package completion (issue #22), the Acrobat direct
-unified-installer download path with resume and manual fallback (issue #29),
-the Creative Cloud downloader guard (issue #30) and the Adobe process cleanup
-self-stop fix (issue #31). It includes the v4.2.2.19 content: the Photoshop
-27.2.0.15 profile, earlier UXP profiles, the WinTrust guard for Photoshop with
-Camera Raw 19.1+, installer diagnostics, the **Plugins** page, Tiefblau theme
-and earlier download and Lightroom changes. The installer does a per-user
-installation to `%LOCALAPPDATA%\Programs\GenP-Auto` with no UAC needed; the
-portable ZIP holds the UI, engine, config, Topaz and Plugins assets and README
-at its root. The visible app version and Windows binary metadata use 4.2.2.20
-(`tauri.conf.json` 4.2.2+20). The classic window remains available as **Open
-full window**. See [VERIFICATION.md](VERIFICATION.md) for the verification and
-release record.
+Current state (2027-01-01): `main` is the integration branch. The latest
+release is **GenP-Auto v4.2.2.21**
+(`GenP-Auto-Setup-v4.2.2.21.exe` and `GenP-Auto-v4.2.2.21.zip`). This release
+restores the v4.2.2.19 executable profiles for Photoshop 2027 28.1.0.12 and
+Illustrator 31.0.1.8 to fix the immediate-close regression from v4.2.2.20
+(issues #18, #20 and #36). Lightroom Classic 16.0.1.1 keeps the v4.2.2.20
+profile and remains unauthorized (#33, #37 and #38). Exact Acrobat and
+Photoshop Elements profiles are independent of EnableGood1 (#16), installer
+data failures show the real error (#32), and the Modern UI surfaces the
+app-list fetch error (#35). It includes the v4.2.2.20 content: the Acrobat
+direct installer and Creative Cloud downloader guard, UTF-8 Application.json
+reading, the Adobe process cleanup self-stop fix, the WinTrust guard, the
+**Plugins** page, Tiefblau theme and earlier download and Lightroom changes.
+The installer does a per-user installation to `%LOCALAPPDATA%\Programs\GenP-Auto`
+with no UAC needed; the portable ZIP holds the UI, engine, config, Topaz and
+Plugins assets and README at its root. The visible app version and Windows
+binary metadata use 4.2.2.21 (`tauri.conf.json` 4.2.2+21). The classic window
+remains available as **Open full window**. See [VERIFICATION.md](VERIFICATION.md)
+for the verification and release record.
 For what is verified for each Adobe app and build, and how new builds should
 be triaged, see [ADOBE_APP_BUILD_SUPPORT.md](ADOBE_APP_BUILD_SUPPORT.md) and
 [ADOBE_BUILD_VALIDATION_PLAN.md](ADOBE_BUILD_VALIDATION_PLAN.md).

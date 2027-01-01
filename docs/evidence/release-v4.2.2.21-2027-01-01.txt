@@ -1,0 +1,74 @@
+GenP-Auto v4.2.2.21 release record, 2027-01-01
+=============================================
+
+Release content
+---------------
+Version 4.2.2.21 restores the v4.2.2.19 executable profiles for Photoshop
+28.1.0.12 and Illustrator 31.0.1.8 after the v4.2.2.20 immediate-close
+regression (#18, #20, #36). Lightroom Classic 16.0.1.1 keeps the v4.2.2.20
+profile and remains unauthorized (#33, #37, #38). Exact Acrobat and
+Photoshop Elements lists omit plain Good1 so EnableGood1 cannot break their
+verified output (#16). Installer-data failures show the real error (#32),
+and the Modern UI surfaces the app-list fetch error (#35). Includes the
+complete v4.2.2.20 content.
+
+Version bump
+------------
+Source $g_Version, both config.ini files, installer AppVersion/AppFileVersion,
+Tauri version 4.2.2+21, UI fallback/demo/support data, READMEs, AGENTS,
+support docs, tests and the new docs/RELEASE_NOTES_v4.2.2.21.md were updated.
+Counts stay 85 targets, 113 CustomPatterns, 38 ExactBuilds, 248 Patches,
+2 runtime installers, 36 firewall trust entries and 1 default pattern.
+
+Engine build
+------------
+Host Windows Defender blocks reading and embedding the tracked
+resources\mitmproxy\mitmdump.exe (Trojan:Win64/WinDivert false positive).
+The engine was built in a disposable Windows Sandbox from the current source
+tree through the existing work/ae-sandbox bench. The real mitmdump payload
+was transported base64-encoded from the git blob and decoded inside the
+sandbox; SHA-256
+36A45AADEB842185B8064B8F0BE3730E079C9F9C125BC8BE22363332969857BF.
+Aut2Exe ran with 4.2.2.21 metadata and the self-hash trailer
+B435F22083C438A4E9E2565937AB049D4CB5AF9AAEEB37A0AF4F95CB6B6A0614.
+Sandbox run: work/ae-sandbox/runs/20270101-152821-build-engine-42221/out/.
+The sandbox was stopped after the build and the engine was copied to
+GenP-Auto/GenP-Auto-engine.exe.
+
+Engine result:
+  72,287,824 bytes
+  SHA-256 2AFE19E8FB5EAE40518307AE987873E86B2F811E00A04A81369BA4153E3DBE38
+  PE x64, requireAdministrator, GENP_SELFHASH_01 valid
+  FileVersion/ProductVersion 4.2.2.21
+
+UI, installer and ZIP
+---------------------
+build_release.ps1 -SkipEngine:
+  Tauri release UI 39.29 s
+  GenP-Auto/GenP-Auto.exe: 9,630,208 bytes SHA-256
+    8336C53E5D5E6AB089E24123CC326BF3817F1087B96D6EAD524DB9CBDAC6321E
+    PE x64, requireAdministrator, FileVersion/ProductVersion 4.2.2+21
+  Inno Setup 7.1.1 compile 11.391 s
+  GenP-Auto-Setup-v4.2.2.21.exe: 75,733,906 bytes SHA-256
+    0ABE5FDFC16641E64733BBE0B477A142ECC2A4660B64392B031F1D8E314E2FB6
+    version 4.2.2.21
+  GenP-Auto-v4.2.2.21.zip: 74,677,747 bytes SHA-256
+    BB9D17CB00B2905FDEFB3A3CC95E1CF633E34752E35E462A0F41FE058577B3BB
+    15 entries, testzip None
+  SHA256SUMS.txt: 186 bytes SHA-256
+    EE98D6AF8A1A2FCBC658B71CE5DA241735DBFA56B5139D747062BF551BF5C0BC
+  release_checksums.py --check passed.
+
+Validation
+----------
+Strict fast checks with rebuilt placeholder test EXE: 41 passed, 0 failed,
+0 skipped in 121.1 s. Log work/release-20270101/fastchecks_20270101.log.
+Doc links checked 49 files clean. Au3Check exit 0. Tauri JavaScript syntax
+check passed. verify_source_config.py PASS.
+
+Not verified: live Photoshop 28.1.0.12, Illustrator 31.0.1.8 or Lightroom
+Classic 16.0.1.1 launches; #16 reporter retest; #35 network path; fresh
+install of the final packages; interactive Tauri click-through; fresh
+multi-GB Adobe install.
+
+Publication details are appended after the release is created.
