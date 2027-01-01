@@ -59,7 +59,15 @@ export function applyUiLanguage(language) {
 /* Actions                                                             */
 /* ------------------------------------------------------------------ */
 
+/* Windows-only screens (pop-up fixes: hosts, WinTrust, proxy, firewall, AGS). */
+const MAC_HIDDEN_SCREENS = ["popups"];
+
+export function hiddenScreens() {
+  return state.platform === "macos" ? MAC_HIDDEN_SCREENS : [];
+}
+
 export function setScreen(name) {
+  if (hiddenScreens().includes(name)) name = "home";
   state.screen = name;
   if (name === "popups") closePopupTool();
   document.querySelectorAll(".screen").forEach((element) => {
@@ -124,6 +132,8 @@ export async function boot() {
   try {
     const data = await invoke("bootstrap");
     state.boot = data;
+    state.platform = typeof data.platform === "string" ? data.platform : "";
+    document.documentElement.dataset.platform = state.platform;
     state.engineFound = Boolean(data.engine_found);
     if (typeof data.install_dir === "string" && data.install_dir.trim()) {
       state.installDir = data.install_dir.trim();
@@ -145,7 +155,7 @@ export async function boot() {
     if (state.engineFound && data.check_for_updates) {
       setTimeout(() => checkForUpdates(false), 700);
     }
-    if (requestedScreen && SCREENS.includes(requestedScreen)) {
+    if (requestedScreen && SCREENS.includes(requestedScreen) && !hiddenScreens().includes(requestedScreen)) {
       setScreen(requestedScreen);
     }
     if (requestedAutoInstall) {

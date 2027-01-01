@@ -2,6 +2,18 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::Manager;
 
+/// Target platform name used in logs, profile selection and the bootstrap
+/// payload that the web UI reads to hide Windows-only screens.
+pub(crate) const PLATFORM: &str = if cfg!(target_os = "macos") {
+    "macos"
+} else if cfg!(windows) {
+    "windows"
+} else if cfg!(target_os = "linux") {
+    "linux"
+} else {
+    "unknown"
+};
+
 pub(crate) struct AppState {
     pub(crate) engine: Option<PathBuf>,
     pub(crate) cache_dir: PathBuf,
@@ -17,6 +29,13 @@ fn is_current_exe(path: &Path) -> bool {
     }
 }
 
+/// Engine binary names per platform. Windows ships the AutoIt engine as
+/// GenP-Auto-engine.exe; macOS uses the Rust genp-engine binary.
+#[cfg(windows)]
+const ENGINE_NAMES: &[&str] = &["GenP-Auto-engine.exe", "GenP-Auto.exe"];
+#[cfg(not(windows))]
+const ENGINE_NAMES: &[&str] = &["genp-engine"];
+
 pub(crate) fn find_engine(app: &tauri::AppHandle) -> Option<PathBuf> {
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Ok(value) = std::env::var("GENP_ENGINE") {
@@ -24,30 +43,43 @@ pub(crate) fn find_engine(app: &tauri::AppHandle) -> Option<PathBuf> {
             candidates.push(PathBuf::from(value));
         }
     }
-    // Release layout: GenP-Auto.exe (this UI) and GenP-Auto-engine.exe (AutoIt
-    // engine + classic window) live in the same folder. The nested engine/
-    // folder remains supported for older bundles and development layouts.
+    // Release layout: the UI binary and the engine live in the same folder.
+    // The nested engine/ folder remains supported for older bundles,
+    // development layouts and macOS app resources.
+    let push_dir = |candidates: &mut Vec<PathBuf>, dir: &Path| {
+        for name in ENGINE_NAMES {
+            candidates.push(dir.join(name));
+            candidates.push(dir.join("engine").join(name));
+        }
+    };
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            candidates.push(dir.join("GenP-Auto-engine.exe"));
-            candidates.push(dir.join("engine").join("GenP-Auto-engine.exe"));
-            candidates.push(dir.join("engine").join("GenP-Auto.exe"));
+            push_dir(&mut candidates, dir);
         }
     }
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    candidates.push(manifest_dir.join("engine").join("GenP-Auto-engine.exe"));
-    candidates.push(manifest_dir.join("engine").join("GenP-Auto.exe"));
+    push_dir(&mut candidates, &manifest_dir);
+    // Repository layouts: Windows staged inputs in GenP-Auto/ and the Rust
+    // engine build output under mac/rust/target/<profile>/.
+    let repo = manifest_dir.join("..").join("..");
     candidates.push(
-        manifest_dir
-            .join("..")
-            .join("..")
-            .join("GenP-Auto")
+        repo.join("GenP-Auto")
             .join("GenP-Auto-engine.exe"),
     );
+    #[cfg(not(windows))]
+    {
+        for profile in ["release", "debug"] {
+            candidates.push(
+                repo.join("mac")
+                    .join("rust")
+                    .join("target")
+                    .join(profile)
+                    .join("genp-engine"),
+            );
+        }
+    }
     if let Ok(resource_dir) = app.path().resource_dir() {
-        candidates.push(resource_dir.join("engine").join("GenP-Auto-engine.exe"));
-        candidates.push(resource_dir.join("GenP-Auto-engine.exe"));
-        candidates.push(resource_dir.join("engine").join("GenP-Auto.exe"));
+        push_dir(&mut candidates, &resource_dir);
     }
     candidates
         .into_iter()

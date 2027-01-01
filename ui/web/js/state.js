@@ -126,6 +126,7 @@ export const POPUP_TOOLS = {
 
 export const state = {
   boot: null,
+  platform: "",
   engineFound: true,
   scan: null,
   scanAt: null,

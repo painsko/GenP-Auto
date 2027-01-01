@@ -6,7 +6,7 @@ use tauri::State;
 
 use crate::engine::engine_command;
 use crate::ini::{configured_install_dir, ini_get, DEFAULT_INSTALL_DIR};
-use crate::state::{config_path, read_ui_logs, AppState};
+use crate::state::{config_path, read_ui_logs, AppState, PLATFORM};
 use crate::util::{file_mtime_ms, read_json};
 
 #[cfg(windows)]
@@ -25,7 +25,22 @@ fn system_language() -> String {
     "en_US".to_string()
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn system_language() -> String {
+    // AppleLocale uses the same form as Adobe language ids, for example de_DE.
+    let output = Command::new("defaults")
+        .args(["read", "-g", "AppleLocale"])
+        .output();
+    if let Ok(output) = output {
+        let raw = String::from_utf8_lossy(&output.stdout).trim().replace('-', "_");
+        if raw.len() >= 5 && raw.contains('_') {
+            return raw;
+        }
+    }
+    "en_US".to_string()
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn system_language() -> String {
     "en_US".to_string()
 }
@@ -58,6 +73,7 @@ pub(crate) fn bootstrap(state: State<AppState>) -> Value {
     json!({
         "engine_found": state.engine.is_some(),
         "engine_path": state.engine.as_ref().map(|path| path.display().to_string()),
+        "platform": PLATFORM,
         "cache_dir": state.cache_dir.display().to_string(),
         "cached_scan": cached_scan,
         "scan_mtime": file_mtime_ms(&scan_path),
@@ -129,8 +145,26 @@ pub(crate) fn open_downloads(state: State<AppState>) -> Result<(), String> {
         .map(|dir| dir.join("Adobe Downloads"))
         .unwrap_or_else(|| PathBuf::from("Adobe Downloads"));
     let _ = fs::create_dir_all(&downloads);
-    Command::new("explorer.exe")
-        .arg(&downloads)
+    #[cfg(windows)]
+    let mut opener = {
+        let mut command = Command::new("explorer.exe");
+        command.arg(&downloads);
+        command
+    };
+    // macOS opens Finder via `open`; other Unix systems use xdg-open.
+    #[cfg(target_os = "macos")]
+    let mut opener = {
+        let mut command = Command::new("open");
+        command.arg(&downloads);
+        command
+    };
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let mut opener = {
+        let mut command = Command::new("xdg-open");
+        command.arg(&downloads);
+        command
+    };
+    opener
         .spawn()
         .map(|_| ())
         .map_err(|error| format!("Could not open the downloads folder: {error}"))
@@ -204,10 +238,18 @@ pub(crate) fn open_external(url: String) -> Result<(), String> {
     {
         open_external_url(&url)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .arg(&url)
+            .spawn()
+            .map(|_| ())
+            .map_err(|error| format!("Could not open the link: {error}"))
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = url;
-        Err("Opening links is only supported on Windows.".to_string())
+        Err("Opening links is only supported on Windows and macOS.".to_string())
     }
 }
 

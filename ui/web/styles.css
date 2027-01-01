@@ -3755,3 +3755,10 @@ html:not(.has-view-transitions) .fix-advanced > * {
   color: var(--warn-ink);
   font-weight: 600;
 }
+
+/* macOS: hide the Windows-only pop-up fix screen and the classic AutoIt window. */
+html[data-platform="macos"] [data-screen="popups"],
+html[data-platform="macos"] #screen-popups,
+html[data-platform="macos"] #optionsClassicBtn {
+  display: none;
+}

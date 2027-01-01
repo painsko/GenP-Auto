@@ -1,6 +1,7 @@
 use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
+#[cfg(windows)]
 use std::time::{Duration, Instant};
 use tauri::State;
 
@@ -132,6 +133,7 @@ fn run_popup_action(
     {
         let _ = engine;
         let _ = action;
+        let _ = args;
         return Err("Pop-up fixes are only supported on Windows.".to_string());
     }
 
