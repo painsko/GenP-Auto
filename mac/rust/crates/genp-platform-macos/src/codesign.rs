@@ -168,7 +168,10 @@ pub fn entitlements(target: &Path) -> Result<Option<String>, CodesignError> {
 /// Ad-hoc sign one code item, optionally with an entitlements file.
 ///
 /// `--force` replaces an existing signature. `--preserve-metadata=flags`
-/// keeps hardened-runtime flags. The identifier is preserved by codesign.
+/// keeps hardened-runtime flags. Requirements are NOT preserved: an ad-hoc
+/// signature cannot satisfy Adobe's original designated requirement, so a
+/// preserved requirement makes verification fail ("does not satisfy its
+/// designated Requirement"). The identifier is kept by codesign.
 pub fn sign_adhoc(
     target: &Path,
     entitlements_file: Option<&Path>,
@@ -180,8 +183,35 @@ pub fn sign_adhoc(
         args.push("--entitlements");
         args.push(&ent_str);
     }
-    args.push("--preserve-metadata=flags,requirements");
+    args.push("--preserve-metadata=flags");
     let (code, _stdout, stderr) = run(&args, target)?;
+    if code != 0 {
+        return Err(CodesignError::Command {
+            code: Some(code),
+            stderr,
+        });
+    }
+    Ok(())
+}
+
+/// Deep ad-hoc sign a whole bundle, applying the top-level entitlements.
+/// Used as a fallback when per-item signing does not pass strict verification.
+pub fn sign_deep(bundle: &Path, entitlements_file: Option<&Path>) -> Result<(), CodesignError> {
+    let mut args: Vec<&str> = vec![
+        "--force",
+        "--deep",
+        "--sign",
+        "-",
+        "--timestamp=none",
+        "--preserve-metadata=flags",
+    ];
+    let ent_str;
+    if let Some(ent) = entitlements_file {
+        ent_str = ent.to_string_lossy().into_owned();
+        args.push("--entitlements");
+        args.push(&ent_str);
+    }
+    let (code, _stdout, stderr) = run(&args, bundle)?;
     if code != 0 {
         return Err(CodesignError::Command {
             code: Some(code),
@@ -294,6 +324,35 @@ pub fn resign_bundle(bundle: &Path, scratch_dir: &Path) -> Result<usize, Codesig
         return Err(CodesignError::Unsupported);
     }
     fs::create_dir_all(scratch_dir).map_err(|e| CodesignError::Io(e.to_string()))?;
+    // The outer bundle carries the main executable and its entitlements.
+    let top_ent_file = match entitlements(bundle) {
+        Ok(Some(xml)) => {
+            let file = scratch_dir.join("ent-bundle.plist");
+            fs::write(&file, xml).map_err(|e| CodesignError::Io(e.to_string()))?;
+            Some(file)
+        }
+        Ok(None) | Err(_) => None,
+    };
+    let per_item = resign_items_then_bundle(bundle, scratch_dir, top_ent_file.as_deref());
+    if let Ok(signed) = per_item {
+        if verify(bundle, true, true).is_ok() {
+            return Ok(signed);
+        }
+    }
+    // Per-item signing can leave nested code that fails strict verification.
+    // Fall back to deep signing with the top-level entitlements, which is the
+    // path verified live in Phase 0 for After Effects.
+    sign_deep(bundle, top_ent_file.as_deref())?;
+    verify(bundle, true, true)?;
+    Ok(1)
+}
+
+/// Sign every code item deepest-first, then the bundle itself.
+fn resign_items_then_bundle(
+    bundle: &Path,
+    scratch_dir: &Path,
+    top_entitlements: Option<&Path>,
+) -> Result<usize, CodesignError> {
     let items = code_items(bundle);
     let mut signed = 0usize;
     for (index, item) in items.iter().enumerate() {
@@ -308,16 +367,7 @@ pub fn resign_bundle(bundle: &Path, scratch_dir: &Path) -> Result<usize, Codesig
         sign_adhoc(&item.path, ent_file.as_deref())?;
         signed += 1;
     }
-    // The outer bundle carries the main executable and its entitlements.
-    let ent_file = match entitlements(bundle) {
-        Ok(Some(xml)) => {
-            let file = scratch_dir.join("ent-bundle.plist");
-            fs::write(&file, xml).map_err(|e| CodesignError::Io(e.to_string()))?;
-            Some(file)
-        }
-        Ok(None) | Err(_) => None,
-    };
-    sign_adhoc(bundle, ent_file.as_deref())?;
+    sign_adhoc(bundle, top_entitlements)?;
     signed += 1;
     Ok(signed)
 }

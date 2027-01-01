@@ -93,7 +93,7 @@ fi
 #     Sign the whole bundle deep instead. This still verifies strictly below.
 if [[ $sign_failed -ne 0 ]]; then
   echo "adhoc-resign.sh: per-item signing failed, retrying with --deep" >&2
-  deep_args=(--force --deep --sign - --timestamp=none)
+  deep_args=(--force --deep --sign - --timestamp=none --preserve-metadata=flags)
   [[ -n "$bundle_ent" ]] && deep_args+=(--entitlements "$bundle_ent")
   if ! codesign "${deep_args[@]}" "$app" 2>>"$work/sign.err"; then
     echo "adhoc-resign.sh: failed to sign bundle $app" >&2
@@ -103,11 +103,26 @@ if [[ $sign_failed -ne 0 ]]; then
   resigned="deep"
 fi
 
-# 3. Verify the whole bundle strictly.
-if ! codesign --verify --deep --strict --verbose=2 "$app" 2>"$work/verify.err"; then
-  echo "adhoc-resign.sh: verification failed for $app" >&2
-  cat "$work/verify.err" >&2
-  exit 1
+# 3. Verify the whole bundle strictly. If per-item signing left a broken
+#    nested seal, retry with a deep sign and verify again.
+verify_bundle() {
+  codesign --verify --deep --strict --verbose=2 "$app" 2>"$work/verify.err"
+}
+if ! verify_bundle; then
+  if [[ "$resigned" == "deep" ]]; then
+    echo "adhoc-resign.sh: verification failed for $app" >&2
+    cat "$work/verify.err" >&2
+    exit 1
+  fi
+  echo "adhoc-resign.sh: per-item result did not verify, retrying with --deep" >&2
+  deep_args=(--force --deep --sign - --timestamp=none --preserve-metadata=flags)
+  [[ -n "$bundle_ent" ]] && deep_args+=(--entitlements "$bundle_ent")
+  if ! codesign "${deep_args[@]}" "$app" 2>>"$work/sign.err" || ! verify_bundle; then
+    echo "adhoc-resign.sh: verification failed for $app" >&2
+    cat "$work/verify.err" >&2
+    exit 1
+  fi
+  resigned="deep"
 fi
 
 # 4. Optional: drop quarantine attributes that can block a copied bundle.

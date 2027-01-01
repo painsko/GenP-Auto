@@ -1,6 +1,7 @@
 # Mac Port and Rust Unification Plan
 
-Status: draft for decision, 2027-01-01
+Status: draft for decision, 2027-01-01. Phase 0 result: arm64 gate passed on
+After Effects 2027 27.0.1.10 (see docs/mac/PHASE-0.md).
 Scope: macOS port of GenP-Auto and a single Rust engine shared with Windows.
 Assumption: one experienced Rust developer full-time, familiar with macOS
 internals; ranges are person-days excluding legal review and Adobe app

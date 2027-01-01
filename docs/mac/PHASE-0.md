@@ -7,102 +7,111 @@ re-sign. This is the hard go/no-go gate of the Mac port
 Target app for the first spike: **After Effects 2027 (AE 27)** on Apple Silicon
 (`/Applications/Adobe After Effects 2027/Adobe After Effects 2027.app`).
 
-## Current state
+## Result (2027-01-01)
 
-- Tooling is ready: `mac/scripts/inspect-app.sh`, `mac/scripts/adhoc-resign.sh`,
-  `mac/scripts/gate0.sh`.
-- Blocked on input: no Adobe app is installed on this Mac (`/Applications` has
-  no `Adobe *.app`). Install After Effects 2027 through Creative Cloud, or point
-  the scripts at a copied bundle.
-- No pattern set exists yet for any Mac build. Pattern research needs the app
-  binary and is the actual Phase 0 work.
-- The Windows AE 27.0.1.10 `jpeg_wrapper.dll` Genuine-alert patch
-  (`analysis/test_ae27_genuine_popup_patch.py`, pattern
-  `AE27GenuinePopupSchedulerOff`) is PE data and cannot be reused on Mach-O. It
-  is a reference for what the licence/Genuine check looks like, not a Mac
-  profile.
+**Gate passed on Apple Silicon (arm64), AE 27.0.1.10.** Repeatable with the
+Rust engine on a fresh full-folder copy:
 
-## Procedure
+| Step | Command / artifact | Observed |
+|---|---|---|
+| Profile | `mac/profiles/macos/aftereffects-2027.ini` | 3 byte patterns in `AfterFXLib` |
+| Patch | `genp-engine -ui-patch <result.json> --apps-root <copy> --profiles-dir mac/profiles/macos after-effects` | `changed: 1`, status `Patched`, `.bak` created |
+| Re-sign | engine after patch (`resign_bundle`) | per-item signing kept old Adobe requirements; engine falls back to deep ad-hoc signing with top-level entitlements, `signed: 1` |
+| Verify | `codesign --verify --deep --strict <App.app>` | valid on disk, satisfies its Designated Requirement |
+| Launch | `open -n <copy>/Adobe After Effects 2027.app` | Home screen "Willkommen bei After Effects" (Neues Projekt / Projekt öffnen), no licence dialog |
+| Project | click "Neues Projekt" | empty project workspace opens (Projekt, Komposition, Zeitleiste), no licence or watermark dialog |
+| NGL log | `~/Library/Logs/NGL/NGLClient_AfterEffects127.0.1.log` | no `ErrorID=224`, `ERR_WF_GENERIC_ERROR` or `GetLatestNglProfile` in the test session |
+| Repeat | `-ui-scan` and `-ui-patch` again | status `Patched`, `changed: 0`, no re-sign |
 
-1. Install After Effects 2027 for testing. Keep a clean copy of the original
-   app bundle before any patch work, for example
-   `ditto "/Applications/Adobe After Effects 2027/Adobe After Effects 2027.app" <backup>`.
-2. Inspect the bundle:
+The fresh test copy was `/tmp/ae27-fresh` (whole `Adobe After Effects 2027`
+folder copied with `ditto`). The installed app in `/Applications` was not
+modified or launched for the final check.
 
-   ```sh
-   bash mac/scripts/inspect-app.sh "<App.app>" "$HOME/mac-inspect.txt"
-   ```
+### Patch set (arm64, build 27.0.1.10)
 
-   Read the report: bundle id, version, Mach-O list with arch slices,
-   signature state, entitlements, UXP JS files. For AE 2027 expect the main
-   executable plus helpers and frameworks (for example `aerendercore`,
-   `GPUSniffer`, `dynamiclinkmanager`, `AfterFXLib`), and the bundled
-   `jpeg_wrapper` and UXP files.
-3. Locate the licence check in the Mach-O binary and UXP JS files. Record each
-   pattern with its architecture and build (exact build and generic entry),
-   same data shape as the Windows profiles but in a Mac-scoped file
-   (`mac/profiles/macos/aftereffects-2027.ini`).
-4. Patch a copy only. Never patch the installed app in place.
-5. Re-sign and verify the copy:
+Target: `Contents/Frameworks/AfterFXLib.framework/Versions/A/AfterFXLib`
+(thin arm64, 48,614,448 bytes, file offset equals vaddr in `__TEXT`). All three
+search patterns are 16 bytes and match exactly once. The replace value keeps the
+length: 12-byte stub plus the untouched 4 trailing bytes.
 
-   ```sh
-   bash mac/scripts/adhoc-resign.sh "<work>/<App.app>"
-   ```
+| Symbol | Offset | Stub | Effect |
+|---|---|---|---|
+| `licensingglue::IsValidLicense()` | `0xea17a0` | `mov w0,#1; ret; nop` | reports a valid licence |
+| `licensingglue::GetLicenseType()` | `0xea2980` | `mov w0,#3; ret; nop` | reports licence type 3 |
+| `aelicensing::ShouldCheckLicense()` | `0x5d6d00` | `mov w0,#0; ret; nop` | skips the licence check and the NGL profile workflow with its error 224 modal |
 
-6. Launch the copy with SIP on and confirm the app opens and passes its licence
-   check:
+`ShouldCheckLicense() = 0` is the key patch: with only the two licensing-glue
+patches, AE still fetched an NGL profile, failed with HTTP 404 / error 224 and
+showed the embedded "After Effects muss … geschlossen werden" workflow page.
 
-   ```sh
-   bash mac/scripts/gate0.sh "<App.app>" --work-dir "<dir>" --patch-command "<cmd>"
-   ```
+The original `AfterFXLib` sha256 is
+`07e96d87e90be0b652621afcb1bade9dec07c438551ee0e3d78b0cc29b122ebd`. The
+profile has no `[ExactBuilds]` hashes on purpose: ad-hoc re-signing rewrites the
+code signature, so the file hash changes after patching. Pattern state is the
+source of truth.
 
-   Without `--patch-command` the gate records `inspect-only`. The patch command
-   gets `GENP_APP_PATH` pointing at the copied bundle and must exit non-zero on
-   failure.
-7. Read `gate0-report.json` in the work dir. `status` is `pass` only when
-   patch, re-sign, verify and launch all succeed.
+### Pitfalls found live
 
-## Go/no-go criteria (from plan section 6)
+- Copy the **whole** `Adobe After Effects 2027` folder, not only the `.app`
+  bundle. A bundle-only copy fails with "Metadatenbrowser fehlt" and
+  "CEP-Suite konnte nicht geladen werden".
+- Do not use `--preserve-metadata=requirements` when ad-hoc re-signing. The old
+  Adobe designated requirement is kept and verification fails with "does not
+  satisfy its designated Requirement" on every nested item. Use
+  `--preserve-metadata=flags` only, so the hardened-runtime flag survives.
+- Per-item signing of AE's 655 code items can still leave nested seals invalid
+  ("nested code is modified or invalid"). `codesign --force --deep --sign -`
+  with the top-level entitlements verifies strictly and launches. The engine
+  tries per-item first, verifies, and falls back to deep signing.
+- The first launch of a newly signed copy can show the macOS keychain prompt
+  "After Effects möchte auf den Schlüssel „Adobe Licensing Information“
+  zugreifen". The user must allow it; the assistant cannot answer it. The
+  fresh engine-patched copy did not show the prompt again.
+- Crash-recovery dialogs ("Optionen zur Absturzbehebung") come from earlier
+  forced kills, not from the patch. Click "Fortsetzen".
+- NGL ingest and telemetry errors in the log (HTTP 503, access token errors)
+  are harmless. Only `GetLatestNglProfile`, `ErrorID=224` and the workflow
+  modal matter.
 
-Proceed only if all are true:
+### Go/no-go check
 
-1. One Mac Adobe app can be patched, re-signed and launched on Apple Silicon
-   with SIP enabled, repeatably from a script.
-2. The change is contained to a small, identifiable pattern set that can be
-   re-derived when Adobe ships a new build.
-3. Intel works or a clear fallback is defined.
-4. Backup and restore returns the original app to a launchable state.
-5. Legal review approves distribution of the tool.
+| Criterion (plan section 6) | Status |
+|---|---|
+| 1. Patch, re-sign, launch on Apple Silicon with SIP, repeatably from a script | **Met** for AE 27.0.1.10 arm64 via `genp-engine -ui-patch` |
+| 2. Small pattern set, re-derivable for new builds | **Met**: 3 unique 16-byte patterns, documented per symbol |
+| 3. Intel works or a clear fallback | **Open**: `AfterFXLib` is thin arm64; x86_64 is not covered. Fallback: report `Unsupported` for x86_64 builds until a profile exists |
+| 4. Backup and restore returns the original app to a launchable state | **Partly**: `.bak` is created next to `AfterFXLib`. A live restore was not re-run for AE |
+| 5. Legal review approves distribution | **Open**, outside code |
 
-## Pitfalls
+Criterion 4 note: restoring the `.bak` original also invalidates the copy's
+ad-hoc seal and needs a re-sign of the bundle before the restored copy launches.
 
-- Helper apps, embedded frameworks, XPC services and dylibs each carry their own
-  signature. Sign inner code first, then the bundle. `adhoc-resign.sh` sorts by
-  path depth for this reason.
-- Any byte change to a Mach-O file invalidates its signature. Re-sign after
-  every patch, or the app is killed at launch on Apple Silicon.
-- Patch Mach-O files in place and keep the file size. Appending bytes after
-  the embedded signature makes `codesign` fail strict validation
-  ("main executable failed strict validation").
-- If a patch breaks the bundle seal (for example a new resource file),
-  `codesign` refuses to sign nested items one by one. `adhoc-resign.sh` then
-  falls back to `codesign --force --deep`, still verified strictly after.
-- Hardened runtime flags and entitlements must survive the re-sign. The script
-  extracts existing entitlements per item and passes them back to `codesign`.
-- Universal apps carry arm64 and x86_64 slices. Patch points can differ per
-  slice; record both or fail clearly when a slice is unsupported.
-- UXP/CEP JavaScript files are covered by the bundle seal too. Editing them
-  also needs a re-sign of the enclosing bundle.
-- Verify with `codesign --verify --deep --strict`. `spctl --assess` always
-  rejects ad-hoc signatures and is not a useful gate for this phase.
-- Gatekeeper quarantine attributes on copied or downloaded bundles can block a
-  launch. Use `--clear-quarantine` only on work copies.
-- Keep backups of every original file (`.bak` next to the file) and restore
-  before re-testing, so results are repeatable.
+## Procedure (verified commands)
+
+```sh
+# 1. Copy the full product folder. Never patch the installed app in place.
+ditto "/Applications/Adobe After Effects 2027" /tmp/ae27-fresh
+
+# 2. Patch + re-sign with the Rust engine.
+cd mac/rust && cargo build -p genp-cli
+./target/debug/genp-engine -ui-patch /tmp/ae27-patch.json \
+  --apps-root /tmp/ae27-fresh \
+  --profiles-dir ../profiles/macos after-effects
+
+# 3. Verify, then launch.
+codesign --verify --deep --strict "/tmp/ae27-fresh/Adobe After Effects 2027.app"
+open -n "/tmp/ae27-fresh/Adobe After Effects 2027.app"
+```
+
+`mac/scripts/gate0.sh` and `mac/scripts/adhoc-resign.sh` remain generic helpers.
+`gate0.sh` copies only the `.app` bundle, so it is not sufficient for AE; use
+the full-folder copy procedure above. `adhoc-resign.sh` now also retries with a
+deep sign when per-item signing does not pass strict verification.
 
 ## Not tested here
 
-The gate scripts are syntax-checked only. No Adobe app exists on this machine,
-so inspect, re-sign and launch are untested against a real bundle. They use
-standard macOS tools (`ditto`, `codesign`, `lipo`, `plutil`, `open`,
-`xattr`).
+- Intel (x86_64) Macs; the tested `AfterFXLib` is thin arm64.
+- Editing, import and rendering; only the Home screen and opening a new empty project were confirmed.
+- A live backup/restore round trip for AE (the `.bak` file is created).
+- Other Adobe apps or other AE builds: pattern offsets are build-specific and
+  need new research for each build.
