@@ -9,3 +9,5 @@ name = "genp-engine"
 path = "src/main.rs"
 
 [dependencies]
+genp-core = { path = "../genp-core" }
+genp-platform-macos = { path = "../genp-platform-macos" }
