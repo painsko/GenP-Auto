@@ -27,9 +27,15 @@ def test_canonical_inputs() -> None:
     assert config.patch_count == 248
     assert config.default_path.lower() == r"c:\program files\adobe"
     assert config.default_patterns == ("ProfileExpired2",)
+    exact_with_good1 = [
+        key
+        for key in config.exact_builds
+        if any(pattern.lower() == "good1" for pattern in config.custom_patterns[key].patterns)
+    ]
+    assert not exact_with_good1, exact_with_good1
 
     ledger = probe.load_evidence(probe.DEFAULT_EVIDENCE)
-    assert ledger.updated == "2026-12-31"
+    assert ledger.updated == "2027-01-01"
     live = [key for key, value in ledger.entries.items() if value["level"] == "live"]
     assert live == [
         "After Effects|27.0.1.10",
@@ -97,7 +103,9 @@ def test_acrobat_exact_profiles() -> None:
         profile = config.exact_builds[key]
         assert (profile.original, profile.patched) == (original, patched), key
         name = key.rsplit("|", 1)[0]
-        assert config.custom_patterns[key].patterns == config.custom_patterns[name].patterns, key
+        generic = config.custom_patterns[name].patterns
+        expected_patterns = tuple(pattern for pattern in generic if pattern.lower() != "good1")
+        assert config.custom_patterns[key].patterns == expected_patterns, key
 
 
 def _support_rows() -> list[tuple[str, str, str]]:

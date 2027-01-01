@@ -31,7 +31,7 @@ PROFILES = {
         "26.3.22075.0",
         "00C26EB347EC88AC1A63CFBC849D21E89A70D55B5304693ECF604A718C398821",
         "EE5D7A003EC70801A1512B71E014C6A8244CD92A5F59E81C8AF707A9A4991CD7",
-        {"Acrobat3": 1, "Acrobat6": 0, "Acrobat7": 0, "Good1": 1},
+        {"Acrobat3": 1, "Acrobat6": 0, "Acrobat7": 0},
     ),
     "acrodistdll.dll": (
         "26.3.22075.0",
@@ -107,9 +107,15 @@ def pattern_hits(hex_data: str, search: str) -> list[re.Match[str]]:
     return [m for m in re.finditer(regex, hex_data) if m.start() % 2 == 0]
 
 
-def apply_configured(data: bytes, cp: configparser.ConfigParser, key: str):
+def apply_configured(
+    data: bytes,
+    cp: configparser.ConfigParser,
+    key: str,
+    enable_good1: bool | None = None,
+):
     names_for_key = names(cp["CustomPatterns"].get(key, ""))
-    enable_good1 = cp["Options"].get("EnableGood1", "1").strip() == "1"
+    if enable_good1 is None:
+        enable_good1 = cp["Options"].get("EnableGood1", "1").strip() == "1"
     out = bytearray(data)
     for pattern in names_for_key:
         if pattern == "Good1" and not enable_good1:
@@ -154,15 +160,29 @@ def main() -> int:
         key = f"{name}|{version}"
         value = cp["ExactBuilds"].get(key, "")
         check(value.upper() == f"{original}|{patched}", f"ExactBuilds carries the verified pair for {key}", value[:80])
+        exact_names = names(cp["CustomPatterns"].get(key, ""))
+        generic_names = names(cp["CustomPatterns"].get(name, ""))
         check(
-            names(cp["CustomPatterns"].get(key, "")) == names(cp["CustomPatterns"].get(name, "")),
-            f"CustomPatterns for {key} mirrors the generic pattern list",
+            exact_names == [p for p in generic_names if p.lower() != "good1"],
+            f"CustomPatterns for {key} mirrors the generic list without plain Good1",
         )
         check(
-            names(cp["CustomPatterns"].get(key, "")) == list(_hits),
+            exact_names == list(_hits),
             f"CustomPatterns for {key} is the reviewed pattern list",
             cp["CustomPatterns"].get(key, ""),
         )
+        check("Good1" not in exact_names, f"CustomPatterns for {key} omits plain Good1")
+
+    exact_with_good1 = [
+        key
+        for key in cp["ExactBuilds"]
+        if any(pattern.lower() == "good1" for pattern in names(cp["CustomPatterns"].get(key, "")))
+    ]
+    check(
+        not exact_with_good1,
+        "No exact profile includes plain Good1 and depends on EnableGood1",
+        ", ".join(exact_with_good1),
+    )
 
     main_text = MAIN.read_text(encoding="utf-8-sig")
     check('["CustomPatterns", 113]' in main_text, "engine expects 113 CustomPatterns")
@@ -190,11 +210,12 @@ def main() -> int:
             key = f"{name}|{version}"
             data = (fixture / FIXTURE_REL[name]).read_bytes()
             check(hashlib.sha256(data).hexdigest().upper() == original, f"{key} fixture is the official original")
-            out = apply_configured(data, cp, key)
-            check(
-                hashlib.sha256(out).hexdigest().upper() == patched,
-                f"{key} configured patterns reproduce the patched SHA-256",
-            )
+            for enable_good1 in (False, True):
+                out = apply_configured(data, cp, key, enable_good1=enable_good1)
+                check(
+                    hashlib.sha256(out).hexdigest().upper() == patched,
+                    f"{key} configured patterns reproduce the patched SHA-256 with EnableGood1={int(enable_good1)}",
+                )
 
     print(f"FAILURES: {failures}")
     print("RESULT: " + ("PASS" if failures == 0 else "FAIL"))

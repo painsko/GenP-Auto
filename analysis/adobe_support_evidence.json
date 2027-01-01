@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "entries": {
     "Photoshop|28.1.0.12": {
       "level": "fixture",
@@ -152,6 +152,7 @@
         "docs/VERIFICATION.md",
         "docs/evidence/adobe-pse-2027-tier3-live-2026-12-19.txt",
         "docs/evidence/adobe-pse-2027-copy-validation-2026-12-19.txt",
+        "docs/evidence/issue-audit-and-fixes-20270101.txt",
         "docs/ADOBE_APP_BUILD_SUPPORT.md"
       ],
       "note": "Live-verified installed PhotoshopElementsEditor.exe patch on Photoshop Elements 2027 27.0.0.0. Operator completed Adobe sign-in; a transient error 12082 dialog was shown after login and was gone when the editor opened. Created a 796x345 document, added text, saved a PSD and verified its layers and pixels. Editor A31E...4083 -> 1A0516...14B9, .bak is the original. Only the exact editor profile was applied; PSE UXP hub files, Organizer and HDPIM remain not exact-covered."
@@ -172,6 +173,7 @@
         "docs/evidence/adobe-acrobat-26322210-exact-profile-2026-12-19.txt",
         "docs/evidence/adobe-acrobat-26322210-tier2-copy-validation-2026-12-19.txt",
         "docs/evidence/adobe-acrobat-26322210-tier01-2026-12-19.txt",
+        "docs/evidence/issue-audit-and-fixes-20270101.txt",
         "docs/ADOBE_APP_BUILD_SUPPORT.md"
       ],
       "note": "Live-verified installed Acrobat Pro 64-bit 26.3.22210.0 profile for Acrobat.dll, acrodistdll.dll, acrotray.exe and AdobeCollabSync.exe. Official build 26.3.22210.0 installed; six originals matched and were patched; patched Acrobat combined two generated PDFs into a saved two-page PDF with a new title, verified by reopening and screenshots. A first-launch subscription info splash stayed at 'Abonnement wird abgerufen...' and was dismissed before the document window was usable; no Adobe sign-in was completed. No Genuine/license error dialog was observed."
@@ -193,6 +195,7 @@
       "references": [
         "docs/VERIFICATION.md",
         "docs/evidence/issue16-acrobat-26322075-profile-2026-12-24.txt",
+        "docs/evidence/issue-audit-and-fixes-20270101.txt",
         "docs/ADOBE_APP_BUILD_SUPPORT.md"
       ],
       "note": "Exact profile for official Acrobat Pro 64-bit 26.3.22075.0 (2026-11-02 continuous update): Acrobat.dll, acrodistdll.dll, acrotray.exe and AdobeCollabSync.exe. Copy-lab verified the recorded original/patched SHA-256 pairs, stale backup recovery and idempotence. No installed Acrobat 26.3.22075.0 launch was run."

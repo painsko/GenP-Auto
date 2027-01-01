@@ -6026,3 +6026,92 @@ reported the license as unlicensed and Maxon App showed the login screen.
   2026-12-31 after operator approval of the tone; the posted bodies match
   the drafts. No push, version bump, tag or release was done. The style
   guide ISSUE_COMMENT_STYLE.md is intentionally untracked.
+
+## 89. Issue #16 follow-up: exact profiles independent of EnableGood1 (2027-01-01, PASS)
+
+- New activity after the 2026-12-31 02:05 CET audit: #16 jsdpr15 posted
+  Acrobat 26.3.22210.0 screenshots and an Activity Log at
+  2026-12-31T06:03Z/06:09Z. Acrobat.dll is Unpatched with "Exact build output
+  is incomplete or unexpected; verified original restored"; the other five
+  files are Patched. #33 heyitsmrmeme-hub asks where to find the Activity Log
+  and diagnostic report. #36 CleoElpis reports Illustrator 31.0.1 closing on
+  launch with v4.2.2.20. #40 andrewleymi10-ui supplied the GenP-Auto log,
+  settings screenshots and a phone photo of the UAC prompt: it shows Adobe
+  Creative Cloud, verified publisher Adobe Inc., with
+  "Creative Cloud.exe --showwindow=false --onOstartup=true", so it is Adobe's
+  own login startup prompt, not GenP-Auto or mmc.exe. #41 blakecapperr
+  confirmed a clean reinstall fixed Illustrator. #43 is an empty [App support]
+  template closed without a comment. New #45 asks for DaVinci Resolve Studio
+  support, which is out of scope because GenP-Auto only handles Adobe apps.
+  New #46 reports a Premiere Pro "Subscription suspended | Reactivate now"
+  banner with no version or log; exact build and diagnostics were requested.
+- Old threads with no maintainer reply before this audit: #14
+  IAmSalvaMartini asked whether the Lightroom run was Lightroom 10.0.1.0
+  (the log is Adobe Lightroom CC, the cloud app, not Classic), and #10 Cy9oz
+  explained the ClickFix attack and confirmed 24/24 patched. #8 was a thanks
+  message after the Chinese UI answer and needs no reply.
+- #16 root cause: the exact [CustomPatterns] rows for
+  acrobat.dll|26.3.22210.0, acrobat.dll|26.3.22075.0 and
+  photoshopelementseditor.exe|27.0.0.0 included the plain Good1 pattern.
+  patch-engine.au3 applies plain Good1 when Options.EnableGood1=1, but the
+  recorded exact patched SHA-256 values were generated with EnableGood1=0.
+  With the option enabled the exact output differs, _UpdatedBuildVerifyOutput
+  logs the observed message and restores the verified original. Only
+  Acrobat.dll failed in #16 because the other five exact lists have no Good1.
+  Reproduced in Python against the official fixtures: Acrobat 26.3.22075.0
+  Acrobat.dll with EnableGood1=0 gives the expected EE5D7A00...91CD7, with
+  EnableGood1=1 it gives E192BA96...D43FD; Photoshop Elements 27.0.0.0 editor
+  with EnableGood1=0 gives the expected 1A0516A8...114B9, with EnableGood1=1
+  it gives 3B5C9FD7...CD27A. Pre-fix the new assertions failed for all three
+  exact rows (3 static failures in test_acrobat_26322075_profile.py and 3 in
+  test_adobe_build_probe.py).
+- Fix: removed plain Good1 from the exact pattern rows for acrobat.dll
+  26.3.22210.0, acrobat.dll 26.3.22075.0 and
+  photoshopelementseditor.exe 27.0.0.0 in both work/GenP-v4.2.2-UI/config.ini
+  and GenP-Auto/config.ini. Generic pattern rows keep Good1. Counts stay
+  113 CustomPatterns, 38 ExactBuilds and 248 Patches. No engine source
+  changed. Both configs remain byte-identical and UTF-8 without BOM.
+- Test updates: analysis/test_acrobat_26322075_profile.py asserts no exact
+  profile contains plain Good1 and runs all six official Acrobat 26.3.22075.0
+  fixture patches with EnableGood1=0 and EnableGood1=1; both produce the
+  recorded patched SHA-256 values. analysis/test_adobe_build_probe.py has the
+  same exact-profile assertion, checks Acrobat exact lists match the generic
+  list without plain Good1, and expects the ledger date 2027-01-01.
+  test_acrobat_26322075_profile.py: FAILURES 0, RESULT PASS. The Photoshop
+  Elements fixture also reproduces its recorded output with either option
+  value. Ledger updated to 2027-01-01 and new evidence referenced by the
+  Acrobat and Photoshop Elements entries.
+- Final verification: strict fast checks passed **41 passed, 0 failed,
+  0 skipped** in 99.5 s; log
+  work/issue-audit-20270101/fastchecks_20270101_pass2.log. The test EXE was
+  compiled from current source with a placeholder mitmdump.exe because
+  Windows Defender blocks the real resource in the workspace; the test EXE
+  is 44,773,456 bytes, SHA-256
+  B81B52CE5B819CE94072A8C35304D86A6D62A6467AB3BED841DCC198ECAE847C and is
+  not a release artifact. The real-resource run failed 2 checks and skipped
+  6 because make_clitest.py could not find
+  resources\mitmproxy\mitmdump.exe and Aut2Exe wrote no source EXE; log
+  work/issue-audit-20270101/fastchecks_20270101.log. The placeholder full
+  run passed 41 checks and failed only the source EXE validation because
+  44,773,968 bytes is below the 50 MB resource threshold; log
+  work/issue-audit-20270101/fastchecks_20270101_placeholder.log. The real
+  source EXE with the real mitmdump.exe was not built. Doc links checked
+  48 files clean; verify_source_config.py PASS; Au3Check exit 0.
+- Not verified: live Acrobat 26.3.22210.0 or 26.3.22075.0 patch run after
+  the config change, live Photoshop Elements patch, the #16 reporter's
+  EnableGood1 setting and missing diagnostics, live Illustrator 31.0.1.8
+  or Premiere Pro 27.0.1.7 states, real-mitmdump source build, installer/ZIP
+  or release publication. No push, version bump, tag or release was done.
+- Evidence: docs/evidence/issue-audit-and-fixes-20270101.txt and
+  work/issue-audit-20270101/.
+- Comments posted as painsko and verified equal to drafts: #16
+  https://github.com/painsko/GenP-Auto/issues/16#issuecomment-8281394759 ,
+  #33 https://github.com/painsko/GenP-Auto/issues/33#issuecomment-8281395044 ,
+  #36 https://github.com/painsko/GenP-Auto/issues/36#issuecomment-8281395329 ,
+  #40 https://github.com/painsko/GenP-Auto/issues/40#issuecomment-8281395607 ,
+  #41 https://github.com/painsko/GenP-Auto/issues/41#issuecomment-8281395825 ,
+  #45 https://github.com/painsko/GenP-Auto/issues/45#issuecomment-8281396039 ,
+  #46 https://github.com/painsko/GenP-Auto/issues/46#issuecomment-8281396279 ,
+  #14 https://github.com/painsko/GenP-Auto/issues/14#issuecomment-8281396537 ,
+  #10 https://github.com/painsko/GenP-Auto/issues/10#issuecomment-8281396779 .
+  #43 stays closed with no comment because its template body was empty.
