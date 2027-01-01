@@ -34,18 +34,14 @@ Service and the `_mxappservice` group were removed with admin approval on
 `launchctl list` show no Maxon or Red Giant entries. The test copy for analysis
 is kept at `/tmp/maxon-work/app-copy`.
 
-The service user `_mxappservice` (uid 502, password `*`, home
-`/Users/Shared/Maxon/.service`, gecos `Maxon App Service`) still exists. Even
-as root, `dscl . -delete /Users/_mxappservice` and `sysadminctl -deleteUser`
-fail with `eDSPermissionError` (-14120), and removing
-`/var/db/dslocal/nodes/Default/users/_mxappservice.plist` fails with "Operation
-not permitted": macOS TCC protects the local directory data, and the calling
-process has no Full Disk Access. The hidden service account is not listed in
-System Settings > Benutzer:innen & Gruppen. Manual removal: grant Full Disk
-Access to Terminal (or Freebuff) in System Settings > Datenschutz & Sicherheit,
-then run `sudo dscl . -delete /Users/_mxappservice` (or recreate the group
-with gid 502 first if dscl still refuses). The account has no password, no
-home and no running process, so it cannot log in.
+The service user `_mxappservice` (uid 502) was removed on 2027-01-02 with
+`sudo dscl . -delete /Users/_mxappservice` run from Terminal with Full Disk
+Access. Verified afterwards: `id _mxappservice` reports no such user,
+`dscl . -list /Users` has no entry, and group/gid 502 is gone. CLI deletion
+from the agent's elevated helper failed with `eDSPermissionError` (-14120)
+because that process had no Full Disk Access (TCC protects the local
+directory data); the hidden service account is also not listed in System
+Settings > Benutzer:innen & Gruppen.
 
 Do NOT run the Maxon installer again without a sandbox/approval.
 
