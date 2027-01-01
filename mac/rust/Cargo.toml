@@ -4,6 +4,7 @@ members = [
     "crates/genp-core",
     "crates/genp-platform",
     "crates/genp-cli",
+    "crates/genp-platform-macos",
 ]
 
 [workspace.package]

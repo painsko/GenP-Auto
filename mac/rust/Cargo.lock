@@ -5,6 +5,10 @@ version = 4
 [[package]]
 name = "genp-cli"
 version = "0.1.0"
+dependencies = [
+ "genp-core",
+ "genp-platform-macos",
+]
 
 [[package]]
 name = "genp-core"
@@ -12,4 +16,8 @@ version = "0.1.0"
 
 [[package]]
 name = "genp-platform"
+version = "0.1.0"
+
+[[package]]
+name = "genp-platform-macos"
 version = "0.1.0"
