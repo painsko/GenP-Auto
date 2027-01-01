@@ -6163,7 +6163,20 @@ reported the license as unlicensed and Maxon App showed the login screen.
 - Not verified: live Photoshop 28.1.0.12, Illustrator 31.0.1.8 or Lightroom
   Classic 16.0.1.1 launches, the #16 reporter retest, the #35 network path,
   fresh install of the final packages, interactive Tauri click-through or a
-  fresh multi-GB Adobe install. Publication is recorded below after upload.
+  fresh multi-GB Adobe install.
+- Publication: v4.2.2.21 published 2027-01-01T14:33:41Z, release id
+  506558896, immutable latest at
+  https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.21 . Annotated
+  tag v4.2.2.21 (tag object ed52245dc91a2b231e1f97ca79554c4307cbeeaf) targets
+  release commit ee80cfed973c03682060a315eb80f7438608eb84 on main. GitHub
+  asset digests and sizes match the local files for
+  GenP-Auto-Setup-v4.2.2.21.exe (75,733,906 bytes, SHA-256
+  0ABE5FDFC16641E64733BBE0B477A142ECC2A4660B64392B031F1D8E314E2FB6),
+  GenP-Auto-v4.2.2.21.zip (74,677,747 bytes, SHA-256
+  BB9D17CB00B2905FDEFB3A3CC95E1CF633E34752E35E462A0F41FE058577B3BB) and
+  SHA256SUMS.txt (186 bytes, SHA-256
+  EE98D6AF8A1A2FCBC658B71CE5DA241735DBFA56B5139D747062BF551BF5C0BC);
+  all three asset URLs returned HTTP 200.
 - Comments posted as painsko and verified equal to drafts: #16
   https://github.com/painsko/GenP-Auto/issues/16#issuecomment-8281394759 ,
   #33 https://github.com/painsko/GenP-Auto/issues/33#issuecomment-8281395044 ,

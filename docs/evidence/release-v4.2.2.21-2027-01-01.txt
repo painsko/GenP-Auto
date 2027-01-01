@@ -72,3 +72,23 @@ install of the final packages; interactive Tauri click-through; fresh
 multi-GB Adobe install.
 
 Publication details are appended after the release is created.
+
+Publication
+-----------
+Published 2027-01-01T14:33:41Z, release id 506558896, immutable latest:
+https://github.com/painsko/GenP-Auto/releases/tag/v4.2.2.21
+Annotated tag v4.2.2.21 (tag object
+ed52245dc91a2b231e1f97ca79554c4307cbeeaf) targets commit
+ee80cfed973c03682060a315eb80f7438608eb84 on main.
+
+Assets:
+  GenP-Auto-Setup-v4.2.2.21.exe 75,733,906 bytes
+    0ABE5FDFC16641E64733BBE0B477A142ECC2A4660B64392B031F1D8E314E2FB6
+  GenP-Auto-v4.2.2.21.zip 74,677,747 bytes
+    BB9D17CB00B2905FDEFB3A3CC95E1CF633E34752E35E462A0F41FE058577B3BB
+  SHA256SUMS.txt 186 bytes
+    EE98D6AF8A1A2FCBC658B71CE5DA241735DBFA56B5139D747062BF551BF5C0BC
+
+GitHub asset digests and sizes match the local files. All three asset URLs
+returned HTTP 200. The release is not a draft or prerelease and is marked
+immutable.

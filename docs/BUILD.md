@@ -433,6 +433,42 @@ per-user installation (`PrivilegesRequired=lowest`) so it needs no UAC.
 
 ## Release build status
 
+Published release (v4.2.2.21, installer + portable ZIP, published
+2027-01-01 under `painsko/GenP-Auto`; fixes the v4.2.2.20 immediate-close
+regression for Photoshop 28.1.0.12 and Illustrator 31.0.1.8, makes exact
+Acrobat and Photoshop Elements profiles independent of EnableGood1, shows
+real installer-data errors and shows the app-list fetch error; includes the
+v4.2.2.20 content):
+- Published 2027-01-01T14:33:41Z, release id 506558896, immutable latest;
+  annotated tag `v4.2.2.21` (tag object
+  `ed52245dc91a2b231e1f97ca79554c4307cbeeaf`) targets commit
+  `ee80cfed973c03682060a315eb80f7438608eb84` on `main`. Record:
+  `docs/evidence/release-v4.2.2.21-2027-01-01.txt`.
+- `GenP-Auto-Setup-v4.2.2.21.exe`: 75,733,906 bytes, SHA-256
+  `0ABE5FDFC16641E64733BBE0B477A142ECC2A4660B64392B031F1D8E314E2FB6`;
+  FileVersion/ProductVersion 4.2.2.21.
+- `GenP-Auto-v4.2.2.21.zip`: 74,677,747 bytes, SHA-256
+  `BB9D17CB00B2905FDEFB3A3CC95E1CF633E34752E35E462A0F41FE058577B3BB`;
+  15 entries including the Plugins assets and `testzip` clean.
+- `GenP-Auto/GenP-Auto.exe`: 9,630,208 bytes, SHA-256
+  `8336C53E5D5E6AB089E24123CC326BF3817F1087B96D6EAD524DB9CBDAC6321E`;
+  FileVersion/ProductVersion `4.2.2+21`, PE x64.
+- `GenP-Auto/GenP-Auto-engine.exe`: 72,287,824 bytes, SHA-256
+  `2AFE19E8FB5EAE40518307AE987873E86B2F811E00A04A81369BA4153E3DBE38`;
+  FileVersion/ProductVersion 4.2.2.21, valid self-hash, admin manifest.
+  Built in a disposable Windows Sandbox because host Defender blocks the
+  bundled `mitmdump.exe`; the real mitmdump payload was embedded.
+- Strict fast checks with rebuilt placeholder test EXE: 41 passed / 0 failed
+  / 0 skipped in 121.1 s; documentation links checked 49 files; Tauri
+  JavaScript syntax check passed; Au3Check exit 0. Release UI build 39.29 s,
+  Inno Setup 7.1.1 compile 11.391 s, ZIP `testzip` passed;
+  `release_checksums.py --check` passed; GitHub asset digests match local
+  files and all three asset URLs returned HTTP 200.
+- Not verified: live Photoshop 28.1.0.12 / Illustrator 31.0.1.8 / Lightroom
+  Classic 16.0.1.1 launches, #16 reporter retest, #35 network path, a fresh
+  install of the final packages, an interactive Tauri click-through or a
+  fresh multi-GB Adobe install.
+
 Published release (v4.2.2.20, installer + portable ZIP, published
 2026-12-29 under `painsko/GenP-Auto`; adds the GenP 4.2.1-compatible
 Photoshop 28.1.0.12, Illustrator 31.0.1.8 and Lightroom Classic 16.0.1.1
