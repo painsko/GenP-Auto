@@ -1,0 +1,149 @@
+macOS plugins Wave 2 and x86_64 evidence
+Date: 2027-01-02
+Branch: mac/rust-port (no commit, no push)
+Host: After Effects 2027 27.0.1.10 arm64, Apple Silicon Mac
+Vendor installers were never run. No admin prompt was used in this pass.
+Scratch: /tmp/genp-plugins (removed after recording this evidence).
+
+== Engine and profile changes (uncommitted) ==
+
+- mac/rust/crates/genp-cli/src/plugins.rs
+  - Pixel Sorter 3 suite supported: id pixel-sorter-3, version 3.1.0,
+    hosts after-effects and premiere-pro, profile pixel-sorter-3.
+  - Deep Glow 2 suite supported: id deep-glow-2, version 1.1.0,
+    host after-effects, profile deep-glow-2.
+  - enclosing_bundle now treats .plugin code items like .app and .bundle;
+    bundle-contained targets keep backups in <bundle>.genp-backup and restore
+    binary plus _CodeSignature.
+- New/updated profiles:
+  mac/profiles/macos/sapphire-2027.ini   (arm64 + x86_64)
+  mac/profiles/macos/continuum-2027.ini  (arm64 + x86_64)
+  mac/profiles/macos/pixel-sorter-3.ini  (license + crash patterns, 8 total)
+  mac/profiles/macos/deep-glow-2.ini     (6 patterns)
+- Tests: plugins_cli.rs adds two-slice PixelSorter3 and DeepGlow2 bundle
+  fixtures, external backup checks and restore byte checks.
+- cargo test --workspace --manifest-path mac/rust/Cargo.toml:
+  7 genp-cli unit, 9 cli, 2 plugins_cli, 26 genp-core, 1 genp-platform,
+  19 genp-platform-macos; all passed.
+
+== Sapphire 2027.0.1 (x86_64 added) ==
+
+- Original dylib SHA-256: bafd1fc7a1a6cb69c4a7d886ab66dc7b2df3262daef7fe23f8e60117f83abbc4
+- Final patched dylib SHA-256:
+  ff6c1f0fb8cd9531943b9f535dea13b0f0aac630bb8a2a550a97be18dfd33ecf
+  identifier libsapphire-ae, ad-hoc, codesign --verify --strict valid.
+- x86_64 pattern (slice 0x53bac8, fat 0x53fac8):
+  85 C9 7E 1D 85 C0 74 3A 4C 89 E7 E8 B2 53 16 01 89 D8 48 83 C4 58 5B 41 5C 41 5D 41 5E 41 5F 5D C3
+  -> ... B0 01 ...
+- Restore returned the vendor original bafd1fc7...; re-patch returned
+  ff6c1f0f....
+- Live AE 2027 arm64 final render: S_Glow on 640x360 solid, 1 frame H.264,
+  230,400 pixels all RGB (86,154,238), 0 other colours. Fresh launch after
+  restore/re-patch; app.effects total 1259 (294 Sapphire).
+
+== Continuum 2027.0.2 (x86_64 added, restored vendor signature) ==
+
+- Final patched hashes after x86_64 profile:
+  BCC Common 64 AE.dylib
+    31aa1143c4a0fc98a063d9f66071152944bb3347ab19b01dd26b7cf81dc8398b
+  BCCPlus
+    2c2a7f155ed93aa89f7c2c658910b13c788df85064d6de2a3eaf2fc1024ec0c6
+- External backup:
+  BCCPlus.bundle.genp-backup/Contents/MacOS/BCCPlus.bak = b40e1138... (vendor)
+  BCCPlus.bundle.genp-backup/Contents/_CodeSignature/CodeResources = 38bf7d7d...
+  No .bak inside BCCPlus.bundle.
+- Live roundtrip (elevated earlier):
+  patch -> "Patched 2 file(s)"; restore -> "Restored 2 file(s)";
+  BCC Common 1297d3ad... vendor; BCCPlus b40e1138... vendor; CodeResources
+  38bf7d7d... byte-identical to payload; diff -rq 0; both strict verify valid;
+  TeamIdentifier 4J29F3HUJB; backup folder removed; re-patch same hashes.
+- Live AE 2027 arm64 final renders: S_Glow RGB (86,154,238), BCC3Blur and
+  BCC_BLUR RGB (50,101,202), each 640x360 and 230,400 pixels one colour.
+  app.effects total 1259 (184 BCC+, classic BCC included).
+
+== Pixel Sorter 3 3.1.0 ==
+
+- Download: https://github.com/PixelSorterStudio/Releases/releases/download/PixelSorter3_v3.1.0/PixelSorter3_v3.1.0.zip
+  4,283,702 bytes, SHA-256 dd6c7523facd0a1a77beec12bb42d4923bb7d9b347fcdc2452240704253c45b6
+- Payload: Mac/PixelSorter3.plugin, universal x86_64+arm64, bundle ID
+  com.pss.AEPixelSorter3, original binary SHA-256 6e1d44e9...c383fa5f00.
+- Bug found by live test: license-only patch crashed AE render at
+  UniversalRender+7532 ("pointer being freed was not allocated"); vendor
+  Info::~Info() frees offsets 0x40/0x18/0x0 that are not pointers. Pristine
+  vendor binary reproduces the crash.
+- Final profile adds 6 crash-skip patterns to the 2 license patterns; all 8
+  searches unique once in the original fat file; 0 search hits and 1 replace
+  hit after patching. Final bundle binary SHA-256:
+  ef7317522f8a0026d3397c3268ed589d891383c1772d03efb53b509330ecae94.
+- codesign --verify --deep --strict valid, identifier com.pss.AEPixelSorter3,
+  lipo -archs x86_64 arm64. arm64 harness: verify_license ret=1 byte110=1.
+- Existing /Library install was re-patched as the current user without admin
+  because the bundle directory is user-owned; backup original remains
+  6e1d44e9... in PixelSorter3.plugin.genp-backup.
+- Live AE 2027 arm64 final test on the /Library copy:
+  effect GG PixelSorter3 / Pixel Sorter 3 / Pixel Sorter Studio (49 props);
+  1280x720 solid RGB (0.2,0.4,0.8), one frame H.264 -> 1280x720, 921,600
+  pixels, one colour RGB (50,102,204), 0 red pixels. No red cross, no
+  960x540 clamp, no watermark, no crash.
+  Unprivileged user-level test also rendered a 1280x720 gradient with 225
+  colours and 0 pure-red pixels. x86_64 static only (no Rosetta).
+
+== Deep Glow 2 1.1.0 ==
+
+- Download: https://plugineverything.com/s/Deep-Glow-2-v110-ma3g.zip ->
+  static1.squarespace.com, 3,695,450 bytes, SHA-256
+  6f1db78188757e4b42839af4dfb42b7af3e958fd703ba9d0573437cf2b1cd8a4
+- Payload: Plugin/macOS/DeepGlow2.plugin, universal x86_64+arm64, bundle ID
+  com.adobe.AfterEffects.DeepGlow2, original binary 1660e394...d377bcf72.
+- 6 patterns (3 per slice), unique once each in the original fat file;
+  arm64 harness: patched is_licensed=1 out_flags bit 0x100000 cleared;
+  original is_licensed=0 out_flags=0x00100001.
+- Installed without admin to user-level MediaCore:
+  ~/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/DeepGlow2.plugin
+  GENP_PLUGINS_ROOT=$HOME genp-engine -ui-plugins-install deep-glow-2
+  -> Patched 1 file(s), patch state Patched (1/1).
+  Final binary SHA-256 4d5ee242124d526d13d7612903e31eaacde9c1d6e3e50837ceb01ae7c923021a,
+  codesign --verify --deep --strict valid, identifier retained, flags
+  0x10002(adhoc,runtime). Original backup in DeepGlow2.plugin.genp-backup
+  is 1660e394...; _CodeSignature backed up beside it.
+- Live AE 2027 arm64: app.effects total 1261, effect PEDG2 / Deep Glow 2 /
+  Plugin Everything (160 props). 640x360 solid RGB (0.2,0.4,0.8), one frame
+  H.264 -> 640x360, 91 colours (active glow), 0 pure-red pixels, inspected
+  frame shows no watermark text; no dialog or crash. AE quit, scripting pref
+  Pref_SCRIPTING_FILE_NETWORK_SECURITY restored to 0 in binary mode.
+- x86_64 static only; live restore not run (fixture restore test passed).
+
+== Remaining packages (all blocked/gated without admin) ==
+
+- FX Console 1.0.7: free zip 3,842,795 bytes SHA-256 387c1516...; native
+  plugin loads in user MediaCore (Plugin Loading.log), ScriptUI panel JSX
+  4,084 bytes has undefined button0Hex..button4Hex and no icons shipped by
+  installer; AE did not register the panel script. Remains planned.
+- Twitch (x86_64 only, 2012, Carbon/libstdc++), Optical Flares 1.3.5
+  (x86_64/i386 only): no arm64 slice, cannot load in AE 2027 arm64.
+- Crate's Godrays: ProductionCrate Portal 2.4.27 DMG SHA-256 64685a1f...,
+  Electron login manager only, no plugin payload.
+- Animation Composer 4: Mister Horse Product Manager 3.8.1 DMG SHA-256
+  22832e44..., no plugin/panel payload.
+- RE:Vision Effections 2611: direct URLs 403 AccessDenied / 5-byte stub.
+- LaForge Suite: ProductionCrate Portal account gate.
+- Glitchify: paid Gumroad USD 35, free_trial null.
+- Flow 1.5.2: aescripts 403 Cloudflare challenge + account/Manager.
+- Red Giant 2027.1.0: direct DMG HTTP 200, 4,545,009,738 bytes, not
+  downloaded; Maxon App/MyMaxon login and Red Giant Service gate. Maxon App
+  2027.1.1 direct zip HTTP 200, 46,008,343 bytes, SHA-256 d2269bb8...;
+  installer writes system paths, not run without admin.
+- Details: docs/mac/plugins/blocked-2027.md.
+
+== Not verified / open ==
+
+- x86_64 runtime for Sapphire, Continuum, Pixel Sorter 3 and Deep Glow 2
+  (static byte/signature validation only; no Intel hardware or Rosetta).
+- Restored-state live AE load for reinstalled plugins (restore verified by
+  engine fixture tests and, for Continuum, live vendor payload diff).
+- Live restore of PixelSorter3 in /Library needs admin to remove the
+  root-owned backup directory; live restore of user-level DeepGlow2 not run.
+- FX Console native shortcut and broken ScriptUI panel; Red Giant 2027
+  bundle (4.5 GB) not downloaded and Red Giant Service patch not derived.
+- Engine download and payload-install stages and AE-running process guard
+  remain unimplemented.

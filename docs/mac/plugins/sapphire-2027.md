@@ -1,24 +1,32 @@
-# Boris FX Sapphire 2027 on macOS (arm64): crack research
+# Boris FX Sapphire 2027 on macOS (arm64 and x86_64): install, patch and live test
 
-Status: 2027-01-02. Binary-level patch derived and verified on a copy. **No
-live AE render test** and **no install into `/Applications` or `/Library`**.
+Status: 2027-01-02. Installed on the test Mac from the installer payload,
+patched with the engine, and live-tested in After Effects 2027 27.0.1.10
+(arm64) with a watermark-free `S_Glow` render. **arm64 and x86_64**: both
+slices are patched; x86_64 is verified on a copy only (no Intel hardware).
 
 ## 1. Installed state
 
-Sapphire is NOT installed on this Mac. `find /Applications "/Library/Application
-Support"` found no BorisFX/Sapphire directory and no `/Applications/BorisFX`.
-
-Machines paths used by the official installer (from its `postinstall` script):
+Installed on the test Mac on 2027-01-02 by copying the expanded installer
+payload (the vendor installer was never run) and replaying its postinstall
+steps (presets, Lensflares, Glares, RLM files, MediaCore copy, log folders,
+`s_config` files and symlinks). A root install script created the root-owned
+paths under `/Library`.
 
 | Item | Installed path |
 |---|---|
-| Config dir (`DSTDIR`) | `/Applications/BorisFX/Sapphire 2027 AE` |
-| Core library | `<DSTDIR>/config/libsapphire-ae.dylib` |
-| AE bundle stub | `<DSTDIR>/config/sapphire-ae64.bundle/Contents/MacOS/sapphire-ae` |
-| Effect bundles (236 `.plugin`) | `<DSTDIR>/config/Sapphire Plug-ins 64/<Category>/S_*.plugin` |
-| Host plug-ins copy | `/Library/Application Support/Adobe/Common/Plug-Ins/7.0/MediaCore/BorisFX/Sapphire Plug-ins` |
+| Config dir (`DSTDIR`) | `/Applications/BorisFX/Sapphire 2027 Adobe` |
+| Core library (patched) | `/Applications/BorisFX/Sapphire 2027 Adobe/config/libsapphire-ae.dylib` |
+| AE bundle stub | `/Applications/BorisFX/Sapphire 2027 Adobe/config/sapphire-ae64.bundle/Contents/MacOS/sapphire-ae` |
+| Effect bundles (236 `.plugin`) | `/Applications/BorisFX/Sapphire 2027 Adobe/config/Sapphire Plug-ins 64/<Category>/S_*.plugin` |
+| Host plug-ins copy | `/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/BorisFX/Sapphire Plug-ins` |
 | Presets | `/Library/Application Support/BorisFX/Sapphire` |
 | RLM licences | `/Library/Application Support/GenArts/rlm` |
+
+The `genp-engine` suite `sapphire-2027` resolves the base to
+`/Applications/BorisFX/Sapphire 2027 Adobe` (the installer `PackageInfo` path,
+not `Sapphire 2027 AE`). `-ui-plugins-list` reports Sapphire installed,
+version 2027.0.1, patch state `Patched` (1/1).
 
 ## 2. Installer (official, downloaded to `/tmp/sapphire-work`)
 
@@ -110,12 +118,57 @@ The 16-byte epilogue alone (`e00314aa fd7b4aa9 f44f49a9 f65748a9`) is not
 unique (10 hits); the 40-byte window ending at the next function's first
 instruction (`0x4504d4`) is unique.
 
+### Patch (x86_64, same length)
+
+| | |
+|---|---|
+| Function | `licensed_for_action` shared epilogue return |
+| Patch address | slice offset `0x53bac8` (fat `0x53fac8` in the pristine dylib) |
+| Original bytes | `89 d8` (`movl %ebx, %eax`) |
+| Patched bytes | `b0 01` (`movb $1, %al`) |
+| Search pattern | 33 bytes, 1 hit in the x86_64 slice and whole fat file, 0 in arm64 |
+| Replace pattern | 33 bytes, bytes at offset 14 changed (`89 D8` -> `B0 01`) |
+
+```
+find:    85 C9 7E 1D 85 C0 74 3A 4C 89 E7 E8 B2 53 16 01 89 D8 48 83 C4 58 5B 41 5C 41 5D 41 5E 41 5F 5D C3
+replace: 85 C9 7E 1D 85 C0 74 3A 4C 89 E7 E8 B2 53 16 01 B0 01 48 83 C4 58 5B 41 5C 41 5D 41 5E 41 5F 5D C3
+```
+
+Callers test the return as a boolean. Verified on a copy, not on Intel hardware.
+
 Machine-readable copy: `mac/profiles/macos/sapphire-2027.ini`.
-The profile uses `libsapphire-ae.dylib|2027.01` and is not reachable by
-`genp-engine` yet: `engine.rs` only scans files inside a `.app` bundle, and
-Sapphire installs to `/Applications/BorisFX/Sapphire 2027 AE/config` plus a
-copy in the shared Adobe plug-ins tree. Engine support for external plugin
-paths is an open task.
+The profile uses `libsapphire-ae.dylib|2027.01` and is reachable through the
+`genp-engine` suite `sapphire-2027`; the suite base is
+`/Applications/BorisFX/Sapphire 2027 Adobe` (corrected from the earlier
+`Sapphire 2027 AE` guess).
+
+## 4a. Engine patch and live AE test (2027-01-02)
+
+- `genp-engine -ui-plugins-patch sapphire-2027` -> `Patched 1 file(s)`.
+- After adding both slice patterns, the final patched dylib SHA-256 is
+  `ff6c1f0fb8cd9531943b9f535dea13b0f0aac630bb8a2a550a97be18dfd33ecf`,
+  identifier `libsapphire-ae`, flags `0x2(adhoc)`, `codesign --verify
+  --strict` valid. The original vendor-signed dylib is kept at
+  `libsapphire-ae.dylib.bak` (`bafd1fc7...`). The earlier arm64-only hash
+  `3c87d9bf113aaee2bb6368c39612b4e69bd6ca37db12949f62666a4bde42756f`
+  is superseded.
+- The first engine version dropped the identifier when re-signing a patched
+  dylib. `genp-platform-macos` now has `sign_adhoc_with_identifier`, and
+  `resign_changed_target` reads the identifier before patching, so the
+  re-signed dylib keeps `libsapphire-ae`.
+- Restore roundtrip: `-ui-plugins-restore sapphire-2027` returned the
+  original hash
+  `bafd1fc7a1a6cb69c4a7d886ab66dc7b2df3262daef7fe23f8e60117f83abbc4`
+  (backup removed), and a re-patch produced the final hash
+  `ff6c1f0f...` again.
+- Live AE test in After Effects 2027 (27.0.1.10, arm64): a fresh launch
+  listed 1259 effects in `app.effects`, including 294 Sapphire entries. A
+  script added `S_Glow` to a 640x360 solid (55 properties), rendered one
+  frame with the AE default H.264 template and saved the project.
+- The decoded frame is 640x360, 230,400 pixels, all exactly RGB (86, 154,
+  238): one unique colour, no watermark, no licence dialog. The same result
+  repeated after the restore and re-patch roundtrip and after a fresh AE
+  restart with the final x86_64-enabled files.
 
 ## 5. Verification done
 
@@ -135,6 +188,10 @@ On a copy at `/tmp/sapphire-work/test/libsapphire-ae.dylib`:
 3. Pattern state after signing: original 40-byte pattern 0 hits, patched
    40-byte pattern 1 hit, patched instruction bytes
    `20008052fd7b4aa9f44f49a9f65748a9` at the new slice base.
+4. Final x86_64-enabled live build: both 40-byte arm64 and 33-byte x86_64
+   searches have 0 hits, both replaces 1 hit; final live SHA-256
+   `ff6c1f0f...`, strict verify valid. The x86_64 pattern was verified on a
+   copy only (1 hit before, 1 patched hit after, 0 in arm64).
 
 Notes for the engine/profile code:
 
@@ -145,20 +202,18 @@ Notes for the engine/profile code:
 - `--preserve-metadata=flags` only; no requirements preserved (same pitfall as
   AE Phase 0).
 
-## 6. Not done / blockers
+## 6. Remaining limits
 
-- **No live test.** Sapphire was not installed (would write to `/Applications`,
-  `/Library/Application Support/Adobe/Common/Plug-Ins`, `/Library/Application
-  Support/GenArts/rlm`) and no AE render/S_Glow check was run. It is unproven
-  that the patched `licensed_for_action` alone removes the watermark in AE on
-  macOS. Next step if approved: extract installer into a copy, copy
-  `Sapphire Plug-ins 64` into a copied AE tree under `/tmp`, place the patched
-  dylib in the copied config dir, and run a copied AE/aerender test.
-- **x86_64 slice not derived.** Only the arm64 slice was analysed and patched.
-  The universal dylib would fail/half-work on Intel until the x86_64 equivalent
-  of `licensed_for_action` is found and patched.
+- **x86_64 verified statically only.** The x86_64 pattern is in the profile
+  and verified on a copy (unique hit, signature valid), but no Intel hardware
+  or Rosetta runtime was available for an AE launch test.
 - **Other binaries not checked** for licence checks: `sapphire-ae64.bundle`
   stub, individual `S_*.plugin` stubs, license tool, float render lib
   (`_renderlib.so`), Mocha.
+- **Restored-state live load not tested.** Restore was verified by file
+  hash, pattern state and strict codesign, not by another AE render of the
+  unpatched dylib.
+- The vendor installer was not run; payload copy and replayed postinstall
+  steps were verified in AE for the render path above.
 - Installer URL slug for the 2027 page is not live on borisfx.com; the CDN
   filename was found via the 2025 page pattern and confirmed with GET.

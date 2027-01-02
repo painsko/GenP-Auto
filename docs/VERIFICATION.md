@@ -6188,3 +6188,112 @@ reported the license as unlicensed and Maxon App showed the login screen.
   #14 https://github.com/painsko/GenP-Auto/issues/14#issuecomment-8281396537 ,
   #10 https://github.com/painsko/GenP-Auto/issues/10#issuecomment-8281396779 .
   #43 stays closed with no comment because its template body was empty.
+
+## 91. macOS plugin Wave 0: Sapphire 2027 and Continuum 2027 (2027-01-02, PASS)
+
+- Host: After Effects 2027 27.0.1.10 arm64 on the test Mac, branch
+  `mac/rust-port`, no commit or push. Payloads were copied from the expanded
+  official DMGs; vendor installers were not run. Full record:
+  `docs/evidence/mac-plugins-wave0-2027-01-02.txt`.
+- Sapphire 2027.0.1: payload installed to `/Applications/BorisFX/Sapphire
+  2027 Adobe` plus presets and MediaCore copy. Fixed the engine suite base
+  (`Sapphire 2027 AE` -> `Sapphire 2027 Adobe`) and preserved the dylib
+  identifier while re-signing (`sign_adhoc_with_identifier`). Engine patch:
+  `Patched 1 file(s)`; final dylib SHA-256
+  `3c87d9bf113aaee2bb6368c39612b4e69bd6ca37db12949f62666a4bde42756f`,
+  identifier `libsapphire-ae`, ad-hoc, `codesign --verify --strict` valid.
+  Restore returned the original hash `bafd1fc7...` and re-patch produced
+  `3c87d9bf...` again.
+- Continuum 2027.0.2: payload installed to
+  `/Library/Application Support/BorisFX/Lib/BCCAE` and MediaCore
+  `BorisFX/Continuum` with app tools, presets, emitters and 3D models.
+  Elevated engine patch: `Patched 2 file(s)`. Final hashes:
+  `BCC Common 64 AE.dylib`
+  `944cdc68fc051807d516ff30080315795c1201eba2b449bb9e8eb06c06a1d89e`
+  (identifier `BCC Common 64 AE`), `BCCPlus`
+  `9b452f565d244daaec74f4289595afb6b5ad6acaf19ed6ffad32675a3b98ec78`
+  (identifier `com.borisfx.BCCPlus.ae`); `codesign --verify --strict` and
+  `--deep --strict` valid. Restore returned original code (`BCC Common` vendor
+  hash `1297d3ad...`, `BCCPlus` original code ad-hoc re-signed `bd8f05cd...`)
+  and re-patch restored the same final hashes.
+- Live AE test (fresh launch, final on-disk files): `app.effects` listed 1259
+  effects (294 Sapphire, 184 BCC+ `BCC_*`, classic BCC including `BCC3Blur`).
+  Scripts applied `S_Glow` (55 properties), `BCC3Blur` (87 properties) and
+  `BCC_BLUR` (265 properties) to separate 640x360 solids and rendered one
+  frame each (H.264). Decoded frames: 230,400 pixels each, one unique colour:
+  Sapphire RGB (86, 154, 238); BCC Blur and BCC+ Blur RGB (50, 101, 202).
+  No watermark, no licence dialog, no crash. AE was restarted after the
+  restore roundtrip and the same three renders repeated with the same pixels.
+- Checks: `cargo test --workspace --manifest-path mac/rust/Cargo.toml` PASS
+  (7 genp-cli unit, 9 cli, 2 plugins_cli, 26 genp-core, 1 genp-platform,
+  19 genp-platform-macos); `python3 analysis/check_doc_links.py` 0 errors.
+- Not verified: x86_64 slices for Sapphire and Continuum, restored-state live
+  AE load (unpatched watermark return), vendor-signed restore of
+  `BCCPlus.bundle` (engine re-signs ad-hoc on restore), Maxon App 2027 and
+  Waves 1 to 5.
+
+## 92. macOS plugin restore fix, x86_64 patterns, Pixel Sorter 3 and Deep Glow 2 (2027-01-02, PASS)
+
+- Host: After Effects 2027 27.0.1.10 arm64 on the test Mac, branch
+  `mac/rust-port`, no commit or push. This pass used no admin prompt, no
+  vendor installer and no system path writes. Full record:
+  `docs/evidence/mac-plugins-wave2-2027-01-02.txt`.
+- Continuum restore fix: bundle-contained targets keep the backup in
+  `<bundle>.genp-backup` (mirrored path plus original `Contents/_CodeSignature`).
+  Patch `Patched 2 file(s)`, restore `Restored 2 file(s)`, `BCCPlus` returned
+  vendor binary `b40e1138...` and CodeResources `38bf7d7d...` byte-identical
+  to payload (`diff -rq` 0), strict verify valid, TeamIdentifier `4J29F3HUJB`,
+  backup folder removed. Final hashes after both slices: `BCC Common`
+  `31aa1143c4a0fc98a063d9f66071152944bb3347ab19b01dd26b7cf81dc8398b`,
+  `BCCPlus` `2c2a7f155ed93aa89f7c2c658910b13c788df85064d6de2a3eaf2fc1024ec0c6`.
+- Sapphire final hash after both slices:
+  `ff6c1f0fb8cd9531943b9f535dea13b0f0aac630bb8a2a550a97be18dfd33ecf`
+  (backup vendor `bafd1fc7...`, identifier `libsapphire-ae`, strict verify;
+  restore and re-patch repeated). x86_64 patterns for Sapphire and Continuum
+  are in `mac/profiles/macos/*.ini` and were verified on copies only (1 hit
+  before, 1 patched hit after, 0 in arm64; no Intel hardware).
+- Live AE final renders: `S_Glow` RGB (86,154,238), `BCC3Blur` and `BCC_BLUR`
+  RGB (50,101,202), each 640x360/230,400 pixels one colour, no watermark or
+  dialog; `app.effects` 1259 (294 Sapphire, 184 BCC+).
+- Pixel Sorter 3 3.1.0: profile `mac/profiles/macos/pixel-sorter-3.ini` has 8
+  patterns (licence stub plus 5 arm64 and 1 x86_64 vendor crash-skip patterns;
+  `Info::~Info` frees non-pointer offsets). The pristine binary and the first
+  licence-only patch crashed AE at `UniversalRender+7532`; final `/Library`
+  copy was re-patched as the current user without admin to SHA-256
+  `ef7317522f8a0026d3397c3268ed589d891383c1772d03efb53b509330ecae94`,
+  strict deep verify valid, original backup `6e1d44e9...` untouched. Live AE
+  2027 render of `GG PixelSorter3` on a 1280x720 solid: 1280x720, 921,600
+  pixels, uniform RGB (50,102,204), 0 red pixels, no crash or trial clamp.
+- Deep Glow 2 1.1.0: profile `mac/profiles/macos/deep-glow-2.ini` has 6
+  patterns (3 per slice, unique once). Installed without admin to
+  `~/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/DeepGlow2.plugin`
+  and patched with `GENP_PLUGINS_ROOT=$HOME genp-engine -ui-plugins-install
+  deep-glow-2` (`Patched 1 file(s)`); final binary SHA-256
+  `4d5ee242124d526d13d7612903e31eaacde9c1d6e3e50837ceb01ae7c923021a`,
+  strict deep verify valid, identifier retained, original backup `1660e394...`.
+  Live AE 2027 render of `PEDG2` Deep Glow 2 on 640x360 solid: frame 640x360,
+  91 colours (active glow), no watermark text, no dialog or crash; frame
+  inspected. arm64 harness: `is_licensed=1`, flag bit `0x100000` cleared.
+- Unprivileged AE finding: AE 2027 scans the user-level MediaCore path above;
+  `FXConsole.plugin` loaded from it (Plugin Loading.log). ScriptUI panel
+  folder was not registered.
+- Blocked/gated packages (details `docs/mac/plugins/blocked-2027.md`): FX
+  Console 1.0.7 panel JSX broken upstream (undefined `button0Hex`..`button4Hex`,
+  no icons), native plugin loads; Twitch x86_64 only; Optical Flares 1.3.5
+  x86_64/i386 only; Crate's Godrays ProductionCrate Portal login manager only;
+  Animation Composer 4 Product Manager only; RE:Vision direct URLs 403/stub;
+  LaForge Suite ProductionCrate login; Glitchify paid Gumroad no trial; Flow
+  1.5.2 Cloudflare/account; Red Giant 2027 direct DMG 4,545,009,738 bytes but
+  Maxon login/Red Giant Service; Maxon App 2027.1.1 direct zip pinned, system
+  installer not run.
+- Checks: `cargo test --workspace --manifest-path mac/rust/Cargo.toml` PASS
+  (7 genp-cli unit, 9 cli, 2 plugins_cli, 26 genp-core, 1 genp-platform,
+  19 genp-platform-macos); `python3 analysis/check_doc_links.py` 0 errors.
+  `plugins_cli.rs` now covers `.plugin` bundle backup, restore byte-equality
+  and two-slice PixelSorter3/DeepGlow2 fixtures.
+- Not verified: x86_64 runtime for all four plugins (static/byte/signature
+  only), restored-state live AE loads, live restore of PixelSorter3 in
+  `/Library` (root-owned backup dir) and of user-level DeepGlow2 (fixture
+  restore passed), FX Console native shortcut/panel, Red Giant 2027 payload
+  and Red Giant Service patch, engine download/install stages and AE process
+  guard.

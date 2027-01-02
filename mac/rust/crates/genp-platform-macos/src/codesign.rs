@@ -171,10 +171,30 @@ pub fn entitlements(target: &Path) -> Result<Option<String>, CodesignError> {
 /// keeps hardened-runtime flags. Requirements are NOT preserved: an ad-hoc
 /// signature cannot satisfy Adobe's original designated requirement, so a
 /// preserved requirement makes verification fail ("does not satisfy its
-/// designated Requirement"). The identifier is kept by codesign.
+/// designated Requirement"). The identifier is kept by codesign only when it
+/// is passed explicitly for a modified file, so callers that patch a dylib
+/// first use `sign_adhoc_with_identifier`.
 pub fn sign_adhoc(
     target: &Path,
     entitlements_file: Option<&Path>,
+) -> Result<(), CodesignError> {
+    sign_adhoc_inner(target, entitlements_file, None)
+}
+
+/// Ad-hoc sign with an explicit identifier, for patched files whose original
+/// signature was invalidated before re-signing.
+pub fn sign_adhoc_with_identifier(
+    target: &Path,
+    entitlements_file: Option<&Path>,
+    identifier: Option<&str>,
+) -> Result<(), CodesignError> {
+    sign_adhoc_inner(target, entitlements_file, identifier)
+}
+
+fn sign_adhoc_inner(
+    target: &Path,
+    entitlements_file: Option<&Path>,
+    identifier: Option<&str>,
 ) -> Result<(), CodesignError> {
     let mut args: Vec<&str> = vec!["--force", "--sign", "-", "--timestamp=none"];
     let ent_str;
@@ -182,6 +202,12 @@ pub fn sign_adhoc(
         ent_str = ent.to_string_lossy().into_owned();
         args.push("--entitlements");
         args.push(&ent_str);
+    }
+    if let Some(id) = identifier {
+        if !id.is_empty() {
+            args.push("--identifier");
+            args.push(id);
+        }
     }
     args.push("--preserve-metadata=flags");
     let (code, _stdout, stderr) = run(&args, target)?;

@@ -1,0 +1,143 @@
+macOS plugin Wave 0 evidence: Boris FX Sapphire 2027 and Continuum 2027
+Date: 2027-01-02
+Branch: mac/rust-port (no commit, no push)
+Host: After Effects 2027 27.0.1.10 arm64, Apple Silicon Mac
+Vendor installers were never run. Payloads were copied from expanded DMGs.
+Working scratch: /tmp/genp-plugins (removed after recording this evidence).
+
+== Downloads ==
+
+SapphireAEInstall-2027.01.dmg
+  URL: https://borisfxdownloads.com/borisfx/store/sapphire-adobe/SapphireAEInstall-2027.01.dmg
+  Size: 2,504,351,546 bytes
+  SHA-256: 8267235e082cf7047d1b2274cf32af4ed6fca61b1ef9ebe3eb3cc34ef55c358e (matches pin)
+  Expanded with pkgutil --expand-full; payload copied and postinstall steps replayed.
+
+Continuum_2027_Adobe_20_0_2_macOS.dmg
+  URL: https://borisfxdownloads.com/borisfx/store/continuum-adobe/Continuum_2027_Adobe_20_0_2_macOS.dmg
+  Size: 5,635,375,207 bytes
+  SHA-256: ee4d6899e4d646ce7e0cbbc5a58fc9d7d5c593aa7ef0302e45a8d6362e1e5c82 (matches pin)
+  Expanded with pkgutil --expand-full; payload copied and package layout replayed.
+
+== Installed paths ==
+
+Sapphire 2027.0.1
+  /Applications/BorisFX/Sapphire 2027 Adobe/config/libsapphire-ae.dylib
+  /Applications/BorisFX/Sapphire 2027 Adobe/config/sapphire-ae64.bundle
+  /Applications/BorisFX/Sapphire 2027 Adobe/config/Sapphire Plug-ins 64 (236 .plugin)
+  /Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/BorisFX/Sapphire Plug-ins
+  /Library/Application Support/BorisFX/Sapphire (presets)
+  /Library/Application Support/GenArts/rlm
+
+Continuum 2027.0.2
+  /Applications/BorisFX/Continuum 2027 Adobe (tools, Particle Illusion, presets, emitters, 3D models)
+  /Library/Application Support/BorisFX/Lib/BCCAE/BCC Common 64 AE.dylib
+  /Library/Application Support/BorisFX/Lib/BCCAE (BCC_AE_*_64.bundle, shaders)
+  /Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/BorisFX/Continuum
+    (184 .plugin BCC+ effects, 325 .bundle wrappers, BCCPlus.bundle)
+  /Users/Shared/.borisfxusagedata = 0
+
+== Engine fixes (uncommitted) ==
+
+- mac/rust/crates/genp-cli/src/plugins.rs: Sapphire suite base changed from
+  "Sapphire 2027 AE" to "Sapphire 2027 Adobe" (PackageInfo install path).
+- mac/rust/crates/genp-cli/tests/plugins_cli.rs: fixture path updated.
+- mac/rust/crates/genp-platform-macos/src/codesign.rs: new
+  sign_adhoc_with_identifier / sign_adhoc_inner; identifier can be passed with
+  --identifier while keeping --force --preserve-metadata=flags.
+- plugins.rs resign_changed_target: reads the identifier before apply_patch
+  and passes it to sign_adhoc_with_identifier for changed dylibs.
+
+== Engine status ==
+
+GENP_MAC_PROFILES_DIR=mac/profiles/macos mac/rust/target/debug/genp-engine
+  -ui-plugins-list /tmp/genp-plugins/out/plugins_list.json
+  exit 0; message "15 plugin suite(s), 2 installed."
+  sapphire-2027: installed true, version 2027.0.1,
+    install_path /Applications/BorisFX/Sapphire 2027 Adobe,
+    patch state Patched, verified 1, total 1
+  continuum-2027: installed true, version 2027.0.2,
+    install_path /Library/Application Support/BorisFX/Lib/BCCAE/BCC Common 64 AE.dylib,
+    patch state Patched, verified 2, total 2
+
+== Sapphire patch and restore ==
+
+Initial patch: genp-engine -ui-plugins-patch sapphire-2027 -> "Patched 1 file(s)"
+  original dylib SHA-256: bafd1fc7a1a6cb69c4a7d886ab66dc7b2df3262daef7fe23f8e60117f83abbc4
+  patched dylib SHA-256:  3c87d9bf113aaee2bb6368c39612b4e69bd6ca37db12949f62666a4bde42756f
+  identifier libsapphire-ae, flags 0x2(adhoc), codesign --verify --strict valid
+Restore roundtrip: restore returned original hash bafd1fc7... and removed the
+backup; re-patch produced 3c87d9bf... again.
+Final on-disk state after all tests:
+  libsapphire-ae.dylib     3c87d9bf113aaee2bb6368c39612b4e69bd6ca37db12949f62666a4bde42756f
+  libsapphire-ae.dylib.bak bafd1fc7a1a6cb69c4a7d886ab66dc7b2df3262daef7fe23f8e60117f83abbc4
+
+== Continuum patch and restore ==
+
+Final patch run (elevated): genp-engine -ui-plugins-patch continuum-2027
+  -> "Patched 2 file(s); 0 already patched, 0 skipped." (exit 0)
+  BCC Common 64 AE.dylib
+    original 1297d3ad773cd9ef9c2fdd3c145c01bb5ea409ae11d83f9ec84ef7c52bbbe792 (28,396,576 bytes, vendor signed)
+    patched  944cdc68fc051807d516ff30080315795c1201eba2b449bb9e8eb06c06a1d89e (28,283,824 bytes)
+    identifier BCC Common 64 AE, flags 0x10002(adhoc,runtime), strict verify valid
+    .bak = original vendor hash 1297d3ad...
+  BCCPlus (BCCPlus.bundle/Contents/MacOS)
+    original b40e11385d10cd5beee2647a35c7557187881894bd2411aa8d4bd085a8b4adb8 (82,838,160 bytes, vendor signed, Team 4J29F3HUJB)
+    patched  9b452f565d244daaec74f4289595afb6b5ad6acaf19ed6ffad32675a3b98ec78 (82,613,456 bytes)
+    identifier com.borisfx.BCCPlus.ae, flags 0x10002(adhoc,runtime),
+    codesign --verify --deep --strict valid
+    .bak = 5eafc426fcdf928f8c34637b65f948ed9ea33b6febc6629461d64f039b14868c
+      (original code bytes, ad-hoc signature; bundle deep re-sign signs the
+      adjacent .bak as nested code)
+Restore roundtrip (elevated):
+  restore -> "Restored 2 file(s); 0 were already original, 0 skipped."
+  BCC Common restored to vendor hash 1297d3ad... (vendor signed)
+  BCCPlus restored to original code, bundle re-signed ad-hoc:
+    bd8f05cd0ebfd023b0dbd5cd2cd52ed0796a6acea008490b9e0de9a8bae6b350
+  backups removed; strict signatures valid
+  re-patch -> "Patched 2 file(s); 0 already patched, 0 skipped."
+  final hashes equal the live-tested binaries:
+    944cdc68fc051807d516ff30080315795c1201eba2b449bb9e8eb06c06a1d89e
+    9b452f565d244daaec74f4289595afb6b5ad6acaf19ed6ffad32675a3b98ec78
+
+== Live AE tests ==
+
+Scripts under /tmp/genp-plugins/ae, projects and MP4s under /tmp/genp-plugins/out.
+AE scripting preference Pref_SCRIPTING_FILE_NETWORK_SECURITY was set to 1
+during the tests and restored to 0 afterwards.
+
+Fresh AE launch with final on-disk files (2027-01-02 03:14):
+  effects inventory from app.effects:
+    total=1259 sapphire=294 bccplus=184 bcc_classic=316
+  Plugin Loading.log: 269 "recognized by loader", 0 "No loaders recognized".
+
+Render cases (comp 640x360, 25 fps, 1 frame, solid RGB 0.2/0.4/0.8, AE default
+H.264 output template):
+  sapphire_glow_final   effect S_Glow   (55 properties)
+  continuum_bcc3blur    effect BCC3Blur (BCC Blur (Obsolete), 87 properties)
+  continuum_bccplus_blur effect BCC_BLUR (BCC+Blur, 265 properties)
+
+Frame analysis (ffmpeg decode to rawvideo rgb24, 640x360 = 230,400 pixels):
+  sapphire_glow_final:   unique_colors=1, all 230,400 pixels RGB (86, 154, 238)
+  continuum_bcc3blur:    unique_colors=1, all 230,400 pixels RGB (50, 101, 202)
+  continuum_bccplus_blur: unique_colors=1, all 230,400 pixels RGB (50, 101, 202)
+No watermark, no licence dialog, no crash. The same three renders were run
+before the restore roundtrip and again after a fresh AE restart with the final
+files; pixel results were identical.
+
+== Checks after doc updates ==
+
+python3 analysis/check_doc_links.py -> 0 errors
+cargo test --workspace --manifest-path mac/rust/Cargo.toml ->
+  7 genp-cli unit, 9 genp-cli cli, 2 genp-cli plugins_cli, 26 genp-core,
+  1 genp-platform, 19 genp-platform-macos; all passed
+
+== Not verified / open ==
+
+- x86_64 slices for both Sapphire and Continuum patterns.
+- Restored-state live AE load (unpatched watermark return).
+- Vendor-signed restore of BCCPlus.bundle (engine re-signs ad-hoc on restore).
+- Maxon App 2027 install and Waves 1 to 5 in plans/mac-plugins.md.
+- Engine download and payload-install stages and the AE-running process guard
+  are still unimplemented; install steps were executed manually with
+  request_elevation for root paths.

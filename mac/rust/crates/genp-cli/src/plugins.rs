@@ -107,7 +107,7 @@ const SUITES: &[SuiteDef] = &[
         hosts: &["after-effects", "premiere-pro"],
         profile_id: "sapphire-2027",
         pattern_version: "2027.01",
-        base: Base::Fixed("/Applications/BorisFX/Sapphire 2027 AE"),
+        base: Base::Fixed("/Applications/BorisFX/Sapphire 2027 Adobe"),
         required: false,
         planned: false,
         note: "",
@@ -201,14 +201,14 @@ const SUITES: &[SuiteDef] = &[
         id: "deep-glow-2",
         name: "Deep Glow 2",
         vendor: "Plugin Everything",
-        version: "",
+        version: "1.1.0",
         hosts: &["after-effects"],
-        profile_id: "",
-        pattern_version: "",
+        profile_id: "deep-glow-2",
+        pattern_version: "1.1.0",
         base: Base::Absolute,
         required: false,
-        planned: true,
-        note: "Deep Glow 2 for After Effects",
+        planned: false,
+        note: "",
         includes: "",
     },
     SuiteDef {
@@ -257,14 +257,14 @@ const SUITES: &[SuiteDef] = &[
         id: "pixel-sorter-3",
         name: "Pixel Sorter 3",
         vendor: "Pixel Sorter Studio",
-        version: "",
-        hosts: &["after-effects"],
-        profile_id: "",
-        pattern_version: "",
+        version: "3.1.0",
+        hosts: &["after-effects", "premiere-pro"],
+        profile_id: "pixel-sorter-3",
+        pattern_version: "3.1.0",
         base: Base::Absolute,
         required: false,
-        planned: true,
-        note: "Pixel Sorter Studio 3",
+        planned: false,
+        note: "",
         includes: "",
     },
     SuiteDef {
@@ -302,7 +302,7 @@ struct TargetFile {
     /// lookups (`MacProfile::resolve`).
     rel: String,
     path: PathBuf,
-    /// Enclosing `.app` or `.bundle` code item, when the target lives in one.
+    /// Enclosing `.app`, `.bundle` or `.plugin` code item, when the target lives in one.
     code_item: Option<PathBuf>,
 }
 
@@ -375,13 +375,110 @@ fn enclosing_bundle(path: &Path) -> Option<PathBuf> {
     while let Some(dir) = current {
         if let Some(ext) = dir.extension().and_then(|value| value.to_str()) {
             let lower = ext.to_ascii_lowercase();
-            if lower == "app" || lower == "bundle" {
+            if lower == "app" || lower == "bundle" || lower == "plugin" {
                 return Some(dir.to_path_buf());
             }
         }
         current = dir.parent();
     }
     None
+}
+
+fn bundle_backup_dir(bundle: &Path) -> PathBuf {
+    let mut name = bundle.as_os_str().to_os_string();
+    name.push(".genp-backup");
+    PathBuf::from(name)
+}
+
+fn bundle_target_backup_path(bundle: &Path, target: &Path) -> Option<PathBuf> {
+    let rel = target.strip_prefix(bundle).ok()?;
+    let mut name = bundle_backup_dir(bundle).join(rel).into_os_string();
+    name.push(".bak");
+    Some(PathBuf::from(name))
+}
+
+fn target_backup_path(target: &TargetFile) -> PathBuf {
+    match &target.code_item {
+        Some(bundle) => bundle_target_backup_path(bundle, &target.path)
+            .unwrap_or_else(|| backup_path(&target.path)),
+        None => backup_path(&target.path),
+    }
+}
+
+fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let file_type = entry.file_type()?;
+        let dest = dst.join(entry.file_name());
+        if file_type.is_dir() {
+            copy_dir_all(&entry.path(), &dest)?;
+        } else if file_type.is_file() {
+            fs::copy(entry.path(), &dest)?;
+        }
+    }
+    Ok(())
+}
+
+/// Move the freshly created backup of a bundle-contained target outside the
+/// bundle before re-signing, and keep the bundle's original `_CodeSignature`.
+/// Codesign seals files inside the bundle, so a `.bak` there would either be
+/// re-signed with the bundle or break strict verification.
+fn externalize_bundle_backup(
+    target: &TargetFile,
+    backed_up_bundles: &mut Vec<PathBuf>,
+) -> Result<(), String> {
+    let Some(bundle) = &target.code_item else {
+        return Ok(());
+    };
+    let inside = backup_path(&target.path);
+    let outside = target_backup_path(target);
+    if outside != inside {
+        if let Some(parent) = outside.parent() {
+            fs::create_dir_all(parent).map_err(|error| {
+                format!("Could not create backup dir {}: {error}", parent.display())
+            })?;
+        }
+        if outside.exists() {
+            if inside.exists() {
+                fs::remove_file(&inside).map_err(|error| {
+                    format!("Could not remove {}: {error}", inside.display())
+                })?;
+            }
+        } else if inside.exists() {
+            fs::rename(&inside, &outside).map_err(|error| {
+                format!(
+                    "Could not move backup {} to {}: {error}",
+                    inside.display(),
+                    outside.display()
+                )
+            })?;
+        }
+    }
+    if !backed_up_bundles.iter().any(|item| item == bundle) {
+        let live_sig = bundle.join("Contents/_CodeSignature");
+        let backup_sig = bundle_backup_dir(bundle).join("Contents/_CodeSignature");
+        if live_sig.is_dir() && !backup_sig.exists() {
+            copy_dir_all(&live_sig, &backup_sig)
+                .map_err(|error| format!("Could not back up {}: {error}", live_sig.display()))?;
+        }
+        backed_up_bundles.push(bundle.clone());
+    }
+    Ok(())
+}
+
+fn restore_bundle_signature(bundle: &Path) -> Result<(), String> {
+    let backup_sig = bundle_backup_dir(bundle).join("Contents/_CodeSignature");
+    if !backup_sig.is_dir() {
+        return Ok(());
+    }
+    let live_sig = bundle.join("Contents/_CodeSignature");
+    if live_sig.exists() {
+        fs::remove_dir_all(&live_sig)
+            .map_err(|error| format!("Could not clear {}: {error}", live_sig.display()))?;
+    }
+    copy_dir_all(&backup_sig, &live_sig)
+        .map_err(|error| format!("Could not restore {}: {error}", live_sig.display()))
 }
 
 fn suite_targets_with_root(def: &SuiteDef, profile: &MacProfile, root: &Path) -> Vec<TargetFile> {
@@ -688,7 +785,11 @@ fn write_action_result(
     }
 }
 
-fn resign_changed_target(target: &TargetFile, signed_bundles: &mut Vec<PathBuf>) -> Result<(), String> {
+fn resign_changed_target(
+    target: &TargetFile,
+    identifier: Option<&str>,
+    signed_bundles: &mut Vec<PathBuf>,
+) -> Result<(), String> {
     if let Some(bundle) = &target.code_item {
         if signed_bundles.iter().any(|item| item == bundle) {
             return Ok(());
@@ -698,7 +799,7 @@ fn resign_changed_target(target: &TargetFile, signed_bundles: &mut Vec<PathBuf>)
         })?;
         signed_bundles.push(bundle.clone());
     } else {
-        codesign::sign_adhoc(&target.path, None).map_err(|error| {
+        codesign::sign_adhoc_with_identifier(&target.path, None, identifier).map_err(|error| {
             format!("Could not re-sign {}: {error}", target.path.display())
         })?;
         codesign::verify(&target.path, false, true).map_err(|error| {
@@ -739,6 +840,7 @@ fn apply_profile_with_root(
     let mut already = 0usize;
     let mut skipped = 0usize;
     let mut signed_bundles: Vec<PathBuf> = Vec::new();
+    let mut backed_up_bundles: Vec<PathBuf> = Vec::new();
     for target in &targets {
         if !target.path.is_file() {
             skipped += 1;
@@ -757,9 +859,13 @@ fn apply_profile_with_root(
             already += 1;
             continue;
         }
+        let identifier = codesign::inspect(&target.path)
+            .ok()
+            .and_then(|info| info.identifier);
         match engine::apply_patch(&target.path, profile, &target.rel, def.pattern_version) {
             Ok(ApplyOutcome::Changed(_)) => {
-                resign_changed_target(target, &mut signed_bundles)?;
+                externalize_bundle_backup(target, &mut backed_up_bundles)?;
+                resign_changed_target(target, identifier.as_deref(), &mut signed_bundles)?;
                 changed += 1;
             }
             Ok(ApplyOutcome::AlreadyApplied) => already += 1,
@@ -806,13 +912,13 @@ fn restore_profile_with_root(
     let mut restored = 0usize;
     let mut already = 0usize;
     let mut skipped = 0usize;
-    let mut signed_bundles: Vec<PathBuf> = Vec::new();
+    let mut touched_bundles: Vec<PathBuf> = Vec::new();
     for target in &targets {
         if !target.path.is_file() {
             skipped += 1;
             continue;
         }
-        let bak = backup_path(&target.path);
+        let bak = target_backup_path(target);
         if !bak.is_file() {
             let sha = sha256_file(&target.path)
                 .map_err(|error| format!("Could not hash {}: {error}", target.path.display()))?;
@@ -837,32 +943,54 @@ fn restore_profile_with_root(
             }
             continue;
         }
-        match restore_backup(&target.path, None)
-            .map_err(|error| format!("Could not restore {}: {error}", target.path.display()))?
-        {
-            RestoreOutcome::Restored => {}
-            RestoreOutcome::NoBackup => {
-                skipped += 1;
-                continue;
-            }
-            RestoreOutcome::Stale(reason) => {
-                return Err(format!(
-                    "Backup for {} was stale: {reason}",
-                    target.path.display()
-                ));
+        if target.code_item.is_some() {
+            fs::rename(&bak, &target.path)
+                .map_err(|error| format!("Could not restore {}: {error}", target.path.display()))?;
+        } else {
+            match restore_backup(&target.path, None)
+                .map_err(|error| format!("Could not restore {}: {error}", target.path.display()))?
+            {
+                RestoreOutcome::Restored => {}
+                RestoreOutcome::NoBackup => {
+                    skipped += 1;
+                    continue;
+                }
+                RestoreOutcome::Stale(reason) => {
+                    return Err(format!(
+                        "Backup for {} was stale: {reason}",
+                        target.path.display()
+                    ));
+                }
             }
         }
         if let Some(bundle) = &target.code_item {
-            if !signed_bundles.iter().any(|item| item == bundle) {
-                codesign::resign_bundle(bundle, &engine::sign_scratch_dir()).map_err(|error| {
-                    format!("Restored {} but could not re-sign {}: {error}", target.path.display(), bundle.display())
-                })?;
-                signed_bundles.push(bundle.clone());
+            restore_bundle_signature(bundle)?;
+            if !touched_bundles.iter().any(|item| item == bundle) {
+                touched_bundles.push(bundle.clone());
             }
         } else {
             ensure_valid_signature(target)?;
         }
         restored += 1;
+    }
+    for bundle in &touched_bundles {
+        if codesign::verify(bundle, true, true).is_err() {
+            codesign::resign_bundle(bundle, &engine::sign_scratch_dir()).map_err(|error| {
+                format!(
+                    "Restored bundle but could not re-sign {}: {error}",
+                    bundle.display()
+                )
+            })?;
+        }
+        let backup_dir = bundle_backup_dir(bundle);
+        if backup_dir.exists() {
+            fs::remove_dir_all(&backup_dir).map_err(|error| {
+                format!(
+                    "Could not remove backup dir {}: {error}",
+                    backup_dir.display()
+                )
+            })?;
+        }
     }
     if restored + already + skipped == 0 {
         return Ok(("Nothing to restore for this profile.".to_string(), String::new()));
@@ -1045,8 +1173,9 @@ mod tests {
             assert!(json.contains(&format!("\"id\":\"{id}\"")), "{json}");
         }
         assert_eq!(json.matches("\"installed\":false").count(), 15, "{json}");
-        assert_eq!(json.matches("\"planned\":true").count(), 12, "{json}");
-        assert_eq!(json.matches("\"state\":\"Planned\"").count(), 12, "{json}");
+        assert_eq!(json.matches("\"planned\":true").count(), 10, "{json}");
+        assert_eq!(json.matches("\"state\":\"Planned\"").count(), 10, "{json}");
+        assert!(json.contains("\"id\":\"pixel-sorter-3\""), "{json}");
         assert!(json.contains("\"includes\":\"Universe, Red Giant VFX, Trapcode, Magic Bullet, Maxon Studio\""), "{json}");
         assert!(json.contains("\"catalog_found\":true"), "{json}");
         let _ = fs::remove_dir_all(&root);
@@ -1065,6 +1194,8 @@ mod tests {
             );
         }
         assert!(!find_suite("sapphire-2027").unwrap().planned);
+        assert!(!find_suite("pixel-sorter-3").unwrap().planned);
+        assert!(!find_suite("deep-glow-2").unwrap().planned);
     }
 
     #[test]
