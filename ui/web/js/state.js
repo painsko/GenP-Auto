@@ -168,6 +168,8 @@ export const state = {
   optionsLoading: false,
   optionsSaving: false,
   optionsError: null,
+  scanFolder: null,
+  scanFolderBusy: false,
   logs: "",
   logsLoaded: false,
   logsLoading: false,

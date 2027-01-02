@@ -178,25 +178,33 @@ function buildSuiteCard(suite) {
   const runningHost = suiteRunningHost(suite);
   const profile = suite.patch_profile || "";
   const patched = patch.state === "Patched";
+  const isMac = state.platform === "macos";
+  const macNeedsPackage = isMac && !suite.installed;
   const actions = el("div", "topaz-card-actions");
 
   // One combined Install action: download (if needed), install, then patch
-  // automatically. An already installed suite is patched in place.
+  // automatically. An already installed suite is patched in place. On macOS
+  // there is no installer download: uninstalled suites wait for the official
+  // package and installed suites only apply the plugin patch.
   let installTitle = suite.installed
     ? t("plugins.action.installInPlaceTitle")
     : t("plugins.action.installTitle");
-  if (!profile) installTitle = t("plugins.action.noProfileTitle");
+  if (macNeedsPackage) installTitle = t("plugins.action.installMacPackageFirstTitle");
+  else if (!profile) installTitle = t("plugins.action.noProfileTitle");
   else if (patched) installTitle = t("plugins.action.patchedTitle");
   else if (runningHost) installTitle = t("plugins.action.runningHostTitle", { host: runningHost });
   else if (missingRequirement) installTitle = t("plugins.requiresSuite", { name: missingRequirement.name });
+  else if (isMac) installTitle = t("plugins.action.applyPatchMacTitle");
+  const installLabel =
+    isMac && suite.installed ? t("plugins.action.applyPatch") : t("plugins.action.install");
   actions.append(
     makePluginButton(
       "install",
       suite,
       suite.id,
-      t("plugins.action.install"),
+      installLabel,
       "primary small",
-      busy || !profile || patched || Boolean(runningHost) || Boolean(missingRequirement),
+      busy || macNeedsPackage || !profile || patched || Boolean(runningHost) || Boolean(missingRequirement),
       installTitle,
     ),
   );
@@ -272,7 +280,10 @@ function renderHostNote() {
     return;
   }
   note.hidden = false;
-  note.textContent = t("plugins.runningHostsNote", { names: running.join(", ") });
+  note.textContent =
+    state.platform === "macos"
+      ? t("plugins.runningHostsNoteMac", { names: running.join(", ") })
+      : t("plugins.runningHostsNote", { names: running.join(", ") });
 }
 
 function renderActionCard() {
@@ -284,7 +295,11 @@ function renderActionCard() {
   const show = Boolean(action.starting || action.running || action.error || (status && status.done));
   card.hidden = !show;
   if (!show) return;
-  const baseTitle = t(ACTION_TITLES[action.action] || "plugins.actionTitle.generic");
+  const actionKey = ACTION_TITLES[action.action] || "plugins.actionTitle.generic";
+  const baseTitle =
+    state.platform === "macos" && (action.action === "install" || action.action === "patch")
+      ? t("plugins.actionTitle.patch")
+      : t(actionKey);
   const title = $("pluginsActionTitle");
   const message = $("pluginsActionMessage");
   const detail = $("pluginsActionDetail");
@@ -310,6 +325,8 @@ function renderActionCard() {
 
 export function renderPlugins() {
   renderActionCard();
+  const macNote = $("pluginsMacNote");
+  if (macNote) macNote.hidden = state.platform !== "macos";
   const refresh = $("pluginsRefreshBtn");
   if (refresh) {
     setButtonLoading(

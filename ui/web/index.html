@@ -270,10 +270,11 @@
           <div>
             <p class="eyebrow" data-i18n="plugins.eyebrow">Plugins</p>
             <h1 data-i18n="plugins.title">Plugins</h1>
-            <p class="sub" data-i18n="plugins.subtitle">Download, install and patch Maxon / Red Giant suites for the host application you use.</p>
+            <p class="sub" data-i18n="plugins.subtitle">Download, install and patch Maxon App, Boris FX Sapphire and Continuum suites for the host application you use.</p>
           </div>
           <button class="ghost" id="pluginsRefreshBtn" type="button" data-i18n="common.refresh">Refresh</button>
         </header>
+        <p class="form-note" id="pluginsMacNote" data-i18n="plugins.macNote" hidden>On macOS, install the official package first; GenP-Auto patches the installed suites.</p>
 
         <section class="card topaz-action" id="pluginsAction" role="status" aria-live="polite" hidden>
           <span class="spinner" id="pluginsActionSpinner" aria-hidden="true"></span>
@@ -337,6 +338,21 @@
               <option value="en">English</option>
               <option value="zh-CN">简体中文</option>
             </select>
+          </div>
+        </div>
+
+        <div class="option-group card mac-only" style="--i:4">
+          <h3 data-i18n="options.macFolder.title">Apps folder</h3>
+          <div class="option-row appearance-row">
+            <span class="option-copy">
+              <strong data-i18n="options.macFolder.label">Folder GenP scans</strong>
+              <small id="macScanFolderPath" class="mac-folder-path">/Applications</small>
+              <small data-i18n="options.macFolder.hint">Choose a writable copy of your Adobe apps. Default: /Applications and ~/Applications.</small>
+            </span>
+            <div class="mac-folder-actions">
+              <button class="ghost small" type="button" id="macScanFolderPick" data-i18n="options.macFolder.choose">Choose folder…</button>
+              <button class="ghost small" type="button" id="macScanFolderReset" data-i18n="options.macFolder.reset">Use default</button>
+            </div>
           </div>
         </div>
 

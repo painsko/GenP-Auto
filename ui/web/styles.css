@@ -96,7 +96,19 @@
   --radius-card: 8px;
   --radius-control: 4px;
   --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
-  --icon-font: "Segoe Fluent Icons", "Segoe MDL2 Assets", sans-serif;
+  --icon-home: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMy41IDEwLjUgMTIgMy41bDguNSA3Ii8+PHBhdGggZD0iTTUuNSA5LjVWMjBoMTNWOS41Ii8+PHBhdGggZD0iTTkuNSAyMHYtNmg1djYiLz48L3N2Zz4=");
+  --icon-install: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgMy41djEwIi8+PHBhdGggZD0ibTcuNSA5LjUgNC41IDQuNSA0LjUtNC41Ii8+PHBhdGggZD0iTTQuNSAxNS41djMuNWExLjUgMS41IDAgMCAwIDEuNSAxLjVoMTJhMS41IDEuNSAwIDAgMCAxLjUtMS41di0zLjUiLz48L3N2Zz4=");
+  --icon-options: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSIzIi8+PHBhdGggZD0iTTE5LjQgMTVhMS43IDEuNyAwIDAgMCAuMzQgMS44N2wuMDYuMDZhMiAyIDAgMSAxLTIuODMgMi44M2wtLjA2LS4wNmExLjcgMS43IDAgMCAwLTEuODctLjM0IDEuNyAxLjcgMCAwIDAtMS4wMyAxLjU2VjIxYTIgMiAwIDEgMS00IDB2LS4wOWExLjcgMS43IDAgMCAwLTEuMTEtMS41NiAxLjcgMS43IDAgMCAwLTEuODcuMzRsLS4wNi4wNmEyIDIgMCAxIDEtMi44My0yLjgzbC4wNi0uMDZhMS43IDEuNyAwIDAgMCAuMzQtMS44NyAxLjcgMS43IDAgMCAwLTEuNTYtMS4wM0gzYTIgMiAwIDEgMSAwLTRoLjA5YTEuNyAxLjcgMCAwIDAgMS41Ni0xLjExIDEuNyAxLjcgMCAwIDAtLjM0LTEuODdsLS4wNi0uMDZhMiAyIDAgMSAxIDIuODMtMi44M2wuMDYuMDZhMS43IDEuNyAwIDAgMCAxLjg3LjM0aC4wOGExLjcgMS43IDAgMCAwIDEuMDMtMS41NlYzYTIgMiAwIDEgMSA0IDB2LjA5YTEuNyAxLjcgMCAwIDAgMS4wMyAxLjU2IDEuNyAxLjcgMCAwIDAgMS44Ny0uMzRsLjA2LS4wNmEyIDIgMCAxIDEgMi44MyAyLjgzbC0uMDYuMDZhMS43IDEuNyAwIDAgMC0uMzQgMS44N3YuMDhhMS43IDEuNyAwIDAgMCAxLjU2IDEuMDNIMjFhMiAyIDAgMSAxIDAgNGgtLjA5YTEuNyAxLjcgMCAwIDAtMS41NiAxLjAzeiIvPjwvc3ZnPg==");
+  --icon-log: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNi41IDMuNWg3bDQgNHYxM2gtMTF6Ii8+PHBhdGggZD0iTTEzLjUgMy41djRoNCIvPjxwYXRoIGQ9Ik05IDEyaDZNOSAxNS41aDYiLz48L3N2Zz4=");
+  --icon-help: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSI4LjUiLz48cGF0aCBkPSJNOS42IDkuM2EyLjUgMi41IDAgMSAxIDMuOSAyLjFjLS45LjYtMS41IDEuMS0xLjUgMi4xIi8+PHBhdGggZD0iTTEyIDE2LjZoLjAxIi8+PC9zdmc+");
+  --icon-support: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSI4LjUiLz48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSIzLjUiLz48cGF0aCBkPSJtNS45IDUuOSAzLjYgMy42TTE0LjUgMTQuNWwzLjYgMy42TTE4LjEgNS45bC0zLjYgMy42TTkuNSAxNC41bC0zLjYgMy42Ii8+PC9zdmc+");
+  --icon-window: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cmVjdCB4PSIzLjUiIHk9IjUuNSIgd2lkdGg9IjE3IiBoZWlnaHQ9IjEzIiByeD0iMiIvPjxwYXRoIGQ9Ik0xNCA1LjVoMy41VjkiLz48cGF0aCBkPSJNMTIuNSAxMi41IDE3LjUgNy41Ii8+PC9zdmc+");
+  --icon-more: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48Y2lyY2xlIGN4PSI1LjUiIGN5PSIxMiIgcj0iMS4xIi8+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMS4xIi8+PGNpcmNsZSBjeD0iMTguNSIgY3k9IjEyIiByPSIxLjEiLz48L3N2Zz4=");
+  --icon-toast-ok: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSI4LjUiLz48cGF0aCBkPSJtOC4yIDEyLjMgMi42IDIuNiA1LTUuMiIvPjwvc3ZnPg==");
+  --icon-toast-error: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSI4LjUiLz48cGF0aCBkPSJNMTIgNy41djUuNSIvPjxwYXRoIGQ9Ik0xMiAxNi40aC4wMSIvPjwvc3ZnPg==");
+  --icon-theme-system: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cmVjdCB4PSIzLjUiIHk9IjQuNSIgd2lkdGg9IjE3IiBoZWlnaHQ9IjExLjUiIHJ4PSIyIi8+PHBhdGggZD0iTTguNSAyMGg3TTEyIDE2djQiLz48L3N2Zz4=");
+  --icon-theme-light: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSIzLjgiLz48cGF0aCBkPSJNMTIgMi44djIuMk0xMiAxOXYyLjJNMi44IDEySDVNMTkgMTJoMi4yTTUuNSA1LjVsMS42IDEuNk0xNi45IDE2LjlsMS42IDEuNk0xOC41IDUuNWwtMS42IDEuNk03LjEgMTYuOWwtMS42IDEuNiIvPjwvc3ZnPg==");
+  --icon-theme-dark: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjAgMTQuMkE4LjIgOC4yIDAgMCAxIDkuOCA0IDguMiA4LjIgMCAxIDAgMjAgMTQuMnoiLz48L3N2Zz4=");
   --topaz-icon: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8cGF0aCBkPSJNNi41IDMuNWgxMUwyMiA5IDEyIDIxIDIgOXoiLz4KICA8cGF0aCBkPSJNMiA5aDIwIi8+CiAgPHBhdGggZD0ibTYuNSAzLjUgMi43IDUuNU0xNy41IDMuNSAxNC44IDkiLz4KICA8cGF0aCBkPSJNOS4yIDkgMTIgMjFsMi44LTEyIi8+Cjwvc3ZnPg==");
 }
 
@@ -327,33 +339,29 @@ select:focus-visible {
 }
 
 .nav-icon::before {
+  content: "";
   display: block;
   width: 18px;
   height: 18px;
-  font-family: var(--icon-font);
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 18px;
-  text-align: center;
+  background-color: currentColor;
+  -webkit-mask: var(--nav-icon, var(--icon-home)) center / 17px 17px no-repeat;
+  mask: var(--nav-icon, var(--icon-home)) center / 17px 17px no-repeat;
 }
 
 [data-screen="home"] .nav-icon::before {
-  content: "\E80F";
+  --nav-icon: var(--icon-home);
 }
 
 [data-screen="install"] .nav-icon::before {
-  content: "\E896";
+  --nav-icon: var(--icon-install);
 }
 
 [data-screen="topaz"] .nav-icon::before {
-  content: "";
-  background-color: currentColor;
-  -webkit-mask: var(--topaz-icon) center / 17px 17px no-repeat;
-  mask: var(--topaz-icon) center / 17px 17px no-repeat;
+  --nav-icon: var(--topaz-icon);
 }
 
 [data-screen="more"] .nav-icon::before {
-  content: "\E712";
+  --nav-icon: var(--icon-more);
 }
 
 /* Content ---------------------------------------------------------- */
@@ -1228,18 +1236,24 @@ select:disabled {
 }
 
 .toast-icon {
-  flex: 0 0 auto;
-  font-family: var(--icon-font);
-  font-size: 16px;
-  line-height: 1.2;
+  flex: 0 0 16px;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
 }
 
 .toast-icon::before {
-  content: "\E946";
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  -webkit-mask: var(--toast-icon, var(--icon-toast-ok)) center / 16px 16px no-repeat;
+  mask: var(--toast-icon, var(--icon-toast-ok)) center / 16px 16px no-repeat;
 }
 
 .toast.error .toast-icon::before {
-  content: "\E783";
+  --toast-icon: var(--icon-toast-error);
 }
 
 .toast-text {
@@ -1369,23 +1383,23 @@ body {
 }
 
 [data-screen="options"] .nav-icon::before {
-  content: "\E713";
+  --nav-icon: var(--icon-options);
 }
 
 [data-screen="popups"] .nav-icon::before {
-  content: "\EA18";
+  --nav-icon: var(--icon-toast-error);
 }
 
 [data-screen="log"] .nav-icon::before {
-  content: "\E81C";
+  --nav-icon: var(--icon-log);
 }
 
 [data-screen="help"] .nav-icon::before {
-  content: "\E897";
+  --nav-icon: var(--icon-help);
 }
 
 [data-screen="support"] .nav-icon::before {
-  content: "\E946";
+  --nav-icon: var(--icon-support);
 }
 
 .sidebar-footer {
@@ -1418,7 +1432,7 @@ body {
 }
 
 .classic-button .nav-icon::before {
-  content: "\E8A7";
+  --nav-icon: var(--icon-window);
 }
 
 /* Mica-inspired cards ---------------------------------------------- */
@@ -1954,21 +1968,28 @@ body {
   flex: 0 0 16px;
   display: inline-grid;
   place-items: center;
-  font-family: var(--icon-font);
-  font-size: 14px;
-  line-height: 16px;
 }
 
-.theme-system::before {
-  content: "\E770";
+.theme-icon::before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  -webkit-mask: var(--theme-icon, var(--icon-theme-system)) center / 14px 14px no-repeat;
+  mask: var(--theme-icon, var(--icon-theme-system)) center / 14px 14px no-repeat;
 }
 
-.theme-light::before {
-  content: "\E706";
+.theme-system {
+  --theme-icon: var(--icon-theme-system);
 }
 
-.theme-dark::before {
-  content: "\E708";
+.theme-light {
+  --theme-icon: var(--icon-theme-light);
+}
+
+.theme-dark {
+  --theme-icon: var(--icon-theme-dark);
 }
 
 /* Install wizard ---------------------------------------------------- */
@@ -2068,7 +2089,6 @@ body {
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent);
-  font-family: var(--icon-font);
   transition: background 180ms ease, color 180ms ease;
 }
 
@@ -3761,4 +3781,21 @@ html[data-platform="macos"] [data-screen="popups"],
 html[data-platform="macos"] #screen-popups,
 html[data-platform="macos"] #optionsClassicBtn {
   display: none;
+}
+
+/* macOS-only Options section. */
+html:not([data-platform="macos"]) .mac-only {
+  display: none;
+}
+
+.mac-folder-path {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-all;
+}
+
+.mac-folder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }

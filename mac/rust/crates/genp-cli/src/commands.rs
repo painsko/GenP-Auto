@@ -2,11 +2,14 @@
 //! the AutoIt engine (`_UiBuildResultJson` in `ui-cli.au3`), so the Tauri host
 //! reads the Rust result without changes.
 
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command as ProcessCommand;
 
 use genp_core::backup::FileState;
 use genp_core::hash::sha256_file;
-use genp_core::scan::PatchAction;
+use genp_core::profile::MacProfile;
+use genp_core::scan::{PatchAction, ScannedApp};
 use genp_platform_macos::codesign;
 
 use crate::engine::{
@@ -89,7 +92,7 @@ impl Outcome {
         let roots: Vec<String> = self
             .roots
             .iter()
-            .map(|root| root.display().to_string())
+            .map(|root| json::string(&root.display().to_string()))
             .collect();
         out.push_str(&format!(",\"roots\":{}", json::array(&roots)));
         let files: Vec<String> = self
@@ -214,6 +217,113 @@ pub fn run_scan(options: &ScanOptions) -> Result<Outcome, String> {
     })
 }
 
+/// True when every existing target file can be opened for writing. Root-owned
+/// apps in /Applications fail here and are patched through a writable copy.
+fn app_files_writable(app: &ScannedApp) -> bool {
+    let mut found = false;
+    for scanned in &app.files {
+        if !scanned.path.is_file() {
+            continue;
+        }
+        found = true;
+        if fs::OpenOptions::new().write(true).open(&scanned.path).is_err() {
+            return false;
+        }
+    }
+    found
+}
+
+/// Copy an app bundle (APFS clone via ditto) into a hidden staging bundle in
+/// the same product folder. The staging name ends in `.app` so codesign treats
+/// it as a bundle; it is removed or renamed before the patch run returns.
+fn stage_bundle_copy(bundle: &Path) -> Result<PathBuf, String> {
+    let parent = bundle
+        .parent()
+        .ok_or_else(|| "bundle has no parent folder".to_string())?;
+    let staging = parent.join(format!(".GenP-Staging-{}.app", std::process::id()));
+    if staging.exists() {
+        let _ = fs::remove_dir_all(&staging);
+    }
+    let status = ProcessCommand::new("/usr/bin/ditto")
+        .arg(bundle)
+        .arg(&staging)
+        .status()
+        .map_err(|error| format!("cannot run ditto: {error}"))?;
+    if !status.success() {
+        let _ = fs::remove_dir_all(&staging);
+        return Err(format!(
+            "could not copy {} for patching (ditto exit {:?})",
+            bundle.display(),
+            status.code()
+        ));
+    }
+    Ok(staging)
+}
+
+/// Replace a read-only app bundle with its patched staging copy. The original
+/// is kept next to it as `<name>.genp-original` (extension is not `.app`, so
+/// scans ignore it). Returns the backup path.
+fn swap_staged_bundle(original: &Path, staging: &Path) -> Result<PathBuf, String> {
+    let parent = original
+        .parent()
+        .ok_or_else(|| "bundle has no parent folder".to_string())?;
+    let name = original
+        .file_name()
+        .map(|value| value.to_string_lossy().into_owned())
+        .ok_or_else(|| "bundle has no file name".to_string())?;
+    let mut backup = parent.join(format!("{name}.genp-original"));
+    let mut counter = 2usize;
+    while backup.exists() {
+        backup = parent.join(format!("{name}.genp-original-{counter}"));
+        counter += 1;
+    }
+    fs::rename(original, &backup).map_err(|error| {
+        format!("could not move the original bundle aside: {error}")
+    })?;
+    if let Err(error) = fs::rename(staging, original) {
+        let _ = fs::rename(&backup, original);
+        return Err(format!(
+            "could not move the patched copy into place: {error}"
+        ));
+    }
+    Ok(backup)
+}
+
+/// Recompute result rows from the installed files after a failed staging run.
+fn installed_rows(
+    app: &ScannedApp,
+    profile: Option<&MacProfile>,
+    version: &str,
+) -> Vec<FileRow> {
+    app.files
+        .iter()
+        .map(|scanned| {
+            let status = if profile.is_none() {
+                STATUS_UNVERIFIED.to_string()
+            } else {
+                let sha =
+                    sha256_file(&scanned.path).unwrap_or_else(|_| scanned.sha256.clone());
+                match engine::classify_state(
+                    &scanned.path,
+                    &scanned.relative_path,
+                    profile,
+                    version,
+                    &sha,
+                ) {
+                    FileState::Patched => STATUS_PATCHED.to_string(),
+                    FileState::Original => STATUS_UNPATCHED.to_string(),
+                    FileState::Modified => STATUS_MODIFIED.to_string(),
+                }
+            };
+            FileRow {
+                path: scanned.path.display().to_string(),
+                app: app.name.clone(),
+                status,
+            }
+        })
+        .collect()
+}
+
 pub fn run_patch(
     options: &ScanOptions,
     filters: &[String],
@@ -238,6 +348,46 @@ pub fn run_patch(
         let version = app.version.as_deref().unwrap_or("");
         let app_plan = plan.apps.iter().find(|entry| entry.app_id == app.id);
         let mut app_changed = false;
+        let row_start = files.len();
+        let changed_before = changed;
+
+        let needs_change = !dry_run
+            && app.files.iter().any(|scanned| {
+                let action = app_plan
+                    .and_then(|entry| {
+                        entry
+                            .files
+                            .iter()
+                            .find(|file| file.path == scanned.path)
+                    })
+                    .map(|file| file.action.clone());
+                if !matches!(action, Some(PatchAction::Patch { .. })) {
+                    return false;
+                }
+                let live_sha =
+                    sha256_file(&scanned.path).unwrap_or_else(|_| scanned.sha256.clone());
+                engine::classify_state(
+                    &scanned.path,
+                    &scanned.relative_path,
+                    profile,
+                    version,
+                    &live_sha,
+                ) != FileState::Patched
+            });
+
+        // Root-owned apps (the normal Adobe install in /Applications) cannot be
+        // written by the user. Patch a user-owned copy inside the product
+        // folder, re-sign it, then swap it into place and keep the original.
+        let mut staging: Option<PathBuf> = None;
+        if needs_change && !app_files_writable(app) {
+            match stage_bundle_copy(&app.bundle_path) {
+                Ok(path) => staging = Some(path),
+                Err(error) => notes.push(format!(
+                    "{}: writable-copy patch unavailable: {error}",
+                    app.bundle_path.display()
+                )),
+            }
+        }
 
         for scanned in &app.files {
             let action = app_plan
@@ -249,10 +399,14 @@ pub fn run_patch(
                 PatchAction::UnsupportedArch(_) => STATUS_UNSUPPORTED.to_string(),
                 PatchAction::AlreadyPatched => STATUS_PATCHED.to_string(),
                 PatchAction::Patch { .. } => {
+                    let target_path = staging
+                        .as_ref()
+                        .map(|root| root.join(&scanned.relative_path))
+                        .unwrap_or_else(|| scanned.path.clone());
                     let live_sha =
-                        sha256_file(&scanned.path).unwrap_or_else(|_| scanned.sha256.clone());
+                        sha256_file(&target_path).unwrap_or_else(|_| scanned.sha256.clone());
                     let state = engine::classify_state(
-                        &scanned.path,
+                        &target_path,
                         &scanned.relative_path,
                         profile,
                         version,
@@ -270,7 +424,7 @@ pub fn run_patch(
                             planned.to_string()
                         } else if let Some(profile) = profile {
                             match engine::apply_patch(
-                                &scanned.path,
+                                &target_path,
                                 profile,
                                 &scanned.relative_path,
                                 version,
@@ -279,10 +433,10 @@ pub fn run_patch(
                                     let _ = count;
                                     changed += 1;
                                     app_changed = true;
-                                    let post_sha = sha256_file(&scanned.path)
+                                    let post_sha = sha256_file(&target_path)
                                         .unwrap_or_else(|_| scanned.sha256.clone());
                                     let after = engine::classify_state(
-                                        &scanned.path,
+                                        &target_path,
                                         &scanned.relative_path,
                                         Some(profile),
                                         version,
@@ -326,21 +480,71 @@ pub fn run_patch(
         }
 
         if app_changed && !dry_run && genp_platform_macos::supported() {
+            let sign_target = staging.as_deref().unwrap_or(&app.bundle_path);
             let scratch = engine::sign_scratch_dir();
-            match codesign::resign_bundle(&app.bundle_path, &scratch) {
-                Ok(signed) => resign_rows.push(ResignRow {
-                    bundle: app.bundle_path.display().to_string(),
-                    ok: true,
-                    signed,
-                    error: None,
-                }),
-                Err(error) => resign_rows.push(ResignRow {
-                    bundle: app.bundle_path.display().to_string(),
-                    ok: false,
-                    signed: 0,
-                    error: Some(error.to_string()),
-                }),
+            match codesign::resign_bundle(sign_target, &scratch) {
+                Ok(signed) => {
+                    let mut swap_error: Option<String> = None;
+                    if let Some(staging_dir) = staging.as_deref() {
+                        match swap_staged_bundle(&app.bundle_path, staging_dir) {
+                            Ok(backup) => notes.push(format!(
+                                "{}: patched a writable copy and swapped it in; original saved as {}",
+                                app.bundle_path.display(),
+                                backup.display()
+                            )),
+                            Err(error) => {
+                                let _ = fs::remove_dir_all(staging_dir);
+                                swap_error = Some(error);
+                            }
+                        }
+                    }
+                    match swap_error {
+                        None => resign_rows.push(ResignRow {
+                            bundle: app.bundle_path.display().to_string(),
+                            ok: true,
+                            signed,
+                            error: None,
+                        }),
+                        Some(error) => {
+                            notes.push(format!(
+                                "{}: patched copy was not installed: {error}",
+                                app.bundle_path.display()
+                            ));
+                            resign_rows.push(ResignRow {
+                                bundle: app.bundle_path.display().to_string(),
+                                ok: false,
+                                signed: 0,
+                                error: Some(error),
+                            });
+                            files.truncate(row_start);
+                            files.extend(installed_rows(app, profile, version));
+                            changed = changed_before;
+                        }
+                    }
+                }
+                Err(error) => {
+                    if let Some(staging_dir) = staging.as_deref() {
+                        let _ = fs::remove_dir_all(staging_dir);
+                    }
+                    notes.push(format!(
+                        "{}: re-sign failed: {error}",
+                        app.bundle_path.display()
+                    ));
+                    resign_rows.push(ResignRow {
+                        bundle: app.bundle_path.display().to_string(),
+                        ok: false,
+                        signed: 0,
+                        error: Some(error.to_string()),
+                    });
+                    if staging.is_some() {
+                        files.truncate(row_start);
+                        files.extend(installed_rows(app, profile, version));
+                        changed = changed_before;
+                    }
+                }
             }
+        } else if let Some(staging_dir) = staging.as_deref() {
+            let _ = fs::remove_dir_all(staging_dir);
         }
     }
 

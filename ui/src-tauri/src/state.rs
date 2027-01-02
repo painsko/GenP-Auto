@@ -17,6 +17,21 @@ pub(crate) const PLATFORM: &str = if cfg!(target_os = "macos") {
 pub(crate) struct AppState {
     pub(crate) engine: Option<PathBuf>,
     pub(crate) cache_dir: PathBuf,
+    pub(crate) settings_dir: PathBuf,
+}
+
+/// File in the settings folder that stores a custom apps root chosen in the UI.
+pub(crate) const SCAN_FOLDER_FILE: &str = "apps-root.txt";
+
+/// Custom apps folder saved by the Options screen, if it still exists.
+pub(crate) fn stored_scan_folder(settings_dir: &Path) -> Option<PathBuf> {
+    let text = fs::read_to_string(settings_dir.join(SCAN_FOLDER_FILE)).ok()?;
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let path = PathBuf::from(trimmed);
+    path.is_dir().then_some(path)
 }
 
 fn is_current_exe(path: &Path) -> bool {

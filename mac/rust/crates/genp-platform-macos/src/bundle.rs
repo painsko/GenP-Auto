@@ -354,6 +354,10 @@ pub fn read_app(app: &Path) -> Option<InstalledApp> {
 }
 
 /// Scan search directories (read-only) for `.app` bundles.
+///
+/// Finds bundles directly in each search dir and one product-folder level
+/// below it, because Adobe installs apps as
+/// `/Applications/Adobe After Effects 2027/Adobe After Effects 2027.app`.
 pub fn find_installed_apps(search_dirs: &[PathBuf]) -> Vec<InstalledApp> {
     let mut apps = Vec::new();
     for dir in search_dirs {
@@ -364,6 +368,18 @@ pub fn find_installed_apps(search_dirs: &[PathBuf]) -> Vec<InstalledApp> {
             let path = entry.path();
             if let Some(app) = read_app(&path) {
                 apps.push(app);
+                continue;
+            }
+            if !path.is_dir() {
+                continue;
+            }
+            let Ok(sub_entries) = fs::read_dir(&path) else {
+                continue;
+            };
+            for sub_entry in sub_entries.flatten() {
+                if let Some(app) = read_app(&sub_entry.path()) {
+                    apps.push(app);
+                }
             }
         }
     }
@@ -450,6 +466,22 @@ mod tests {
         assert_eq!(installed.name, "Adobe Photoshop 2027");
         assert_eq!(installed.app_key.as_deref(), Some("photoshop"));
         assert_eq!(installed.version.as_deref(), Some("28.1.0"));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn finds_app_inside_product_folder() {
+        let dir = std::env::temp_dir().join(format!("genp-bundle-nested-{}", std::process::id()));
+        let product = dir.join("Adobe After Effects 2027");
+        let app = product.join("Adobe After Effects 2027.app");
+        let contents = app.join("Contents");
+        fs::create_dir_all(&contents).unwrap();
+        fs::write(contents.join("Info.plist"), SAMPLE_PLIST).unwrap();
+
+        let found = find_installed_apps(std::slice::from_ref(&dir));
+        assert!(found.iter().any(|a| a.name == "Adobe After Effects 2027"));
+        assert!(found.iter().any(|a| a.app_key.as_deref() == Some("after-effects")));
 
         let _ = fs::remove_dir_all(&dir);
     }

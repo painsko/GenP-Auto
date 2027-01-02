@@ -1,14 +1,16 @@
 //! `genp-engine` CLI for the Rust engine on macOS.
 //!
 //! The Tauri host talks to the AutoIt engine through hidden `-ui-*` flags and
-//! a JSON result file. The Rust engine keeps that contract. `-ui-scan` and
-//! `-ui-patch` are implemented for macOS (Mach-O / UXP JS targets of Mac
-//! profiles). Every other `-ui-*` mode exits with code 3 and writes a
-//! `done: false` result so the host reports the real state.
+//! a JSON result file. The Rust engine keeps that contract. `-ui-scan`,
+//! `-ui-patch` and the `-ui-plugins-*` modes are implemented for macOS
+//! (Mach-O / UXP JS targets of Mac profiles). Every other `-ui-*` mode exits
+//! with code 3 and writes a `done: false` result so the host reports the real
+//! state.
 
 mod commands;
 mod engine;
 mod json;
+mod plugins;
 
 use std::env;
 use std::fs;
@@ -35,6 +37,11 @@ fn main() -> ExitCode {
         }
         "-ui-scan" => run_command(Command::Scan, &args[1..]),
         "-ui-patch" => run_command(Command::Patch, &args[1..]),
+        "-ui-plugins-list" => plugins::cli_list(&args[1..]),
+        "-ui-plugins-download" => plugins::cli_download(&args[1..]),
+        "-ui-plugins-install" => plugins::cli_install(&args[1..]),
+        "-ui-plugins-patch" => plugins::cli_patch(&args[1..]),
+        "-ui-plugins-restore" => plugins::cli_restore(&args[1..]),
         flag if flag.starts_with("-ui-") => not_implemented(flag, args.get(1)),
         other => {
             eprintln!("genp-engine: unknown argument: {other}");
@@ -159,13 +166,18 @@ fn print_help() {
     println!("  genp-engine --version");
     println!("  genp-engine -ui-scan <result.json> [--apps-root <dir>] [--profiles-dir <dir>]");
     println!("  genp-engine -ui-patch <result.json> [apps...] [--dry-run] [--apps-root <dir>] [--profiles-dir <dir>]");
+    println!("  genp-engine -ui-plugins-list <result.json>");
+    println!("  genp-engine -ui-plugins-install <suiteId> <result.json> [installer]");
+    println!("  genp-engine -ui-plugins-patch <profileOrSuiteId> <result.json>");
+    println!("  genp-engine -ui-plugins-restore <profileOrSuiteId> <result.json>");
+    println!("  genp-engine -ui-plugins-download <suiteId> <result.json>");
     println!();
     println!("Environment:");
     println!("  GENP_APPS_ROOT          search dir for .app bundles (default /Applications, ~/Applications)");
     println!("  GENP_MAC_PROFILES_DIR   directory with Mac profile *.ini files");
     println!("  GENP_UI_CACHE_DIR       scratch dir for re-sign entitlements");
     println!();
-    println!("Only -ui-scan and -ui-patch are implemented on macOS so far.");
+    println!("Other -ui-* modes are not implemented on macOS yet.");
 }
 
 fn not_implemented(flag: &str, output: Option<&String>) -> ExitCode {

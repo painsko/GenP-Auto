@@ -10,7 +10,7 @@ import { loadPluginsStatus, startPluginAction, selectPluginHost } from "./screen
 import { popupActionArgs, popupNeedsCatalog, loadPopupStatus, loadPopupCatalog, loadProxyLog, setProxyModeUI, chooseWinTrustPath, runPopupAction, openPopupTool, closePopupTool } from "./screens/popups.js";
 import { renderSelectionState, setAppSelected, startScan, startPatch } from "./screens/home.js";
 import { renderUpdateState, checkForUpdates } from "./update.js";
-import { saveOptions } from "./screens/options.js";
+import { saveOptions, chooseScanFolder, resetScanFolder } from "./screens/options.js";
 import { applyUiLanguage, setScreen, render } from "./boot.js";
 import { t } from "./i18n/index.js";
 
@@ -212,6 +212,10 @@ export function bindEvents() {
     if (state.popupTool) openClassic(POPUP_TOOLS[state.popupTool].classicTab);
   });
   $("optionsClassicBtn").addEventListener("click", () => openClassic("options"));
+  const scanFolderPick = $("macScanFolderPick");
+  if (scanFolderPick) scanFolderPick.addEventListener("click", () => chooseScanFolder());
+  const scanFolderReset = $("macScanFolderReset");
+  if (scanFolderReset) scanFolderReset.addEventListener("click", () => resetScanFolder());
   $("classicBtn").addEventListener("click", () => openClassic(null));
   $("logRefreshBtn").addEventListener("click", () => loadLogs());
   $("logClassicBtn").addEventListener("click", () => openClassic("log"));

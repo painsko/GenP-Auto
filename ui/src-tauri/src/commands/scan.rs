@@ -3,8 +3,48 @@ use std::fs;
 use tauri::State;
 
 use crate::engine::{parse_manifest, run_cli, run_scan_like};
-use crate::state::AppState;
+use crate::state::{stored_scan_folder, AppState, SCAN_FOLDER_FILE};
 use crate::util::{read_sidecar_error, short_text};
+
+#[tauri::command]
+pub(crate) fn read_scan_folder(state: State<AppState>) -> Value {
+    let path = stored_scan_folder(&state.settings_dir);
+    json!({
+        "path": path.map(|folder| folder.display().to_string()),
+    })
+}
+
+#[tauri::command]
+pub(crate) fn set_scan_folder(
+    state: State<AppState>,
+    path: Option<String>,
+) -> Result<Value, String> {
+    let file = state.settings_dir.join(SCAN_FOLDER_FILE);
+    let cleaned = path
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty());
+    match cleaned {
+        Some(text) => {
+            let folder = std::path::PathBuf::from(&text);
+            if !folder.is_dir() {
+                return Err(format!("Folder not found: {text}"));
+            }
+            fs::create_dir_all(&state.settings_dir)
+                .map_err(|error| format!("Could not create settings folder: {error}"))?;
+            fs::write(&file, format!("{}\n", folder.display()))
+                .map_err(|error| format!("Could not save apps folder: {error}"))?;
+            Ok(json!({ "path": folder.display().to_string() }))
+        }
+        None => {
+            match fs::remove_file(&file) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(format!("Could not reset apps folder: {error}")),
+            }
+            Ok(json!({ "path": Value::Null }))
+        }
+    }
+}
 
 #[tauri::command]
 pub(crate) async fn run_scan(state: State<'_, AppState>) -> Result<Value, String> {
@@ -13,9 +53,12 @@ pub(crate) async fn run_scan(state: State<'_, AppState>) -> Result<Value, String
         .clone()
         .ok_or_else(|| "GenP-Auto engine not found.".to_string())?;
     let cache_dir = state.cache_dir.clone();
-    tauri::async_runtime::spawn_blocking(move || run_scan_like(&engine, &cache_dir, false, None))
-        .await
-        .map_err(|error| format!("Scan task failed: {error}"))?
+    let apps_root = stored_scan_folder(&state.settings_dir);
+    tauri::async_runtime::spawn_blocking(move || {
+        run_scan_like(&engine, &cache_dir, false, None, apps_root.as_deref())
+    })
+    .await
+    .map_err(|error| format!("Scan task failed: {error}"))?
 }
 
 #[tauri::command]
@@ -25,9 +68,12 @@ pub(crate) async fn run_patch(state: State<'_, AppState>) -> Result<Value, Strin
         .clone()
         .ok_or_else(|| "GenP-Auto engine not found.".to_string())?;
     let cache_dir = state.cache_dir.clone();
-    tauri::async_runtime::spawn_blocking(move || run_scan_like(&engine, &cache_dir, true, None))
-        .await
-        .map_err(|error| format!("Patch task failed: {error}"))?
+    let apps_root = stored_scan_folder(&state.settings_dir);
+    tauri::async_runtime::spawn_blocking(move || {
+        run_scan_like(&engine, &cache_dir, true, None, apps_root.as_deref())
+    })
+    .await
+    .map_err(|error| format!("Patch task failed: {error}"))?
 }
 
 #[tauri::command]
@@ -43,8 +89,9 @@ pub(crate) async fn run_patch_selected(
         .clone()
         .ok_or_else(|| "GenP-Auto engine not found.".to_string())?;
     let cache_dir = state.cache_dir.clone();
+    let apps_root = stored_scan_folder(&state.settings_dir);
     tauri::async_runtime::spawn_blocking(move || {
-        run_scan_like(&engine, &cache_dir, true, Some(&apps))
+        run_scan_like(&engine, &cache_dir, true, Some(&apps), apps_root.as_deref())
     })
     .await
     .map_err(|error| format!("Patch task failed: {error}"))?

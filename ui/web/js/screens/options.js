@@ -7,7 +7,63 @@ import { startScan } from "./home.js";
 import { t } from "../i18n/index.js";
 
 
+export async function loadScanFolder() {
+  try {
+    const result = await invoke("read_scan_folder");
+    state.scanFolder = result && typeof result.path === "string" ? result.path : "";
+  } catch (error) {
+    state.scanFolder = "";
+  }
+  renderScanFolder();
+}
+
+async function applyScanFolder(path) {
+  if (state.scanFolderBusy) return;
+  state.scanFolderBusy = true;
+  renderScanFolder();
+  try {
+    const result = await invoke("set_scan_folder", { path });
+    state.scanFolder = result && typeof result.path === "string" ? result.path : "";
+    startScan(false);
+  } catch (error) {
+    toast(t("options.macFolder.failed", { error }), true);
+  } finally {
+    state.scanFolderBusy = false;
+    renderScanFolder();
+  }
+}
+
+export async function chooseScanFolder() {
+  if (state.scanFolderBusy) return;
+  let picked = null;
+  try {
+    picked = await invoke("pick_folder", {
+      title: t("options.macFolder.pickTitle"),
+      start: state.scanFolder || "/Applications",
+    });
+  } catch (error) {
+    toast(t("options.macFolder.failed", { error }), true);
+    return;
+  }
+  if (picked) await applyScanFolder(picked);
+}
+
+export async function resetScanFolder() {
+  await applyScanFolder(null);
+}
+
+export function renderScanFolder() {
+  const pathNode = $("macScanFolderPath");
+  if (!pathNode) return;
+  pathNode.textContent = state.scanFolder || t("options.macFolder.defaultPath");
+  const pick = $("macScanFolderPick");
+  const reset = $("macScanFolderReset");
+  if (pick) pick.disabled = Boolean(state.scanFolderBusy);
+  if (reset) reset.disabled = Boolean(state.scanFolderBusy) || !state.scanFolder;
+}
+
 export async function loadOptions() {
+  if (state.platform === "macos") loadScanFolder();
   if (state.optionsLoading) return;
   state.optionsLoading = true;
   state.optionsError = null;
@@ -62,6 +118,7 @@ export function renderOptions() {
   });
   const languageSelect = $("uiLanguageSelect");
   if (languageSelect) languageSelect.value = state.uiLanguage;
+  renderScanFolder();
   const status = $("optionsStatus");
   if (!status) return;
   status.classList.toggle("is-busy", state.optionsLoading || state.optionsSaving);

@@ -34,6 +34,7 @@ pub(crate) fn run_scan_like(
     cache_dir: &Path,
     patch: bool,
     selected_apps: Option<&[String]>,
+    apps_root: Option<&Path>,
 ) -> Result<Value, String> {
     fs::create_dir_all(cache_dir).map_err(|error| format!("Cannot create cache folder: {error}"))?;
     let output_path = if patch && selected_apps.is_some() {
@@ -46,6 +47,10 @@ pub(crate) fn run_scan_like(
     let mut args = vec![flag.to_string(), output_path.display().to_string()];
     if let Some(apps) = selected_apps {
         args.extend(apps.iter().cloned());
+    }
+    if let Some(root) = apps_root {
+        args.push("--apps-root".to_string());
+        args.push(root.display().to_string());
     }
     let output = run_cli(engine, &args)?;
     match read_json(&output_path) {

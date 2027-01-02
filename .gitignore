@@ -63,3 +63,5 @@ __pycache__/
 /Plugins/logs/
 /Plugins/plugin_states.ini
 /GenP-Auto/Plugins/
+# macOS app bundle and DMG build output
+/mac/dist/

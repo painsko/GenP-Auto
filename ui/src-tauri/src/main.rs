@@ -24,9 +24,23 @@ fn main() {
                         .app_cache_dir()
                         .unwrap_or_else(|_| std::env::temp_dir().join("genp-auto-ui"))
                 });
+            let settings_dir = std::env::var("GENP_UI_SETTINGS_DIR")
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+                .map(PathBuf::from)
+                .unwrap_or_else(|| {
+                    app.path()
+                        .app_config_dir()
+                        .unwrap_or_else(|_| cache_dir.join("settings"))
+                });
             let _ = fs::create_dir_all(&cache_dir);
+            let _ = fs::create_dir_all(&settings_dir);
             let engine = state::find_engine(app.handle());
-            app.manage(state::AppState { engine, cache_dir });
+            app.manage(state::AppState {
+                engine,
+                cache_dir,
+                settings_dir,
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -34,6 +48,8 @@ fn main() {
             commands::scan::run_scan,
             commands::scan::run_patch,
             commands::scan::run_patch_selected,
+            commands::scan::read_scan_folder,
+            commands::scan::set_scan_folder,
             commands::scan::fetch_manifest,
             commands::install::start_install,
             commands::install::install_status,
