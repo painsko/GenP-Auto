@@ -49,18 +49,56 @@ for (const id of hostIds) {
 const suiteIds = Object.keys(sections)
   .filter((name) => name.startsWith("Suite."))
   .map((name) => name.slice(6));
+const plannedSuiteIds = new Set([
+  "animation-composer-4",
+  "crates-godrays",
+  "deep-glow-2",
+  "flow-1-5-2",
+  "glitchify",
+  "laforge-suite",
+  "pixel-sorter-3",
+  "revision",
+  "twitch",
+  "videocopilot-fx-console",
+  "videocopilot-optical-flares",
+]);
 assert.deepEqual(suiteIds.sort(), [
+  "animation-composer-4",
   "cinema4d-2027",
   "continuum-2027",
+  "crates-godrays",
+  "deep-glow-2",
+  "flow-1-5-2",
+  "glitchify",
+  "laforge-suite",
   "maxon-app-2027",
+  "pixel-sorter-3",
   "redgiant-2027",
+  "revision",
   "sapphire-2027",
+  "twitch",
+  "videocopilot-fx-console",
+  "videocopilot-optical-flares",
 ]);
 
 const suiteHosts = {};
 for (const id of suiteIds) {
   const suite = sections[`Suite.${id}`];
   assert.ok(suite.Name, `${id}: Name missing`);
+  assert.ok(suite.Vendor, `${id}: Vendor missing`);
+  const hosts = (suite.Hosts || "").split("|").filter(Boolean);
+  assert.ok(hosts.length > 0, `${id}: needs at least one host`);
+  for (const hostId of hosts) assert.ok(hostIds.includes(hostId), `${id}: unknown host ${hostId}`);
+  suiteHosts[id] = hosts;
+  if (plannedSuiteIds.has(id)) {
+    assert.equal(suite.Status, "planned", `${id}: planned status missing`);
+    assert.ok(suite.Note, `${id}: planned suite needs a Note`);
+    for (const field of ["Version", "Sha256", "Url", "Size", "SilentArgs", "PatchProfile", "File"]) {
+      assert.equal(suite[field], undefined, `${id}: planned suite must not set ${field}`);
+    }
+    continue;
+  }
+  assert.equal(suite.Status, undefined, `${id}: active suite must not be planned`);
   assert.ok(suite.Version, `${id}: Version missing`);
   assert.match(suite.Sha256, /^[0-9a-f]{64}$/, `${id}: Sha256 must be 64 lowercase hex`);
   assert.match(suite.Url, /^https:\/\//, `${id}: Url must be https`);
@@ -72,11 +110,11 @@ for (const id of suiteIds) {
     `${id}: wrong silent args`,
   );
   assert.ok(sections[`PatchProfile.${suite.PatchProfile}`], `${id}: unknown patch profile`);
-  const hosts = (suite.Hosts || "").split("|").filter(Boolean);
-  assert.ok(hosts.length > 0, `${id}: needs at least one host`);
-  for (const hostId of hosts) assert.ok(hostIds.includes(hostId), `${id}: unknown host ${hostId}`);
-  suiteHosts[id] = hosts;
 }
+assert.equal(
+  sections["Suite.redgiant-2027"].Includes,
+  "Universe, Red Giant VFX, Trapcode, Magic Bullet, Maxon Studio",
+);
 
 assert.deepEqual(suiteHosts["maxon-app-2027"], hostIds, "Maxon App is required for all four hosts");
 assert.deepEqual(suiteHosts["redgiant-2027"], hostIds, "Red Giant 2027.1.0 supports all four hosts");
@@ -199,20 +237,39 @@ for (const host of demoPlugins.hosts) {
 assert.deepEqual(demoPlugins.suites.map((suite) => suite.id).sort(), [...suiteIds].sort());
 for (const suite of demoPlugins.suites) {
   const catalogSuite = sections[`Suite.${suite.id}`];
+  const planned = plannedSuiteIds.has(suite.id);
   assert.equal(suite.name, catalogSuite.Name);
-  assert.equal(suite.version, catalogSuite.Version);
-  assert.equal(suite.patch_profile, catalogSuite.PatchProfile);
+  assert.equal(suite.version, catalogSuite.Version || "");
+  assert.equal(suite.patch_profile, catalogSuite.PatchProfile || "");
   assert.deepEqual([...suite.hosts].sort(), [...catalogSuite.Hosts.split("|")].sort());
-  assert.equal(suite.installer.sha256, catalogSuite.Sha256);
-  assert.equal(suite.installer.size, Number(catalogSuite.Size));
   assert.equal(Boolean(suite.required), catalogSuite.Required === "1", `required flag drift: ${suite.id}`);
+  assert.equal(Boolean(suite.planned), planned, `planned flag drift: ${suite.id}`);
+  assert.equal(suite.note, catalogSuite.Note || "");
+  assert.equal(suite.includes, catalogSuite.Includes || "");
+  assert.equal(suite.vendor, catalogSuite.Vendor);
+  if (planned) {
+    assert.equal(suite.patch.state, "Planned");
+    assert.equal(suite.installer.sha256, "");
+    assert.equal(suite.installer.size, 0);
+  } else {
+    assert.equal(suite.installer.sha256, catalogSuite.Sha256);
+    assert.equal(suite.installer.size, Number(catalogSuite.Size));
+  }
 }
 
 const status = await demoInvoke("plugins_status");
 assert.equal(status.schema, 1);
 assert.equal(status.catalog_found, true);
 assert.equal(status.hosts.length, 4);
-assert.equal(status.suites.length, 5);
+assert.equal(status.suites.length, 16);
+assert.equal(status.suites.filter((suite) => suite.planned).length, 11);
+for (const id of plannedSuiteIds) {
+  const suite = status.suites.find((item) => item.id === id);
+  assert.ok(suite, `planned suite missing from status: ${id}`);
+  assert.equal(suite.planned, true);
+  assert.equal(suite.installed, false);
+  assert.equal(suite.patch_profile, "");
+}
 const requiredSuite = status.suites.find((suite) => suite.required);
 assert.ok(requiredSuite, "Maxon App must be marked required");
 assert.equal(requiredSuite.id, "maxon-app-2027");
@@ -242,6 +299,13 @@ assert.ok(restored.status.suites.filter((suite) => suite.installed).every((suite
 const beforeInstall = restored.status.suites.find((suite) => suite.id === "maxon-app-2027");
 assert.equal(beforeInstall.installed, false);
 assert.equal(beforeInstall.downloaded, false);
+assert.equal(await demoInvoke("start_plugins_action", { action: "install", id: "laforge-suite" }), true);
+await new Promise((resolve) => setTimeout(resolve, 1200));
+const plannedRefused = await demoInvoke("plugins_action_status");
+assert.equal(plannedRefused.done, true);
+assert.equal(plannedRefused.ok, false);
+assert.match(plannedRefused.message, /planned/);
+
 assert.equal(await demoInvoke("start_plugins_action", { action: "install", id: "maxon-app-2027" }), true);
 await new Promise((resolve) => setTimeout(resolve, 1200));
 const installed = await demoInvoke("plugins_action_status");

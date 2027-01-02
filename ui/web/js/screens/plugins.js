@@ -73,6 +73,13 @@ function hostNames(ids) {
 
 function patchSummary(suite) {
   const patch = suite.patch || {};
+  if (suite.planned) {
+    return {
+      label: t("plugins.state.planned"),
+      tone: "info",
+      detail: suite.note || t("plugins.planned.detail"),
+    };
+  }
   if (!suite.installed) {
     return { label: t("plugins.notInstalled"), tone: "neutral", detail: t("plugins.patch.installFirst") };
   }
@@ -112,13 +119,15 @@ function makePluginButton(action, suite, id, label, className, disabled, title) 
 }
 
 function buildSuiteCard(suite) {
-  const card = el("article", "topaz-card plugin-card");
+  const planned = Boolean(suite.planned);
+  const card = el("article", `topaz-card plugin-card${planned ? " is-planned" : ""}`);
   card.dataset.suite = suite.id;
+  if (planned) card.dataset.planned = "true";
   const hostId = selectedHostId();
-  const missingRequirement = suite.required
+  const missingRequirement = planned || suite.required
     ? null
     : pluginSuites().find(
-        (other) => other.required && (other.hosts || []).includes(hostId) && !other.installed,
+        (other) => !other.planned && other.required && (other.hosts || []).includes(hostId) && !other.installed,
       ) || null;
 
   const head = el("div", "topaz-card-head");
@@ -150,6 +159,10 @@ function buildSuiteCard(suite) {
       el("p", "meta plugin-required-line", t("plugins.requiresSuite", { name: missingRequirement.name })),
     );
   }
+  if (planned && suite.note) {
+    card.append(el("p", "meta plugin-planned-line", t("plugins.plannedNote", { note: suite.note })));
+  }
+  if (suite.includes) card.append(el("p", "meta plugin-includes-line", t("plugins.includes", { items: suite.includes })));
 
   const hostsLine = hostNames(suite.hosts);
   if (hostsLine.length > 0) card.append(el("p", "meta", t("plugins.hostList", { hosts: hostsLine.join(", ") })));
@@ -189,14 +202,18 @@ function buildSuiteCard(suite) {
   let installTitle = suite.installed
     ? t("plugins.action.installInPlaceTitle")
     : t("plugins.action.installTitle");
-  if (macNeedsPackage) installTitle = t("plugins.action.installMacPackageFirstTitle");
+  if (planned) installTitle = t("plugins.action.plannedTitle");
+  else if (macNeedsPackage) installTitle = t("plugins.action.installMacPackageFirstTitle");
   else if (!profile) installTitle = t("plugins.action.noProfileTitle");
   else if (patched) installTitle = t("plugins.action.patchedTitle");
   else if (runningHost) installTitle = t("plugins.action.runningHostTitle", { host: runningHost });
   else if (missingRequirement) installTitle = t("plugins.requiresSuite", { name: missingRequirement.name });
   else if (isMac) installTitle = t("plugins.action.applyPatchMacTitle");
-  const installLabel =
-    isMac && suite.installed ? t("plugins.action.applyPatch") : t("plugins.action.install");
+  const installLabel = planned
+    ? t("plugins.action.planned")
+    : isMac && suite.installed
+      ? t("plugins.action.applyPatch")
+      : t("plugins.action.install");
   actions.append(
     makePluginButton(
       "install",
@@ -204,7 +221,7 @@ function buildSuiteCard(suite) {
       suite.id,
       installLabel,
       "primary small",
-      busy || macNeedsPackage || !profile || patched || Boolean(runningHost) || Boolean(missingRequirement),
+      busy || planned || macNeedsPackage || !profile || patched || Boolean(runningHost) || Boolean(missingRequirement),
       installTitle,
     ),
   );
@@ -217,8 +234,8 @@ function buildSuiteCard(suite) {
       profile,
       t("plugins.action.restoreOriginal"),
       "secondary small",
-      busy || !profile || !canRestore,
-      canRestore ? "" : t("plugins.action.noPatchAppliedTitle"),
+      busy || planned || !profile || !canRestore,
+      planned ? t("plugins.action.plannedTitle") : canRestore ? "" : t("plugins.action.noPatchAppliedTitle"),
     ),
   );
   card.append(actions);
@@ -349,10 +366,18 @@ export function renderPlugins() {
   if (state.plugins.loading) meta.textContent = t("common.checking");
   else if (state.plugins.error) meta.textContent = t("plugins.checkFailed");
   else if (suites.length > 0) {
-    meta.textContent = t("plugins.metaSuites", {
-      installed: suites.filter((suite) => suite.installed).length,
-      count: suites.length,
-    });
+    const installedCount = suites.filter((suite) => suite.installed).length;
+    const plannedCount = suites.filter((suite) => suite.planned).length;
+    meta.textContent = plannedCount > 0
+      ? t("plugins.metaSuitesPlanned", {
+          installed: installedCount,
+          supported: suites.length - plannedCount,
+          planned: plannedCount,
+        })
+      : t("plugins.metaSuites", {
+          installed: installedCount,
+          count: suites.length,
+        });
   }
   else meta.textContent = "";
   grid.replaceChildren();

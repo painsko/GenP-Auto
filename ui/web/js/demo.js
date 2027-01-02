@@ -249,6 +249,26 @@ export const demoTopaz = {
 };
 export let demoTopazAction = null;
 
+const demoPlannedSuite = (id, name, vendor, note, includes = "") => ({
+  id,
+  name,
+  vendor,
+  version: "",
+  hosts: ["after-effects"],
+  installed: false,
+  installed_version: "",
+  install_path: "",
+  patch_profile: "",
+  required: false,
+  planned: true,
+  note,
+  includes,
+  downloaded: false,
+  download_path: "",
+  installer: { file: "", url: "", sha256: "", size: 0 },
+  patch: { profile: "", state: "Planned", verified: 0, total: 0, applied: "" },
+});
+
 export const demoPlugins = {
   schema: 1,
   done: true,
@@ -256,7 +276,7 @@ export const demoPlugins = {
   phase: "DONE",
   plugins_dir: "Plugins",
   catalog_found: true,
-  message: "5 plugin suite(s), 2 installed.",
+  message: "16 plugin suite(s), 2 installed.",
   running_hosts: [],
   hosts: [
     { id: "after-effects", name: "After Effects", order: 1, process: "AfterFX.exe", running: false },
@@ -276,6 +296,9 @@ export const demoPlugins = {
       install_path: "",
       patch_profile: "maxon",
       required: true,
+      planned: false,
+      note: "",
+      includes: "",
       downloaded: false,
       download_path: "",
       installer: {
@@ -296,6 +319,9 @@ export const demoPlugins = {
       installed_version: "2027.1.0",
       install_path: "C:\\Program Files\\Red Giant\\Red Giant",
       patch_profile: "maxon",
+      planned: false,
+      note: "",
+      includes: "Universe, Red Giant VFX, Trapcode, Magic Bullet, Maxon Studio",
       downloaded: false,
       download_path: "",
       installer: {
@@ -316,6 +342,9 @@ export const demoPlugins = {
       installed_version: "2026.3.4",
       install_path: "C:\\Program Files\\Maxon Cinema 4D 2026",
       patch_profile: "maxon",
+      planned: false,
+      note: "",
+      includes: "",
       downloaded: false,
       download_path: "",
       installer: {
@@ -336,6 +365,9 @@ export const demoPlugins = {
       installed_version: "",
       install_path: "",
       patch_profile: "sapphire-2027",
+      planned: false,
+      note: "",
+      includes: "",
       downloaded: false,
       download_path: "",
       installer: {
@@ -356,6 +388,9 @@ export const demoPlugins = {
       installed_version: "",
       install_path: "",
       patch_profile: "continuum-2027",
+      planned: false,
+      note: "",
+      includes: "",
       downloaded: false,
       download_path: "",
       installer: {
@@ -366,6 +401,17 @@ export const demoPlugins = {
       },
       patch: { profile: "continuum-2027", state: "Not installed", verified: 0, total: 0, applied: "" },
     },
+    demoPlannedSuite("laforge-suite", "LaForge Suite", "LaForge", "37 effects: Crates effects, CRT Factory, VHS, Hologram, Aurora"),
+    demoPlannedSuite("revision", "RE:Vision", "RE:Vision", "Twixtor, RSMB, DEFlicker, DE:Noise, FieldsKit, RE:Fill, RE:Flex, RE:Grade, RE:Lens, RE:Map, RE:Match, REZup, ShadeShape, SmoothKit, Video Gogh, PVFeather (disabled)"),
+    demoPlannedSuite("videocopilot-optical-flares", "Video Copilot Optical Flares", "Video Copilot", "Optical Flares for After Effects"),
+    demoPlannedSuite("videocopilot-fx-console", "Video Copilot FX Console", "Video Copilot", "Free script and panel (ScriptUI)"),
+    demoPlannedSuite("deep-glow-2", "Deep Glow 2", "Plugin Everything", "Deep Glow 2 for After Effects"),
+    demoPlannedSuite("twitch", "twitch", "Video Copilot", "Glitch effect"),
+    demoPlannedSuite("glitchify", "Glitchify", "Glitchify", "Glitch effect"),
+    demoPlannedSuite("crates-godrays", "Crate's Godrays", "Crates", "Light rays effect"),
+    demoPlannedSuite("pixel-sorter-3", "Pixel Sorter 3", "Pixel Sorter Studio", "Pixel Sorter Studio 3"),
+    demoPlannedSuite("animation-composer-4", "Animation Composer 4", "Mister Horse", "Animation tool and panel"),
+    demoPlannedSuite("flow-1-5-2", "Flow 1.5.2", "aescripts", "Easing panel (CEP extension)"),
   ],
 };
 export let demoPluginsAction = null;
@@ -694,7 +740,10 @@ export async function demoInvoke(cmd, args = {}) {
       };
       let ok = true;
       let message = "";
-      if (action === "download") {
+      if ((action === "download" || action === "install") && suite && suite.planned) {
+        ok = false;
+        message = "This plugin package is planned and not available yet.";
+      } else if (action === "download") {
         if (!suite) {
           ok = false;
           message = "Unknown plugin suite.";

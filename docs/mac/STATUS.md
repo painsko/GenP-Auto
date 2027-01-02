@@ -19,7 +19,8 @@ Updated 2027-01-02.
 - `-ui-plugins-list/install/patch/restore` support Maxon App 2027, Sapphire 2027 and Continuum 2027 (detect, patch, backup, re-sign, restore; install patches an installed suite; download/install of official packages is unavailable on macOS).
 - Tauri host: Options screen has a macOS Apps folder picker (stored in `~/Library/Application Support/com.leg1tfx.genpauto/apps-root.txt`, default `/Applications` and `~/Applications`), engine and profiles are found inside the app bundle, and the Plugins screen is adapted for macOS.
 - UI icons formerly using Segoe Fluent Icons / Segoe MDL2 Assets are inline SVG masks; the Windows font dependency is removed.
-- Workspace tests: `cargo test --workspace --manifest-path mac/rust/Cargo.toml` green (6 genp-cli unit, 9 cli, 2 plugins_cli, 26 genp-core, 1 genp-platform, 19 genp-platform-macos).
+- Plugin catalogue: the 2027-01-02 selection from the main PC is mapped in [Plugins/SELECTION.md](../../Plugins/SELECTION.md). Windows has 5 supported suites and 11 planned suites; macOS lists 3 supported suites (Maxon App, Sapphire, Continuum) and 12 planned suites (Red Giant plus the 11 new packages). Planned entries show "In progress" and refuse download and install. Topaz Video stays on the Windows Topaz page; macOS Topaz is a later task.
+- Workspace tests: `cargo test --workspace --manifest-path mac/rust/Cargo.toml` green (7 genp-cli unit, 9 cli, 2 plugins_cli, 26 genp-core, 1 genp-platform, 19 genp-platform-macos).
 
 Phase 0 gate passed on Apple Silicon (AE 2027 arm64). Next work: live plugin
 patch tests once the official suites are installed, Photoshop/Illustrator/Premiere

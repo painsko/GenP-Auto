@@ -195,7 +195,8 @@ fn plugins_list_install_restore_roundtrip_with_fixture_root() {
         return;
     };
 
-    // 1. Status: all three suites installed and not patched.
+    // 1. Status: the three supported suites installed and not patched; planned
+    // suites are listed without install or patch state.
     let (code, list) = fixture.run(&["-ui-plugins-list"]);
     assert_eq!(code, 0, "{list}");
     assert!(list.contains("\"schema\":1"), "{list}");
@@ -205,9 +206,17 @@ fn plugins_list_install_restore_roundtrip_with_fixture_root() {
         3,
         "{list}"
     );
+    assert_eq!(list.matches("\"planned\":true").count(), 12, "{list}");
+    assert_eq!(list.matches("\"state\":\"Planned\"").count(), 12, "{list}");
     assert!(list.contains("\"id\":\"maxon-app-2027\""), "{list}");
     assert!(list.contains("\"id\":\"sapphire-2027\""), "{list}");
     assert!(list.contains("\"id\":\"continuum-2027\""), "{list}");
+    assert!(list.contains("\"id\":\"laforge-suite\""), "{list}");
+
+    let (code, planned) = fixture.run(&["-ui-plugins-install", "laforge-suite"]);
+    assert_eq!(code, 2, "{planned}");
+    assert!(planned.contains("\"ok\":false"), "{planned}");
+    assert!(planned.contains("planned and not available"), "{planned}");
 
     // 2. Patch Sapphire via its suite id (install action on installed suite).
     let (code, install) = fixture.run(&["-ui-plugins-install", "sapphire-2027"]);
@@ -307,12 +316,14 @@ fn plugins_list_reports_not_installed_and_install_fails_cleanly() {
 
     let (code, list) = fixture.run(&["-ui-plugins-list"]);
     assert_eq!(code, 0, "{list}");
-    assert_eq!(list.matches("\"installed\":false").count(), 3, "{list}");
+    assert_eq!(list.matches("\"installed\":false").count(), 15, "{list}");
     assert_eq!(
         list.matches("\"state\":\"Not installed\"").count(),
         3,
         "{list}"
     );
+    assert_eq!(list.matches("\"planned\":true").count(), 12, "{list}");
+    assert_eq!(list.matches("\"state\":\"Planned\"").count(), 12, "{list}");
 
     let (code, install) = fixture.run(&["-ui-plugins-install", "sapphire-2027"]);
     assert_eq!(code, 2, "{install}");

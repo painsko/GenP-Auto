@@ -21,6 +21,7 @@ use crate::json;
 const NOT_INSTALLED: &str = "Not installed. Install the official macOS package first.";
 const DOWNLOAD_UNAVAILABLE: &str =
     "Downloading plugin installers is not available in the macOS engine. Install the official macOS package, then use Install to patch it.";
+const PLANNED_UNAVAILABLE: &str = "This plugin package is planned and not available yet.";
 
 struct HostDef {
     id: &'static str,
@@ -56,7 +57,7 @@ const HOSTS: &[HostDef] = &[
     },
 ];
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 enum Base {
     /// Target files are relative to the installed Maxon App bundle.
     MaxonBundle,
@@ -66,6 +67,7 @@ enum Base {
     Absolute,
 }
 
+#[derive(Debug)]
 struct SuiteDef {
     id: &'static str,
     name: &'static str,
@@ -77,6 +79,9 @@ struct SuiteDef {
     pattern_version: &'static str,
     base: Base,
     required: bool,
+    planned: bool,
+    note: &'static str,
+    includes: &'static str,
 }
 
 const SUITES: &[SuiteDef] = &[
@@ -90,6 +95,9 @@ const SUITES: &[SuiteDef] = &[
         pattern_version: "2027.1.1",
         base: Base::MaxonBundle,
         required: false,
+        planned: false,
+        note: "",
+        includes: "",
     },
     SuiteDef {
         id: "sapphire-2027",
@@ -101,6 +109,9 @@ const SUITES: &[SuiteDef] = &[
         pattern_version: "2027.01",
         base: Base::Fixed("/Applications/BorisFX/Sapphire 2027 AE"),
         required: false,
+        planned: false,
+        note: "",
+        includes: "",
     },
     SuiteDef {
         id: "continuum-2027",
@@ -112,6 +123,177 @@ const SUITES: &[SuiteDef] = &[
         pattern_version: "2027.0.2",
         base: Base::Absolute,
         required: false,
+        planned: false,
+        note: "",
+        includes: "",
+    },
+    SuiteDef {
+        id: "redgiant-2027",
+        name: "Red Giant 2027",
+        vendor: "Maxon",
+        version: "2027.1.0",
+        hosts: &["after-effects", "premiere-pro"],
+        profile_id: "",
+        pattern_version: "",
+        base: Base::Absolute,
+        required: false,
+        planned: true,
+        note: "macOS support is planned; the Windows catalogue already ships Red Giant 2027.1.0",
+        includes: "Universe, Red Giant VFX, Trapcode, Magic Bullet, Maxon Studio",
+    },
+    SuiteDef {
+        id: "laforge-suite",
+        name: "LaForge Suite",
+        vendor: "LaForge",
+        version: "",
+        hosts: &["after-effects"],
+        profile_id: "",
+        pattern_version: "",
+        base: Base::Absolute,
+        required: false,
+        planned: true,
+        note: "37 effects: Crates effects, CRT Factory, VHS, Hologram, Aurora",
+        includes: "",
+    },
+    SuiteDef {
+        id: "revision",
+        name: "RE:Vision",
+        vendor: "RE:Vision",
+        version: "",
+        hosts: &["after-effects"],
+        profile_id: "",
+        pattern_version: "",
+        base: Base::Absolute,
+        required: false,
+        planned: true,
+        note: "Twixtor, RSMB, DEFlicker, DE:Noise, FieldsKit, RE:Fill, RE:Flex, RE:Grade, RE:Lens, RE:Map, RE:Match, REZup, ShadeShape, SmoothKit, Video Gogh, PVFeather (disabled)",
+        includes: "",
+    },
+    SuiteDef {
+        id: "videocopilot-optical-flares",
+        name: "Video Copilot Optical Flares",
+        vendor: "Video Copilot",
+        version: "",
+        hosts: &["after-effects"],
+        profile_id: "",
+        pattern_version: "",
+        base: Base::Absolute,
+        required: false,
+        planned: true,
+        note: "Optical Flares for After Effects",
+        includes: "",
+    },
+    SuiteDef {
+        id: "videocopilot-fx-console",
+        name: "Video Copilot FX Console",
+        vendor: "Video Copilot",
+        version: "",
+        hosts: &["after-effects"],
+        profile_id: "",
+        pattern_version: "",
+        base: Base::Absolute,
+        required: false,
+        planned: true,
+        note: "Free script and panel (ScriptUI)",
+        includes: "",
+    },
+    SuiteDef {
+        id: "deep-glow-2",
+        name: "Deep Glow 2",
+        vendor: "Plugin Everything",
+        version: "",
+        hosts: &["after-effects"],
+        profile_id: "",
+        pattern_version: "",
+        base: Base::Absolute,
+        required: false,
+        planned: true,
+        note: "Deep Glow 2 for After Effects",
+        includes: "",
+    },
+    SuiteDef {
+        id: "twitch",
+        name: "twitch",
+        vendor: "Video Copilot",
+        version: "",
+        hosts: &["after-effects"],
+        profile_id: "",
+        pattern_version: "",
+        base: Base::Absolute,
+        required: false,
+        planned: true,
+        note: "Glitch effect",
+        includes: "",
+    },
+    SuiteDef {
+        id: "glitchify",
+        name: "Glitchify",
+        vendor: "Glitchify",
+        version: "",
+        hosts: &["after-effects"],
+        profile_id: "",
+        pattern_version: "",
+        base: Base::Absolute,
+        required: false,
+        planned: true,
+        note: "Glitch effect",
+        includes: "",
+    },
+    SuiteDef {
+        id: "crates-godrays",
+        name: "Crate's Godrays",
+        vendor: "Crates",
+        version: "",
+        hosts: &["after-effects"],
+        profile_id: "",
+        pattern_version: "",
+        base: Base::Absolute,
+        required: false,
+        planned: true,
+        note: "Light rays effect",
+        includes: "",
+    },
+    SuiteDef {
+        id: "pixel-sorter-3",
+        name: "Pixel Sorter 3",
+        vendor: "Pixel Sorter Studio",
+        version: "",
+        hosts: &["after-effects"],
+        profile_id: "",
+        pattern_version: "",
+        base: Base::Absolute,
+        required: false,
+        planned: true,
+        note: "Pixel Sorter Studio 3",
+        includes: "",
+    },
+    SuiteDef {
+        id: "animation-composer-4",
+        name: "Animation Composer 4",
+        vendor: "Mister Horse",
+        version: "",
+        hosts: &["after-effects"],
+        profile_id: "",
+        pattern_version: "",
+        base: Base::Absolute,
+        required: false,
+        planned: true,
+        note: "Animation tool and panel",
+        includes: "",
+    },
+    SuiteDef {
+        id: "flow-1-5-2",
+        name: "Flow 1.5.2",
+        vendor: "aescripts",
+        version: "",
+        hosts: &["after-effects"],
+        profile_id: "",
+        pattern_version: "",
+        base: Base::Absolute,
+        required: false,
+        planned: true,
+        note: "Easing panel (CEP extension)",
+        includes: "",
     },
 ];
 
@@ -328,37 +510,54 @@ fn json_string_array(items: &[&str]) -> String {
 
 fn suite_json(def: &SuiteDef, registry: &Registry, root: &Path) -> (String, bool) {
     let profile = registry.by_id(def.profile_id);
-    let patch_profile = if profile.is_some() { def.profile_id } else { "" };
-    let (installed, install_path, installed_version, info) = match profile {
-        Some(profile) => {
-            let targets = suite_targets_with_root(def, profile, root);
-            let installed = suite_installed_with_root(def, &targets, root);
-            let info = patch_info(def, profile, &targets, installed);
-            let install_path = if installed {
-                suite_install_path(def, &targets, root)
-            } else {
-                String::new()
-            };
-            let installed_version = if installed {
-                def.version.to_string()
-            } else {
-                String::new()
-            };
-            (installed, install_path, installed_version, info)
-        }
-        None => (
+    let patch_profile = if !def.planned && profile.is_some() {
+        def.profile_id
+    } else {
+        ""
+    };
+    let (installed, install_path, installed_version, info) = if def.planned {
+        (
             false,
             String::new(),
             String::new(),
             PatchInfo {
-                state: "Not installed",
+                state: "Planned",
                 verified: 0,
                 total: 0,
             },
-        ),
+        )
+    } else {
+        match profile {
+            Some(profile) => {
+                let targets = suite_targets_with_root(def, profile, root);
+                let installed = suite_installed_with_root(def, &targets, root);
+                let info = patch_info(def, profile, &targets, installed);
+                let install_path = if installed {
+                    suite_install_path(def, &targets, root)
+                } else {
+                    String::new()
+                };
+                let installed_version = if installed {
+                    def.version.to_string()
+                } else {
+                    String::new()
+                };
+                (installed, install_path, installed_version, info)
+            }
+            None => (
+                false,
+                String::new(),
+                String::new(),
+                PatchInfo {
+                    state: "Not installed",
+                    verified: 0,
+                    total: 0,
+                },
+            ),
+        }
     };
     let json = format!(
-        "{{\"id\":{},\"name\":{},\"vendor\":{},\"version\":{},\"hosts\":{},\"installed\":{},\"installed_version\":{},\"install_path\":{},\"patch_profile\":{},\"required\":{},\"downloaded\":false,\"download_path\":\"\",\"installer\":{{\"file\":\"\",\"url\":\"\",\"sha256\":\"\",\"size\":0}},\"patch\":{{\"profile\":{},\"state\":{},\"verified\":{},\"total\":{},\"applied\":\"\"}}}}",
+        "{{\"id\":{},\"name\":{},\"vendor\":{},\"version\":{},\"hosts\":{},\"installed\":{},\"installed_version\":{},\"install_path\":{},\"patch_profile\":{},\"required\":{},\"planned\":{},\"note\":{},\"includes\":{},\"downloaded\":false,\"download_path\":\"\",\"installer\":{{\"file\":\"\",\"url\":\"\",\"sha256\":\"\",\"size\":0}},\"patch\":{{\"profile\":{},\"state\":{},\"verified\":{},\"total\":{},\"applied\":\"\"}}}}",
         json::string(def.id),
         json::string(def.name),
         json::string(def.vendor),
@@ -369,6 +568,9 @@ fn suite_json(def: &SuiteDef, registry: &Registry, root: &Path) -> (String, bool
         json::string(&install_path),
         json::string(patch_profile),
         json::bool_text(def.required),
+        json::bool_text(def.planned),
+        json::string(def.note),
+        json::string(def.includes),
         json::string(patch_profile),
         json::string(info.state),
         info.verified,
@@ -686,6 +888,9 @@ fn resolve_profile_def<'a>(
     registry: &'a Registry,
 ) -> Result<(&'static SuiteDef, &'a MacProfile), String> {
     if let Some(def) = find_suite(id) {
+        if def.planned {
+            return Err(PLANNED_UNAVAILABLE.to_string());
+        }
         let profile = registry
             .by_id(def.profile_id)
             .ok_or_else(|| format!("Patch profile {} is not available.", def.profile_id))?;
@@ -694,7 +899,7 @@ fn resolve_profile_def<'a>(
     if let Some(profile) = registry.by_id(id) {
         if let Some(def) = SUITES
             .iter()
-            .find(|suite| suite.profile_id.eq_ignore_ascii_case(id))
+            .find(|suite| !suite.planned && suite.profile_id.eq_ignore_ascii_case(id))
         {
             return Ok((def, profile));
         }
@@ -782,6 +987,7 @@ pub fn cli_install(rest: &[String]) -> ExitCode {
     } else {
         match find_suite(&id) {
             None => Err("Unknown plugin suite.".to_string()),
+            Some(def) if def.planned => Err(PLANNED_UNAVAILABLE.to_string()),
             Some(def) => match engine::load_registry(&ScanOptions::default()) {
                 Ok(registry) => match registry.by_id(def.profile_id) {
                     Some(profile) => apply_profile(def, profile),
@@ -807,6 +1013,8 @@ pub fn cli_download(rest: &[String]) -> ExitCode {
         Err("Invalid plugin suite id.".to_string())
     } else if find_suite(&id).is_none() {
         Err("Unknown plugin suite.".to_string())
+    } else if find_suite(&id).map(|def| def.planned).unwrap_or(false) {
+        Err(PLANNED_UNAVAILABLE.to_string())
     } else {
         Err(DOWNLOAD_UNAVAILABLE.to_string())
     };
@@ -833,12 +1041,30 @@ mod tests {
         let root = test_root("empty");
         let json = status_json_for(&registry, &root, "profiles");
         assert!(json.contains("\"schema\":1"), "{json}");
-        for id in ["maxon-app-2027", "sapphire-2027", "continuum-2027"] {
+        for id in ["maxon-app-2027", "sapphire-2027", "continuum-2027", "redgiant-2027", "laforge-suite"] {
             assert!(json.contains(&format!("\"id\":\"{id}\"")), "{json}");
         }
-        assert_eq!(json.matches("\"installed\":false").count(), 3, "{json}");
+        assert_eq!(json.matches("\"installed\":false").count(), 15, "{json}");
+        assert_eq!(json.matches("\"planned\":true").count(), 12, "{json}");
+        assert_eq!(json.matches("\"state\":\"Planned\"").count(), 12, "{json}");
+        assert!(json.contains("\"includes\":\"Universe, Red Giant VFX, Trapcode, Magic Bullet, Maxon Studio\""), "{json}");
         assert!(json.contains("\"catalog_found\":true"), "{json}");
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn planned_suites_refuse_patch_and_install() {
+        let profile = MacProfile::parse("[App]\nId=maxon-app\nName=Maxon App\n").unwrap();
+        let registry = Registry::new(vec![profile]);
+        for id in ["redgiant-2027", "laforge-suite", "revision", "videocopilot-fx-console"] {
+            let def = find_suite(id).expect("planned suite exists");
+            assert!(def.planned, "{id}");
+            assert_eq!(
+                resolve_profile_def(id, &registry).unwrap_err(),
+                PLANNED_UNAVAILABLE
+            );
+        }
+        assert!(!find_suite("sapphire-2027").unwrap().planned);
     }
 
     #[test]

@@ -5,6 +5,13 @@ It defines the host selector, installable Maxon / Red Giant and Boris FX
 suites, the pinned installer downloads and the hash-gated patch operations.
 The engine returns it as JSON; the UI does not keep a second list.
 
+Planned packages from the 2027-01-02 selection are listed with `Status=planned`
+and a `Note=`. They have no installer fields and no patch profile. The engine
+reports `planned: true` and state `Planned`; download and install refuse them
+with "This plugin package is planned and not available yet." The UI shows an
+"In progress" chip and disabled action buttons. See [SELECTION.md](SELECTION.md)
+for the selected packages, their mapping and the next steps.
+
 ## Host compatibility sources
 
 The `Hosts=` lists were copied from the Maxon release notes for the exact suite

@@ -3757,6 +3757,14 @@ html:not(.has-view-transitions) .fix-advanced > * {
   letter-spacing: 0.02em;
 }
 
+.plugin-card.is-planned {
+  border-style: dashed;
+}
+
+.plugin-card.is-planned .topaz-mark {
+  opacity: .65;
+}
+
 .plugin-card-chips {
   flex: 0 0 auto;
   display: flex;

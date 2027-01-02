@@ -1402,16 +1402,24 @@ Func _PluginsStatusJson()
 	For $i = 0 To UBound($aSuites) - 1
 		Local $sId = $aSuites[$i]
 		Local $sSec = "Suite." & $sId
-		Local $aInst = _PluginsDetectSuite($sId)
+		Local $bPlanned = (StringLower(StringStripWS(IniRead($sIni, $sSec, "Status", ""), 3)) = "planned")
+		Local $aInst[3] = [False, "", ""]
+		If Not $bPlanned Then $aInst = _PluginsDetectSuite($sId)
 		If $aInst[0] Then $iInstalled += 1
 		Local $sProfile = StringStripWS(IniRead($sIni, $sSec, "PatchProfile", ""), 3)
 		Local $aInfo[4] = ["Not patched", 0, 0, ""]
-		If $sProfile <> "" Then $aInfo = _PluginsProfileInfo($sProfile)
+		If $bPlanned Then
+			$aInfo[0] = "Planned"
+		ElseIf $sProfile <> "" Then
+			$aInfo = _PluginsProfileInfo($sProfile)
+		EndIf
 		Local $sFile = StringStripWS(IniRead($sIni, $sSec, "File", ""), 3)
 		Local $sDownload = _PluginsRootDir() & "\downloads\" & $sFile
 		Local $bDownloaded = ($sFile <> "" And FileExists($sDownload))
 		Local $sState = "Not patched"
-		If Not $aInst[0] Then
+		If $bPlanned Then
+			$sState = "Planned"
+		ElseIf Not $aInst[0] Then
 			$sState = "Not installed"
 		ElseIf $aInfo[0] <> "" Then
 			$sState = $aInfo[0]
@@ -1425,6 +1433,9 @@ Func _PluginsStatusJson()
 				',"installed_version":"' & _PluginsJsonEscape($aInst[1]) & '","install_path":"' & _PluginsJsonEscape($aInst[2]) & '"' & _
 				',"patch_profile":"' & _PluginsJsonEscape($sProfile) & '"' & _
 				',"required":' & _PluginsJsonBool(StringStripWS(IniRead($sIni, $sSec, "Required", "0"), 3) = "1") & _
+				',"planned":' & _PluginsJsonBool($bPlanned) & _
+				',"note":"' & _PluginsJsonEscape(IniRead($sIni, $sSec, "Note", "")) & '"' & _
+				',"includes":"' & _PluginsJsonEscape(IniRead($sIni, $sSec, "Includes", "")) & '"' & _
 				',"downloaded":' & _PluginsJsonBool($bDownloaded) & _
 				',"download_path":"' & _PluginsJsonEscape($bDownloaded ? $sDownload : "") & '"' & _
 				',"installer":{"file":"' & _PluginsJsonEscape($sFile) & '","url":"' & _PluginsJsonEscape(IniRead($sIni, $sSec, "Url", "")) & _
@@ -1468,6 +1479,10 @@ Func _PluginsDownloadInstaller($sSuiteId, $sStatusFile)
 	Local $aOut[3] = [False, "", ""]
 	Local $sIni = _PluginsCatalogFile()
 	Local $sSec = "Suite." & $sSuiteId
+	If StringLower(StringStripWS(IniRead($sIni, $sSec, "Status", ""), 3)) = "planned" Then
+		$aOut[2] = "This plugin package is planned and not available yet."
+		Return $aOut
+	EndIf
 	Local $sUrl = StringStripWS(IniRead($sIni, $sSec, "Url", ""), 3)
 	Local $sSha = StringLower(StringStripWS(IniRead($sIni, $sSec, "Sha256", ""), 3))
 	Local $iSize = Number(IniRead($sIni, $sSec, "Size", "0"))
@@ -1666,6 +1681,10 @@ Func _PluginsInstallSuite($sSuiteId, $sInstaller = "", $sStatusFile = "")
 	Local $sSec = "Suite." & $sSuiteId
 	Local $sName = IniRead($sIni, $sSec, "Name", $sSuiteId)
 	Local $sVersion = IniRead($sIni, $sSec, "Version", "")
+	If StringLower(StringStripWS(IniRead($sIni, $sSec, "Status", ""), 3)) = "planned" Then
+		$aOut[1] = "This plugin package is planned and not available yet."
+		Return $aOut
+	EndIf
 	Local $sProfile = StringStripWS(IniRead($sIni, $sSec, "PatchProfile", ""), 3)
 	If $sProfile = "" Or Not _PluginsProfileExists($sProfile) Then
 		$aOut[1] = "The suite has no valid patch profile."
